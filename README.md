@@ -233,6 +233,20 @@ SNS(유튜브, 인스타그램) 요리 영상을 AI가 레시피로 변환해주
 | 백엔드 | Spring Boot, MyBatis |
 | 데이터베이스 | MySQL |
 
+## 로컬 실행
+
+```bash
+# 프론트엔드
+cd frontend
+cp .env.example .env   # 최초 1회
+npm install
+npm run dev            # http://localhost:5173
+
+# 백엔드
+cd backend
+./mvnw spring-boot:run
+```
+
 ## 협업 도구
 
 | 용도 | 도구 |
