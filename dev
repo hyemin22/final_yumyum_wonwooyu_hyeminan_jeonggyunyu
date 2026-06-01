@@ -1,0 +1,673 @@
+#!/usr/bin/env bash
+# dev — 냠냠 프로젝트 dev 환경 관리 스크립트
+# 플랫폼: macOS (bash 3.2+), Linux/WSL2 (bash 4.0+)
+set -uo pipefail
+
+# ── 경로 상수 ───────────────────────────────────────────────────────────────
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+STATE_DIR="$SCRIPT_DIR/.dev"
+VITE_PID_FILE="$STATE_DIR/vite.pid"
+VITE_LOG_FILE="$STATE_DIR/vite.log"
+ROOT_ENV="$SCRIPT_DIR/.env"
+ROOT_ENV_EXAMPLE="$SCRIPT_DIR/.env.example"
+FE_DIR="$SCRIPT_DIR/frontend"
+FE_ENV="$FE_DIR/.env"
+FE_ENV_EXAMPLE="$FE_DIR/.env.example"
+COMPOSE_FILE="$SCRIPT_DIR/compose.yaml"
+COMPOSE_PROJECT="nyamnyam-dev"
+
+# ── 색상 / 출력 ─────────────────────────────────────────────────────────────
+if [[ -t 1 ]]; then
+  C_GRN='\033[0;32m'; C_YLW='\033[1;33m'; C_RED='\033[0;31m'
+  C_BLD='\033[1m'; C_DIM='\033[2m'; C_NC='\033[0m'
+else
+  C_GRN=''; C_YLW=''; C_RED=''; C_BLD=''; C_DIM=''; C_NC=''
+fi
+
+log_info() { printf "${C_GRN}[dev]${C_NC} %s\n"  "$*"; }
+log_warn() { printf "${C_YLW}[dev]${C_NC} %s\n"  "$*" >&2; }
+log_err()  { printf "${C_RED}[dev]${C_NC} 오류: %s\n" "$*" >&2; }
+log_dim()  { printf "${C_DIM}[dev]${C_NC} %s\n"  "$*"; }
+log_bold() { printf "${C_BLD}[dev]${C_NC} %s\n"  "$*"; }
+
+# ── 도움말 ──────────────────────────────────────────────────────────────────
+cmd_help() {
+  printf "${C_BLD}[dev]${C_NC} 냠냠 dev 환경 관리 스크립트\n\n"
+  printf "  ${C_BLD}./dev up${C_NC}              DB + backend 컨테이너 기동 + Vue dev server 시작\n"
+  printf "  ${C_BLD}./dev up --detach${C_NC}      포그라운드 tail 없이 백그라운드로 기동\n"
+  printf "  ${C_BLD}./dev down${C_NC}             모든 서비스 종료 (볼륨 보존)\n"
+  printf "  ${C_BLD}./dev down --force${C_NC}     잔존 네트워크/컨테이너/PID 강제 정리\n"
+  printf "  ${C_BLD}./dev status${C_NC}           각 서비스 상태/포트/PID 출력\n"
+  printf "  ${C_BLD}./dev logs [svc]${C_NC}       로그 follow (svc: db|backend|frontend)\n"
+  printf "  ${C_BLD}./dev restart [svc]${C_NC}    단일 서비스 재시작 (svc 없으면 backend)\n"
+  printf "  ${C_BLD}./dev reset${C_NC}            DB 볼륨 삭제 + 스키마 재초기화 (확인 필요)\n"
+  printf "  ${C_BLD}./dev doctor${C_NC}           환경 사전 점검 (docker/node/java/.env)\n"
+  printf "\n"
+  printf "  ${C_DIM}포트: MySQL 3306 / Spring Boot 8080 / Vue 5173 (충돌 시 자동 탐색)${C_NC}\n"
+}
+
+# ── .env 로드 ────────────────────────────────────────────────────────────────
+load_env() {
+  if [[ -f "$ROOT_ENV" ]]; then
+    set -o allexport
+    source "$ROOT_ENV" 2>/dev/null || true
+    set +o allexport
+  fi
+}
+
+# 키=값 한 줄을 .env에 in-place 갱신 (없으면 추가)
+update_env() {
+  local key="$1" val="$2"
+  # val의 sed 구분자(|) 및 특수문자 이스케이프
+  local safe_val; safe_val=$(printf '%s' "$val" | sed 's|[/\\&|]|\\&|g')
+  if grep -q "^${key}=" "$ROOT_ENV" 2>/dev/null; then
+    if [[ "$(uname)" == "Darwin" ]]; then
+      sed -i '' "s|^${key}=.*|${key}=${safe_val}|" "$ROOT_ENV"
+    else
+      sed -i "s|^${key}=.*|${key}=${safe_val}|" "$ROOT_ENV"
+    fi
+  else
+    printf '%s=%s\n' "$key" "$val" >> "$ROOT_ENV"
+  fi
+}
+
+# ── .env 자동 생성 ───────────────────────────────────────────────────────────
+ensure_env() {
+  if [[ ! -f "$ROOT_ENV" ]]; then
+    if [[ -f "$ROOT_ENV_EXAMPLE" ]]; then
+      cp "$ROOT_ENV_EXAMPLE" "$ROOT_ENV"
+      log_warn ".env가 없어 .env.example에서 복사했습니다. (운영용이 아닙니다)"
+    else
+      log_err ".env.example을 찾을 수 없습니다: $ROOT_ENV_EXAMPLE"
+      return 1
+    fi
+  fi
+
+  if [[ ! -f "$FE_ENV" ]]; then
+    if [[ -f "$FE_ENV_EXAMPLE" ]]; then
+      cp "$FE_ENV_EXAMPLE" "$FE_ENV"
+      log_info "frontend/.env를 .env.example에서 복사했습니다."
+    else
+      # frontend/.env.example 없으면 기본값으로 생성
+      printf 'VITE_API_BASE_URL=http://localhost:8080\n' > "$FE_ENV"
+      log_info "frontend/.env 기본값으로 생성했습니다."
+    fi
+  fi
+
+  # .gitignore에 .env 누락 경고
+  if ! grep -q '\.env' "$SCRIPT_DIR/.gitignore" 2>/dev/null; then
+    log_warn ".gitignore에 .env가 없습니다. 비밀번호가 노출될 수 있습니다!"
+  fi
+}
+
+# ── Docker ──────────────────────────────────────────────────────────────────
+require_docker() {
+  if ! docker info >/dev/null 2>&1; then
+    log_err "Docker 데몬이 실행 중이지 않습니다."
+    log_info "Docker Desktop을 먼저 실행해주세요."
+    if [[ "$(uname)" == "Darwin" ]]; then
+      log_dim "  open -a Docker"
+    fi
+    return 1
+  fi
+}
+
+compose_run() {
+  docker compose -p "$COMPOSE_PROJECT" -f "$COMPOSE_FILE" "$@"
+}
+
+compose_running() {
+  local running
+  running=$(compose_run ps -q 2>/dev/null | wc -l | tr -d ' ')
+  [[ "$running" -gt 0 ]]
+}
+
+# ── Node 버전 체크 ───────────────────────────────────────────────────────────
+require_node() {
+  if ! command -v node >/dev/null 2>&1; then
+    log_err "node를 찾을 수 없습니다. node 20 이상을 설치해주세요."
+    log_dim "  https://nodejs.org"
+    return 1
+  fi
+
+  local node_ver
+  node_ver=$(node --version 2>/dev/null | tr -d 'v')
+  local major=${node_ver%%.*}
+
+  # engines: "^20.19.0 || >=22.12.0"
+  if [[ "$major" -lt 20 ]]; then
+    log_err "node $node_ver 는 지원되지 않습니다."
+    log_info "node 20.19.0 이상 또는 22.12.0 이상이 필요합니다 (package.json engines 기준)."
+    log_dim "  https://nodejs.org 에서 최신 LTS를 설치하세요."
+    return 1
+  fi
+  if [[ "$major" -eq 21 ]]; then
+    log_warn "node 21.x 는 engines 범위 밖입니다 (^20.19.0 || >=22.12.0). 계속 진행하지만 문제가 생길 수 있습니다."
+  fi
+}
+
+# ── PID 파일 / vite 상태 ─────────────────────────────────────────────────────
+mkdir -p "$STATE_DIR"
+
+read_pid_file() {
+  local f="$1"
+  [[ -f "$f" ]] || return 0
+  local pid; pid=$(cat "$f" 2>/dev/null || true)
+  [[ -z "$pid" ]] && { rm -f "$f"; return 0; }
+  if kill -0 "$pid" 2>/dev/null; then
+    echo "$pid"
+  else
+    log_info "stale PID 파일을 정리했습니다 (PID $pid)."
+    rm -f "$f"
+  fi
+}
+
+vite_running() {
+  local pid; pid=$(read_pid_file "$VITE_PID_FILE")
+  [[ -n "$pid" ]]
+}
+
+stop_vite() {
+  local pid; pid=$(read_pid_file "$VITE_PID_FILE")
+  [[ -z "$pid" ]] && return 0
+  log_info "vite 프로세스를 종료합니다 (PID $pid)..."
+  kill "$pid" 2>/dev/null || true
+  local i=0
+  while kill -0 "$pid" 2>/dev/null && [[ $i -lt 10 ]]; do
+    sleep 0.5; i=$(( i + 1 ))
+  done
+  kill -9 "$pid" 2>/dev/null || true
+  rm -f "$VITE_PID_FILE"
+}
+
+start_vite() {
+  local be_port="${BACKEND_HOST_PORT:-8080}"
+  local fe_port="${VITE_HOST_PORT:-5173}"
+
+  # node_modules 없으면 자동 설치
+  if [[ ! -d "$FE_DIR/node_modules" ]]; then
+    log_info "frontend 의존성 설치 중 (npm install)..."
+    (cd "$FE_DIR" && npm install) || { log_err "npm install 실패"; return 1; }
+  else
+    # package-lock.json이 node_modules보다 최신이면 재설치
+    if [[ "$FE_DIR/package-lock.json" -nt "$FE_DIR/node_modules" ]]; then
+      log_info "package-lock.json 변경 감지 — npm install 재실행..."
+      (cd "$FE_DIR" && npm install) || { log_err "npm install 실패"; return 1; }
+    else
+      log_dim "node_modules 최신 상태, npm install 스킵."
+    fi
+  fi
+
+  log_info "Vue dev server 시작 (포트 $fe_port)..."
+  (cd "$FE_DIR" && VITE_API_BASE_URL="http://localhost:${be_port}" npm run dev -- --port "$fe_port" >> "$VITE_LOG_FILE" 2>&1) &
+  local vite_pid=$!
+  echo "$vite_pid" > "$VITE_PID_FILE"
+
+  # vite가 실제로 기동됐는지 최대 15초 대기
+  local i=0
+  while [[ $i -lt 30 ]]; do
+    sleep 0.5
+    if kill -0 "$vite_pid" 2>/dev/null; then
+      # vite 로그에 ready 메시지가 뜨면 확정
+      if grep -q "Local:" "$VITE_LOG_FILE" 2>/dev/null; then
+        log_info "Vue dev server 준비 완료 → http://localhost:${fe_port}"
+        return 0
+      fi
+    else
+      log_err "Vue dev server 기동 실패. 로그: ./dev logs frontend"
+      rm -f "$VITE_PID_FILE"
+      return 1
+    fi
+    i=$(( i + 1 ))
+  done
+  log_warn "Vue dev server 기동 대기 시간 초과. 백그라운드에서 계속 시작 중일 수 있습니다."
+}
+
+# ── 포트 충돌 처리 ───────────────────────────────────────────────────────────
+port_in_use() {
+  lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1
+}
+
+port_occupant_info() {
+  local port="$1"
+  lsof -nP -iTCP:"$port" -sTCP:LISTEN 2>/dev/null \
+    | awk 'NR>1 {printf "  PID %-7s command=%-20s user=%s\n", $2, $1, $3; found=1} END {if(!found) print "  (점유자 정보 없음)"}'
+}
+
+port_occupant_pid() {
+  lsof -nP -iTCP:"$1" -sTCP:LISTEN 2>/dev/null | awk 'NR>1 {print $2; exit}'
+}
+
+find_free_port() {
+  local port="$1"
+  local max=$(( port + 100 ))
+  while [[ $port -lt $max ]]; do
+    port=$(( port + 1 ))
+    port_in_use "$port" || { echo "$port"; return 0; }
+  done
+  return 1
+}
+
+# $1=env_key, $2=default_port → 충돌 없으면 그대로, 충돌 시 해결 후 .env 갱신
+# DEV_PORT_POLICY=interactive(기본,tty) / shift(non-tty 기본) / kill / fail
+resolve_port() {
+  local env_key="$1" default_port="$2"
+  local port="${!env_key:-$default_port}"
+
+  port_in_use "$port" || { echo "$port"; return 0; }
+
+  local policy="${DEV_PORT_POLICY:-}"
+  if [[ -z "$policy" ]]; then
+    [[ -t 0 ]] && policy="interactive" || policy="shift"
+  fi
+
+  log_warn ""
+  log_warn "포트 ${port}을(를) 사용 중인 프로세스가 있습니다:"
+  port_occupant_info "$port" | while IFS= read -r line; do log_warn "$line"; done
+  local occ_pid; occ_pid=$(port_occupant_pid "$port")
+  [[ -n "$occ_pid" ]] && log_warn "  kill 명령: kill ${occ_pid}        (강제 종료: kill -9 ${occ_pid})"
+  log_warn ""
+
+  local choice
+  case "$policy" in
+    kill)
+      log_info "DEV_PORT_POLICY=kill: 점유 프로세스를 종료합니다..."
+      choice=1
+      ;;
+    fail)
+      log_err "DEV_PORT_POLICY=fail: 포트 ${port} 충돌. 중단합니다."
+      return 1
+      ;;
+    shift)
+      log_info "non-tty 환경: 다른 포트로 자동 전환합니다 (DEV_PORT_POLICY=shift)."
+      choice=2
+      ;;
+    *)
+      log_warn "[1] 점유 프로세스를 종료하고 ${port}을(를) 사용"
+      log_warn "[2] 다른 포트로 실행 (자동 탐색)"
+      log_warn "[3] 취소"
+      printf '%s' "[dev] 선택 (1/2/3): "
+      read -r choice </dev/tty 2>/dev/null || choice=3
+      ;;
+  esac
+
+  case "$choice" in
+    1)
+      if [[ -n "$occ_pid" ]]; then
+        local cur_user; cur_user=$(id -un 2>/dev/null || echo "")
+        local occ_user; occ_user=$(lsof -nP -iTCP:"$port" -sTCP:LISTEN 2>/dev/null | awk 'NR>1{print $3; exit}')
+        if [[ "$cur_user" == "$occ_user" || -z "$occ_user" ]]; then
+          log_info "PID ${occ_pid}를 종료합니다..."
+          kill "$occ_pid" 2>/dev/null || kill -9 "$occ_pid" 2>/dev/null || true
+          sleep 1
+        else
+          log_warn "다른 사용자($occ_user)의 프로세스라 직접 종료 불가."
+          log_info "  sudo kill ${occ_pid}"
+          log_info "[3] 취소로 전환합니다."
+          return 1
+        fi
+      fi
+      echo "$port"
+      ;;
+    2)
+      local free_port; free_port=$(find_free_port "$port") || {
+        log_err "빈 포트를 찾을 수 없습니다."; return 1
+      }
+      log_info "포트 ${port} → ${free_port} 으로 전환합니다."
+      update_env "$env_key" "$free_port"
+      load_env
+      echo "$free_port"
+      ;;
+    *)
+      log_info "취소했습니다."
+      return 1
+      ;;
+  esac
+}
+
+# ── 외부 컨테이너 충돌 감지 ─────────────────────────────────────────────────
+check_zombie_containers() {
+  # compose 메타데이터 없이 동명 컨테이너가 남아 있는 경우
+  local names; names=$(docker ps -a --format '{{.Names}}' 2>/dev/null \
+    | grep -E "^(${COMPOSE_PROJECT}[-_]|nyamnyam-dev[-_])" || true)
+  [[ -z "$names" ]] && return 0
+
+  # compose가 직접 관리하는 컨테이너는 제외
+  local managed; managed=$(compose_run ps -q 2>/dev/null | xargs docker inspect --format '{{.Name}}' 2>/dev/null | tr -d '/' || true)
+  local zombies=""
+  while IFS= read -r name; do
+    echo "$managed" | grep -qxF "$name" 2>/dev/null || zombies="$zombies $name"
+  done <<< "$names"
+
+  [[ -z "$zombies" || "$zombies" == " " ]] && return 0
+
+  log_warn "compose 외부 동명 컨테이너가 감지됐습니다: $zombies"
+  printf '%s' "[dev] 제거 후 계속할까요? (y/N): "
+  local ans
+  read -r ans </dev/tty 2>/dev/null || ans="N"
+  if echo "$ans" | grep -qi "^y$"; then
+    for name in $zombies; do
+      docker rm -f "$name" >/dev/null 2>&1 && log_info "제거: $name" || true
+    done
+  else
+    log_info "취소했습니다."
+    return 1
+  fi
+}
+
+# ── schema.sql vs 볼륨 mtime 경고 ────────────────────────────────────────────
+warn_schema_drift() {
+  local schema_file="$SCRIPT_DIR/backend/src/main/resources/db/schema.sql"
+  [[ -f "$schema_file" ]] || return 0
+
+  local vol_created
+  vol_created=$(docker volume inspect "${COMPOSE_PROJECT}_db_data" \
+    --format '{{.CreatedAt}}' 2>/dev/null || true)
+  [[ -z "$vol_created" ]] && return 0  # 볼륨 없음 = 신규 기동, 경고 불필요
+
+  # ISO 8601 → epoch 비교 (macOS/Linux 공통)
+  local schema_epoch vol_epoch
+  if [[ "$(uname)" == "Darwin" ]]; then
+    schema_epoch=$(stat -f "%m" "$schema_file" 2>/dev/null || echo 0)
+    # Docker CreatedAt: "2024-01-15T10:30:00Z" 또는 "2024-01-15 10:30:00 +0000 UTC" 두 포맷 처리
+    vol_epoch=$(date -j -f "%Y-%m-%dT%H:%M:%S" "${vol_created%.*}" "+%s" 2>/dev/null \
+      || date -j -f "%Y-%m-%d %H:%M:%S" "${vol_created% +*}" "+%s" 2>/dev/null \
+      || echo 0)
+  else
+    schema_epoch=$(stat -c "%Y" "$schema_file" 2>/dev/null || echo 0)
+    vol_epoch=$(date -d "$vol_created" "+%s" 2>/dev/null || echo 0)
+  fi
+
+  # epoch=0은 파싱 실패 — 경고 억제
+  [[ "$vol_epoch" -eq 0 ]] && return 0
+
+  if [[ "$schema_epoch" -gt "$vol_epoch" ]]; then
+    log_warn "schema.sql 이 볼륨 생성 시각보다 최신입니다."
+    log_warn "스키마 변경 사항을 반영하려면: ./dev reset"
+  fi
+}
+
+# ── up ───────────────────────────────────────────────────────────────────────
+cmd_up() {
+  local detach=0
+  [[ "${1:-}" == "--detach" ]] && detach=1
+
+  # 1. 환경 점검
+  require_docker || return 1
+  require_node   || return 1
+  ensure_env     || return 1
+  load_env
+
+  # 2. stale PID 정리
+  read_pid_file "$VITE_PID_FILE" >/dev/null
+
+  # 3. 이미 실행 중 감지
+  if compose_running && vite_running; then
+    log_info "이미 실행 중입니다. 로그를 보려면: ./dev logs"
+    return 0
+  fi
+
+  # 4. 외부 컨테이너 충돌 감지
+  check_zombie_containers || return 1
+
+  # 5. 포트 충돌 해결 (순차)
+  resolve_port DB_HOST_PORT 3306      >/dev/null || return 1
+  resolve_port BACKEND_HOST_PORT 8080 >/dev/null || return 1
+  resolve_port VITE_HOST_PORT 5173    >/dev/null || return 1
+  load_env  # 포트 변경 반영
+
+  # 6. schema.sql vs 볼륨 경고
+  warn_schema_drift
+
+  # 7. compose up (backend healthcheck까지 대기)
+  log_info "DB + backend 기동 중 (처음 빌드 시 수분 소요)..."
+  if ! compose_run up --build --wait 2>&1 | while IFS= read -r line; do log_dim "$line"; done; then
+    log_err "컨테이너 기동 실패. 최근 로그:"
+    compose_run logs --tail=50 backend 2>/dev/null | while IFS= read -r line; do printf '  %s\n' "$line"; done
+    log_info "자세한 로그: ./dev logs backend"
+    return 1
+  fi
+  log_info "DB + backend 준비 완료."
+
+  # 8. Vue dev server
+  start_vite || return 1
+
+  # 9. 서비스 URL 출력
+  local be_port="${BACKEND_HOST_PORT:-8080}"
+  local fe_port="${VITE_HOST_PORT:-5173}"
+  local db_port="${DB_HOST_PORT:-3306}"
+  local db_name="${MYSQL_DATABASE:-nyamnyam}"
+  log_bold ""
+  log_bold "══════════════════════════════════════════"
+  log_bold "  Frontend  : http://localhost:${fe_port}"
+  log_bold "  Backend   : http://localhost:${be_port}"
+  log_bold "  MySQL     : mysql://localhost:${db_port}/${db_name}"
+  log_bold "══════════════════════════════════════════"
+
+  if [[ "$detach" -eq 1 ]]; then
+    log_info "백그라운드 모드로 실행 중. 종료: ./dev down"
+    return 0
+  fi
+
+  # 포그라운드: vite 로그 tail, Ctrl+C 시 down
+  local _shutdown_count=0
+  _graceful_shutdown() {
+    _shutdown_count=$(( _shutdown_count + 1 ))
+    if [[ $_shutdown_count -ge 2 ]]; then
+      log_warn "강제 종료합니다..."
+      stop_vite   # vite 먼저 정리
+      exit 1
+    fi
+    echo ""
+    log_info "종료 중... (한 번 더 Ctrl+C 누르면 강제 종료)"
+    cmd_down
+    exit 0
+  }
+  trap '_graceful_shutdown' INT TERM
+
+  log_info "로그 출력 중 (Ctrl+C 로 종료)..."
+  tail -f "$VITE_LOG_FILE" 2>/dev/null &
+  local tail_pid=$!
+  wait "$tail_pid" 2>/dev/null || true
+}
+
+# ── down ─────────────────────────────────────────────────────────────────────
+cmd_down() {
+  local force=0
+  [[ "${1:-}" == "--force" ]] && force=1
+
+  stop_vite
+
+  if docker info >/dev/null 2>&1; then
+    if compose_running || [[ "$force" -eq 1 ]]; then
+      log_info "컨테이너를 종료합니다..."
+      compose_run down 2>/dev/null || true
+    fi
+
+    if [[ "$force" -eq 1 ]]; then
+      log_info "--force: 잔존 네트워크 정리 중..."
+      docker network prune -f --filter "label=com.docker.compose.project=${COMPOSE_PROJECT}" 2>/dev/null || true
+      rm -f "$VITE_PID_FILE"
+    fi
+  fi
+  log_info "종료 완료."
+}
+
+# ── status ───────────────────────────────────────────────────────────────────
+cmd_status() {
+  load_env
+  local be_port="${BACKEND_HOST_PORT:-8080}"
+  local fe_port="${VITE_HOST_PORT:-5173}"
+  local db_port="${DB_HOST_PORT:-3306}"
+
+  # db
+  if docker info >/dev/null 2>&1; then
+    local db_state; db_state=$(compose_run ps -a --format '{{.State}}' db 2>/dev/null | head -1 || echo "stopped")
+    printf '[dev] %-12s [%s] port=%s\n' "db" "${db_state:-stopped}" "$db_port"
+
+    local be_state; be_state=$(compose_run ps -a --format '{{.State}}' backend 2>/dev/null | head -1 || echo "stopped")
+    printf '[dev] %-12s [%s] port=%s\n' "backend" "${be_state:-stopped}" "$be_port"
+  else
+    printf '[dev] %-12s [%s] port=%s\n' "db"      "stopped (docker 미실행)" "$db_port"
+    printf '[dev] %-12s [%s] port=%s\n' "backend" "stopped (docker 미실행)" "$be_port"
+  fi
+
+  # vite
+  local vite_pid; vite_pid=$(read_pid_file "$VITE_PID_FILE")
+  if [[ -n "$vite_pid" ]]; then
+    printf '[dev] %-12s [running] port=%s pid=%s\n' "frontend" "$fe_port" "$vite_pid"
+  else
+    printf '[dev] %-12s [stopped] port=%s\n' "frontend" "$fe_port"
+  fi
+}
+
+# ── logs ─────────────────────────────────────────────────────────────────────
+cmd_logs() {
+  local svc="${1:-}"
+  case "$svc" in
+    frontend|vite)
+      if [[ -f "$VITE_LOG_FILE" ]]; then
+        tail -f "$VITE_LOG_FILE"
+      else
+        log_warn "vite 로그 파일이 없습니다. (./dev up 실행 전)"; return 1
+      fi
+      ;;
+    *)
+      require_docker || return 1
+      if [[ -n "$svc" ]]; then
+        compose_run logs -f "$svc"
+      else
+        compose_run logs -f
+      fi
+      ;;
+  esac
+}
+
+# ── restart ───────────────────────────────────────────────────────────────────
+cmd_restart() {
+  local svc="${1:-backend}"
+  case "$svc" in
+    frontend|vite)
+      load_env
+      stop_vite
+      start_vite
+      ;;
+    *)
+      require_docker || return 1
+      log_info "$svc 재시작 중..."
+      compose_run restart "$svc"
+      ;;
+  esac
+}
+
+# ── reset ─────────────────────────────────────────────────────────────────────
+cmd_reset() {
+  log_warn "MySQL 볼륨을 삭제합니다. 모든 데이터가 사라집니다."
+  printf '%s' "[dev] 계속하려면 'yes'를 입력하세요: "
+  local ans
+  read -r ans
+  if [[ "$ans" != "yes" ]]; then
+    log_info "취소했습니다."
+    return 0
+  fi
+
+  cmd_down
+  require_docker || return 1
+  log_info "볼륨 삭제 중..."
+  compose_run down --volumes 2>/dev/null || true
+  log_info "볼륨 삭제 완료. 다음 'up' 시 스키마가 재적용됩니다."
+}
+
+# ── doctor ────────────────────────────────────────────────────────────────────
+cmd_doctor() {
+  local ok=1
+
+  # Docker
+  if docker info >/dev/null 2>&1; then
+    log_info "docker     [OK] $(docker --version 2>/dev/null | head -1)"
+  else
+    log_err "docker     [FAIL] Docker 데몬이 실행 중이지 않습니다."
+    if [[ "$(uname)" == "Darwin" ]]; then
+      log_dim "  open -a Docker"
+    fi
+    ok=0
+  fi
+
+  # docker compose v2
+  if docker compose version >/dev/null 2>&1; then
+    log_info "compose    [OK] $(docker compose version 2>/dev/null)"
+  else
+    log_err "compose    [FAIL] docker compose v2 를 찾을 수 없습니다."
+    ok=0
+  fi
+
+  # node
+  if command -v node >/dev/null 2>&1; then
+    local nv; nv=$(node --version 2>/dev/null | tr -d 'v')
+    local nmaj=${nv%%.*}
+    if [[ "$nmaj" -ge 20 && "$nmaj" -ne 21 ]]; then
+      log_info "node       [OK] v${nv}"
+    elif [[ "$nmaj" -eq 21 ]]; then
+      log_warn "node       [WARN] v${nv} — engines 범위 밖 (node ^20.19.0 || >=22.12.0 권장)"
+    else
+      log_err "node       [FAIL] v${nv} — node 20 이상 필요 (^20.19.0 || >=22.12.0)"
+      log_dim "  https://nodejs.org"
+      ok=0
+    fi
+  else
+    log_err "node       [FAIL] 설치되지 않음. node 20 이상을 설치해주세요."
+    ok=0
+  fi
+
+  # java (정보성 — 컨테이너에서 빌드하므로 강제 아님)
+  if command -v java >/dev/null 2>&1; then
+    local jv; jv=$(java --version 2>/dev/null | head -1)
+    log_info "java       [OK] $jv (컨테이너 빌드라 호스트는 선택)"
+  else
+    log_warn "java       [INFO] 호스트에 java 없음 (컨테이너에서 빌드하므로 무방)"
+  fi
+
+  # .env
+  ensure_env 2>/dev/null || true
+  [[ -f "$ROOT_ENV" ]] && log_info ".env       [OK] $ROOT_ENV" || { log_err ".env       [FAIL]"; ok=0; }
+  [[ -f "$FE_ENV" ]]   && log_info "frontend/.env [OK]" || log_warn "frontend/.env [INFO] 없음 (up 시 자동 생성)"
+
+  # CORS 휴리스틱 (1회성 안내)
+  if ! grep -qrE "CorsConfiguration|@CrossOrigin|addCorsMappings" \
+       "$SCRIPT_DIR/backend/src/main/java" 2>/dev/null; then
+    log_warn "CORS 설정을 찾지 못했습니다. vite proxy 사용을 권장합니다."
+    log_dim "  frontend/vite.config.ts에 proxy 설정을 추가하면 CORS 없이 API 호출 가능."
+  fi
+
+  if [[ "$ok" -eq 1 ]]; then
+    log_info "모든 필수 환경이 준비됐습니다."
+    return 0
+  else
+    log_err "일부 환경이 준비되지 않았습니다. 위 내용을 확인해주세요."
+    return 1
+  fi
+}
+
+# ── 진입점 ───────────────────────────────────────────────────────────────────
+main() {
+  local cmd="${1:-help}"
+  shift || true
+
+  case "$cmd" in
+    up)       cmd_up "$@" ;;
+    down)     cmd_down "$@" ;;
+    status)   cmd_status ;;
+    logs)     cmd_logs "$@" ;;
+    restart)  cmd_restart "$@" ;;
+    reset)    cmd_reset ;;
+    doctor)   cmd_doctor ;;
+    help|-h|--help) cmd_help ;;
+    *)
+      log_err "알 수 없는 명령: $cmd"
+      log_dim "사용법: ./dev [up|down|status|logs|restart|reset|doctor]"
+      exit 2
+      ;;
+  esac
+}
+
+main "$@"

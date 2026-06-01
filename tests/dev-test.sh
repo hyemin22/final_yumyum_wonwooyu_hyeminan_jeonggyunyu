@@ -152,22 +152,28 @@ _timeout() {
 # ── DB 헬퍼 (integration 테스트용) ──────────────────────────────────────────
 # DB 자격증명은 루트 .env에서 읽어옴. 하드코딩 금지.
 _load_db_creds() {
-  MYSQL_ROOT_PASSWORD="devpass"  # fallback (첫 up 전 .env 없을 수도 있음)
-  MYSQL_DATABASE="nyamnyam"
   local env_file="$REPO_ROOT/.env"
-  if [[ -f "$env_file" ]]; then
-    local val
-    val=$(grep -E '^MYSQL_ROOT_PASSWORD=' "$env_file" 2>/dev/null | tail -1 | cut -d= -f2-)
-    [[ -n "$val" ]] && MYSQL_ROOT_PASSWORD="$val"
-    val=$(grep -E '^MYSQL_DATABASE=' "$env_file" 2>/dev/null | tail -1 | cut -d= -f2-)
-    [[ -n "$val" ]] && MYSQL_DATABASE="$val"
+  if [[ ! -f "$env_file" ]]; then
+    # .env가 없으면 DB 접속 불가 — caller가 skip 처리해야 함
+    MYSQL_ROOT_PASSWORD=""; MYSQL_DATABASE=""
+    return 1
+  fi
+  MYSQL_ROOT_PASSWORD=""
+  MYSQL_DATABASE="nyamnyam"  # compose.yaml의 MYSQL_DATABASE 기본값
+  local val
+  val=$(grep -E '^MYSQL_ROOT_PASSWORD=' "$env_file" 2>/dev/null | tail -1 | cut -d= -f2- | tr -d '"' | tr -d "'")
+  [[ -n "$val" ]] && MYSQL_ROOT_PASSWORD="$val"
+  val=$(grep -E '^MYSQL_DATABASE=' "$env_file" 2>/dev/null | tail -1 | cut -d= -f2- | tr -d '"' | tr -d "'")
+  [[ -n "$val" ]] && MYSQL_DATABASE="$val"
+  if [[ -z "$MYSQL_ROOT_PASSWORD" ]]; then
+    MYSQL_ROOT_PASSWORD=""; return 1
   fi
 }
 
-# DB에 SQL 실행. 반환: SQL 실행 결과 (stdout)
+# DB에 SQL 실행. 반환: SQL 실행 결과 (stdout). .env 없으면 1 반환.
 db_exec_sql() {
   local sql="$1"
-  _load_db_creds
+  _load_db_creds || return 1
   docker compose -p "$COMPOSE_PROJECT" exec -T db \
     mysql -uroot -p"${MYSQL_ROOT_PASSWORD}" "${MYSQL_DATABASE}" \
     -sNe "$sql" 2>/dev/null
@@ -257,19 +263,14 @@ test_A3_node_version_too_old() {
   section "A3: node 18.x → doctor가 차단"
   require_dev "A3" || return
   local fdir; fdir=$(make_fake_dir)
-  # node 버전만 18.x로 위장
-  cat > "$fdir/node" <<'FAKE'
+  # node 버전만 18.x로 위장. 다른 명령은 실제 실행 파일로 위임 (재귀 방지)
+  local real_node; real_node=$(command -v node 2>/dev/null || true)
+  cat > "$fdir/node" <<FAKE
 #!/bin/sh
-if [ "$1" = "--version" ]; then echo "v18.20.4"; exit 0; fi
-exec node "$@"
+if [ "\$1" = "--version" ]; then echo "v18.20.4"; exit 0; fi
+exec ${real_node:-node} "\$@"
 FAKE
   chmod +x "$fdir/node"
-  # npm도 필요
-  cat > "$fdir/npm" <<'FAKE'
-#!/bin/sh
-exec npm "$@"
-FAKE
-  chmod +x "$fdir/npm"
 
   local out exit_code=0
   out=$(PATH="$fdir:$PATH" "$DEV_SCRIPT" doctor 2>&1) || exit_code=$?
@@ -310,7 +311,8 @@ test_A4_env_auto_copy() {
   [[ -f "$root_env" ]] && pass "A4: 루트 .env 자동 생성" || fail "A4: 루트 .env 생성 안 됨"
   [[ -f "$fe_env" ]]   && pass "A4: frontend/.env 자동 생성" || fail "A4: frontend/.env 생성 안 됨"
 
-  # 복원 (trap도 동일 작업 — trap은 에러/인터럽트 시 보조)
+  # trap 해제 후 수동 복원 (bash 3.2: RETURN trap에서 local 변수 접근 불안정)
+  trap '' RETURN
   [[ -f "$root_bak" ]] && mv "$root_bak" "$root_env" || rm -f "$root_env"
   [[ -f "$fe_bak" ]]   && mv "$fe_bak"   "$fe_env"   || rm -f "$fe_env"
 }
@@ -380,11 +382,19 @@ test_D6_non_interactive_auto_shift() {
   local nc_pid; nc_pid=$(occupy_port 8080)
   sleep 0.3
 
+  # .env 스냅샷 — 포트 시프트 시 update_env가 .env를 영구 변경하므로 복원 필요
+  local env_snapshot; env_snapshot=$(cat "$REPO_ROOT/.env" 2>/dev/null || true)
+  trap '[[ -n "$env_snapshot" ]] && printf "%s\n" "$env_snapshot" > "$REPO_ROOT/.env" || true
+        free_port "$nc_pid" 2>/dev/null || true' RETURN
+
   # stdin을 파이프로 연결 → non-tty
   local out exit_code=0
   out=$(echo "" | _timeout 10 "$DEV_SCRIPT" up 2>&1) || exit_code=$?
   free_port "$nc_pid"
   "$DEV_SCRIPT" down >/dev/null 2>&1 || true
+  # .env 복원 (trap도 동일 — trap은 오류/인터럽트 시 보조)
+  trap '' RETURN
+  [[ -n "$env_snapshot" ]] && printf "%s\n" "$env_snapshot" > "$REPO_ROOT/.env" || true
 
   # hang 없이 종료됐는지 확인 (timeout 10초 내 완료)
   if [[ "$exit_code" -eq 124 ]]; then
