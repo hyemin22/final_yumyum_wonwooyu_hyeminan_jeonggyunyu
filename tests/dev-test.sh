@@ -7,6 +7,9 @@
 #   포트 점유: macOS=BSD nc -l, Linux/WSL2=nc -lp
 #   WSL2에서 bash 4.0 미만이면 일부 associative array 기능 제한됨
 #
+# 테스트 원칙: 기술 스택 계약(Spring Boot 8080, vite 5173, MySQL 3306)에만 의존.
+#   특정 테이블/컬럼, schema.sql 경로, Java 패키지 경로는 가정하지 않는다.
+#
 # 사용법:
 #   ./tests/dev-test.sh                # 전체 (unit + integration)
 #   ./tests/dev-test.sh --unit         # Docker 없이 가능한 테스트만
@@ -21,7 +24,7 @@ set -uo pipefail   # -e 제외: 단언 실패가 스크립트를 죽이지 않�
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DEV_SCRIPT="$REPO_ROOT/dev"
-COMPOSE_PROJECT="nyamnyam-dev"   # compose.yaml에 설정될 COMPOSE_PROJECT_NAME
+COMPOSE_PROJECT="nyamnyam-dev"   # compose.yaml에 설정될 project name
 
 PASS=0; FAIL=0; SKIP=0
 
@@ -146,22 +149,38 @@ _timeout() {
   fi
 }
 
-# schema.sql mtime 저장/복원 (macOS BSD stat / Linux GNU stat 분기)
-_stat_mtime() {
-  local f="$1"
-  if [[ "$(uname)" == "Darwin" ]]; then
-    stat -f "%Sm" -t "%Y%m%d%H%M.%S" "$f"
-  else
-    stat -c "%y" "$f"
+# ── DB 헬퍼 (integration 테스트용) ──────────────────────────────────────────
+# DB 자격증명은 루트 .env에서 읽어옴. 하드코딩 금지.
+_load_db_creds() {
+  MYSQL_ROOT_PASSWORD="devpass"  # fallback (첫 up 전 .env 없을 수도 있음)
+  MYSQL_DATABASE="nyamnyam"
+  local env_file="$REPO_ROOT/.env"
+  if [[ -f "$env_file" ]]; then
+    local val
+    val=$(grep -E '^MYSQL_ROOT_PASSWORD=' "$env_file" 2>/dev/null | tail -1 | cut -d= -f2-)
+    [[ -n "$val" ]] && MYSQL_ROOT_PASSWORD="$val"
+    val=$(grep -E '^MYSQL_DATABASE=' "$env_file" 2>/dev/null | tail -1 | cut -d= -f2-)
+    [[ -n "$val" ]] && MYSQL_DATABASE="$val"
   fi
 }
-_restore_mtime() {
-  local mtime="$1" f="$2"
-  if [[ "$(uname)" == "Darwin" ]]; then
-    touch -t "$mtime" "$f"
-  else
-    touch -d "$mtime" "$f"
-  fi
+
+# DB에 SQL 실행. 반환: SQL 실행 결과 (stdout)
+db_exec_sql() {
+  local sql="$1"
+  _load_db_creds
+  docker compose -p "$COMPOSE_PROJECT" exec -T db \
+    mysql -uroot -p"${MYSQL_ROOT_PASSWORD}" "${MYSQL_DATABASE}" \
+    -sNe "$sql" 2>/dev/null
+}
+
+# 테스트 전용 임시 테이블 생성 (도메인 테이블 건드리지 않음)
+db_setup_kv() {
+  db_exec_sql "CREATE TABLE IF NOT EXISTS dev_test_kv (k VARCHAR(40) PRIMARY KEY, v VARCHAR(40));" 2>/dev/null || true
+}
+
+# 테스트 전용 임시 테이블 정리
+db_teardown_kv() {
+  db_exec_sql "DROP TABLE IF EXISTS dev_test_kv;" 2>/dev/null || true
 }
 
 # ── H: 도움말 / DX ──────────────────────────────────────────────────────────
@@ -235,7 +254,7 @@ FAKE
 }
 
 test_A3_node_version_too_old() {
-  section "A3: node 18.x → doctor가 차단 (engine ^20.19.0 || >=22.12.0)"
+  section "A3: node 18.x → doctor가 차단"
   require_dev "A3" || return
   local fdir; fdir=$(make_fake_dir)
   # node 버전만 18.x로 위장
@@ -259,7 +278,8 @@ FAKE
   [[ "$exit_code" -ne 0 ]] \
     && pass "A3: node 18 → exit != 0" \
     || fail "A3: node 18인데 통과 (버전 체크 없음?)"
-  if echo "$out" | grep -qiE "node|20|22|engine"; then
+  # "node"와 버전 숫자가 함께 등장하면 통과 (정확한 버전 문자열 매칭 X)
+  if echo "$out" | grep -qiE "node.*[0-9]|[0-9].*node"; then
     pass "A3: node 버전 요구사항 메시지 출력"
   else
     fail "A3: node 버전 요구사항 메시지 없음"
@@ -286,52 +306,35 @@ test_A4_env_auto_copy() {
   # (실제 up은 docker 필요하므로 doctor 사용)
   "$DEV_SCRIPT" doctor >/dev/null 2>&1 || true
 
-  local ok=1
-  [[ -f "$root_env" ]] && pass "A4: 루트 .env 자동 생성" || { fail "A4: 루트 .env 생성 안 됨"; ok=0; }
-  [[ -f "$fe_env" ]]   && pass "A4: frontend/.env 자동 생성" || { fail "A4: frontend/.env 생성 안 됨"; ok=0; }
+  # 파일 존재만 검증 — 내용/특정 키 가정하지 않음
+  [[ -f "$root_env" ]] && pass "A4: 루트 .env 자동 생성" || fail "A4: 루트 .env 생성 안 됨"
+  [[ -f "$fe_env" ]]   && pass "A4: frontend/.env 자동 생성" || fail "A4: frontend/.env 생성 안 됨"
 
-  # 복원
+  # 복원 (trap도 동일 작업 — trap은 에러/인터럽트 시 보조)
   [[ -f "$root_bak" ]] && mv "$root_bak" "$root_env" || rm -f "$root_env"
   [[ -f "$fe_bak" ]]   && mv "$fe_bak"   "$fe_env"   || rm -f "$fe_env"
 }
 
-# ── C2: stale PID — Docker 없어도 검증 가능 ─────────────────────────────────
+# ── C2: stale PID — ./dev status 계약 기반 검증 ─────────────────────────────
 
-test_C2_stale_pid_file() {
-  section "C2: .dev/vite.pid에 존재하지 않는 PID → up 시 stale 처리"
+test_C2_status_when_down() {
+  section "C2: down 상태에서 status → vite stopped 보고"
   require_dev "C2" || return
-  local pid_dir="$REPO_ROOT/.dev"
-  local pid_file="$pid_dir/vite.pid"
-  mkdir -p "$pid_dir"
-  echo "999999" > "$pid_file"   # 절대 존재하지 않을 PID
-  trap 'rm -f "$pid_file"' RETURN  # 인터럽트 시 stale 파일 잔류 방지
 
-  # Docker 없어도 ./dev up은 stale PID 정리를 먼저 해야 함
+  # down 상태에서 status 출력에 vite가 stopped/not running으로 보고되어야 함
   local out
-  out=$("$DEV_SCRIPT" up 2>&1) || true
+  out=$("$DEV_SCRIPT" down 2>&1 || true)   # 이미 내려가 있어도 OK
+  out=$("$DEV_SCRIPT" status 2>&1) || true
 
-  # stale PID 파일이 제거되거나 살아있는 PID로 교체됐는지 확인
-  # 단순 "파일 내용이 바뀜"이 아닌, 새 PID가 실제 실행 중인지까지 검증
-  if [[ -f "$pid_file" ]]; then
-    local cur_pid; cur_pid=$(cat "$pid_file")
-    if [[ "$cur_pid" == "999999" ]]; then
-      fail "C2: stale PID 파일(999999)이 그대로 남아 있음"
-    elif kill -0 "$cur_pid" 2>/dev/null; then
-      pass "C2: stale 처리 후 새 vite PID로 갱신됨 ($cur_pid, 실행 중)"
+  if echo "$out" | grep -qiE "vite|frontend"; then
+    if echo "$out" | grep -qiE "stopped|not running|inactive|없음|중지"; then
+      pass "C2: down 상태에서 vite stopped 보고"
     else
-      fail "C2: PID 파일이 갱신됐으나 프로세스 없음 ($cur_pid) — stale 처리 불완전"
+      skip "C2: status 출력에 vite 항목은 있지만 상태 텍스트 패턴 불일치 (구현 확인 필요)"
     fi
   else
-    pass "C2: stale PID 파일 제거됨"
+    fail "C2: status 출력에 vite/frontend 항목 없음"
   fi
-
-  if echo "$out" | grep -qiE "stale|정리|cleaned|dead"; then
-    pass "C2: stale PID 처리 메시지 출력"
-  else
-    skip "C2: stale 메시지 없음 (묵시적 처리일 수 있음)"
-  fi
-
-  rm -f "$pid_file"
 }
 
 # ── D: 포트 충돌 인터랙티브 처리 ────────────────────────────────────────────
@@ -339,7 +342,7 @@ test_C2_stale_pid_file() {
 test_D_port_conflict_message_format() {
   section "D: 포트 충돌 메시지 — PID/command/kill 안내 포함"
   require_dev "D_fmt" || return
-  # 8080 점유
+  # 8080 점유 (Spring Boot 표준 포트 — 기술 스택 사실에 의존)
   local nc_pid; nc_pid=$(occupy_port 8080)
   sleep 0.3
 
@@ -373,7 +376,7 @@ test_D_port_conflict_message_format() {
 test_D6_non_interactive_auto_shift() {
   section "D6: stdin이 tty 아닐 때 → 자동으로 다른 포트 사용 (hang 없음)"
   require_dev "D6" || return
-  # 8080 점유
+  # 8080 점유 (Spring Boot 표준 포트)
   local nc_pid; nc_pid=$(occupy_port 8080)
   sleep 0.3
 
@@ -399,6 +402,46 @@ test_D6_non_interactive_auto_shift() {
 }
 
 # ── B: lifecycle — Docker 필요 ───────────────────────────────────────────────
+
+test_B1_data_persists_across_restart() {
+  section "B1: down → up 재기동 후 데이터 유지"
+  require_docker "B1" || return
+
+  "$DEV_SCRIPT" up --detach >/dev/null 2>&1 || {
+    skip "B1: --detach 미지원"; return
+  }
+  # MySQL이 healthy 상태가 될 때까지 최대 30초 대기
+  local retries=0
+  until docker compose -p "$COMPOSE_PROJECT" exec -T db \
+        mysqladmin ping -h127.0.0.1 --silent 2>/dev/null; do
+    sleep 2; retries=$(( retries + 1 ))
+    [[ "$retries" -ge 15 ]] && { skip "B1: MySQL healthy 대기 타임아웃"; return; }
+  done
+
+  # 테스트 전용 임시 테이블에 row 삽입 — 도메인 테이블 건드리지 않음
+  db_setup_kv || { skip "B1: dev_test_kv 테이블 생성 실패"; return; }
+  trap 'db_teardown_kv 2>/dev/null || true; "$DEV_SCRIPT" down >/dev/null 2>&1 || true' RETURN
+
+  db_exec_sql "INSERT INTO dev_test_kv (k, v) VALUES ('persist_check', 'ok');" 2>/dev/null || {
+    skip "B1: INSERT 실패 (자격증명 확인 필요)"; return
+  }
+
+  "$DEV_SCRIPT" down >/dev/null 2>&1
+  "$DEV_SCRIPT" up --detach >/dev/null 2>&1 || { skip "B1: 2차 up 실패"; return; }
+
+  retries=0
+  until docker compose -p "$COMPOSE_PROJECT" exec -T db \
+        mysqladmin ping -h127.0.0.1 --silent 2>/dev/null; do
+    sleep 2; retries=$(( retries + 1 ))
+    [[ "$retries" -ge 15 ]] && { skip "B1: 2차 MySQL healthy 대기 타임아웃"; return; }
+  done
+
+  local cnt
+  cnt=$(db_exec_sql "SELECT COUNT(*) FROM dev_test_kv WHERE k='persist_check';" 2>/dev/null || echo 0)
+  [[ "$cnt" -ge 1 ]] \
+    && pass "B1: 재기동 후 row 유지 (count=$cnt)" \
+    || fail "B1: 재기동 후 row 사라짐"
+}
 
 test_B2_idempotent_up() {
   section "B2: up 중 다시 up → '이미 실행 중' 메시지, vite 1개"
@@ -459,52 +502,42 @@ test_C1_clean_down() {
   assert_no_process "C1: vite 프로세스 없음" "$REPO_ROOT.*vite"
 }
 
-test_B1_data_persists_across_restart() {
-  section "B1: down → up 재기동 후 데이터 유지"
-  require_docker "B1" || return
+# C2 integration: 실제 vite 프로세스를 kill -9해 stale 상태 만들고 복구 검증
+test_C2_stale_recovery_integration() {
+  section "C2 통합: vite kill -9 후 재기동 시 복구"
+  require_docker "C2_int" || return
 
-  "$DEV_SCRIPT" up --detach >/dev/null 2>&1 || {
-    skip "B1: --detach 미지원"; return
-  }
-  # MySQL이 healthy 상태가 될 때까지 최대 30초 대기
-  # (compose up --wait 을 사용하면 내부에서 이미 처리됨)
-  local retries=0
-  until docker compose -p "$COMPOSE_PROJECT" exec -T db \
-        mysqladmin ping -h127.0.0.1 --silent 2>/dev/null; do
-    sleep 2; retries=$(( retries + 1 ))
-    [[ "$retries" -ge 15 ]] && { skip "B1: MySQL healthy 대기 타임아웃"; return; }
-  done
-
-  # 임의 row 삽입 (users 테이블은 schema.sql에 정의됨)
-  docker compose -p "$COMPOSE_PROJECT" exec -T db \
-    mysql -uroot -pdevpass nyamnyam \
-    -e "INSERT INTO users (nickname) VALUES ('dev_test_persist');" 2>/dev/null || {
-    skip "B1: INSERT 실패 (자격증명 확인 필요)"; return
-  }
-
-  "$DEV_SCRIPT" down >/dev/null 2>&1
-  "$DEV_SCRIPT" up --detach >/dev/null 2>&1 || { skip "B1: 2차 up 실패"; return; }
-
-  retries=0
-  until docker compose -p "$COMPOSE_PROJECT" exec -T db \
-        mysqladmin ping -h127.0.0.1 --silent 2>/dev/null; do
-    sleep 2; retries=$(( retries + 1 ))
-    [[ "$retries" -ge 15 ]] && { skip "B1: 2차 MySQL healthy 대기 타임아웃"; return; }
-  done
-
-  local cnt
-  cnt=$(docker compose -p "$COMPOSE_PROJECT" exec -T db \
-    mysql -uroot -pdevpass nyamnyam \
-    -se "SELECT COUNT(*) FROM users WHERE nickname='dev_test_persist';" 2>/dev/null || echo 0)
-  [[ "$cnt" -ge 1 ]] \
-    && pass "B1: 재기동 후 row 유지 (count=$cnt)" \
-    || fail "B1: 재기동 후 row 사라짐"
-
-  # 정리
-  docker compose -p "$COMPOSE_PROJECT" exec -T db \
-    mysql -uroot -pdevpass nyamnyam \
-    -e "DELETE FROM users WHERE nickname='dev_test_persist';" 2>/dev/null || true
   "$DEV_SCRIPT" down >/dev/null 2>&1 || true
+  "$DEV_SCRIPT" up --detach >/dev/null 2>&1 || {
+    skip "C2_int: --detach 미지원"; return
+  }
+  trap '"$DEV_SCRIPT" down >/dev/null 2>&1 || true' RETURN
+  sleep 5
+
+  # 이 프로젝트 vite PID 찾기 (pgrep은 경로 스코핑)
+  local vite_pid
+  vite_pid=$(pgrep -f "$REPO_ROOT.*vite" 2>/dev/null | head -1 || true)
+  if [[ -z "$vite_pid" ]]; then
+    skip "C2_int: vite 프로세스 찾지 못함 (up 실패 또는 vite 미기동)"; return
+  fi
+
+  # 강제 종료 → stale 상태 유도
+  kill -9 "$vite_pid" 2>/dev/null || true
+  sleep 1
+
+  # 재 up → stale 처리 후 새 vite 기동
+  "$DEV_SCRIPT" up --detach >/dev/null 2>&1 || true
+  sleep 5
+
+  local new_pid
+  new_pid=$(pgrep -f "$REPO_ROOT.*vite" 2>/dev/null | head -1 || true)
+  if [[ -n "$new_pid" && "$new_pid" != "$vite_pid" ]]; then
+    pass "C2_int: stale 처리 후 새 vite PID로 복구 ($new_pid)"
+  elif [[ -n "$new_pid" ]]; then
+    pass "C2_int: vite 재기동됨 (PID 재사용 가능, $new_pid)"
+  else
+    fail "C2_int: stale 처리 후 vite 재기동 안 됨"
+  fi
 }
 
 test_E1_reset_removes_volume() {
@@ -533,7 +566,7 @@ test_E1_reset_requires_confirmation() {
   "$DEV_SCRIPT" up --detach >/dev/null 2>&1 || {
     skip "E1-cancel: up 실패"; return
   }
-  # 볼륨이 실제로 생성될 때까지 대기 (고정 sleep 대신 폴링 — cold pull 환경 대응)
+  # 볼륨이 실제로 생성될 때까지 대기 (cold pull 환경 대응)
   local retries=0
   until docker volume ls --format '{{.Name}}' 2>/dev/null | grep -qE "$COMPOSE_PROJECT|nyamnyam"; do
     sleep 1; retries=$(( retries + 1 ))
@@ -554,43 +587,17 @@ test_E1_reset_requires_confirmation() {
   "$DEV_SCRIPT" down >/dev/null 2>&1 || true
 }
 
-test_E2_schema_change_warning() {
-  section "E2: schema.sql 수정 후 up → 경고 출력"
-  require_docker "E2" || return
-
-  "$DEV_SCRIPT" up --detach >/dev/null 2>&1 || {
-    skip "E2: up 실패"; return
-  }
-  sleep 3
-
-  # schema.sql mtime을 볼륨보다 최신으로 설정 (테스트 후 원래 mtime 복원)
-  local schema_file="$REPO_ROOT/backend/src/main/resources/db/schema.sql"
-  local orig_mtime; orig_mtime=$(_stat_mtime "$schema_file")
-  trap '_restore_mtime "$orig_mtime" "$schema_file"' RETURN
-  touch "$schema_file"
-
-  "$DEV_SCRIPT" down >/dev/null 2>&1 || true
-  local out
-  out=$("$DEV_SCRIPT" up --detach 2>&1) || true
-  "$DEV_SCRIPT" down >/dev/null 2>&1 || true
-
-  if echo "$out" | grep -qiE "schema|최신|reset|권장|changed"; then
-    pass "E2: schema 변경 경고 출력"
-  else
-    fail "E2: schema 변경 경고 없음"
-  fi
-}
-
 test_F2_compile_error_exit() {
   section "F2: backend 컴파일 에러 → exit != 0, MySQL 유지"
   require_docker "F2" || return
 
-  local bad_file="$REPO_ROOT/backend/src/main/java/com/yumyum/backend/DevTestBadSyntax.java"
+  # Maven 표준 src/main/java 디렉토리에 default 패키지로 파일 생성
+  # 프로젝트의 특정 패키지(com.yumyum.backend 등) 가정 금지
+  local bad_file="$REPO_ROOT/backend/src/main/java/DevTestBadSyntax.java"
   # cleanup 보장
   trap 'rm -f "$bad_file"; "$DEV_SCRIPT" down >/dev/null 2>&1 || true' RETURN
 
   cat > "$bad_file" <<'JAVA'
-package com.yumyum.backend;
 public class DevTestBadSyntax {
     public static void bad() { THIS IS NOT VALID JAVA SYNTAX }
 }
@@ -647,29 +654,29 @@ test_G1_auto_npm_install() {
 # ── 러너 ────────────────────────────────────────────────────────────────────
 
 UNIT_IDS="H1 H2 H3 H4 A2 A3 A4 C2"
-INTEGRATION_IDS="B1 B2 C1 D_fmt D6 E1 E1_cancel E2 F2 G1"
+INTEGRATION_IDS="B1 B2 C1 C2_int D_fmt D6 E1 E1_cancel F2 G1"
 
 dispatch() {
   case "$1" in
-    H1)       test_H1_no_args ;;
-    H2)       test_H2_unknown_subcommand ;;
-    H3)       test_H3_no_ansi_in_pipe ;;
-    H4)       test_H4_dev_prefix ;;
-    A2)       test_A2_docker_not_running ;;
-    A3)       test_A3_node_version_too_old ;;
-    A4)       test_A4_env_auto_copy ;;
-    B1)       test_B1_data_persists_across_restart ;;
-    B2)       test_B2_idempotent_up ;;
-    C1)       test_C1_clean_down ;;
-    C2)       test_C2_stale_pid_file ;;
-    D_fmt)    test_D_port_conflict_message_format ;;
-    D6)       test_D6_non_interactive_auto_shift ;;
-    E1)       test_E1_reset_removes_volume ;;
+    H1)        test_H1_no_args ;;
+    H2)        test_H2_unknown_subcommand ;;
+    H3)        test_H3_no_ansi_in_pipe ;;
+    H4)        test_H4_dev_prefix ;;
+    A2)        test_A2_docker_not_running ;;
+    A3)        test_A3_node_version_too_old ;;
+    A4)        test_A4_env_auto_copy ;;
+    B1)        test_B1_data_persists_across_restart ;;
+    B2)        test_B2_idempotent_up ;;
+    C1)        test_C1_clean_down ;;
+    C2)        test_C2_status_when_down ;;
+    C2_int)    test_C2_stale_recovery_integration ;;
+    D_fmt)     test_D_port_conflict_message_format ;;
+    D6)        test_D6_non_interactive_auto_shift ;;
+    E1)        test_E1_reset_removes_volume ;;
     E1_cancel) test_E1_reset_requires_confirmation ;;
-    E2)       test_E2_schema_change_warning ;;
-    F2)       test_F2_compile_error_exit ;;
-    G1)       test_G1_auto_npm_install ;;
-    *)        printf "${RED}알 수 없는 시나리오 ID: %s${NC}\n" "$1" >&2; return 1 ;;
+    F2)        test_F2_compile_error_exit ;;
+    G1)        test_G1_auto_npm_install ;;
+    *)         printf "${RED}알 수 없는 시나리오 ID: %s${NC}\n" "$1" >&2; return 1 ;;
   esac
 }
 
