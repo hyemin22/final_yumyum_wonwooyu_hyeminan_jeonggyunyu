@@ -3,6 +3,10 @@
 #
 # TDD 순서: ./dev 구현 전 실행 → 전부 FAIL.  구현 후 → 전부 PASS 목표.
 #
+# 플랫폼: macOS (bash 3.2+), Linux/WSL2 (bash 4.0+)
+#   포트 점유: macOS=BSD nc -l, Linux/WSL2=nc -lp
+#   WSL2에서 bash 4.0 미만이면 일부 associative array 기능 제한됨
+#
 # 사용법:
 #   ./tests/dev-test.sh                # 전체 (unit + integration)
 #   ./tests/dev-test.sh --unit         # Docker 없이 가능한 테스트만
@@ -102,16 +106,21 @@ require_docker() {
 }
 
 # 지정 포트를 nc로 점유. 반환: nc PID
+# macOS(BSD): nc -l <port>  /  Linux/WSL2: nc -lp <port>
 occupy_port() {
-  # BSD nc (macOS): nc -l <port>
-  nc -l "$1" >/dev/null 2>&1 &
+  local port="$1"
+  if [[ "$(uname)" == "Darwin" ]]; then
+    nc -l "$port" >/dev/null 2>&1 &
+  else
+    nc -lp "$port" >/dev/null 2>&1 &
+  fi
   echo $!
 }
 
 free_port() { kill "$1" 2>/dev/null || true; wait "$1" 2>/dev/null || true; }
 
 # fake binary를 임시 디렉토리에 생성. 반환: 디렉토리 경로
-make_fake_dir() { mktemp -d /tmp/dev-test-fake.XXXX; }
+make_fake_dir() { mktemp -d /tmp/dev-test-fake.XXXXXX; }
 
 # timeout 크로스플랫폼 래퍼 — macOS 기본에는 GNU timeout 없음
 # 반환 코드: 실제 명령 코드, 시간 초과 시 124 (GNU timeout 호환)
