@@ -1,4 +1,4 @@
--- 냠냠 DDL (ERD v6.1 기반)
+-- 냠냠 DDL (ERD v6.2 기반)
 -- PK: BIGINT AUTO_INCREMENT, 문자셋 utf8mb4
 -- 실행 전 USE nyamnyam; 확인
 --
@@ -7,6 +7,12 @@
 --  ~ meal_food_item: food_id(FK→food), grams 추가 (그램 수정 시 자동 재계산용)
 --  ~ story: status 추가 (렌더 비동기 폴링)
 --  ~ auth_identity: UNIQUE(provider, email) 추가 (이메일 가입 중복 방지)
+--
+-- v6.1 → v6.2 변경점
+--  ~ URL 컬럼 전체: VARCHAR(500) → VARCHAR(2000)
+--  ~ recipe.source_url UNIQUE: prefix 768자 적용 (utf8mb4 인덱스 한도 대응)
+--  ~ auth_identity.uk_provider_uid: UNIQUE(provider_uid) → UNIQUE(provider, provider_uid)
+--  ~ meal_food_item: is_ai_estimated 추가 (식약처DB vs AI 추정치 구분 플래그)
 
 USE nyamnyam;
 
@@ -15,7 +21,7 @@ USE nyamnyam;
 CREATE TABLE users (
                        id                BIGINT AUTO_INCREMENT PRIMARY KEY,
                        nickname          VARCHAR(50) NOT NULL,
-                       avatar_url        VARCHAR(500) NULL,
+                       avatar_url        VARCHAR(2000) NULL,
                        height_cm         INT NULL,
                        weight_kg         FLOAT NULL,
                        target_weight_kg  FLOAT NULL,
@@ -39,7 +45,7 @@ CREATE TABLE auth_identity (
                                password_hash VARCHAR(255) NULL,               -- 이메일 로그인용
                                updated_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
                                CONSTRAINT fk_auth_user FOREIGN KEY (user_id) REFERENCES users(id),
-                               CONSTRAINT uk_provider_uid UNIQUE (provider_uid),       -- 카카오 계정 중복 방지
+                               CONSTRAINT uk_provider_uid UNIQUE (provider, provider_uid), -- 카카오 계정 중복 방지
                                CONSTRAINT uk_email_login UNIQUE (provider, email)      -- 이메일 가입 중복 방지(provider별 스코프)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -50,7 +56,7 @@ CREATE TABLE meal_entry (
                             eaten_at   TIMESTAMP NOT NULL,
                             slot       VARCHAR(20) NOT NULL,               -- breakfast, lunch, dinner, snack, custom
                             slot_label VARCHAR(50) NULL,                   -- slot=custom일 때 유저 입력
-                            photo_url  VARCHAR(500) NULL,
+                            photo_url  VARCHAR(2000) NULL,
                             status     VARCHAR(20) NOT NULL,               -- uploaded, analyzing, done, failed
                             kcal       INT NULL,
                             carb_g     FLOAT NULL,
@@ -83,13 +89,14 @@ CREATE TABLE food (
 CREATE TABLE meal_food_item (
                                 id            BIGINT AUTO_INCREMENT PRIMARY KEY,
                                 meal_entry_id BIGINT NOT NULL,
-                                food_id       BIGINT NULL,                     -- food.id 참조(검색 추가 음식). AI 추출은 NULL
-                                name          VARCHAR(100) NULL,
-                                grams         FLOAT NULL,                      -- 섭취량(g), 재계산 기준
-                                kcal          INT NULL,
-                                carb_g        FLOAT NULL,
-                                protein_g     FLOAT NULL,
-                                fat_g         FLOAT NULL,
+                                food_id         BIGINT NULL,                   -- food.id 참조(검색 추가 음식). AI 추출은 NULL
+                                name            VARCHAR(100) NULL,
+                                grams           FLOAT NULL,                    -- 섭취량(g), 재계산 기준
+                                kcal            INT NULL,
+                                carb_g          FLOAT NULL,
+                                protein_g       FLOAT NULL,
+                                fat_g           FLOAT NULL,
+                                is_ai_estimated BOOLEAN NOT NULL DEFAULT FALSE, -- TRUE: AI 추정치, FALSE: 식약처DB 기반
                                 CONSTRAINT fk_fooditem_meal FOREIGN KEY (meal_entry_id) REFERENCES meal_entry(id),
                                 CONSTRAINT fk_fooditem_food FOREIGN KEY (food_id) REFERENCES food(id),
                                 INDEX idx_fooditem_meal (meal_entry_id),
@@ -102,9 +109,9 @@ CREATE TABLE recipe (
                         uploader_user_id BIGINT NOT NULL,
                         title            VARCHAR(255) NOT NULL,
                         source           VARCHAR(20) NOT NULL,         -- youtube, instagram
-                        source_url       VARCHAR(500) NOT NULL,
+                        source_url       VARCHAR(2000) NOT NULL,
                         duration_sec     INT NULL,
-                        thumbnail_url    VARCHAR(500) NULL,
+                        thumbnail_url    VARCHAR(2000) NULL,
                         kcal             INT NULL,
                         carb_g           FLOAT NULL,
                         protein_g        FLOAT NULL,
@@ -116,7 +123,7 @@ CREATE TABLE recipe (
                         created_at       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
                         updated_at       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
                         CONSTRAINT fk_recipe_user FOREIGN KEY (uploader_user_id) REFERENCES users(id),
-                        CONSTRAINT uk_recipe_source_url UNIQUE (source_url)
+                        CONSTRAINT uk_recipe_source_url UNIQUE (source_url(768))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 7. 레시피 재료
@@ -149,7 +156,7 @@ CREATE TABLE recipe_chapter (
                                 start_sec     INT NOT NULL,
                                 end_sec       INT NOT NULL,
                                 title         VARCHAR(255) NULL,
-                                thumbnail_url VARCHAR(500) NULL,
+                                thumbnail_url VARCHAR(2000) NULL,
                                 CONSTRAINT fk_chapter_recipe FOREIGN KEY (recipe_id) REFERENCES recipe(id),
                                 INDEX idx_chapter_recipe (recipe_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -186,7 +193,7 @@ CREATE TABLE story (
                        user_id      BIGINT NOT NULL,
                        kind         VARCHAR(20) NOT NULL,             -- today, weekly
                        status       VARCHAR(20) NOT NULL DEFAULT 'rendering',  -- rendering, done, failed
-                       rendered_url VARCHAR(500) NULL,                -- 완료 시 최종 PNG (그전엔 NULL)
+                       rendered_url VARCHAR(2000) NULL,               -- 완료 시 최종 PNG (그전엔 NULL)
                        created_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
                        CONSTRAINT fk_story_user FOREIGN KEY (user_id) REFERENCES users(id),
                        INDEX idx_story_user (user_id, created_at)

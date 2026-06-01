@@ -1,4 +1,4 @@
-// 냠냠 ERD v6.1 — dbdiagram.io (DBML)
+// 냠냠 ERD v6.2 — dbdiagram.io (DBML)
 // https://dbdiagram.io 에 그대로 붙여넣기
 // 붙여넣은 뒤 테이블을 드래그해서 위치 정리하면 깔끔하게 보임
 //
@@ -7,6 +7,12 @@
 //  ~ MEAL_FOOD_ITEM: food_id(→FOOD), grams 추가 (그램 수정 시 자동 재계산용)
 //  ~ STORY: status 추가 (렌더 비동기 폴링 rendering→done/failed), rendered_url nullable
 //  ~ AUTH_IDENTITY: UNIQUE(provider, email) 추가 (이메일 가입 중복 방지)
+//
+// v6.1 → v6.2 변경점
+//  ~ URL 컬럼 전체: VARCHAR(500) → VARCHAR(2000)
+//  ~ RECIPE.source_url UNIQUE: prefix 768자 적용 (utf8mb4 인덱스 한도 대응)
+//  ~ AUTH_IDENTITY.provider_uid UNIQUE: (provider_uid) → (provider, provider_uid)
+//  ~ MEAL_FOOD_ITEM: is_ai_estimated 추가 (식약처DB vs AI 추정치 구분 플래그)
 
 Table USER {
   id ulid [pk]
@@ -29,11 +35,12 @@ Table AUTH_IDENTITY {
   id ulid [pk]
   user_id ulid [ref: > USER.id]
   provider "enum(kakao,email)"
-  provider_uid string [unique, note: 'nullable - 카카오 계정 식별자']
+  provider_uid string [note: 'nullable - 카카오 계정 식별자']
   email string [note: 'nullable']
   password_hash string [note: 'nullable - 이메일 로그인용']
   updated_at timestamp
   indexes {
+    (provider, provider_uid) [unique, note: '카카오 계정 중복 방지']
     (provider, email) [unique, note: '이메일 가입 중복 방지(provider별)']
   }
 }
@@ -79,6 +86,7 @@ Table MEAL_FOOD_ITEM {
   carb_g float [note: 'nullable']
   protein_g float [note: 'nullable']
   fat_g float [note: 'nullable']
+  is_ai_estimated boolean [note: 'default false - TRUE: AI 추정치, FALSE: 식약처DB 기반']
 }
 
 Table RECIPE {
@@ -86,7 +94,7 @@ Table RECIPE {
   uploader_user_id ulid [ref: > USER.id]
   title string
   source "enum(youtube,instagram)"
-  source_url string [unique]
+  source_url string [unique, note: 'UNIQUE prefix 768자 (utf8mb4 × VARCHAR(2000) 인덱스 한도 대응)']
   duration_sec int
   thumbnail_url string
   kcal int [note: 'nullable']
