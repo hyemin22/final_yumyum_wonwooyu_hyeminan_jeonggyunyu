@@ -113,6 +113,48 @@ free_port() { kill "$1" 2>/dev/null || true; wait "$1" 2>/dev/null || true; }
 # fake binary를 임시 디렉토리에 생성. 반환: 디렉토리 경로
 make_fake_dir() { mktemp -d /tmp/dev-test-fake.XXXX; }
 
+# timeout 크로스플랫폼 래퍼 — macOS 기본에는 GNU timeout 없음
+# 반환 코드: 실제 명령 코드, 시간 초과 시 124 (GNU timeout 호환)
+_timeout() {
+  local secs="$1"; shift
+  if command -v timeout >/dev/null 2>&1; then
+    timeout "$secs" "$@"
+  elif command -v gtimeout >/dev/null 2>&1; then
+    gtimeout "$secs" "$@"
+  else
+    # fallback: 백그라운드 + watchdog
+    "$@" &
+    local cmd_pid=$!
+    ( sleep "$secs"; kill "$cmd_pid" 2>/dev/null ) &
+    local watcher_pid=$!
+    wait "$cmd_pid" 2>/dev/null
+    local ec=$?
+    kill "$watcher_pid" 2>/dev/null
+    wait "$watcher_pid" 2>/dev/null || true
+    # 시간 초과로 kill됐으면 143(SIGTERM) 또는 137(SIGKILL) → 124로 정규화
+    if [[ "$ec" -eq 143 || "$ec" -eq 137 ]]; then ec=124; fi
+    return "$ec"
+  fi
+}
+
+# schema.sql mtime 저장/복원 (macOS BSD stat / Linux GNU stat 분기)
+_stat_mtime() {
+  local f="$1"
+  if [[ "$(uname)" == "Darwin" ]]; then
+    stat -f "%Sm" -t "%Y%m%d%H%M.%S" "$f"
+  else
+    stat -c "%y" "$f"
+  fi
+}
+_restore_mtime() {
+  local mtime="$1" f="$2"
+  if [[ "$(uname)" == "Darwin" ]]; then
+    touch -t "$mtime" "$f"
+  else
+    touch -d "$mtime" "$f"
+  fi
+}
+
 # ── H: 도움말 / DX ──────────────────────────────────────────────────────────
 
 test_H1_no_args() {
@@ -160,11 +202,12 @@ test_A2_docker_not_running() {
   require_dev "A2" || return
   # PATH 조작으로 'docker info'가 실패하는 가짜 docker 주입
   local fdir; fdir=$(make_fake_dir)
-  cat > "$fdir/docker" <<'FAKE'
+  # 실제 docker 경로를 동적으로 찾아 위임 (경로 하드코딩 방지)
+  local real_docker; real_docker=$(command -v docker 2>/dev/null || true)
+  cat > "$fdir/docker" <<FAKE
 #!/bin/sh
-if [ "$1" = "info" ]; then exit 1; fi
-# 그 외는 실제 docker로 위임 (compose 등)
-exec /usr/local/bin/docker "$@" 2>/dev/null || exec /usr/bin/docker "$@"
+if [ "\$1" = "info" ]; then exit 1; fi
+exec ${real_docker:-docker} "\$@"
 FAKE
   chmod +x "$fdir/docker"
 
@@ -222,6 +265,10 @@ test_A4_env_auto_copy() {
   local root_bak="$root_env.devtest.bak"
   local fe_bak="$fe_env.devtest.bak"
 
+  # 인터럽트/에러 시에도 .env 복원 보장
+  trap '[[ -f "$root_bak" ]] && mv "$root_bak" "$root_env" || rm -f "$root_env"
+        [[ -f "$fe_bak" ]]   && mv "$fe_bak"   "$fe_env"   || rm -f "$fe_env"' RETURN
+
   # 기존 .env 백업 후 제거
   [[ -f "$root_env" ]] && mv "$root_env" "$root_bak"
   [[ -f "$fe_env" ]]   && mv "$fe_env"   "$fe_bak"
@@ -248,18 +295,22 @@ test_C2_stale_pid_file() {
   local pid_file="$pid_dir/vite.pid"
   mkdir -p "$pid_dir"
   echo "999999" > "$pid_file"   # 절대 존재하지 않을 PID
+  trap 'rm -f "$pid_file"' RETURN  # 인터럽트 시 stale 파일 잔류 방지
 
   # Docker 없어도 ./dev up은 stale PID 정리를 먼저 해야 함
   local out
   out=$("$DEV_SCRIPT" up 2>&1) || true
 
-  # stale PID 파일이 제거되거나 덮어써졌는지 확인
+  # stale PID 파일이 제거되거나 살아있는 PID로 교체됐는지 확인
+  # 단순 "파일 내용이 바뀜"이 아닌, 새 PID가 실제 실행 중인지까지 검증
   if [[ -f "$pid_file" ]]; then
     local cur_pid; cur_pid=$(cat "$pid_file")
     if [[ "$cur_pid" == "999999" ]]; then
       fail "C2: stale PID 파일(999999)이 그대로 남아 있음"
+    elif kill -0 "$cur_pid" 2>/dev/null; then
+      pass "C2: stale 처리 후 새 vite PID로 갱신됨 ($cur_pid, 실행 중)"
     else
-      pass "C2: PID 파일이 새 PID로 갱신됨 ($cur_pid)"
+      fail "C2: PID 파일이 갱신됐으나 프로세스 없음 ($cur_pid) — stale 처리 불완전"
     fi
   else
     pass "C2: stale PID 파일 제거됨"
@@ -319,7 +370,7 @@ test_D6_non_interactive_auto_shift() {
 
   # stdin을 파이프로 연결 → non-tty
   local out exit_code=0
-  out=$(echo "" | timeout 10 "$DEV_SCRIPT" up 2>&1) || exit_code=$?
+  out=$(echo "" | _timeout 10 "$DEV_SCRIPT" up 2>&1) || exit_code=$?
   free_port "$nc_pid"
   "$DEV_SCRIPT" down >/dev/null 2>&1 || true
 
@@ -349,6 +400,8 @@ test_B2_idempotent_up() {
   "$DEV_SCRIPT" up --detach >/dev/null 2>&1 || {
     skip "B2: --detach 미지원, 수동 통합 테스트 필요"; return
   }
+  # 단언 실패 시에도 컨테이너 정리 보장
+  trap '"$DEV_SCRIPT" down >/dev/null 2>&1 || true' RETURN
   sleep 5
 
   local out
@@ -359,15 +412,14 @@ test_B2_idempotent_up() {
     fail "B2: 2차 up에서 '이미 실행 중' 감지 안 됨"
   fi
 
+  # 이 프로젝트의 vite만 카운트 (다른 프로젝트 프로세스 배제)
   local cnt
-  cnt=$(pgrep -f "vite" 2>/dev/null | wc -l | tr -d ' ')
+  cnt=$(pgrep -f "$REPO_ROOT.*vite" 2>/dev/null | wc -l | tr -d ' ')
   if [[ "$cnt" -le 1 ]]; then
-    pass "B2: vite 프로세스 1개 이하 ($cnt)"
+    pass "B2: 이 프로젝트 vite 프로세스 1개 이하 ($cnt)"
   else
-    fail "B2: vite 프로세스 여러 개 ($cnt)"
+    fail "B2: 이 프로젝트 vite 프로세스 여러 개 ($cnt)"
   fi
-
-  "$DEV_SCRIPT" down >/dev/null 2>&1 || true
 }
 
 test_C1_clean_down() {
@@ -394,8 +446,8 @@ test_C1_clean_down() {
     fail "C1: 볼륨 삭제됨 (down --volumes 오용?)"
   fi
 
-  # vite 없음 — 프로젝트 경로 기반 grep
-  assert_no_process "C1: vite 프로세스 없음" "vite"
+  # vite 없음 — 이 프로젝트 경로로 스코핑해 다른 프로젝트 vite 배제
+  assert_no_process "C1: vite 프로세스 없음" "$REPO_ROOT.*vite"
 }
 
 test_B1_data_persists_across_restart() {
@@ -472,7 +524,14 @@ test_E1_reset_requires_confirmation() {
   "$DEV_SCRIPT" up --detach >/dev/null 2>&1 || {
     skip "E1-cancel: up 실패"; return
   }
-  sleep 3
+  # 볼륨이 실제로 생성될 때까지 대기 (고정 sleep 대신 폴링 — cold pull 환경 대응)
+  local retries=0
+  until docker volume ls --format '{{.Name}}' 2>/dev/null | grep -qE "$COMPOSE_PROJECT|nyamnyam"; do
+    sleep 1; retries=$(( retries + 1 ))
+    if [[ "$retries" -ge 30 ]]; then
+      skip "E1-cancel: 볼륨 생성 대기 타임아웃 (30초)"; return
+    fi
+  done
 
   # 'no' 입력 → 볼륨 유지
   printf 'no\n' | "$DEV_SCRIPT" reset >/dev/null 2>&1 || true
@@ -495,8 +554,11 @@ test_E2_schema_change_warning() {
   }
   sleep 3
 
-  # schema.sql mtime을 볼륨보다 최신으로 설정
-  touch "$REPO_ROOT/backend/src/main/resources/db/schema.sql"
+  # schema.sql mtime을 볼륨보다 최신으로 설정 (테스트 후 원래 mtime 복원)
+  local schema_file="$REPO_ROOT/backend/src/main/resources/db/schema.sql"
+  local orig_mtime; orig_mtime=$(_stat_mtime "$schema_file")
+  trap '_restore_mtime "$orig_mtime" "$schema_file"' RETURN
+  touch "$schema_file"
 
   "$DEV_SCRIPT" down >/dev/null 2>&1 || true
   local out
