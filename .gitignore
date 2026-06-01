@@ -14,12 +14,4 @@ bin/
 .DS_Store
 Thumbs.db
 
-# Node / Frontend
-node_modules/
-dist/
-dist-ssr/
-*.local
-.env
-.env.local
-.env.*.local
-.vite/
+CLAUDE.md
