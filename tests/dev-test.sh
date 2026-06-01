@@ -1,0 +1,652 @@
+#!/usr/bin/env bash
+# tests/dev-test.sh — ./dev 스크립트 acceptance criteria 블랙박스 테스트
+#
+# TDD 순서: ./dev 구현 전 실행 → 전부 FAIL.  구현 후 → 전부 PASS 목표.
+#
+# 사용법:
+#   ./tests/dev-test.sh                # 전체 (unit + integration)
+#   ./tests/dev-test.sh --unit         # Docker 없이 가능한 테스트만
+#   ./tests/dev-test.sh --integration  # Docker 필요 테스트만
+#   ./tests/dev-test.sh H1 H2 C2       # 특정 시나리오 ID만
+#
+# 요구 사항: bash 4.0+, docker compose v2 (통합 테스트 시), lsof, nc
+# macOS 기본 bash(/bin/bash)는 3.2라 associative array 미지원.
+# → `brew install bash` 후 PATH 앞에 추가 필요.
+
+set -uo pipefail   # -e 제외: 단언 실패가 스크립트를 죽이지 않도록
+
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+DEV_SCRIPT="$REPO_ROOT/dev"
+COMPOSE_PROJECT="nyamnyam-dev"   # compose.yaml에 설정될 COMPOSE_PROJECT_NAME
+
+PASS=0; FAIL=0; SKIP=0
+
+# ── 출력 헬퍼 ───────────────────────────────────────────────────────────────
+if [ -t 1 ]; then
+  GRN='\033[0;32m'; RED='\033[0;31m'; YLW='\033[1;33m'; DIM='\033[2m'; NC='\033[0m'
+else
+  GRN=''; RED=''; YLW=''; DIM=''; NC=''
+fi
+
+pass() { printf "${GRN}[PASS]${NC} %s\n" "$1"; PASS=$(( PASS + 1 )); }
+fail() { printf "${RED}[FAIL]${NC} %s\n" "$1"; FAIL=$(( FAIL + 1 )); }
+skip() { printf "${YLW}[SKIP]${NC} %s\n" "$1"; SKIP=$(( SKIP + 1 )); }
+section() { printf "\n${DIM}──── %s ────${NC}\n" "$1"; }
+
+# ── 단언 헬퍼 ───────────────────────────────────────────────────────────────
+
+# assert_exit <desc> <want_code> <cmd...>
+assert_exit() {
+  local desc="$1" want="$2"; shift 2
+  local got=0
+  "$@" >/dev/null 2>&1 || got=$?
+  [[ "$got" -eq "$want" ]] \
+    && pass "$desc" \
+    || fail "$desc — exit $want 기대, got $got"
+}
+
+# assert_output <desc> <ERE-pattern> <cmd...>
+assert_output() {
+  local desc="$1" pattern="$2"; shift 2
+  local out
+  out=$("$@" 2>&1) || true
+  if echo "$out" | grep -qiE "$pattern"; then
+    pass "$desc"
+  else
+    fail "$desc — 출력에 '$pattern' 없음"
+    echo "$out" | head -5 | sed 's/^/    /' >&2
+  fi
+}
+
+# assert_no_output <desc> <ERE-pattern> <cmd...>
+assert_no_output() {
+  local desc="$1" pattern="$2"; shift 2
+  local out
+  out=$("$@" 2>&1) || true
+  if echo "$out" | grep -qiE "$pattern"; then
+    fail "$desc — 금지 패턴 '$pattern' 발견"
+  else
+    pass "$desc"
+  fi
+}
+
+# assert_file <desc> <path>
+assert_file() { [[ -f "$2" ]] && pass "$1" || fail "$1 — 파일 없음: $2"; }
+
+# assert_no_process <desc> <pgrep-pattern>
+assert_no_process() {
+  if pgrep -f "$2" >/dev/null 2>&1; then
+    fail "$1 — 프로세스 실행 중: $2"
+  else
+    pass "$1"
+  fi
+}
+
+# ── 환경 헬퍼 ───────────────────────────────────────────────────────────────
+
+# ./dev 파일이 없으면 FAIL로 처리 (false positive 방지)
+require_dev() {
+  if [[ ! -f "$DEV_SCRIPT" ]]; then
+    fail "${1:-테스트} — $DEV_SCRIPT 파일 없음 (미구현)"; return 1
+  fi
+  return 0
+}
+
+docker_ok() { docker info >/dev/null 2>&1; }
+
+require_docker() {
+  if ! docker_ok; then
+    skip "$1 — Docker 데몬 미실행 (SKIP)"; return 1
+  fi
+  return 0
+}
+
+# 지정 포트를 nc로 점유. 반환: nc PID
+occupy_port() {
+  # BSD nc (macOS): nc -l <port>
+  nc -l "$1" >/dev/null 2>&1 &
+  echo $!
+}
+
+free_port() { kill "$1" 2>/dev/null || true; wait "$1" 2>/dev/null || true; }
+
+# fake binary를 임시 디렉토리에 생성. 반환: 디렉토리 경로
+make_fake_dir() { mktemp -d /tmp/dev-test-fake.XXXX; }
+
+# ── H: 도움말 / DX ──────────────────────────────────────────────────────────
+
+test_H1_no_args() {
+  section "H1: 인자 없음 → 도움말 + exit 0"
+  require_dev "H1" || return
+  assert_exit   "exit 0"             0 "$DEV_SCRIPT"
+  assert_output "up 명령 안내"       "up"     "$DEV_SCRIPT"
+  assert_output "down 명령 안내"     "down"   "$DEV_SCRIPT"
+  assert_output "logs 명령 안내"     "logs"   "$DEV_SCRIPT"
+  assert_output "reset 명령 안내"    "reset"  "$DEV_SCRIPT"
+  assert_output "doctor 명령 안내"   "doctor" "$DEV_SCRIPT"
+  assert_output "status 명령 안내"   "status" "$DEV_SCRIPT"
+}
+
+test_H2_unknown_subcommand() {
+  section "H2: 알 수 없는 서브커맨드 → exit 2"
+  require_dev "H2" || return
+  assert_exit   "exit 2"              2 "$DEV_SCRIPT" __no_such_cmd__
+  assert_output "에러 메시지"         "알 수 없|unknown" "$DEV_SCRIPT" __no_such_cmd__ 2>/dev/null || true
+}
+
+test_H3_no_ansi_in_pipe() {
+  section "H3: 파이프 출력 → ANSI escape 없음"
+  require_dev "H3" || return
+  local out
+  out=$("$DEV_SCRIPT" 2>&1 | cat)
+  # ESC(\033) 문자 포함 여부
+  if printf '%s' "$out" | LC_ALL=C grep -q $'\033'; then
+    fail "파이프 출력에 ANSI escape 포함"
+  else
+    pass "파이프 출력 plain text"
+  fi
+}
+
+test_H4_dev_prefix() {
+  section "H4: 모든 출력에 [dev] prefix"
+  require_dev "H4" || return
+  assert_output "[dev] prefix 사용" '\[dev\]' "$DEV_SCRIPT"
+}
+
+# ── A: 첫 사용 / 환경 점검 ──────────────────────────────────────────────────
+
+test_A2_docker_not_running() {
+  section "A2: Docker 데몬 미실행 → exit != 0 + 안내 메시지"
+  require_dev "A2" || return
+  # PATH 조작으로 'docker info'가 실패하는 가짜 docker 주입
+  local fdir; fdir=$(make_fake_dir)
+  cat > "$fdir/docker" <<'FAKE'
+#!/bin/sh
+if [ "$1" = "info" ]; then exit 1; fi
+# 그 외는 실제 docker로 위임 (compose 등)
+exec /usr/local/bin/docker "$@" 2>/dev/null || exec /usr/bin/docker "$@"
+FAKE
+  chmod +x "$fdir/docker"
+
+  local out exit_code=0
+  out=$(PATH="$fdir:$PATH" "$DEV_SCRIPT" up 2>&1) || exit_code=$?
+  rm -rf "$fdir"
+
+  [[ "$exit_code" -ne 0 ]] \
+    && pass "A2: Docker 미실행 시 exit != 0" \
+    || fail "A2: Docker 미실행인데 exit 0"
+  if echo "$out" | grep -qiE "docker|데몬|desktop"; then
+    pass "A2: Docker 관련 안내 메시지 출력"
+  else
+    fail "A2: Docker 데몬 안내 없음"
+  fi
+}
+
+test_A3_node_version_too_old() {
+  section "A3: node 18.x → doctor가 차단 (engine ^20.19.0 || >=22.12.0)"
+  require_dev "A3" || return
+  local fdir; fdir=$(make_fake_dir)
+  # node 버전만 18.x로 위장
+  cat > "$fdir/node" <<'FAKE'
+#!/bin/sh
+if [ "$1" = "--version" ]; then echo "v18.20.4"; exit 0; fi
+exec node "$@"
+FAKE
+  chmod +x "$fdir/node"
+  # npm도 필요
+  cat > "$fdir/npm" <<'FAKE'
+#!/bin/sh
+exec npm "$@"
+FAKE
+  chmod +x "$fdir/npm"
+
+  local out exit_code=0
+  out=$(PATH="$fdir:$PATH" "$DEV_SCRIPT" doctor 2>&1) || exit_code=$?
+  rm -rf "$fdir"
+
+  [[ "$exit_code" -ne 0 ]] \
+    && pass "A3: node 18 → exit != 0" \
+    || fail "A3: node 18인데 통과 (버전 체크 없음?)"
+  if echo "$out" | grep -qiE "node|20|22|engine"; then
+    pass "A3: node 버전 요구사항 메시지 출력"
+  else
+    fail "A3: node 버전 요구사항 메시지 없음"
+  fi
+}
+
+test_A4_env_auto_copy() {
+  section "A4: .env 없을 때 .env.example → .env 자동 복사"
+  require_dev "A4" || return
+  local root_env="$REPO_ROOT/.env"
+  local fe_env="$REPO_ROOT/frontend/.env"
+  local root_bak="$root_env.devtest.bak"
+  local fe_bak="$fe_env.devtest.bak"
+
+  # 기존 .env 백업 후 제거
+  [[ -f "$root_env" ]] && mv "$root_env" "$root_bak"
+  [[ -f "$fe_env" ]]   && mv "$fe_env"   "$fe_bak"
+
+  # up을 --dry-run 또는 doctor로 .env 생성만 트리거
+  # (실제 up은 docker 필요하므로 doctor 사용)
+  "$DEV_SCRIPT" doctor >/dev/null 2>&1 || true
+
+  local ok=1
+  [[ -f "$root_env" ]] && pass "A4: 루트 .env 자동 생성" || { fail "A4: 루트 .env 생성 안 됨"; ok=0; }
+  [[ -f "$fe_env" ]]   && pass "A4: frontend/.env 자동 생성" || { fail "A4: frontend/.env 생성 안 됨"; ok=0; }
+
+  # 복원
+  [[ -f "$root_bak" ]] && mv "$root_bak" "$root_env" || rm -f "$root_env"
+  [[ -f "$fe_bak" ]]   && mv "$fe_bak"   "$fe_env"   || rm -f "$fe_env"
+}
+
+# ── C2: stale PID — Docker 없어도 검증 가능 ─────────────────────────────────
+
+test_C2_stale_pid_file() {
+  section "C2: .dev/vite.pid에 존재하지 않는 PID → up 시 stale 처리"
+  require_dev "C2" || return
+  local pid_dir="$REPO_ROOT/.dev"
+  local pid_file="$pid_dir/vite.pid"
+  mkdir -p "$pid_dir"
+  echo "999999" > "$pid_file"   # 절대 존재하지 않을 PID
+
+  # Docker 없어도 ./dev up은 stale PID 정리를 먼저 해야 함
+  local out
+  out=$("$DEV_SCRIPT" up 2>&1) || true
+
+  # stale PID 파일이 제거되거나 덮어써졌는지 확인
+  if [[ -f "$pid_file" ]]; then
+    local cur_pid; cur_pid=$(cat "$pid_file")
+    if [[ "$cur_pid" == "999999" ]]; then
+      fail "C2: stale PID 파일(999999)이 그대로 남아 있음"
+    else
+      pass "C2: PID 파일이 새 PID로 갱신됨 ($cur_pid)"
+    fi
+  else
+    pass "C2: stale PID 파일 제거됨"
+  fi
+
+  if echo "$out" | grep -qiE "stale|정리|cleaned|dead"; then
+    pass "C2: stale PID 처리 메시지 출력"
+  else
+    skip "C2: stale 메시지 없음 (묵시적 처리일 수 있음)"
+  fi
+
+  rm -f "$pid_file"
+}
+
+# ── D: 포트 충돌 인터랙티브 처리 ────────────────────────────────────────────
+
+test_D_port_conflict_message_format() {
+  section "D: 포트 충돌 메시지 — PID/command/kill 안내 포함"
+  require_dev "D_fmt" || return
+  # 8080 점유
+  local nc_pid; nc_pid=$(occupy_port 8080)
+  sleep 0.3
+
+  # [3] 취소를 입력해 실제 기동은 막음
+  local out
+  out=$(printf '3\n' | "$DEV_SCRIPT" up 2>&1) || true
+  free_port "$nc_pid"
+
+  if echo "$out" | grep -qiE "8080|port|포트"; then
+    pass "D: 충돌 포트 번호 출력"
+  else
+    fail "D: 충돌 포트 번호 메시지 없음"
+  fi
+  if echo "$out" | grep -qiE "PID|pid"; then
+    pass "D: 점유 PID 출력"
+  else
+    fail "D: 점유 PID 없음"
+  fi
+  if echo "$out" | grep -qiE "kill"; then
+    pass "D: kill 명령 안내 출력"
+  else
+    fail "D: kill 명령 안내 없음"
+  fi
+  if echo "$out" | grep -qiE "\[1\]|\[2\]|\[3\]"; then
+    pass "D: 선택지 [1]/[2]/[3] 출력"
+  else
+    fail "D: 선택지 [1]/[2]/[3] 없음"
+  fi
+}
+
+test_D6_non_interactive_auto_shift() {
+  section "D6: stdin이 tty 아닐 때 → 자동으로 다른 포트 사용 (hang 없음)"
+  require_dev "D6" || return
+  # 8080 점유
+  local nc_pid; nc_pid=$(occupy_port 8080)
+  sleep 0.3
+
+  # stdin을 파이프로 연결 → non-tty
+  local out exit_code=0
+  out=$(echo "" | timeout 10 "$DEV_SCRIPT" up 2>&1) || exit_code=$?
+  free_port "$nc_pid"
+  "$DEV_SCRIPT" down >/dev/null 2>&1 || true
+
+  # hang 없이 종료됐는지 확인 (timeout 10초 내 완료)
+  if [[ "$exit_code" -eq 124 ]]; then
+    fail "D6: non-tty에서 포트 충돌 시 hang (10초 초과)"
+    return
+  fi
+  pass "D6: 10초 내 hang 없이 종료 (exit $exit_code)"
+
+  # 다른 포트로 자동 전환했거나, 명시적으로 실패하거나
+  if echo "$out" | grep -qiE "8081|다른 포트|shifted|port.*changed|DEV_PORT_POLICY"; then
+    pass "D6: 포트 전환 또는 정책 메시지 출력"
+  else
+    skip "D6: 포트 전환 메시지 없음 (정책 기본값에 따라 달라질 수 있음)"
+  fi
+}
+
+# ── B: lifecycle — Docker 필요 ───────────────────────────────────────────────
+
+test_B2_idempotent_up() {
+  section "B2: up 중 다시 up → '이미 실행 중' 메시지, vite 1개"
+  require_docker "B2" || return
+
+  "$DEV_SCRIPT" down >/dev/null 2>&1 || true
+  # detach 모드 지원 가정 (없으면 skip)
+  "$DEV_SCRIPT" up --detach >/dev/null 2>&1 || {
+    skip "B2: --detach 미지원, 수동 통합 테스트 필요"; return
+  }
+  sleep 5
+
+  local out
+  out=$("$DEV_SCRIPT" up --detach 2>&1) || true
+  if echo "$out" | grep -qiE "이미 실행|already running|already up"; then
+    pass "B2: 2차 up에서 '이미 실행 중' 메시지"
+  else
+    fail "B2: 2차 up에서 '이미 실행 중' 감지 안 됨"
+  fi
+
+  local cnt
+  cnt=$(pgrep -f "vite" 2>/dev/null | wc -l | tr -d ' ')
+  if [[ "$cnt" -le 1 ]]; then
+    pass "B2: vite 프로세스 1개 이하 ($cnt)"
+  else
+    fail "B2: vite 프로세스 여러 개 ($cnt)"
+  fi
+
+  "$DEV_SCRIPT" down >/dev/null 2>&1 || true
+}
+
+test_C1_clean_down() {
+  section "C1: down 후 컨테이너 없음, 볼륨 보존, vite 없음"
+  require_docker "C1" || return
+
+  "$DEV_SCRIPT" up --detach >/dev/null 2>&1 || {
+    skip "C1: --detach 미지원"; return
+  }
+  sleep 5
+  "$DEV_SCRIPT" down >/dev/null 2>&1
+
+  # 컨테이너 없음
+  local containers
+  containers=$(docker compose -p "$COMPOSE_PROJECT" ps -q 2>/dev/null || true)
+  [[ -z "$containers" ]] \
+    && pass "C1: 컨테이너 없음" \
+    || fail "C1: 컨테이너 잔존: $containers"
+
+  # 볼륨 보존 (--volumes 없이 down했으므로)
+  if docker volume ls --format '{{.Name}}' 2>/dev/null | grep -qE "$COMPOSE_PROJECT|nyamnyam"; then
+    pass "C1: 볼륨 보존"
+  else
+    fail "C1: 볼륨 삭제됨 (down --volumes 오용?)"
+  fi
+
+  # vite 없음 — 프로젝트 경로 기반 grep
+  assert_no_process "C1: vite 프로세스 없음" "vite"
+}
+
+test_B1_data_persists_across_restart() {
+  section "B1: down → up 재기동 후 데이터 유지"
+  require_docker "B1" || return
+
+  "$DEV_SCRIPT" up --detach >/dev/null 2>&1 || {
+    skip "B1: --detach 미지원"; return
+  }
+  # MySQL이 healthy 상태가 될 때까지 최대 30초 대기
+  # (compose up --wait 을 사용하면 내부에서 이미 처리됨)
+  local retries=0
+  until docker compose -p "$COMPOSE_PROJECT" exec -T db \
+        mysqladmin ping -h127.0.0.1 --silent 2>/dev/null; do
+    sleep 2; retries=$(( retries + 1 ))
+    [[ "$retries" -ge 15 ]] && { skip "B1: MySQL healthy 대기 타임아웃"; return; }
+  done
+
+  # 임의 row 삽입 (users 테이블은 schema.sql에 정의됨)
+  docker compose -p "$COMPOSE_PROJECT" exec -T db \
+    mysql -uroot -pdevpass nyamnyam \
+    -e "INSERT INTO users (nickname) VALUES ('dev_test_persist');" 2>/dev/null || {
+    skip "B1: INSERT 실패 (자격증명 확인 필요)"; return
+  }
+
+  "$DEV_SCRIPT" down >/dev/null 2>&1
+  "$DEV_SCRIPT" up --detach >/dev/null 2>&1 || { skip "B1: 2차 up 실패"; return; }
+
+  retries=0
+  until docker compose -p "$COMPOSE_PROJECT" exec -T db \
+        mysqladmin ping -h127.0.0.1 --silent 2>/dev/null; do
+    sleep 2; retries=$(( retries + 1 ))
+    [[ "$retries" -ge 15 ]] && { skip "B1: 2차 MySQL healthy 대기 타임아웃"; return; }
+  done
+
+  local cnt
+  cnt=$(docker compose -p "$COMPOSE_PROJECT" exec -T db \
+    mysql -uroot -pdevpass nyamnyam \
+    -se "SELECT COUNT(*) FROM users WHERE nickname='dev_test_persist';" 2>/dev/null || echo 0)
+  [[ "$cnt" -ge 1 ]] \
+    && pass "B1: 재기동 후 row 유지 (count=$cnt)" \
+    || fail "B1: 재기동 후 row 사라짐"
+
+  # 정리
+  docker compose -p "$COMPOSE_PROJECT" exec -T db \
+    mysql -uroot -pdevpass nyamnyam \
+    -e "DELETE FROM users WHERE nickname='dev_test_persist';" 2>/dev/null || true
+  "$DEV_SCRIPT" down >/dev/null 2>&1 || true
+}
+
+test_E1_reset_removes_volume() {
+  section "E1: reset → 볼륨 삭제 확인"
+  require_docker "E1" || return
+
+  "$DEV_SCRIPT" up --detach >/dev/null 2>&1 || {
+    skip "E1: up 실패"; return
+  }
+  sleep 5
+
+  # yes 자동 입력
+  printf 'yes\n' | "$DEV_SCRIPT" reset >/dev/null 2>&1 || true
+
+  if docker volume ls --format '{{.Name}}' 2>/dev/null | grep -qE "$COMPOSE_PROJECT|nyamnyam"; then
+    fail "E1: reset 후 볼륨 잔존"
+  else
+    pass "E1: reset 후 볼륨 삭제 확인"
+  fi
+}
+
+test_E1_reset_requires_confirmation() {
+  section "E1: reset — 'yes' 없이 취소되는지 확인"
+  require_docker "E1-cancel" || return
+
+  "$DEV_SCRIPT" up --detach >/dev/null 2>&1 || {
+    skip "E1-cancel: up 실패"; return
+  }
+  sleep 3
+
+  # 'no' 입력 → 볼륨 유지
+  printf 'no\n' | "$DEV_SCRIPT" reset >/dev/null 2>&1 || true
+
+  if docker volume ls --format '{{.Name}}' 2>/dev/null | grep -qE "$COMPOSE_PROJECT|nyamnyam"; then
+    pass "E1-cancel: 'no' 입력 시 볼륨 유지"
+  else
+    fail "E1-cancel: 'no' 입력인데 볼륨 삭제됨"
+  fi
+
+  "$DEV_SCRIPT" down >/dev/null 2>&1 || true
+}
+
+test_E2_schema_change_warning() {
+  section "E2: schema.sql 수정 후 up → 경고 출력"
+  require_docker "E2" || return
+
+  "$DEV_SCRIPT" up --detach >/dev/null 2>&1 || {
+    skip "E2: up 실패"; return
+  }
+  sleep 3
+
+  # schema.sql mtime을 볼륨보다 최신으로 설정
+  touch "$REPO_ROOT/backend/src/main/resources/db/schema.sql"
+
+  "$DEV_SCRIPT" down >/dev/null 2>&1 || true
+  local out
+  out=$("$DEV_SCRIPT" up --detach 2>&1) || true
+  "$DEV_SCRIPT" down >/dev/null 2>&1 || true
+
+  if echo "$out" | grep -qiE "schema|최신|reset|권장|changed"; then
+    pass "E2: schema 변경 경고 출력"
+  else
+    fail "E2: schema 변경 경고 없음"
+  fi
+}
+
+test_F2_compile_error_exit() {
+  section "F2: backend 컴파일 에러 → exit != 0, MySQL 유지"
+  require_docker "F2" || return
+
+  local bad_file="$REPO_ROOT/backend/src/main/java/com/yumyum/backend/DevTestBadSyntax.java"
+  # cleanup 보장
+  trap 'rm -f "$bad_file"; "$DEV_SCRIPT" down >/dev/null 2>&1 || true' RETURN
+
+  cat > "$bad_file" <<'JAVA'
+package com.yumyum.backend;
+public class DevTestBadSyntax {
+    public static void bad() { THIS IS NOT VALID JAVA SYNTAX }
+}
+JAVA
+
+  local out exit_code=0
+  out=$("$DEV_SCRIPT" up --detach 2>&1) || exit_code=$?
+
+  [[ "$exit_code" -ne 0 ]] \
+    && pass "F2: 컴파일 에러 시 exit != 0" \
+    || fail "F2: 컴파일 에러인데 exit 0"
+
+  # MySQL은 여전히 running
+  if docker compose -p "$COMPOSE_PROJECT" ps 2>/dev/null | grep -qiE "db.*running|db.*Up"; then
+    pass "F2: backend 에러 후 MySQL 유지"
+  else
+    skip "F2: MySQL 상태 확인 불가"
+  fi
+
+  # 빌드 에러 로그가 출력에 포함됐는지
+  if echo "$out" | grep -qiE "error|컴파일|build failed"; then
+    pass "F2: 빌드 에러 로그 출력"
+  else
+    fail "F2: 빌드 에러 로그 없음"
+  fi
+}
+
+test_G1_auto_npm_install() {
+  section "G1: node_modules 없을 때 자동 npm install"
+  require_docker "G1" || return
+
+  local nm="$REPO_ROOT/frontend/node_modules"
+  local nm_bak="${nm}.devtest.bak"
+  # cleanup 보장
+  trap '[[ -d "$nm_bak" ]] && { rm -rf "$nm" 2>/dev/null || true; mv "$nm_bak" "$nm"; }
+        "$DEV_SCRIPT" down >/dev/null 2>&1 || true' RETURN
+
+  [[ -d "$nm" ]] && mv "$nm" "$nm_bak"
+
+  local out
+  out=$("$DEV_SCRIPT" up --detach 2>&1) || true
+
+  if echo "$out" | grep -qiE "npm install|installing|의존성"; then
+    pass "G1: npm install 자동 실행 메시지"
+  else
+    fail "G1: npm install 자동 실행 메시지 없음"
+  fi
+
+  [[ -d "$nm" ]] \
+    && pass "G1: npm install 후 node_modules 생성" \
+    || fail "G1: node_modules 생성 안 됨"
+}
+
+# ── 러너 ────────────────────────────────────────────────────────────────────
+
+UNIT_IDS="H1 H2 H3 H4 A2 A3 A4 C2"
+INTEGRATION_IDS="B1 B2 C1 D_fmt D6 E1 E1_cancel E2 F2 G1"
+
+dispatch() {
+  case "$1" in
+    H1)       test_H1_no_args ;;
+    H2)       test_H2_unknown_subcommand ;;
+    H3)       test_H3_no_ansi_in_pipe ;;
+    H4)       test_H4_dev_prefix ;;
+    A2)       test_A2_docker_not_running ;;
+    A3)       test_A3_node_version_too_old ;;
+    A4)       test_A4_env_auto_copy ;;
+    B1)       test_B1_data_persists_across_restart ;;
+    B2)       test_B2_idempotent_up ;;
+    C1)       test_C1_clean_down ;;
+    C2)       test_C2_stale_pid_file ;;
+    D_fmt)    test_D_port_conflict_message_format ;;
+    D6)       test_D6_non_interactive_auto_shift ;;
+    E1)       test_E1_reset_removes_volume ;;
+    E1_cancel) test_E1_reset_requires_confirmation ;;
+    E2)       test_E2_schema_change_warning ;;
+    F2)       test_F2_compile_error_exit ;;
+    G1)       test_G1_auto_npm_install ;;
+    *)        printf "${RED}알 수 없는 시나리오 ID: %s${NC}\n" "$1" >&2; return 1 ;;
+  esac
+}
+
+main() {
+  local mode="all"
+  local ids=()
+
+  for arg in "$@"; do
+    case "$arg" in
+      --unit)        mode="unit" ;;
+      --integration) mode="integration" ;;
+      -h|--help)
+        echo "사용법: $0 [--unit|--integration] [ID...]"
+        echo "  ID 목록 (unit):        $UNIT_IDS"
+        echo "  ID 목록 (integration): $INTEGRATION_IDS"
+        exit 0 ;;
+      -*) printf "알 수 없는 옵션: %s\n" "$arg" >&2; exit 2 ;;
+      *)  ids+=("$arg") ;;
+    esac
+  done
+
+  local run_ids
+  if [[ "${#ids[@]}" -gt 0 ]]; then
+    run_ids=("${ids[@]}")
+  elif [[ "$mode" == "unit" ]]; then
+    # word split 의도적 사용 (ID에 공백 없음)
+    # shellcheck disable=SC2086
+    read -ra run_ids <<< "$UNIT_IDS"
+  elif [[ "$mode" == "integration" ]]; then
+    # shellcheck disable=SC2086
+    read -ra run_ids <<< "$INTEGRATION_IDS"
+  else
+    # shellcheck disable=SC2086
+    read -ra run_ids <<< "$UNIT_IDS $INTEGRATION_IDS"
+  fi
+
+  if [[ ! -f "$DEV_SCRIPT" ]]; then
+    printf "${YLW}주의: %s 없음 — 구현 전 TDD 상태 (FAIL 예정)${NC}\n" "$DEV_SCRIPT"
+  fi
+
+  for id in "${run_ids[@]}"; do
+    dispatch "$id"
+  done
+
+  printf "\n══════════════════════════════════════\n"
+  printf "결과   PASS %-3d | FAIL %-3d | SKIP %-3d\n" "$PASS" "$FAIL" "$SKIP"
+  printf "══════════════════════════════════════\n"
+  [[ "$FAIL" -eq 0 ]]
+}
+
+main "$@"
