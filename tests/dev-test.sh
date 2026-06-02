@@ -241,7 +241,7 @@ test_A2_docker_not_running() {
   cat > "$fdir/docker" <<FAKE
 #!/bin/sh
 if [ "\$1" = "info" ]; then exit 1; fi
-exec ${real_docker:-docker} "\$@"
+exec ${real_docker:-false} "\$@"
 FAKE
   chmod +x "$fdir/docker"
 
@@ -268,7 +268,7 @@ test_A3_node_version_too_old() {
   cat > "$fdir/node" <<FAKE
 #!/bin/sh
 if [ "\$1" = "--version" ]; then echo "v18.20.4"; exit 0; fi
-exec ${real_node:-node} "\$@"
+exec ${real_node:-false} "\$@"
 FAKE
   chmod +x "$fdir/node"
 
@@ -296,8 +296,8 @@ test_A4_env_auto_copy() {
   local fe_bak="$fe_env.devtest.bak"
 
   # 인터럽트/에러 시에도 .env 복원 보장
-  trap '[[ -f "$root_bak" ]] && mv "$root_bak" "$root_env" || rm -f "$root_env"
-        [[ -f "$fe_bak" ]]   && mv "$fe_bak"   "$fe_env"   || rm -f "$fe_env"' RETURN
+  trap 'if [[ -f "$root_bak" ]]; then mv "$root_bak" "$root_env"; else rm -f "$root_env"; fi
+          if [[ -f "$fe_bak" ]]; then mv "$fe_bak" "$fe_env"; else rm -f "$fe_env"; fi' RETURN
 
   # 기존 .env 백업 후 제거
   [[ -f "$root_env" ]] && mv "$root_env" "$root_bak"
@@ -313,8 +313,8 @@ test_A4_env_auto_copy() {
 
   # trap 해제 후 수동 복원 (bash 3.2: RETURN trap에서 local 변수 접근 불안정)
   trap '' RETURN
-  [[ -f "$root_bak" ]] && mv "$root_bak" "$root_env" || rm -f "$root_env"
-  [[ -f "$fe_bak" ]]   && mv "$fe_bak"   "$fe_env"   || rm -f "$fe_env"
+  if [[ -f "$root_bak" ]]; then mv "$root_bak" "$root_env"; else rm -f "$root_env"; fi
+  if [[ -f "$fe_bak" ]]; then mv "$fe_bak" "$fe_env"; else rm -f "$fe_env"; fi
 }
 
 # ── C2: stale PID — ./dev status 계약 기반 검증 ─────────────────────────────

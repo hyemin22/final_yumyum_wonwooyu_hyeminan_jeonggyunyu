@@ -15,7 +15,9 @@ RUN ./mvnw -B -q -Dmaven.test.skip=true package
 # Stage 2: runtime
 FROM eclipse-temurin:21-jre
 WORKDIR /app
-COPY --from=build /app/target/*.jar app.jar
+RUN useradd -r -m -U spring && chown spring:spring /app
+USER spring
+COPY --from=build /app/target/app.jar app.jar
 
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

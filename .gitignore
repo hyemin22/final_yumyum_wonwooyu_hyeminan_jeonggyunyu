@@ -21,7 +21,5 @@ CLAUDE.md
 .dev/
 
 # Backend 빌드 산출물
-backend/target/
 
 # Frontend
-node_modules/
