@@ -13,6 +13,10 @@
 --  ~ recipe.source_url UNIQUE: prefix 768자 적용 (utf8mb4 인덱스 한도 대응)
 --  ~ auth_identity.uk_provider_uid: UNIQUE(provider_uid) → UNIQUE(provider, provider_uid)
 --  ~ meal_food_item: is_ai_estimated 추가 (식약처DB vs AI 추정치 구분 플래그)
+--
+-- v6.2 → v6.3 변경점
+--  ~ food: serving_g 삭제 (1인분 그램 입력 제거)
+--  ~ food: source 추가 VARCHAR(20) NOT NULL DEFAULT 'normal' (normal=음식DB, processed=가공식품DB)
 
 USE nyamnyam;
 
@@ -79,7 +83,7 @@ CREATE TABLE food (
                       carb_g        FLOAT NULL,
                       protein_g     FLOAT NULL,
                       fat_g         FLOAT NULL,
-                      serving_g     FLOAT NULL,                      -- 1회 섭취 참고량(g)
+                      source        VARCHAR(20) NOT NULL DEFAULT 'normal', -- normal=음식DB, processed=가공식품DB
                       updated_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
                       CONSTRAINT uk_food_code UNIQUE (food_code),
                       INDEX idx_food_name (name)                     -- 검색용(접두 매칭). 부분일치·초성은 추후 FULLTEXT/검색엔진 검토

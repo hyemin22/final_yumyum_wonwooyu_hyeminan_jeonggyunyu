@@ -1,6 +1,6 @@
 # 냠냠 API 명세
 
-> ERD v6.1 기반. 모든 ASYNC 엔드포인트는 즉시 status 반환 후 백그라운드 처리 + 폴링.
+> ERD v6.3 기반. 모든 ASYNC 엔드포인트는 즉시 status 반환 후 백그라운드 처리 + 폴링.
 
 ## 규약 (공통)
 
@@ -50,12 +50,12 @@ AI 분석 원본(추정치·raw 응답)은 S3 보관. MEAL_FOOD_ITEM은 유저�
 | GET | /meals/{mealId}/status | ASYNC 분석 진행 상태 폴링 uploaded→analyzing→done/failed |
 | PATCH | /meals/{mealId} | 끼니·총량 직접 수정 · body { slot?, slot_label?, kcal?, carb_g?, protein_g?, fat_g? } |
 | DELETE | /meals/{mealId} | 기록 삭제 |
-| POST | /meals/{mealId}/items | 음식 항목 추가 · body { food_id?, name, grams|servings } (food_id 있으면 food 기준 자동 영양 계산) |
-| PATCH | /meals/{mealId}/items/{foodItemId} | 음식별 그램/인분 수정 → food 기준 영양 자동 재계산 · body { grams?, servings? } |
+| POST | /meals/{mealId}/items | 음식 항목 추가 · body { food_id?, name, grams } (food_id 있으면 food 기준 자동 영양 계산) |
+| PATCH | /meals/{mealId}/items/{foodItemId} | 음식별 그램 수정 → food 기준 영양 자동 재계산 · body { grams? } |
 | DELETE | /meals/{mealId}/items/{foodItemId} | 음식 항목 삭제 |
 | GET | /foods/search?q=&cursor=&limit= | 음식 DB 검색 (식약처 적재 food 테이블 · 음식명/브랜드 · 기준량당 kcal·탄단지) |
 
-> 재계산: `food.kcal·탄단지`는 `base_amount_g`(기준량, 보통 100g) 기준. 항목 영양 = 기준값 × (grams ÷ base_amount_g). servings 입력은 `food.serving_g`로 grams 환산 후 저장. food_id 없는 항목(AI 추출)은 스냅샷 값 유지.
+> 재계산: `food.kcal·탄단지`는 `base_amount_g`(기준량, 보통 100g) 기준. 항목 영양 = 기준값 × (grams ÷ base_amount_g). food_id 없는 항목(AI 추출)은 스냅샷 값 유지.
 
 ## 4. 통계 · 대시보드
 ENT: DAILY / WEEKLY / MONTHLY_SUMMARY
