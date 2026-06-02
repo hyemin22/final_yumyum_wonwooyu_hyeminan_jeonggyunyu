@@ -1,6 +1,7 @@
 package com.yumyum.backend.auth.jwt;
 
 import com.yumyum.backend.common.exception.ErrorCode;
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
@@ -42,22 +43,41 @@ class JwtAuthFilterTest {
     @Mock
     private FilterChain filterChain;
 
+    @Mock
+    private Claims claims;
+
     @BeforeEach
     void setUp() {
         SecurityContextHolder.clearContext();
     }
 
     @Test
-    @DisplayName("유효한 토큰 — SecurityContext에 인증 정보 설정 후 필터 체인 진행")
-    void validToken_setsAuthentication() throws Exception {
+    @DisplayName("유효한 access 토큰 — SecurityContext에 인증 정보 설정 후 필터 체인 진행")
+    void validAccessToken_setsAuthentication() throws Exception {
         given(request.getHeader("Authorization")).willReturn("Bearer valid.token.here");
-        given(jwtProvider.extractUserId("valid.token.here")).willReturn(1L);
+        given(jwtProvider.getClaims("valid.token.here")).willReturn(claims);
+        given(claims.get("type", String.class)).willReturn("access");
+        given(claims.getSubject()).willReturn("1");
 
         jwtAuthFilter.doFilterInternal(request, response, filterChain);
 
         assertThat(SecurityContextHolder.getContext().getAuthentication()).isNotNull();
         assertThat(SecurityContextHolder.getContext().getAuthentication().getPrincipal()).isEqualTo(1L);
         verify(filterChain).doFilter(request, response);
+    }
+
+    @Test
+    @DisplayName("refresh 토큰으로 일반 API 접근 — 401 응답, 필터 체인 중단")
+    void refreshToken_returns401() throws Exception {
+        given(request.getHeader("Authorization")).willReturn("Bearer refresh.token");
+        given(jwtProvider.getClaims("refresh.token")).willReturn(claims);
+        given(claims.get("type", String.class)).willReturn("refresh");
+        given(response.getWriter()).willReturn(new PrintWriter(new StringWriter()));
+
+        jwtAuthFilter.doFilterInternal(request, response, filterChain);
+
+        verify(response).setStatus(ErrorCode.INVALID_TOKEN.getStatus().value());
+        verify(filterChain, never()).doFilter(any(), any());
     }
 
     @Test
@@ -74,10 +94,9 @@ class JwtAuthFilterTest {
     @Test
     @DisplayName("만료된 토큰 — 401 응답, 필터 체인 중단")
     void expiredToken_returns401() throws Exception {
-        StringWriter sw = new StringWriter();
         given(request.getHeader("Authorization")).willReturn("Bearer expired.token");
-        given(jwtProvider.extractUserId("expired.token")).willThrow(ExpiredJwtException.class);
-        given(response.getWriter()).willReturn(new PrintWriter(sw));
+        given(jwtProvider.getClaims("expired.token")).willThrow(ExpiredJwtException.class);
+        given(response.getWriter()).willReturn(new PrintWriter(new StringWriter()));
 
         jwtAuthFilter.doFilterInternal(request, response, filterChain);
 
@@ -89,10 +108,9 @@ class JwtAuthFilterTest {
     @Test
     @DisplayName("위조된 토큰 — 401 응답, 필터 체인 중단")
     void invalidToken_returns401() throws Exception {
-        StringWriter sw = new StringWriter();
         given(request.getHeader("Authorization")).willReturn("Bearer bad.token");
-        given(jwtProvider.extractUserId("bad.token")).willThrow(JwtException.class);
-        given(response.getWriter()).willReturn(new PrintWriter(sw));
+        given(jwtProvider.getClaims("bad.token")).willThrow(JwtException.class);
+        given(response.getWriter()).willReturn(new PrintWriter(new StringWriter()));
 
         jwtAuthFilter.doFilterInternal(request, response, filterChain);
 
@@ -109,6 +127,6 @@ class JwtAuthFilterTest {
 
         assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
         verify(filterChain).doFilter(request, response);
-        verify(jwtProvider, never()).extractUserId(anyString());
+        verify(jwtProvider, never()).getClaims(anyString());
     }
 }

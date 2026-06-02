@@ -1,6 +1,7 @@
 package com.yumyum.backend.auth.jwt;
 
 import com.yumyum.backend.common.exception.ErrorCode;
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
@@ -24,6 +25,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtProvider jwtProvider;
 
+    // OncePerRequestFilter가 요청당 1회 실행을 보장하며 이 메서드를 호출함
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain chain) throws ServletException, IOException {
@@ -31,10 +33,22 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         if (token != null) {
             try {
-                Long userId = jwtProvider.extractUserId(token);
+                Claims claims = jwtProvider.getClaims(token); // 서명 검증 + claims 추출
+
+                // refresh 토큰으로 일반 API 접근하는 케이스 차단
+                if (!"access".equals(claims.get("type", String.class))) {
+                    sendErrorResponse(response, ErrorCode.INVALID_TOKEN, ErrorCode.INVALID_TOKEN.getMessage());
+                    return;
+                }
+
+                Long userId = Long.parseLong(claims.getSubject());
+
+                // principal=userId, credentials=null(JWT 검증 완료), authorities=ROLE_USER
+                // authorities를 넘기면 Spring Security가 인증 완료 상태로 판단함
                 UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
                         userId, null, List.of(new SimpleGrantedAuthority("ROLE_USER")));
                 SecurityContextHolder.getContext().setAuthentication(auth);
+
             } catch (ExpiredJwtException e) {
                 sendErrorResponse(response, ErrorCode.INVALID_TOKEN, "만료된 토큰입니다");
                 return;
@@ -44,9 +58,11 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             }
         }
 
+        // 토큰 없으면 인증 정보 없이 통과 — SecurityConfig의 permitAll/authenticated가 이후에 판단
         chain.doFilter(request, response);
     }
 
+    // "Bearer {token}" 형식에서 토큰 부분만 추출
     private String resolveToken(HttpServletRequest request) {
         String bearer = request.getHeader("Authorization");
         if (bearer != null && bearer.startsWith("Bearer ")) {
@@ -55,6 +71,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         return null;
     }
 
+    // GlobalExceptionHandler가 Filter 레벨 예외를 잡지 못하므로 직접 JSON 응답 작성
     private void sendErrorResponse(HttpServletResponse response, ErrorCode errorCode, String message)
             throws IOException {
         response.setStatus(errorCode.getStatus().value());
