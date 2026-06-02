@@ -1,0 +1,58 @@
+package com.yumyum.backend.auth.jwt;
+
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import javax.crypto.SecretKey;
+import java.nio.charset.StandardCharsets;
+import java.util.Date;
+
+@Component
+public class JwtProvider {
+
+    @Value("${jwt.secret}")
+    private String secret;
+
+    @Value("${jwt.access-expiry-ms}")
+    private long accessExpiryMs;
+
+    @Value("${jwt.refresh-expiry-ms}")
+    private long refreshExpiryMs;
+
+    private SecretKey key() {
+        return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+    }
+
+    public String createAccessToken(Long userId) {
+        return buildToken(userId, "access", accessExpiryMs);
+    }
+
+    public String createRefreshToken(Long userId) {
+        return buildToken(userId, "refresh", refreshExpiryMs);
+    }
+
+    private String buildToken(Long userId, String type, long expiryMs) {
+        return Jwts.builder()
+                .subject(String.valueOf(userId))
+                .claim("type", type)
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis() + expiryMs))
+                .signWith(key())
+                .compact();
+    }
+
+    public Claims getClaims(String token) {
+        return Jwts.parser()
+                .verifyWith(key())
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
+    }
+
+    public Long extractUserId(String token) {
+        return Long.parseLong(getClaims(token).getSubject());
+    }
+}
