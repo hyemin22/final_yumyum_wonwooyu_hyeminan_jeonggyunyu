@@ -1,0 +1,141 @@
+# 냠냠 API 명세
+
+> ERD v6.3 기반. 모든 ASYNC 엔드포인트는 즉시 status 반환 후 백그라운드 처리 + 폴링.
+
+## 규약 (공통)
+
+- **페이지네이션**: 목록/피드는 **cursor 방식**으로 통일 — `?cursor=&limit=`. 응답에 `next_cursor`(없으면 마지막 페이지). 오프셋(`page`) 방식은 사용하지 않음.
+- **ASYNC 패턴**: `POST`가 즉시 `{ id, status }`를 반환하고 백그라운드 처리 → 클라가 `.../status`를 폴링(권장 1.5~2초). status는 작업의 **영속 상태**이며 DB에 저장됨. 세부 진행단계(예: import의 download/transcript/…)는 **DB에 저장하지 않는 휘발성 진행률 표시값**으로, status 엔드포인트가 캐시에서 읽어 내려줄 뿐임.
+- **음식 DB**: `/foods/search`의 음식 데이터는 **외부 연동(식품의약품안전처 식품영양성분DB)을 자체 `food` 테이블에 적재**한 것을 조회. 식약처 API 실시간 호출 아님.
+
+---
+
+## 1. 인증 · 계정
+ENT: USER · AUTH_IDENTITY
+카카오와 이메일은 동등 취급. 이메일 가입은 `(provider, email)` 유니크로 중복 차단(중복 시 409).
+
+| METHOD | PATH | 설명 · 요청 본문 |
+|---|---|---|
+| POST | /auth/kakao | 카카오 OAuth 로그인/가입 (없으면 USER 자동생성) · body { kakao_access_token } → { access, refresh, is_onboarded } |
+| POST | /auth/email/signup | 이메일 회원가입 · body { email, password, agree_terms } → { access, refresh, is_onboarded:false } (가입 즉시 로그인 처리, 이메일 중복 시 409) |
+| POST | /auth/email/login | 이메일 로그인 · body { email, password } → { access, refresh, is_onboarded } |
+| POST | /auth/password/forgot | 재설정 링크 메일 발송 · body { email } |
+| POST | /auth/password/reset | 새 비밀번호 설정 · body { reset_token, new_password } |
+| POST | /auth/token/refresh | access 토큰 재발급 · body { refresh } |
+| POST | /auth/logout | refresh 토큰 폐기 |
+
+## 2. 온보딩 · 프로필 · 목표
+ENT: USER
+
+| METHOD | PATH | 설명 · 요청 본문 |
+|---|---|---|
+| GET | /me | 내 프로필 전체 (닉네임·아바타·신체·목표·is_onboarded) |
+| PATCH | /me | 닉네임·아바타 수정 · body { nickname?, avatar_url? } |
+| POST | /me/avatar | 프로필 사진 업로드 (multipart) |
+| POST | /me/goal/preview | AI 신체정보로 추천 목표 계산(저장X) · body { height_cm, weight_kg, target_weight_kg } → { target_kcal, macro_carb/protein/fat_pct, macro_g } |
+| PUT | /me/goal | 목표 확정/수정 · body { target_kcal, macro_carb_pct, macro_protein_pct, macro_fat_pct } |
+| PATCH | /me/body | 신체정보 수정 · body { height_cm?, weight_kg?, target_weight_kg? } |
+| POST | /me/onboarding/complete | 온보딩 종료 → is_onboarded=true |
+| DELETE | /me | 회원 탈퇴 → deleted_at 기록, 30일 후 연관 데이터 hard delete |
+
+## 3. 식사 기록 · 분석
+ENT: MEAL_ENTRY · MEAL_FOOD_ITEM · FOOD
+AI 분석 원본(추정치·raw 응답)은 S3 보관. MEAL_FOOD_ITEM은 유저에게 보이는 **최종/수정 가능 상태**.
+
+| METHOD | PATH | 설명 · 요청 본문 |
+|---|---|---|
+| POST | /meals | ASYNC 한 끼 등록(사진+끼니) → { meal_id, status:"analyzing" } 즉시반환 · multipart { photo, slot, slot_label?, eaten_at } |
+| GET | /meals?date=YYYY-MM-DD | 하루치 끼니 목록(분석상태 포함) |
+| GET | /meals/{mealId} | 분석 결과 상세 (kcal·탄단지·음식별 items) |
+| GET | /meals/{mealId}/status | ASYNC 분석 진행 상태 폴링 uploaded→analyzing→done/failed |
+| PATCH | /meals/{mealId} | 끼니·총량 직접 수정 · body { slot?, slot_label?, kcal?, carb_g?, protein_g?, fat_g? } |
+| DELETE | /meals/{mealId} | 기록 삭제 |
+| POST | /meals/{mealId}/items | 음식 항목 추가 · body { food_id?, name, grams } (food_id 있으면 food 기준 자동 영양 계산) |
+| PATCH | /meals/{mealId}/items/{foodItemId} | 음식별 그램 수정 → food 기준 영양 자동 재계산 · body { grams? } |
+| DELETE | /meals/{mealId}/items/{foodItemId} | 음식 항목 삭제 |
+| GET | /foods/search?q=&cursor=&limit= | 음식 DB 검색 (식약처 적재 food 테이블 · 음식명/브랜드 · 기준량당 kcal·탄단지) |
+
+> 재계산: `food.kcal·탄단지`는 `base_amount_g`(기준량, 보통 100g) 기준. 항목 영양 = 기준값 × (grams ÷ base_amount_g). food_id 없는 항목(AI 추출)은 스냅샷 값 유지.
+
+## 4. 통계 · 대시보드
+ENT: DAILY / WEEKLY / MONTHLY_SUMMARY
+홈 대시보드는 /meals + /summaries/daily + /summaries/weekly 클라이언트 조립. balance_score 산정식 TBD.
+
+| METHOD | PATH | 설명 |
+|---|---|---|
+| GET | /summaries/daily?date= | 일간 합계 (kcal_total·탄단지·balance_score) |
+| GET | /summaries/weekly?week_start= | 주간 합계(월요일 시작) · 요일별 막대 |
+| GET | /summaries/monthly?year=&month= | 월간 통계 (평균 메트릭·영양소 비율) |
+| GET | /stats/top-foods?period=month | 가장 많이 먹은 음식 순위 (food_id 기준 집계, 미매칭은 name) |
+| GET | /stats/meal-times?period=month | 식사 시간대 분포 |
+
+## 5. 레시피 탐색 · 상세
+ENT: RECIPE · RECIPE_INGREDIENT/STEP/CHAPTER · TAG
+좋아요·댓글 없음, 저장(북마크)만. 업로더 본인은 OWNER 인가로 편집/삭제. 분류는 TAG로만 처리(별도 category 없음).
+
+| METHOD | PATH | 설명 · 쿼리 |
+|---|---|---|
+| GET | /recipes | 레시피 목록(피드) · ?tag=&cursor=&limit= |
+| GET | /recipes/search | 키워드+태그 검색 · ?q=김치&tags=한식,고단백&cursor=&limit= (매칭건수 포함) |
+| GET | /recipes/{recipeId} | 상세 (메타·영양·재료·조리단계) |
+| GET | /recipes/{recipeId}/chapters | 영상 챕터 (start_sec·end_sec·썸네일) |
+| PATCH | /recipes/{recipeId} | OWNER 메타 수정 · body { title?, tags? } |
+| PATCH | /recipes/{recipeId}/nutrition | OWNER 칼로리·영양성분 편집 |
+| PUT | /recipes/{recipeId}/ingredients | OWNER 재료 일괄 편집 · order_idx |
+| PUT | /recipes/{recipeId}/steps | OWNER 조리 단계 일괄 편집 · order_idx |
+| DELETE | /recipes/{recipeId} | OWNER 레시피 삭제 |
+| GET | /tags | 태그 목록 (필터 칩) |
+
+## 6. 요리 추천
+ENT: RECIPE + 식단 분석
+
+| METHOD | PATH | 설명 · 쿼리 |
+|---|---|---|
+| GET | /recommendations | AI 맞춤 추천 영상 · ?max_minutes=&difficulty=&exclude=&cursor=&limit= |
+| GET | /recommendations/keywords | AI 오늘 추천 키워드 + 인사이트(지난 7일 분석) |
+
+## 7. 레시피 저장(북마크)
+ENT: SAVED_RECIPE
+상세 페이지에서만 저장 토글. save_count 원자적 증감(`save_count = save_count ± 1`).
+
+| METHOD | PATH | 설명 |
+|---|---|---|
+| POST | /recipes/{recipeId}/save | 저장 (SAVED_RECIPE 생성 · save_count++) |
+| DELETE | /recipes/{recipeId}/save | 저장 취소 (save_count--) |
+| GET | /me/saved?cursor=&limit= | 저장한 레시피 목록 (정렬·검색) |
+
+## 8. 내 영상 가져오기(Import)
+ENT: RECIPE(uploader_user_id) + INGREDIENT/STEP
+등록되면 일반 레시피와 동일 리소스 — 편집/삭제는 §5 통합.
+
+| METHOD | PATH | 설명 · 요청 본문 |
+|---|---|---|
+| POST | /my-recipes/import | ASYNC 링크 등록 → { recipe_id, status:"processing" } 즉시반환 · body { source:"youtube|instagram", source_url } |
+| GET | /my-recipes/{recipeId}/status | ASYNC 등록 상태 폴링 → { status: processing/live/failed, stage? } |
+| GET | /me/recipes?cursor=&limit= | 내 영상 목록 (live·processing·저장수) |
+
+> status(processing/live/failed)는 RECIPE.status에 영속. `stage`(download/transcript/ai/nutrition/publish)는 **DB 미저장 휘발성 진행률** — 워커가 캐시에 기록, 진행 표시용. `ai_extract`는 항상 수행되므로 요청 파라미터에서 제외.
+
+## 9. 츄츄츄 챗봇
+ENT: CHAT_SESSION · CHAT_MESSAGE
+세션은 (user, recipe) 유니크 → get-or-create.
+
+| METHOD | PATH | 설명 · 요청 본문 |
+|---|---|---|
+| POST | /recipes/{recipeId}/chat | 세션 get-or-create (UK user+recipe) → session 반환 |
+| GET | /chat/sessions/{sessionId}/messages?cursor=&limit= | 대화 내역 (role·content·시각) |
+| POST | /chat/sessions/{sessionId}/messages | AI 질문 전송 → assistant 응답(스트리밍 가능) · body { content } |
+
+## 10. 스토리(인스타용 이미지)
+ENT: STORY
+오늘 식단 사진(최대3장) 또는 주간 리포트 → 서버 렌더 720×1280 PNG 1장. ASYNC 렌더.
+
+| METHOD | PATH | 설명 · 요청 본문 |
+|---|---|---|
+| GET | /stories/photo-sources?date= | 스토리에 넣을 오늘 식단 사진 목록(끼니별) |
+| POST | /stories | ASYNC 스토리 렌더 → { story_id, status:"rendering" } 즉시반환 · body { kind:"today|weekly", photo_ids:[≤3], date } |
+| GET | /stories/{storyId}/status | ASYNC 렌더 상태 폴링 → { status: rendering/done/failed, rendered_url? } (done일 때 url 포함) |
+| GET | /me/stories?cursor=&limit= | 스토리 라이브러리 (날짜순) |
+| GET | /stories/{storyId} | 스토리 단건 (편집/다운로드용) |
+| DELETE | /stories/{storyId} | 스토리 삭제 |
+| POST | /stories/{storyId}/share | 공유 페이로드 생성(인스타/카톡 딥링크) · body { target:"instagram|kakao" } |

@@ -14,12 +14,12 @@ bin/
 .DS_Store
 Thumbs.db
 
-# Node / Frontend
-node_modules/
-dist/
-dist-ssr/
-*.local
+CLAUDE.md
+
+# dev 환경 런타임 상태 (.env.example 만 커밋, .env 는 절대 커밋하지 않음)
 .env
-.env.local
-.env.*.local
-.vite/
+.dev/
+
+# Backend 빌드 산출물
+
+# Frontend

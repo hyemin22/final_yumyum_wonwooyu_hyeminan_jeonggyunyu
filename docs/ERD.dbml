@@ -1,0 +1,242 @@
+// 냠냠 ERD v6.2 — dbdiagram.io (DBML)
+// https://dbdiagram.io 에 그대로 붙여넣기
+// 붙여넣은 뒤 테이블을 드래그해서 위치 정리하면 깔끔하게 보임
+//
+// v6 → v6.1 변경점
+//  + FOOD 신설 (식약처 식품영양성분DB 적재 — /foods/search 검색 + 그램 재계산 기준)
+//  ~ MEAL_FOOD_ITEM: food_id(→FOOD), grams 추가 (그램 수정 시 자동 재계산용)
+//  ~ STORY: status 추가 (렌더 비동기 폴링 rendering→done/failed), rendered_url nullable
+//  ~ AUTH_IDENTITY: UNIQUE(provider, email) 추가 (이메일 가입 중복 방지)
+//
+// v6.1 → v6.2 변경점
+//  ~ URL 컬럼 전체: VARCHAR(500) → VARCHAR(2000)
+//  ~ RECIPE.source_url UNIQUE: prefix 768자 적용 (utf8mb4 인덱스 한도 대응)
+//  ~ AUTH_IDENTITY.provider_uid UNIQUE: (provider_uid) → (provider, provider_uid)
+//  ~ MEAL_FOOD_ITEM: is_ai_estimated 추가 (식약처DB vs AI 추정치 구분 플래그)
+//
+// v6.2 → v6.3 변경점
+//  ~ FOOD: serving_g 삭제 (1인분 그램 입력 제거)
+//  ~ FOOD: source 추가 enum(normal,processed) DEFAULT 'normal' (normal=음식DB, processed=가공식품DB)
+
+Table USER {
+  id ulid [pk]
+  nickname string
+  avatar_url string [note: 'nullable']
+  height_cm int [note: 'nullable']
+  weight_kg float [note: 'nullable']
+  target_weight_kg float [note: 'nullable']
+  target_kcal int [note: 'nullable']
+  macro_carb_pct int [note: 'nullable']
+  macro_protein_pct int [note: 'nullable']
+  macro_fat_pct int [note: 'nullable']
+  is_onboarded boolean [note: 'default false']
+  created_at timestamp
+  updated_at timestamp
+  deleted_at timestamp [note: 'nullable - 30일 후 hard delete']
+}
+
+Table AUTH_IDENTITY {
+  id ulid [pk]
+  user_id ulid [ref: > USER.id]
+  provider "enum(kakao,email)"
+  provider_uid string [note: 'nullable - 카카오 계정 식별자']
+  email string [note: 'nullable']
+  password_hash string [note: 'nullable - 이메일 로그인용']
+  updated_at timestamp
+  indexes {
+    (provider, provider_uid) [unique, note: '카카오 계정 중복 방지']
+    (provider, email) [unique, note: '이메일 가입 중복 방지(provider별)']
+  }
+}
+
+Table MEAL_ENTRY {
+  id ulid [pk]
+  user_id ulid [ref: > USER.id]
+  eaten_at timestamp
+  slot "enum(breakfast,lunch,dinner,snack,custom)"
+  slot_label string [note: 'nullable - slot=custom일 때 유저 입력']
+  photo_url string [note: 'nullable']
+  status "enum(uploaded,analyzing,done,failed)"
+  kcal int [note: 'nullable']
+  carb_g float [note: 'nullable']
+  protein_g float [note: 'nullable']
+  fat_g float [note: 'nullable']
+  created_at timestamp
+}
+
+// 음식 마스터 (식약처 식품영양성분DB 적재) — MEAL_FOOD_ITEM이 참조
+Table FOOD {
+  id ulid [pk]
+  food_code string [unique, note: '식약처 식품코드']
+  name string
+  maker string [note: 'nullable - 업체명/브랜드']
+  category string [note: 'nullable - 식품분류']
+  base_amount_g float [note: '영양성분 기준량(보통 100g)']
+  kcal int [note: 'nullable - 기준량당']
+  carb_g float [note: 'nullable']
+  protein_g float [note: 'nullable']
+  fat_g float [note: 'nullable']
+  source "enum(normal,processed)" [note: 'default normal - normal: 음식DB, processed: 가공식품DB']
+  updated_at timestamp
+}
+
+Table MEAL_FOOD_ITEM {
+  id ulid [pk]
+  meal_entry_id ulid [ref: > MEAL_ENTRY.id]
+  food_id ulid [ref: > FOOD.id, note: 'nullable - 검색으로 추가한 음식만 (AI 추출은 NULL)']
+  name string [note: 'nullable']
+  grams float [note: 'nullable - 섭취량(g), 재계산 기준']
+  kcal int [note: 'nullable']
+  carb_g float [note: 'nullable']
+  protein_g float [note: 'nullable']
+  fat_g float [note: 'nullable']
+  is_ai_estimated boolean [note: 'default false - TRUE: AI 추정치, FALSE: 식약처DB 기반']
+}
+
+Table RECIPE {
+  id ulid [pk]
+  uploader_user_id ulid [ref: > USER.id]
+  title string
+  source "enum(youtube,instagram)"
+  source_url string [unique, note: 'UNIQUE prefix 768자 (utf8mb4 × VARCHAR(2000) 인덱스 한도 대응)']
+  duration_sec int
+  thumbnail_url string
+  kcal int [note: 'nullable']
+  carb_g float [note: 'nullable']
+  protein_g float [note: 'nullable']
+  fat_g float [note: 'nullable']
+  cook_minutes int [note: 'nullable']
+  difficulty "enum(easy,medium,hard)" [note: 'nullable']
+  save_count int
+  status "enum(processing,live,failed)"
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table RECIPE_INGREDIENT {
+  id ulid [pk]
+  recipe_id ulid [ref: > RECIPE.id]
+  name string [note: 'nullable']
+  amount float [note: 'nullable']
+  unit string [note: 'nullable']
+  order_idx int
+}
+
+Table RECIPE_STEP {
+  id ulid [pk]
+  recipe_id ulid [ref: > RECIPE.id]
+  order_idx int
+  text string [note: 'nullable']
+}
+
+Table RECIPE_CHAPTER {
+  id ulid [pk]
+  recipe_id ulid [ref: > RECIPE.id]
+  order_idx int
+  start_sec int
+  end_sec int
+  title string [note: 'nullable']
+  thumbnail_url string [note: 'nullable']
+}
+
+Table TAG {
+  id ulid [pk]
+  name string [unique, note: 'ex 한식, 고단백']
+}
+
+Table RECIPE_TAG {
+  recipe_id ulid [ref: > RECIPE.id]
+  tag_id ulid [ref: > TAG.id]
+  indexes {
+    (recipe_id, tag_id) [pk]
+  }
+}
+
+Table SAVED_RECIPE {
+  user_id ulid [ref: > USER.id]
+  recipe_id ulid [ref: > RECIPE.id]
+  saved_at timestamp
+  indexes {
+    (user_id, recipe_id) [pk]
+  }
+}
+
+Table STORY {
+  id ulid [pk]
+  user_id ulid [ref: > USER.id]
+  kind "enum(today,weekly)"
+  status "enum(rendering,done,failed)"
+  rendered_url string [note: 'nullable - 완료 시 최종 PNG 1장']
+  created_at timestamp
+}
+
+Table CHAT_SESSION {
+  id ulid [pk]
+  user_id ulid [ref: > USER.id]
+  recipe_id ulid [ref: > RECIPE.id]
+  created_at timestamp
+  indexes {
+    (user_id, recipe_id) [unique]
+  }
+}
+
+Table CHAT_MESSAGE {
+  id ulid [pk]
+  session_id ulid [ref: > CHAT_SESSION.id]
+  role "enum(user,assistant)"
+  content text
+  created_at timestamp
+}
+
+Table DAILY_SUMMARY {
+  id ulid [pk]
+  user_id ulid [ref: > USER.id]
+  day date
+  kcal_total int
+  carb_g float
+  protein_g float
+  fat_g float
+  balance_score int [note: '0..100 - 산정방식 TBD']
+  indexes {
+    (user_id, day) [unique]
+  }
+}
+
+Table WEEKLY_SUMMARY {
+  id ulid [pk]
+  user_id ulid [ref: > USER.id]
+  week_start date [note: '주 시작일(월요일)']
+  kcal_total int
+  carb_g float
+  protein_g float
+  fat_g float
+  balance_score int [note: '0..100 - 산정방식 TBD']
+  indexes {
+    (user_id, week_start) [unique]
+  }
+}
+
+Table MONTHLY_SUMMARY {
+  id ulid [pk]
+  user_id ulid [ref: > USER.id]
+  year int
+  month int
+  kcal_total int
+  carb_g float
+  protein_g float
+  fat_g float
+  balance_score int [note: '0..100 - 산정방식 TBD']
+  indexes {
+    (user_id, year, month) [unique]
+  }
+}
+
+Table INSIGHT {
+  user_id ulid [ref: > USER.id]
+  scope "enum(daily,weekly,monthly)"
+  content text [note: 'AI 생성 문구 캐시']
+  updated_at timestamp
+  indexes {
+    (user_id, scope) [pk]
+  }
+}
