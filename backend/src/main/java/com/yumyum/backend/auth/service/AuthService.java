@@ -21,7 +21,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 
 @Service
 @RequiredArgsConstructor
@@ -95,8 +94,8 @@ public class AuthService {
         String access = jwtProvider.createAccessToken(userId);
         String refresh = jwtProvider.createRefreshToken(userId);
 
-        LocalDateTime expiresAt = jwtProvider.getClaims(refresh).getExpiration()
-                .toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime();
+        LocalDateTime expiresAt = LocalDateTime.now()
+                .plusSeconds(jwtProvider.getRefreshExpiryMs() / 1000);
 
         RefreshToken rt = new RefreshToken();
         rt.setUserId(userId);

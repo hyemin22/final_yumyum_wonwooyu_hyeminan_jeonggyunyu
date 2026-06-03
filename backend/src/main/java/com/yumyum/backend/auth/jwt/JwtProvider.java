@@ -55,4 +55,8 @@ public class JwtProvider {
     public Long extractUserId(String token) {
         return Long.parseLong(getClaims(token).getSubject());
     }
+
+    public long getRefreshExpiryMs() {
+        return refreshExpiryMs;
+    }
 }

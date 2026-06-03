@@ -23,13 +23,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.LocalDateTime;
-import java.util.Date;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -53,8 +51,7 @@ class AuthServiceTest {
                 .when(userMapper).insert(any(User.class));
         when(jwtProvider.createAccessToken(1L)).thenReturn("access-token");
         when(jwtProvider.createRefreshToken(1L)).thenReturn("refresh-token");
-        when(jwtProvider.getClaims("refresh-token")).thenReturn(claims);
-        when(claims.getExpiration()).thenReturn(new Date(System.currentTimeMillis() + 604800000L));
+        when(jwtProvider.getRefreshExpiryMs()).thenReturn(604800000L);
         when(passwordEncoder.encode(anyString())).thenReturn("hashed");
 
         AuthTokenResponse result = authService.emailSignup(signupRequest("test@example.com", "password"));
@@ -90,8 +87,7 @@ class AuthServiceTest {
         when(userMapper.findById(1L)).thenReturn(user);
         when(jwtProvider.createAccessToken(1L)).thenReturn("access-token");
         when(jwtProvider.createRefreshToken(1L)).thenReturn("refresh-token");
-        when(jwtProvider.getClaims("refresh-token")).thenReturn(claims);
-        when(claims.getExpiration()).thenReturn(new Date(System.currentTimeMillis() + 604800000L));
+        when(jwtProvider.getRefreshExpiryMs()).thenReturn(604800000L);
 
         AuthTokenResponse result = authService.emailLogin(loginRequest("test@example.com", "password"));
 
@@ -135,8 +131,7 @@ class AuthServiceTest {
         when(userMapper.findById(1L)).thenReturn(user);
         when(jwtProvider.createAccessToken(1L)).thenReturn("new-access");
         when(jwtProvider.createRefreshToken(1L)).thenReturn("new-refresh");
-        when(jwtProvider.getClaims("new-refresh")).thenReturn(claims);
-        when(claims.getExpiration()).thenReturn(new Date(System.currentTimeMillis() + 604800000L));
+        when(jwtProvider.getRefreshExpiryMs()).thenReturn(604800000L);
 
         AuthTokenResponse result = authService.tokenRefresh(refreshRequest("old-refresh"));
 
