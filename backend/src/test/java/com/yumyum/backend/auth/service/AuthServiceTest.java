@@ -1,0 +1,224 @@
+package com.yumyum.backend.auth.service;
+
+import com.yumyum.backend.auth.domain.AuthIdentity;
+import com.yumyum.backend.auth.domain.RefreshToken;
+import com.yumyum.backend.auth.domain.User;
+import com.yumyum.backend.auth.dto.AuthTokenResponse;
+import com.yumyum.backend.auth.dto.EmailLoginRequest;
+import com.yumyum.backend.auth.dto.EmailSignupRequest;
+import com.yumyum.backend.auth.dto.TokenRefreshRequest;
+import com.yumyum.backend.auth.mapper.AuthIdentityMapper;
+import com.yumyum.backend.auth.mapper.RefreshTokenMapper;
+import com.yumyum.backend.auth.mapper.UserMapper;
+import com.yumyum.backend.auth.jwt.JwtProvider;
+import com.yumyum.backend.common.exception.BusinessException;
+import com.yumyum.backend.common.exception.ErrorCode;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.time.LocalDateTime;
+import java.util.Date;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class AuthServiceTest {
+
+    @Mock UserMapper userMapper;
+    @Mock AuthIdentityMapper authIdentityMapper;
+    @Mock RefreshTokenMapper refreshTokenMapper;
+    @Mock JwtProvider jwtProvider;
+    @Mock PasswordEncoder passwordEncoder;
+    @Mock Claims claims;
+
+    @InjectMocks AuthService authService;
+
+    // ─── emailSignup ───────────────────────────────────────────────────────
+
+    @Test
+    void emailSignup_성공() {
+        when(authIdentityMapper.findByProviderAndEmail("email", "test@example.com")).thenReturn(null);
+        doAnswer(inv -> { ((User) inv.getArgument(0)).setId(1L); return null; })
+                .when(userMapper).insert(any(User.class));
+        when(jwtProvider.createAccessToken(1L)).thenReturn("access-token");
+        when(jwtProvider.createRefreshToken(1L)).thenReturn("refresh-token");
+        when(jwtProvider.getClaims("refresh-token")).thenReturn(claims);
+        when(claims.getExpiration()).thenReturn(new Date(System.currentTimeMillis() + 604800000L));
+        when(passwordEncoder.encode(anyString())).thenReturn("hashed");
+
+        AuthTokenResponse result = authService.emailSignup(signupRequest("test@example.com", "password"));
+
+        assertThat(result.getAccess()).isEqualTo("access-token");
+        assertThat(result.getRefresh()).isEqualTo("refresh-token");
+        assertThat(result.isOnboarded()).isFalse();
+        verify(userMapper).insert(any(User.class));
+        verify(authIdentityMapper).insert(any(AuthIdentity.class));
+        verify(refreshTokenMapper).insert(any(RefreshToken.class));
+    }
+
+    @Test
+    void emailSignup_이메일중복_409() {
+        AuthIdentity existing = new AuthIdentity();
+        when(authIdentityMapper.findByProviderAndEmail("email", "dup@example.com")).thenReturn(existing);
+
+        assertThatThrownBy(() -> authService.emailSignup(signupRequest("dup@example.com", "password")))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.EMAIL_DUPLICATE);
+    }
+
+    // ─── emailLogin ────────────────────────────────────────────────────────
+
+    @Test
+    void emailLogin_성공() {
+        AuthIdentity identity = authIdentity(1L, "hashed");
+        User user = user(1L, true);
+
+        when(authIdentityMapper.findByProviderAndEmail("email", "test@example.com")).thenReturn(identity);
+        when(passwordEncoder.matches("password", "hashed")).thenReturn(true);
+        when(userMapper.findById(1L)).thenReturn(user);
+        when(jwtProvider.createAccessToken(1L)).thenReturn("access-token");
+        when(jwtProvider.createRefreshToken(1L)).thenReturn("refresh-token");
+        when(jwtProvider.getClaims("refresh-token")).thenReturn(claims);
+        when(claims.getExpiration()).thenReturn(new Date(System.currentTimeMillis() + 604800000L));
+
+        AuthTokenResponse result = authService.emailLogin(loginRequest("test@example.com", "password"));
+
+        assertThat(result.getAccess()).isEqualTo("access-token");
+        assertThat(result.isOnboarded()).isTrue();
+    }
+
+    @Test
+    void emailLogin_계정없음_401() {
+        when(authIdentityMapper.findByProviderAndEmail("email", "none@example.com")).thenReturn(null);
+
+        assertThatThrownBy(() -> authService.emailLogin(loginRequest("none@example.com", "password")))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.INVALID_CREDENTIALS);
+    }
+
+    @Test
+    void emailLogin_비밀번호틀림_401() {
+        AuthIdentity identity = authIdentity(1L, "hashed");
+        when(authIdentityMapper.findByProviderAndEmail("email", "test@example.com")).thenReturn(identity);
+        when(passwordEncoder.matches("wrong", "hashed")).thenReturn(false);
+
+        assertThatThrownBy(() -> authService.emailLogin(loginRequest("test@example.com", "wrong")))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.INVALID_CREDENTIALS);
+    }
+
+    // ─── tokenRefresh ──────────────────────────────────────────────────────
+
+    @Test
+    void tokenRefresh_성공() {
+        RefreshToken stored = storedRefreshToken(1L, "old-refresh");
+        User user = user(1L, false);
+
+        when(jwtProvider.getClaims("old-refresh")).thenReturn(claims);
+        when(claims.get("type", String.class)).thenReturn("refresh");
+        when(claims.getSubject()).thenReturn("1");
+        when(refreshTokenMapper.findByToken("old-refresh")).thenReturn(stored);
+        when(userMapper.findById(1L)).thenReturn(user);
+        when(jwtProvider.createAccessToken(1L)).thenReturn("new-access");
+        when(jwtProvider.createRefreshToken(1L)).thenReturn("new-refresh");
+        when(jwtProvider.getClaims("new-refresh")).thenReturn(claims);
+        when(claims.getExpiration()).thenReturn(new Date(System.currentTimeMillis() + 604800000L));
+
+        AuthTokenResponse result = authService.tokenRefresh(refreshRequest("old-refresh"));
+
+        assertThat(result.getAccess()).isEqualTo("new-access");
+        assertThat(result.getRefresh()).isEqualTo("new-refresh");
+        verify(refreshTokenMapper).deleteByToken("old-refresh");
+        verify(refreshTokenMapper).insert(any(RefreshToken.class));
+    }
+
+    @Test
+    void tokenRefresh_잘못된JWT_401() {
+        when(jwtProvider.getClaims("bad-token")).thenThrow(new JwtException("invalid"));
+
+        assertThatThrownBy(() -> authService.tokenRefresh(refreshRequest("bad-token")))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.INVALID_TOKEN);
+    }
+
+    @Test
+    void tokenRefresh_DB에없는토큰_401() {
+        when(jwtProvider.getClaims("revoked")).thenReturn(claims);
+        when(claims.get("type", String.class)).thenReturn("refresh");
+        when(refreshTokenMapper.findByToken("revoked")).thenReturn(null);
+
+        assertThatThrownBy(() -> authService.tokenRefresh(refreshRequest("revoked")))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.INVALID_TOKEN);
+    }
+
+    // ─── logout ────────────────────────────────────────────────────────────
+
+    @Test
+    void logout_성공() {
+        authService.logout(1L, "some-refresh-token");
+        verify(refreshTokenMapper).deleteByToken("some-refresh-token");
+    }
+
+    // ─── 헬퍼 ──────────────────────────────────────────────────────────────
+
+    private EmailSignupRequest signupRequest(String email, String password) {
+        EmailSignupRequest req = new EmailSignupRequest();
+        req.setEmail(email);
+        req.setPassword(password);
+        req.setAgreeTerms(true);
+        return req;
+    }
+
+    private EmailLoginRequest loginRequest(String email, String password) {
+        EmailLoginRequest req = new EmailLoginRequest();
+        req.setEmail(email);
+        req.setPassword(password);
+        return req;
+    }
+
+    private AuthIdentity authIdentity(Long userId, String hash) {
+        AuthIdentity ai = new AuthIdentity();
+        ai.setUserId(userId);
+        ai.setProvider("email");
+        ai.setPasswordHash(hash);
+        return ai;
+    }
+
+    private User user(Long id, boolean onboarded) {
+        User u = new User();
+        u.setId(id);
+        u.setIsOnboarded(onboarded);
+        return u;
+    }
+
+    private TokenRefreshRequest refreshRequest(String token) {
+        TokenRefreshRequest req = new TokenRefreshRequest();
+        req.setRefresh(token);
+        return req;
+    }
+
+    private RefreshToken storedRefreshToken(Long userId, String token) {
+        RefreshToken rt = new RefreshToken();
+        rt.setUserId(userId);
+        rt.setToken(token);
+        rt.setExpiresAt(LocalDateTime.now().plusDays(7));
+        return rt;
+    }
+}
