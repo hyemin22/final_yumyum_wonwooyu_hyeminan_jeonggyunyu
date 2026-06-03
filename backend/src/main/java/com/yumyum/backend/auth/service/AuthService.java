@@ -88,7 +88,7 @@ public class AuthService {
     }
 
     public void logout(Long userId, String refreshToken) {
-        refreshTokenMapper.deleteByToken(refreshToken);
+        refreshTokenMapper.deleteByTokenAndUserId(refreshToken, userId);
     }
 
     private AuthTokenResponse issueTokens(Long userId, boolean isOnboarded) {

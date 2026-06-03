@@ -173,7 +173,7 @@ class AuthServiceTest {
     @Test
     void logout_성공() {
         authService.logout(1L, "some-refresh-token");
-        verify(refreshTokenMapper).deleteByToken("some-refresh-token");
+        verify(refreshTokenMapper).deleteByTokenAndUserId("some-refresh-token", 1L);
     }
 
     // ─── 헬퍼 ──────────────────────────────────────────────────────────────
