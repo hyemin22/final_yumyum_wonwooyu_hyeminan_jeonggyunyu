@@ -151,8 +151,9 @@ public class AuthService {
     }
 
     private String kakaoNickname(KakaoUserInfo kakaoUser) {
-        if (kakaoUser.getEmail() != null) {
-            return emailPrefix(kakaoUser.getEmail());
+        String email = kakaoUser.getEmail();
+        if (email != null && email.contains("@")) {
+            return emailPrefix(email);
         }
         String uid = String.valueOf(kakaoUser.getId());
         return "kakao_" + uid.substring(Math.max(0, uid.length() - 6));

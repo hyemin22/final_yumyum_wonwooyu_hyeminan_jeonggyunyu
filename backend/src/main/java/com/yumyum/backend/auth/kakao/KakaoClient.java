@@ -5,7 +5,7 @@ import com.yumyum.backend.common.exception.ErrorCode;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientResponseException;
+import org.springframework.web.client.RestClientException;
 
 @Component
 public class KakaoClient {
@@ -25,7 +25,7 @@ public class KakaoClient {
                     .header("Authorization", "Bearer " + kakaoAccessToken)
                     .retrieve()
                     .body(KakaoUserInfo.class);
-        } catch (RestClientResponseException e) {
+        } catch (RestClientException e) {
             throw new BusinessException(ErrorCode.INVALID_TOKEN);
         }
     }
