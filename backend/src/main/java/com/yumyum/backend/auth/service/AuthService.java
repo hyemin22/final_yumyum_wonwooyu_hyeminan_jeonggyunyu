@@ -18,6 +18,7 @@ import com.yumyum.backend.common.exception.BusinessException;
 import com.yumyum.backend.common.exception.ErrorCode;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
+import org.springframework.dao.DataIntegrityViolationException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -39,24 +40,32 @@ public class AuthService {
 
     public AuthTokenResponse kakaoLogin(KakaoLoginRequest req) {
         KakaoUserInfo kakaoUser = kakaoClient.getUserInfo(req.getKakaoAccessToken());
+        if (kakaoUser.getId() == null) {
+            throw new BusinessException(ErrorCode.INVALID_TOKEN);
+        }
         String providerUid = String.valueOf(kakaoUser.getId());
 
         AuthIdentity identity = authIdentityMapper.findByProviderAndProviderUid("kakao", providerUid);
 
         if (identity == null) {
-            User user = new User();
-            user.setNickname(kakaoNickname(kakaoUser));
-            user.setIsOnboarded(false);
-            userMapper.insert(user);
+            try {
+                User user = new User();
+                user.setNickname(kakaoNickname(kakaoUser));
+                user.setIsOnboarded(false);
+                userMapper.insert(user);
 
-            AuthIdentity newIdentity = new AuthIdentity();
-            newIdentity.setUserId(user.getId());
-            newIdentity.setProvider("kakao");
-            newIdentity.setProviderUid(providerUid);
-            newIdentity.setEmail(kakaoUser.getEmail());
-            authIdentityMapper.insert(newIdentity);
+                AuthIdentity newIdentity = new AuthIdentity();
+                newIdentity.setUserId(user.getId());
+                newIdentity.setProvider("kakao");
+                newIdentity.setProviderUid(providerUid);
+                newIdentity.setEmail(kakaoUser.getEmail());
+                authIdentityMapper.insert(newIdentity);
 
-            return issueTokens(user.getId(), false);
+                return issueTokens(user.getId(), false);
+            } catch (DataIntegrityViolationException e) {
+                // 동시 가입 경쟁 — 이미 생성된 계정으로 로그인
+                identity = authIdentityMapper.findByProviderAndProviderUid("kakao", providerUid);
+            }
         }
 
         User user = userMapper.findById(identity.getUserId());
