@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.yumyum.backend.auth.mapper.RefreshTokenMapper">
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO refresh_token (user_id, token, expires_at)
+        VALUES (#{userId}, #{token}, #{expiresAt})
+    </insert>
+
+    <select id="findByToken" resultType="com.yumyum.backend.auth.domain.RefreshToken">
+        SELECT id, user_id, token, expires_at, created_at
+        FROM refresh_token
+        WHERE token = #{token}
+    </select>
+
+    <delete id="deleteByToken">
+        DELETE FROM refresh_token WHERE token = #{token}
+    </delete>
+
+    <delete id="deleteByUserId">
+        DELETE FROM refresh_token WHERE user_id = #{userId}
+    </delete>
+
+</mapper>

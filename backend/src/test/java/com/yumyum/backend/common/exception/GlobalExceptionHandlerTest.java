@@ -27,6 +27,9 @@ class GlobalExceptionHandlerTest {
     @MockitoBean
     private com.yumyum.backend.auth.jwt.JwtProvider jwtProvider;
 
+    @MockitoBean
+    private com.yumyum.backend.auth.service.AuthService authService;
+
     @TestConfiguration
     static class FakeControllerConfig {
         @Bean

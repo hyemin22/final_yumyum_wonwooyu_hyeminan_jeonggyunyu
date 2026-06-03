@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.yumyum.backend.auth.mapper.UserMapper">
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO users (nickname, is_onboarded, created_at, updated_at)
+        VALUES (#{nickname}, #{isOnboarded}, NOW(), NOW())
+    </insert>
+
+    <select id="findById" resultType="com.yumyum.backend.auth.domain.User">
+        SELECT id, nickname, is_onboarded
+        FROM users
+        WHERE id = #{id}
+          AND deleted_at IS NULL
+    </select>
+
+</mapper>
