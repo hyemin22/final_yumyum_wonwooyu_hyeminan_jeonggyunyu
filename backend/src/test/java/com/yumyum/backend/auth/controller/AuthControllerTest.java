@@ -35,6 +35,45 @@ class AuthControllerTest {
     private static final AuthTokenResponse TOKEN_RESPONSE =
             new AuthTokenResponse("access-token", "refresh-token", false);
 
+    // ─── kakaoLogin ───────────────────────────────────────────────────────
+
+    @Test
+    @DisplayName("카카오 로그인/가입 성공 → 200 + 토큰 반환")
+    void kakaoLogin_성공_200() throws Exception {
+        when(authService.kakaoLogin(any())).thenReturn(TOKEN_RESPONSE);
+
+        mockMvc.perform(post("/auth/kakao")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"kakao_access_token\":\"valid-kakao-token\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.access").value("access-token"))
+                .andExpect(jsonPath("$.refresh").value("refresh-token"))
+                .andExpect(jsonPath("$.is_onboarded").value(false));
+    }
+
+    @Test
+    @DisplayName("유효하지 않은 카카오 토큰 → 401 INVALID_TOKEN")
+    void kakaoLogin_유효하지않은토큰_401() throws Exception {
+        when(authService.kakaoLogin(any()))
+                .thenThrow(new BusinessException(ErrorCode.INVALID_TOKEN));
+
+        mockMvc.perform(post("/auth/kakao")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"kakao_access_token\":\"bad-token\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("INVALID_TOKEN"));
+    }
+
+    @Test
+    @DisplayName("kakao_access_token 비어있음 → 400 INVALID_INPUT")
+    void kakaoLogin_토큰없음_400() throws Exception {
+        mockMvc.perform(post("/auth/kakao")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"kakao_access_token\":\"\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+    }
+
     // ─── emailSignup ───────────────────────────────────────────────────────
 
     @Test

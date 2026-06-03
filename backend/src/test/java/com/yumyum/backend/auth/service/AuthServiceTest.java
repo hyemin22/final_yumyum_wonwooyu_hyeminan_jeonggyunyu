@@ -6,7 +6,10 @@ import com.yumyum.backend.auth.domain.User;
 import com.yumyum.backend.auth.dto.AuthTokenResponse;
 import com.yumyum.backend.auth.dto.EmailLoginRequest;
 import com.yumyum.backend.auth.dto.EmailSignupRequest;
+import com.yumyum.backend.auth.dto.KakaoLoginRequest;
 import com.yumyum.backend.auth.dto.TokenRefreshRequest;
+import com.yumyum.backend.auth.kakao.KakaoClient;
+import com.yumyum.backend.auth.kakao.KakaoUserInfo;
 import com.yumyum.backend.auth.mapper.AuthIdentityMapper;
 import com.yumyum.backend.auth.mapper.RefreshTokenMapper;
 import com.yumyum.backend.auth.mapper.UserMapper;
@@ -38,9 +41,78 @@ class AuthServiceTest {
     @Mock RefreshTokenMapper refreshTokenMapper;
     @Mock JwtProvider jwtProvider;
     @Mock PasswordEncoder passwordEncoder;
+    @Mock KakaoClient kakaoClient;
     @Mock Claims claims;
 
     @InjectMocks AuthService authService;
+
+    // ─── kakaoLogin ───────────────────────────────────────────────────────
+
+    @Test
+    void kakaoLogin_신규가입_성공() {
+        KakaoUserInfo kakaoUser = kakaoUserInfo(12345L, "kakao@example.com");
+        when(kakaoClient.getUserInfo("kakao-token")).thenReturn(kakaoUser);
+        when(authIdentityMapper.findByProviderAndProviderUid("kakao", "12345")).thenReturn(null);
+        doAnswer(inv -> { ((User) inv.getArgument(0)).setId(1L); return null; })
+                .when(userMapper).insert(any(User.class));
+        when(jwtProvider.createAccessToken(1L)).thenReturn("access-token");
+        when(jwtProvider.createRefreshToken(1L)).thenReturn("refresh-token");
+        when(jwtProvider.getRefreshExpiryMs()).thenReturn(604800000L);
+
+        AuthTokenResponse result = authService.kakaoLogin(kakaoRequest("kakao-token"));
+
+        assertThat(result.getAccess()).isEqualTo("access-token");
+        assertThat(result.isOnboarded()).isFalse();
+        verify(userMapper).insert(any(User.class));
+        verify(authIdentityMapper).insert(any(AuthIdentity.class));
+    }
+
+    @Test
+    void kakaoLogin_기존유저_로그인_성공() {
+        KakaoUserInfo kakaoUser = kakaoUserInfo(12345L, "kakao@example.com");
+        AuthIdentity existing = authIdentity(1L, "12345", "kakao");
+        User user = user(1L, true);
+
+        when(kakaoClient.getUserInfo("kakao-token")).thenReturn(kakaoUser);
+        when(authIdentityMapper.findByProviderAndProviderUid("kakao", "12345")).thenReturn(existing);
+        when(userMapper.findById(1L)).thenReturn(user);
+        when(jwtProvider.createAccessToken(1L)).thenReturn("access-token");
+        when(jwtProvider.createRefreshToken(1L)).thenReturn("refresh-token");
+        when(jwtProvider.getRefreshExpiryMs()).thenReturn(604800000L);
+
+        AuthTokenResponse result = authService.kakaoLogin(kakaoRequest("kakao-token"));
+
+        assertThat(result.isOnboarded()).isTrue();
+        verify(userMapper, never()).insert(any());
+    }
+
+    @Test
+    void kakaoLogin_이메일없는_카카오유저_신규가입() {
+        KakaoUserInfo kakaoUser = kakaoUserInfo(99999L, null);
+        when(kakaoClient.getUserInfo("kakao-token")).thenReturn(kakaoUser);
+        when(authIdentityMapper.findByProviderAndProviderUid("kakao", "99999")).thenReturn(null);
+        doAnswer(inv -> { ((User) inv.getArgument(0)).setId(2L); return null; })
+                .when(userMapper).insert(any(User.class));
+        when(jwtProvider.createAccessToken(2L)).thenReturn("access-token");
+        when(jwtProvider.createRefreshToken(2L)).thenReturn("refresh-token");
+        when(jwtProvider.getRefreshExpiryMs()).thenReturn(604800000L);
+
+        AuthTokenResponse result = authService.kakaoLogin(kakaoRequest("kakao-token"));
+
+        assertThat(result.getAccess()).isEqualTo("access-token");
+        verify(userMapper).insert(argThat(u -> ((User) u).getNickname().startsWith("kakao_")));
+    }
+
+    @Test
+    void kakaoLogin_유효하지않은_토큰_401() {
+        when(kakaoClient.getUserInfo("bad-token"))
+                .thenThrow(new BusinessException(ErrorCode.INVALID_TOKEN));
+
+        assertThatThrownBy(() -> authService.kakaoLogin(kakaoRequest("bad-token")))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.INVALID_TOKEN);
+    }
 
     // ─── emailSignup ───────────────────────────────────────────────────────
 
@@ -194,6 +266,31 @@ class AuthServiceTest {
         ai.setProvider("email");
         ai.setPasswordHash(hash);
         return ai;
+    }
+
+    private AuthIdentity authIdentity(Long userId, String providerUid, String provider) {
+        AuthIdentity ai = new AuthIdentity();
+        ai.setUserId(userId);
+        ai.setProvider(provider);
+        ai.setProviderUid(providerUid);
+        return ai;
+    }
+
+    private KakaoLoginRequest kakaoRequest(String token) {
+        KakaoLoginRequest req = new KakaoLoginRequest();
+        req.setKakaoAccessToken(token);
+        return req;
+    }
+
+    private KakaoUserInfo kakaoUserInfo(Long id, String email) {
+        KakaoUserInfo info = new KakaoUserInfo();
+        info.setId(id);
+        if (email != null) {
+            KakaoUserInfo.KakaoAccount account = new KakaoUserInfo.KakaoAccount();
+            account.setEmail(email);
+            info.setKakaoAccount(account);
+        }
+        return info;
     }
 
     private User user(Long id, boolean onboarded) {
