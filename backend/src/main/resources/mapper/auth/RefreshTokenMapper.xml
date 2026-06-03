@@ -13,6 +13,7 @@
         SELECT id, user_id, token, expires_at, created_at
         FROM refresh_token
         WHERE token = #{token}
+          AND expires_at > NOW()
     </select>
 
     <delete id="deleteByToken">
@@ -23,5 +24,8 @@
         DELETE FROM refresh_token WHERE token = #{token} AND user_id = #{userId}
     </delete>
 
+    <delete id="deleteExpired">
+        DELETE FROM refresh_token WHERE expires_at &lt;= NOW()
+    </delete>
 
 </mapper>

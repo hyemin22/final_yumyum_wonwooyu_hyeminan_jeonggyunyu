@@ -10,4 +10,5 @@ public interface RefreshTokenMapper {
     RefreshToken findByToken(String token);
     void deleteByToken(String token);
     void deleteByTokenAndUserId(@Param("token") String token, @Param("userId") Long userId);
+    void deleteExpired();
 }
