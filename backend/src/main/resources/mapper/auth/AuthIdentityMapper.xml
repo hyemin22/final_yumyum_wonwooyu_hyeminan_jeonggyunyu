@@ -5,8 +5,8 @@
 <mapper namespace="com.yumyum.backend.auth.mapper.AuthIdentityMapper">
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO auth_identity (user_id, provider, email, password_hash)
-        VALUES (#{userId}, #{provider}, #{email}, #{passwordHash})
+        INSERT INTO auth_identity (user_id, provider, provider_uid, email, password_hash)
+        VALUES (#{userId}, #{provider}, #{providerUid}, #{email}, #{passwordHash})
     </insert>
 
     <select id="findByProviderAndEmail" resultType="com.yumyum.backend.auth.domain.AuthIdentity">
@@ -14,6 +14,13 @@
         FROM auth_identity
         WHERE provider = #{provider}
           AND email = #{email}
+    </select>
+
+    <select id="findByProviderAndProviderUid" resultType="com.yumyum.backend.auth.domain.AuthIdentity">
+        SELECT id, user_id, provider, provider_uid, email, password_hash
+        FROM auth_identity
+        WHERE provider = #{provider}
+          AND provider_uid = #{providerUid}
     </select>
 
 </mapper>

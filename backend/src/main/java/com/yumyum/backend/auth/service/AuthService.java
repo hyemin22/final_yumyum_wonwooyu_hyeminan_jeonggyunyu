@@ -6,8 +6,11 @@ import com.yumyum.backend.auth.domain.User;
 import com.yumyum.backend.auth.dto.AuthTokenResponse;
 import com.yumyum.backend.auth.dto.EmailLoginRequest;
 import com.yumyum.backend.auth.dto.EmailSignupRequest;
+import com.yumyum.backend.auth.dto.KakaoLoginRequest;
 import com.yumyum.backend.auth.dto.TokenRefreshRequest;
 import com.yumyum.backend.auth.jwt.JwtProvider;
+import com.yumyum.backend.auth.kakao.KakaoClient;
+import com.yumyum.backend.auth.kakao.KakaoUserInfo;
 import com.yumyum.backend.auth.mapper.AuthIdentityMapper;
 import com.yumyum.backend.auth.mapper.RefreshTokenMapper;
 import com.yumyum.backend.auth.mapper.UserMapper;
@@ -32,6 +35,36 @@ public class AuthService {
     private final RefreshTokenMapper refreshTokenMapper;
     private final JwtProvider jwtProvider;
     private final PasswordEncoder passwordEncoder;
+    private final KakaoClient kakaoClient;
+
+    public AuthTokenResponse kakaoLogin(KakaoLoginRequest req) {
+        KakaoUserInfo kakaoUser = kakaoClient.getUserInfo(req.getKakaoAccessToken());
+        String providerUid = String.valueOf(kakaoUser.getId());
+
+        AuthIdentity identity = authIdentityMapper.findByProviderAndProviderUid("kakao", providerUid);
+
+        if (identity == null) {
+            User user = new User();
+            user.setNickname(kakaoNickname(kakaoUser));
+            user.setIsOnboarded(false);
+            userMapper.insert(user);
+
+            AuthIdentity newIdentity = new AuthIdentity();
+            newIdentity.setUserId(user.getId());
+            newIdentity.setProvider("kakao");
+            newIdentity.setProviderUid(providerUid);
+            newIdentity.setEmail(kakaoUser.getEmail());
+            authIdentityMapper.insert(newIdentity);
+
+            return issueTokens(user.getId(), false);
+        }
+
+        User user = userMapper.findById(identity.getUserId());
+        if (user == null) {
+            throw new BusinessException(ErrorCode.USER_NOT_FOUND);
+        }
+        return issueTokens(user.getId(), user.getIsOnboarded());
+    }
 
     public AuthTokenResponse emailSignup(EmailSignupRequest req) {
         if (authIdentityMapper.findByProviderAndEmail("email", req.getEmail()) != null) {
@@ -115,5 +148,13 @@ public class AuthService {
     private String emailPrefix(String email) {
         int atIdx = email.indexOf('@');
         return email.substring(0, Math.min(atIdx, 50));
+    }
+
+    private String kakaoNickname(KakaoUserInfo kakaoUser) {
+        if (kakaoUser.getEmail() != null) {
+            return emailPrefix(kakaoUser.getEmail());
+        }
+        String uid = String.valueOf(kakaoUser.getId());
+        return "kakao_" + uid.substring(Math.max(0, uid.length() - 6));
     }
 }
