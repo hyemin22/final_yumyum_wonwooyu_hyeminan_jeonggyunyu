@@ -55,9 +55,9 @@ class GlobalExceptionHandlerTest {
     void businessException_returnsErrorResponse() throws Exception {
         mockMvc.perform(get("/test/business-exception"))
                 .andExpect(status().isNotFound())
-                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.code").value("USER_NOT_FOUND"))
-                .andExpect(jsonPath("$.message").value(ErrorCode.USER_NOT_FOUND.getMessage()));
+                .andExpect(jsonPath("$.detail").value(ErrorCode.USER_NOT_FOUND.getMessage()));
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.yumyum.backend.auth.jwt;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yumyum.backend.common.exception.ErrorCode;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
@@ -10,6 +11,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -24,6 +26,7 @@ import java.util.List;
 public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtProvider jwtProvider;
+    private final ObjectMapper objectMapper;
 
     // OncePerRequestFilter가 요청당 1회 실행을 보장하며 이 메서드를 호출함
     @Override
@@ -74,10 +77,11 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     // GlobalExceptionHandler가 Filter 레벨 예외를 잡지 못하므로 직접 JSON 응답 작성
     private void sendErrorResponse(HttpServletResponse response, ErrorCode errorCode, String message)
             throws IOException {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(errorCode.getStatus(), message);
+        problem.setProperty("code", errorCode.name());
         response.setStatus(errorCode.getStatus().value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");
-        response.getWriter().write(
-                "{\"code\":\"" + errorCode.name() + "\",\"message\":\"" + message + "\"}");
+        objectMapper.writeValue(response.getWriter(), problem);
     }
 }

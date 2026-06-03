@@ -1,11 +1,14 @@
 package com.yumyum.backend.config;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yumyum.backend.auth.jwt.JwtAuthFilter;
 import com.yumyum.backend.common.exception.ErrorCode;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -18,6 +21,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.io.IOException;
 import java.util.List;
 
 @Configuration
@@ -26,6 +30,7 @@ import java.util.List;
 public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
+    private final ObjectMapper objectMapper;
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
@@ -39,20 +44,8 @@ public class SecurityConfig {
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(ex -> ex
-                        .authenticationEntryPoint((req, res, e) -> {
-                            res.setStatus(ErrorCode.UNAUTHORIZED.getStatus().value());
-                            res.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                            res.setCharacterEncoding("UTF-8");
-                            res.getWriter().write(
-                                    "{\"code\":\"UNAUTHORIZED\",\"message\":\"인증이 필요합니다\"}");
-                        })
-                        .accessDeniedHandler((req, res, e) -> {
-                            res.setStatus(ErrorCode.FORBIDDEN.getStatus().value());
-                            res.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                            res.setCharacterEncoding("UTF-8");
-                            res.getWriter().write(
-                                    "{\"code\":\"FORBIDDEN\",\"message\":\"접근 권한이 없습니다\"}");
-                        })
+                        .authenticationEntryPoint((req, res, e) -> writeError(res, ErrorCode.UNAUTHORIZED))
+                        .accessDeniedHandler((req, res, e) -> writeError(res, ErrorCode.FORBIDDEN))
                 )
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();
@@ -74,5 +67,14 @@ public class SecurityConfig {
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
+    }
+
+    private void writeError(HttpServletResponse res, ErrorCode errorCode) throws IOException {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(errorCode.getStatus(), errorCode.getMessage());
+        problem.setProperty("code", errorCode.name());
+        res.setStatus(errorCode.getStatus().value());
+        res.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        res.setCharacterEncoding("UTF-8");
+        objectMapper.writeValue(res.getWriter(), problem);
     }
 }
