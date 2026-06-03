@@ -1,0 +1,185 @@
+package com.yumyum.backend.auth.controller;
+
+import com.yumyum.backend.auth.dto.AuthTokenResponse;
+import com.yumyum.backend.auth.jwt.JwtProvider;
+import com.yumyum.backend.auth.service.AuthService;
+import com.yumyum.backend.common.exception.BusinessException;
+import com.yumyum.backend.common.exception.ErrorCode;
+import com.yumyum.backend.common.exception.GlobalExceptionHandler;
+import com.yumyum.backend.config.SecurityConfig;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@WebMvcTest(AuthController.class)
+@Import({SecurityConfig.class, GlobalExceptionHandler.class})
+class AuthControllerTest {
+
+    @Autowired MockMvc mockMvc;
+
+    @MockitoBean AuthService authService;
+    @MockitoBean JwtProvider jwtProvider;
+
+    private static final AuthTokenResponse TOKEN_RESPONSE =
+            new AuthTokenResponse("access-token", "refresh-token", false);
+
+    // ─── emailSignup ───────────────────────────────────────────────────────
+
+    @Test
+    @DisplayName("이메일 회원가입 성공 → 201 + 토큰 반환")
+    void emailSignup_성공_201() throws Exception {
+        when(authService.emailSignup(any())).thenReturn(TOKEN_RESPONSE);
+
+        mockMvc.perform(post("/auth/email/signup")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"test@example.com\",\"password\":\"secret\",\"agree_terms\":true}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.access").value("access-token"))
+                .andExpect(jsonPath("$.refresh").value("refresh-token"))
+                .andExpect(jsonPath("$.is_onboarded").value(false));
+    }
+
+    @Test
+    @DisplayName("이메일 형식 오류 → 400 INVALID_INPUT")
+    void emailSignup_이메일형식오류_400() throws Exception {
+        mockMvc.perform(post("/auth/email/signup")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"not-an-email\",\"password\":\"secret\",\"agree_terms\":true}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+    }
+
+    @Test
+    @DisplayName("약관 미동의 → 400 INVALID_INPUT")
+    void emailSignup_약관미동의_400() throws Exception {
+        mockMvc.perform(post("/auth/email/signup")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"test@example.com\",\"password\":\"secret\",\"agree_terms\":false}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+    }
+
+    @Test
+    @DisplayName("이메일 중복 → 409 EMAIL_DUPLICATE")
+    void emailSignup_이메일중복_409() throws Exception {
+        when(authService.emailSignup(any()))
+                .thenThrow(new BusinessException(ErrorCode.EMAIL_DUPLICATE));
+
+        mockMvc.perform(post("/auth/email/signup")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"dup@example.com\",\"password\":\"secret\",\"agree_terms\":true}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("EMAIL_DUPLICATE"));
+    }
+
+    // ─── emailLogin ────────────────────────────────────────────────────────
+
+    @Test
+    @DisplayName("이메일 로그인 성공 → 200 + 토큰 반환")
+    void emailLogin_성공_200() throws Exception {
+        when(authService.emailLogin(any())).thenReturn(TOKEN_RESPONSE);
+
+        mockMvc.perform(post("/auth/email/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"test@example.com\",\"password\":\"secret\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.access").value("access-token"))
+                .andExpect(jsonPath("$.refresh").value("refresh-token"));
+    }
+
+    @Test
+    @DisplayName("자격증명 오류 → 401 INVALID_CREDENTIALS")
+    void emailLogin_자격증명오류_401() throws Exception {
+        when(authService.emailLogin(any()))
+                .thenThrow(new BusinessException(ErrorCode.INVALID_CREDENTIALS));
+
+        mockMvc.perform(post("/auth/email/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"test@example.com\",\"password\":\"wrong\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"));
+    }
+
+    @Test
+    @DisplayName("password 비어있음 → 400 INVALID_INPUT")
+    void emailLogin_유효성실패_400() throws Exception {
+        mockMvc.perform(post("/auth/email/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"test@example.com\",\"password\":\"\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+    }
+
+    // ─── tokenRefresh ──────────────────────────────────────────────────────
+
+    @Test
+    @DisplayName("토큰 재발급 성공 → 200 + 새 토큰 반환")
+    void tokenRefresh_성공_200() throws Exception {
+        when(authService.tokenRefresh(any())).thenReturn(TOKEN_RESPONSE);
+
+        mockMvc.perform(post("/auth/token/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refresh\":\"old-refresh-token\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.access").value("access-token"))
+                .andExpect(jsonPath("$.refresh").value("refresh-token"));
+    }
+
+    @Test
+    @DisplayName("유효하지 않은 refresh 토큰 → 401 INVALID_TOKEN")
+    void tokenRefresh_잘못된토큰_401() throws Exception {
+        when(authService.tokenRefresh(any()))
+                .thenThrow(new BusinessException(ErrorCode.INVALID_TOKEN));
+
+        mockMvc.perform(post("/auth/token/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refresh\":\"bad-token\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("INVALID_TOKEN"));
+    }
+
+    // ─── logout ────────────────────────────────────────────────────────────
+
+    @Test
+    @DisplayName("로그아웃 성공 → 204, authService.logout 호출 검증")
+    void logout_성공_204() throws Exception {
+        Claims mockClaims = mock(Claims.class);
+        when(jwtProvider.getClaims("valid-access")).thenReturn(mockClaims);
+        when(mockClaims.get("type", String.class)).thenReturn("access");
+        when(mockClaims.getSubject()).thenReturn("1");
+
+        mockMvc.perform(post("/auth/logout")
+                        .header("Authorization", "Bearer valid-access")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refresh\":\"some-refresh-token\"}"))
+                .andExpect(status().isNoContent());
+
+        verify(authService).logout(1L, "some-refresh-token");
+    }
+
+    @Test
+    @DisplayName("만료된 access 토큰으로 로그아웃 → 401 (JwtAuthFilter 처리)")
+    void logout_만료된토큰_401() throws Exception {
+        when(jwtProvider.getClaims("expired-token")).thenThrow(ExpiredJwtException.class);
+
+        mockMvc.perform(post("/auth/logout")
+                        .header("Authorization", "Bearer expired-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refresh\":\"some-refresh-token\"}"))
+                .andExpect(status().isUnauthorized());
+
+        verify(authService, never()).logout(any(), any());
+    }
+}
