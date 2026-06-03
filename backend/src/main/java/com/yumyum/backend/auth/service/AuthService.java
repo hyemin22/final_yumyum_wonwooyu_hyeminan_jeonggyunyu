@@ -60,6 +60,9 @@ public class AuthService {
         }
 
         User user = userMapper.findById(identity.getUserId());
+        if (user == null) {
+            throw new BusinessException(ErrorCode.USER_NOT_FOUND);
+        }
         return issueTokens(user.getId(), user.getIsOnboarded());
     }
 
@@ -83,6 +86,9 @@ public class AuthService {
         refreshTokenMapper.deleteByToken(req.getRefresh());
 
         User user = userMapper.findById(userId);
+        if (user == null) {
+            throw new BusinessException(ErrorCode.USER_NOT_FOUND);
+        }
         return issueTokens(userId, user.getIsOnboarded());
     }
 
@@ -107,6 +113,7 @@ public class AuthService {
     }
 
     private String emailPrefix(String email) {
-        return email.substring(0, email.indexOf('@'));
+        int atIdx = email.indexOf('@');
+        return email.substring(0, Math.min(atIdx, 50));
     }
 }
