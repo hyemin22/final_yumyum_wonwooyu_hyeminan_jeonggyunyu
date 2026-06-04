@@ -59,6 +59,14 @@ refactor: DB 연결 로직 클래스화
 - **브랜치 하나 = MR 하나 = 기능 하나.** MR 대상은 항상 `develop`, 1명 이상 Approve 후 머지.
 - **rebase 금지** — 충돌은 merge로 해결, 상대 코드 임의 수정 금지.
 
+## 표준 우선 원칙
+
+규모가 작다는 이유로 표준을 벗어난 구현을 택하지 않는다. 아래는 과거에 실제로 어긋난 사례 — 같은 실수 반복 금지.
+
+- **에러 응답**: 커스텀 `ErrorResponse` 클래스 금지. RFC 7807 **ProblemDetail** 사용 (`ResponseEntityExceptionHandler` 상속).
+- **카카오 OAuth**: 프론트가 받은 액세스 토큰을 백엔드에 그대로 전달하는 토큰 릴레이 방식 금지. **Authorization Code Flow** 사용 — 프론트는 code만 받아 백엔드에 전달, 백엔드가 code → 액세스 토큰 교환.
+- 표준·스펙이 존재하는 영역(인증, HTTP 에러, 페이지네이션 등)에서 새 구현을 시작하기 전에 해당 표준을 먼저 확인할 것.
+
 ## 절대 금지
 
 - 비밀값(DB 비번·API 키 등) 커밋 금지. `application-local.properties`로 분리하고 gitignore. 명세·코드에 하드코딩 금지.

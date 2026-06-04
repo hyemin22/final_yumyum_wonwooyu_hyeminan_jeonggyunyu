@@ -51,7 +51,7 @@ class AuthServiceTest {
     @Test
     void kakaoLogin_신규가입_성공() {
         KakaoUserInfo kakaoUser = kakaoUserInfo(12345L, "kakao@example.com");
-        when(kakaoClient.getUserInfo("kakao-token")).thenReturn(kakaoUser);
+        when(kakaoClient.getUserInfo("auth-code", "http://localhost:3000/callback")).thenReturn(kakaoUser);
         when(authIdentityMapper.findByProviderAndProviderUid("kakao", "12345")).thenReturn(null);
         doAnswer(inv -> { ((User) inv.getArgument(0)).setId(1L); return null; })
                 .when(userMapper).insert(any(User.class));
@@ -59,7 +59,7 @@ class AuthServiceTest {
         when(jwtProvider.createRefreshToken(1L)).thenReturn("refresh-token");
         when(jwtProvider.getRefreshExpiryMs()).thenReturn(604800000L);
 
-        AuthTokenResponse result = authService.kakaoLogin(kakaoRequest("kakao-token"));
+        AuthTokenResponse result = authService.kakaoLogin(kakaoRequest("auth-code", "http://localhost:3000/callback"));
 
         assertThat(result.getAccess()).isEqualTo("access-token");
         assertThat(result.isOnboarded()).isFalse();
@@ -73,14 +73,14 @@ class AuthServiceTest {
         AuthIdentity existing = authIdentity(1L, "12345", "kakao");
         User user = user(1L, true);
 
-        when(kakaoClient.getUserInfo("kakao-token")).thenReturn(kakaoUser);
+        when(kakaoClient.getUserInfo("auth-code", "http://localhost:3000/callback")).thenReturn(kakaoUser);
         when(authIdentityMapper.findByProviderAndProviderUid("kakao", "12345")).thenReturn(existing);
         when(userMapper.findById(1L)).thenReturn(user);
         when(jwtProvider.createAccessToken(1L)).thenReturn("access-token");
         when(jwtProvider.createRefreshToken(1L)).thenReturn("refresh-token");
         when(jwtProvider.getRefreshExpiryMs()).thenReturn(604800000L);
 
-        AuthTokenResponse result = authService.kakaoLogin(kakaoRequest("kakao-token"));
+        AuthTokenResponse result = authService.kakaoLogin(kakaoRequest("auth-code", "http://localhost:3000/callback"));
 
         assertThat(result.isOnboarded()).isTrue();
         verify(userMapper, never()).insert(any());
@@ -89,7 +89,7 @@ class AuthServiceTest {
     @Test
     void kakaoLogin_이메일없는_카카오유저_신규가입() {
         KakaoUserInfo kakaoUser = kakaoUserInfo(99999L, null);
-        when(kakaoClient.getUserInfo("kakao-token")).thenReturn(kakaoUser);
+        when(kakaoClient.getUserInfo("auth-code", "http://localhost:3000/callback")).thenReturn(kakaoUser);
         when(authIdentityMapper.findByProviderAndProviderUid("kakao", "99999")).thenReturn(null);
         doAnswer(inv -> { ((User) inv.getArgument(0)).setId(2L); return null; })
                 .when(userMapper).insert(any(User.class));
@@ -97,18 +97,18 @@ class AuthServiceTest {
         when(jwtProvider.createRefreshToken(2L)).thenReturn("refresh-token");
         when(jwtProvider.getRefreshExpiryMs()).thenReturn(604800000L);
 
-        AuthTokenResponse result = authService.kakaoLogin(kakaoRequest("kakao-token"));
+        AuthTokenResponse result = authService.kakaoLogin(kakaoRequest("auth-code", "http://localhost:3000/callback"));
 
         assertThat(result.getAccess()).isEqualTo("access-token");
         verify(userMapper).insert(argThat(u -> ((User) u).getNickname().startsWith("kakao_")));
     }
 
     @Test
-    void kakaoLogin_유효하지않은_토큰_401() {
-        when(kakaoClient.getUserInfo("bad-token"))
+    void kakaoLogin_유효하지않은_코드_401() {
+        when(kakaoClient.getUserInfo("bad-code", "http://localhost:3000/callback"))
                 .thenThrow(new BusinessException(ErrorCode.INVALID_TOKEN));
 
-        assertThatThrownBy(() -> authService.kakaoLogin(kakaoRequest("bad-token")))
+        assertThatThrownBy(() -> authService.kakaoLogin(kakaoRequest("bad-code", "http://localhost:3000/callback")))
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.INVALID_TOKEN);
@@ -276,9 +276,10 @@ class AuthServiceTest {
         return ai;
     }
 
-    private KakaoLoginRequest kakaoRequest(String token) {
+    private KakaoLoginRequest kakaoRequest(String code, String redirectUri) {
         KakaoLoginRequest req = new KakaoLoginRequest();
-        req.setKakaoAccessToken(token);
+        req.setCode(code);
+        req.setRedirectUri(redirectUri);
         return req;
     }
 

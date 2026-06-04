@@ -12,6 +12,9 @@ import lombok.Setter;
 public class KakaoLoginRequest {
 
     @NotBlank
-    @JsonProperty("kakao_access_token")
-    private String kakaoAccessToken;
+    private String code;
+
+    @NotBlank
+    @JsonProperty("redirect_uri")
+    private String redirectUri;
 }

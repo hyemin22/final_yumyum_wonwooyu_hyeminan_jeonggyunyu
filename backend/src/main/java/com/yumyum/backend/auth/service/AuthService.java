@@ -39,7 +39,7 @@ public class AuthService {
     private final KakaoClient kakaoClient;
 
     public AuthTokenResponse kakaoLogin(KakaoLoginRequest req) {
-        KakaoUserInfo kakaoUser = kakaoClient.getUserInfo(req.getKakaoAccessToken());
+        KakaoUserInfo kakaoUser = kakaoClient.getUserInfo(req.getCode(), req.getRedirectUri());
         if (kakaoUser.getId() == null) {
             throw new BusinessException(ErrorCode.INVALID_TOKEN);
         }
