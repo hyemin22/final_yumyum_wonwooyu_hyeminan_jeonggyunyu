@@ -78,8 +78,7 @@ CREATE TABLE food (
                       name          VARCHAR(255) NOT NULL,           -- 식품명
                       maker         VARCHAR(255) NULL,               -- 업체명/브랜드
                       category      VARCHAR(100) NULL,               -- 식품분류
-                      base_amount_g FLOAT NOT NULL DEFAULT 100,      -- 영양성분 기준량(g)
-                      kcal          INT   NULL,                      -- 기준량당
+                      kcal          INT   NULL,                      -- 100g(ml)당
                       carb_g        FLOAT NULL,
                       protein_g     FLOAT NULL,
                       fat_g         FLOAT NULL,

@@ -71,8 +71,7 @@ Table FOOD {
   name string
   maker string [note: 'nullable - 업체명/브랜드']
   category string [note: 'nullable - 식품분류']
-  base_amount_g float [note: '영양성분 기준량(보통 100g)']
-  kcal int [note: 'nullable - 기준량당']
+  kcal int [note: 'nullable - 100g(ml)당']
   carb_g float [note: 'nullable']
   protein_g float [note: 'nullable']
   fat_g float [note: 'nullable']

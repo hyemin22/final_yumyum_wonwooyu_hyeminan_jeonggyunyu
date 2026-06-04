@@ -55,7 +55,7 @@ AI 분석 원본(추정치·raw 응답)은 S3 보관. MEAL_FOOD_ITEM은 유저�
 | DELETE | /meals/{mealId}/items/{foodItemId} | 음식 항목 삭제 |
 | GET | /foods/search?q=&cursor=&limit= | 음식 DB 검색 (식약처 적재 food 테이블 · 음식명/브랜드 · 기준량당 kcal·탄단지) |
 
-> 재계산: `food.kcal·탄단지`는 `base_amount_g`(기준량, 보통 100g) 기준. 항목 영양 = 기준값 × (grams ÷ base_amount_g). food_id 없는 항목(AI 추출)은 스냅샷 값 유지.
+> 재계산: `food.kcal·탄단지`는 100g(ml) 기준. 항목 영양 = 기준값 × (grams ÷ 100). food_id 없는 항목(AI 추출)은 스냅샷 값 유지.
 
 ## 4. 통계 · 대시보드
 ENT: DAILY / WEEKLY / MONTHLY_SUMMARY
