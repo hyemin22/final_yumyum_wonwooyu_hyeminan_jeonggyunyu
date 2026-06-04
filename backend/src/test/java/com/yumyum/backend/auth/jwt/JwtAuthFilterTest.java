@@ -31,6 +31,9 @@ class JwtAuthFilterTest {
     @Mock
     private JwtProvider jwtProvider;
 
+    @Mock
+    private com.fasterxml.jackson.databind.ObjectMapper objectMapper;
+
     @InjectMocks
     private JwtAuthFilter jwtAuthFilter;
 
