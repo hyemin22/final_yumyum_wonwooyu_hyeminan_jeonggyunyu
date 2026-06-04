@@ -20,6 +20,9 @@ CLAUDE.md
 .env
 .dev/
 
+# 식약처 DB 적재 SQL (대용량 — 로컬 실행용)
+backend/src/main/resources/db/food_insert.sql
+
 # Backend 빌드 산출물
 
 # Frontend
