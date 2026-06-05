@@ -108,6 +108,28 @@ class AuthServiceTest {
     }
 
     @Test
+    void kakaoLogin_동시가입_충돌후_기존계정으로_로그인() {
+        KakaoUserInfo kakaoUser = kakaoUserInfo(12345L, "kakao@example.com");
+        AuthIdentity existing = authIdentity(1L, "12345", "kakao");
+        User user = user(1L, false);
+
+        when(kakaoClient.getUserInfo("auth-code", "http://localhost:3000/callback")).thenReturn(kakaoUser);
+        when(authIdentityMapper.findByProviderAndProviderUid("kakao", "12345")).thenReturn(null);
+        when(kakaoRegistrationHelper.register(any(), eq("12345"), eq("kakao@example.com")))
+                .thenThrow(new org.springframework.dao.DataIntegrityViolationException("uk_provider_uid"));
+        when(kakaoRegistrationHelper.findExistingIdentity("kakao", "12345")).thenReturn(existing);
+        when(userMapper.findById(1L)).thenReturn(user);
+        when(jwtProvider.createAccessToken(1L)).thenReturn("access-token");
+        when(jwtProvider.createRefreshToken(1L)).thenReturn("refresh-token");
+        when(jwtProvider.getRefreshExpiryMs()).thenReturn(604800000L);
+
+        AuthTokenResponse result = authService.kakaoLogin(kakaoRequest("auth-code", "http://localhost:3000/callback"));
+
+        assertThat(result.getAccess()).isEqualTo("access-token");
+        verify(kakaoRegistrationHelper).findExistingIdentity("kakao", "12345");
+    }
+
+    @Test
     void kakaoLogin_유효하지않은_코드_401() {
         when(kakaoClient.getUserInfo("bad-code", "http://localhost:3000/callback"))
                 .thenThrow(new BusinessException(ErrorCode.INVALID_TOKEN));
