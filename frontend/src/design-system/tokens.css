@@ -1,0 +1,116 @@
+/* F5 디자인 토큰 — 단일 진실 소스
+ *
+ * 1차(primitive)는 Tailwind v4 `@theme` 블록에 배치하여 유틸리티 클래스로도 노출.
+ * 2차(semantic)는 `:root` 변수로 두며, 페이지/컴포넌트는 이것만 참조한다.
+ * 1차 직접 참조 금지 (다크 테마 도입 시 교체 지점이 2차이기 때문).
+ */
+
+@theme {
+  /* ── Color · brand (green) */
+  --color-brand-50:  #e9f5d1;
+  --color-brand-300: #b9d985;
+  --color-brand-500: #79c12f;
+  --color-brand-600: #55962a;
+  --color-brand-700: #3f6e1a;
+
+  /* ── Color · accent (orange) */
+  --color-accent-300: #ffe8d0;
+  --color-accent-500: #f5821f;
+  --color-accent-600: #d9650b;
+
+  /* ── Color · ink (text) — dark warm green-black */
+  --color-ink-500: #a7ad9c;
+  --color-ink-700: #6a7360;
+  --color-ink-900: #23301a;
+
+  /* ── Color · warm neutral surface */
+  --color-warm-50:  #f6f7f1;
+  --color-warm-100: #eef2e6;
+  --color-warm-200: #f1f0ec;
+
+  /* ── Radius */
+  --radius-xs:   4px;
+  --radius-sm:   9px;
+  --radius-md:   13px;
+  --radius-lg:   22px;
+  --radius-pill: 999px;
+
+  /* ── Typography */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo",
+               "Noto Sans KR", sans-serif;
+  --font-size-caption: 10px;
+  --font-size-label:   12px;
+  --font-size-body:    16px;
+  --font-size-h2:      17px;
+  --font-size-h1:      20px;
+  --font-size-display: 26px;
+
+  /* ── Motion */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
+}
+
+/* 2차 semantic + base — Tailwind preflight과 같은 base layer로 묶어 cascade 순서를 명시.
+ * 다크 테마 도입 시 [data-theme='dark'] override를 같은 layer 안에 둔다. */
+@layer base {
+:root {
+  /* surface */
+  --color-bg:         var(--color-warm-50);
+  --color-bg-surface: #ffffff;
+  --color-bg-muted:   rgba(35, 48, 26, 0.06);
+  --color-bg-overlay: rgba(35, 48, 26, 0.62);
+
+  /* text */
+  --color-text:          var(--color-ink-900);
+  --color-text-soft:     var(--color-ink-700);
+  --color-text-muted:    var(--color-ink-500);
+  --color-text-on-brand: #ffffff;
+  --color-text-on-accent:#ffffff;
+
+  /* brand */
+  --color-brand:       var(--color-brand-500);
+  --color-brand-hover: var(--color-brand-600);
+  --color-brand-deep:  var(--color-brand-700);
+  --color-brand-tint:  var(--color-brand-50);
+
+  /* accent */
+  --color-accent:       var(--color-accent-500);
+  --color-accent-hover: var(--color-accent-600);
+  --color-accent-tint:  var(--color-accent-300);
+
+  /* border */
+  --color-border:      rgba(35, 48, 26, 0.12);
+  --color-border-soft: rgba(35, 48, 26, 0.07);
+
+  /* elevation */
+  --shadow-sm:     0 6px 20px rgba(35, 48, 26, 0.08);
+  --shadow-md:     0 14px 36px rgba(35, 48, 26, 0.18);
+  --shadow-brand:  0 4px 12px rgba(121, 193, 47, 0.36);
+  --shadow-accent: 0 8px 20px rgba(245, 130, 31, 0.14);
+
+  /* focus ring */
+  --ring-brand:  0 0 0 4px rgba(85, 150, 42, 0.35);
+  --ring-accent: 0 0 0 4px var(--color-accent-300);
+
+  /* spacing — 페이지가 직접 참조할 수 있는 의미 단위 (Tailwind p-N/m-N 스케일과 분리) */
+  --space-1: 4px;
+  --space-2: 6px;
+  --space-3: 8px;
+  --space-4: 10px;
+  --space-5: 14px;
+  --space-6: 20px;
+  --space-7: 28px;
+}
+
+html,
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+}
