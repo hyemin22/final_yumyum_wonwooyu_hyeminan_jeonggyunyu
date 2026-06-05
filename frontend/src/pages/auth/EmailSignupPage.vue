@@ -13,6 +13,7 @@ const email = ref('')
 const password = ref('')
 const passwordConfirm = ref('')
 const submitting = ref(false)
+const formError = ref<string>()
 
 const passwordError = computed(() => {
   if (!password.value) return undefined
@@ -34,11 +35,14 @@ const canSubmit = computed(
 
 async function onSubmit() {
   if (!canSubmit.value || submitting.value) return
+  formError.value = undefined
   submitting.value = true
   try {
     // TODO(auth): POST /auth/signup. 이메일 중복(409) 처리.
     await new Promise((r) => setTimeout(r, 250))
     router.push('/home')
+  } catch {
+    formError.value = '가입에 실패했습니다. 잠시 후 다시 시도해주세요.'
   } finally {
     submitting.value = false
   }
@@ -72,6 +76,7 @@ async function onSubmit() {
         inputmode="email"
         placeholder="your@email.com"
         size="lg"
+        :error="formError"
       />
       <Input
         v-model="password"
