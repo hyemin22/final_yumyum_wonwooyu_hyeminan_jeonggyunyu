@@ -1,0 +1,73 @@
+# 프론트 페이지 구현 체크리스트
+
+기반: `docs/prototype/f5-standalone.html` · 페이지별 상세는 `docs/design-pages-spec/` 참조.
+
+**진척: 5 / 51**
+
+---
+
+## AUTH · 진입 (3 / 8)
+
+- [x] [진입 시작 화면](design-pages-spec/auth.md#auth) — `auth/IntroPage.vue` · `/`
+- [x] [이메일 로그인](design-pages-spec/auth.md#authLogin) — `auth/EmailLoginPage.vue` · `/auth/login`
+- [ ] [└ 비밀번호 찾기 (이메일)](design-pages-spec/auth.md#authForgot1) — _planned_
+- [ ] [└ 비밀번호 재설정](design-pages-spec/auth.md#authForgot2) — _planned_
+- [x] [이메일 가입 STEP1](design-pages-spec/auth.md#authSignup) — `auth/EmailSignupPage.vue` · `/auth/signup`
+- [ ] [개인정보 STEP1 (닉네임)](design-pages-spec/auth.md#onboard) — _planned_
+- [ ] [└ 앱 STEP 2 (신체정보) 📱](design-pages-spec/auth.md#onboard2) — _planned_
+- [ ] [└ 앱 STEP 3 (목표) 📱](design-pages-spec/auth.md#onboard3) — _planned_
+
+## MAIN (1 / 9)
+
+- [x] [홈 · 대시보드](design-pages-spec/main.md#home) — `home/HomePage.vue` · `/home`
+- [ ] [└ FAB 탭 시 선택 시트 📱](design-pages-spec/main.md#fabPicker) — _planned_
+- [ ] [레시피](design-pages-spec/main.md#feed) — _planned_
+- [ ] [└ 검색 (앱+웹)](design-pages-spec/main.md#feedSearch) — _planned_
+- [ ] [요리 추천](design-pages-spec/main.md#recommend) — _planned_
+- [ ] [영상/레시피 상세](design-pages-spec/main.md#detail) — _planned_
+- [ ] [└ 따라 만들기 탭](design-pages-spec/main.md#detailChapter) — _planned_
+- [ ] [└ 영양 탭](design-pages-spec/main.md#detailNutrition) — _planned_
+- [ ] [└ 츄츄츄 챗봇](design-pages-spec/main.md#chatbot) — _planned_
+
+## 기록 플로우 (1 / 6)
+
+- [x] [STEP 1 식사+사진(1장)](design-pages-spec/capture.md#capture1) — `capture/CaptureStep1Page.vue` · `/capture`
+- [ ] [STEP 2 갤러리 (앱·1장) 📱](design-pages-spec/capture.md#capture2) — _planned_
+- [ ] [STEP 3 하단 스낵바](design-pages-spec/capture.md#capture3) — _planned_
+- [ ] [사진 분석 결과](design-pages-spec/capture.md#photoAnalysis) — _planned_
+- [ ] [└ 분석 결과 수정](design-pages-spec/capture.md#photoAnalysisEdit) — _planned_
+- [ ] [└└ 음식 추가 (검색)](design-pages-spec/capture.md#foodAdd) — _planned_
+
+## 마이 (0 / 24)
+
+- [ ] [월간 통계](design-pages-spec/my.md#mypage) — _planned_
+- [ ] [└ 설정](design-pages-spec/my.md#settings) — _planned_
+- [ ] [└└ 설정 · 프로필 편집](design-pages-spec/my.md#setAccount) — _planned_
+- [ ] [└└ 설정 · 비밀번호 변경](design-pages-spec/my.md#setPassword) — _planned_
+- [ ] [└└ 설정 · 연결된 계정](design-pages-spec/my.md#setLinked) — _planned_
+- [ ] [└└ 설정 · 목표 다시 설정](design-pages-spec/my.md#setGoal) — _planned_
+- [ ] [└└ 설정 · 데이터 내보내기](design-pages-spec/my.md#setExport) — _planned_
+- [ ] [└└ 설정 · 이용약관](design-pages-spec/my.md#setTerms) — _planned_
+- [ ] [└└ 설정 · 개인정보 처리방침](design-pages-spec/my.md#setPrivacy) — _planned_
+- [ ] [내 사진](design-pages-spec/my.md#photos) — _planned_
+- [ ] [저장한 레시피](design-pages-spec/my.md#saved) — _planned_
+- [ ] [내 영상](design-pages-spec/my.md#myVideos) — _planned_
+- [ ] [└ 내 영상 상세 (레시피)](design-pages-spec/my.md#myVideoDetail) — _planned_
+- [ ] [└└ 내 영상 · 따라 만들기](design-pages-spec/my.md#myVideoDetailChapter) — _planned_
+- [ ] [└└ 내 영상 · 영양](design-pages-spec/my.md#myVideoDetailNutrition) — _planned_
+- [ ] [└ 영상 가져오기 (링크 입력)](design-pages-spec/my.md#importVideo) — _planned_
+- [ ] [└ 영상 가져오기 (진행 중)](design-pages-spec/my.md#importVideo2) — _planned_
+- [ ] [└ 영상 가져오기 (등록 후 수정)](design-pages-spec/my.md#importVideo3) — _planned_
+- [ ] [└└ 칼로리·영양성분 편집 (풀스크린) 📱](design-pages-spec/my.md#importEditNutrition) — _planned_
+- [ ] [└└ 재료 편집 (풀스크린) 📱](design-pages-spec/my.md#importEditIng) — _planned_
+- [ ] [└└ 조리단계 편집 (풀스크린) 📱](design-pages-spec/my.md#importEditStep) — _planned_
+- [ ] [스토리 라이브러리](design-pages-spec/my.md#storyLib) — _planned_
+- [ ] [└ 스토리 꾹 누름 (액션 메뉴) 📱](design-pages-spec/my.md#storyLibActions) — _planned_
+- [ ] [└ 공유 선택 (카톡/인스타)](design-pages-spec/my.md#shareSheet) — _planned_
+
+## 스토리 (0 / 4)
+
+- [ ] [스토리 제작 (9:16)](design-pages-spec/story.md#story) — _planned_
+- [ ] [└ 공유 선택 팝업 (앱) 📱](design-pages-spec/story.md#storyShareSheet) — _planned_
+- [ ] [└ 앱 사진 선택 (최대3장) 📱](design-pages-spec/story.md#storyPick) — _planned_
+- [ ] [└ 완성 스토리 확인 (저장됨)](design-pages-spec/story.md#storyDone) — _planned_
