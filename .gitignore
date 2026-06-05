@@ -16,6 +16,10 @@ Thumbs.db
 
 CLAUDE.md
 
+# Claude Code / Playwright MCP 임시 산출물 (루트 한정)
+/.playwright-mcp/
+/*.png
+
 # dev 환경 런타임 상태 (.env.example 만 커밋, .env 는 절대 커밋하지 않음)
 .env
 .dev/
