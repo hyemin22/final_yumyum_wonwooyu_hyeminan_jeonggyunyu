@@ -21,7 +21,7 @@
 - **PK**: 모든 테이블 `BIGINT AUTO_INCREMENT`. (ERD.dbml엔 `ulid`로 표기돼 있으나 실제 구현은 BIGINT — 표기와 구현이 다름에 주의)
 - **문자셋**: `utf8mb4` / `utf8mb4_unicode_ci`
 - **AI 분석 원본**(추정치·raw 응답)은 **S3 보관**. DB에는 유저에게 보이는 최종/수정 가능 상태만 저장.
-- **음식 DB**: `food` 테이블은 식약처 식품영양성분DB를 적재한 것. `/foods/search`는 이 테이블 조회(외부 API 실시간 호출 아님). 영양 재계산은 `food.base_amount_g`(기준량) 기준 × (grams ÷ base_amount_g).
+- **음식 DB**: `food` 테이블은 식약처 식품영양성분DB를 적재한 것. `/foods/search`는 이 테이블 조회(외부 API 실시간 호출 아님). 영양 재계산은 100g(ml) 기준 × (grams ÷ 100) — 식약처 데이터 전체가 100g/ml 기준이라 별도 컬럼 없음.
 - **인증**: USER 1:N AUTH_IDENTITY. 카카오·이메일 동등. 이메일 가입 중복은 `UNIQUE(provider, email)`로 차단(중복 시 409).
 
 ## 문서화 규칙
