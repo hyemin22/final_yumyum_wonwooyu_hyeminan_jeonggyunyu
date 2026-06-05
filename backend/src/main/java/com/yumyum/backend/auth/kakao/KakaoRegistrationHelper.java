@@ -34,4 +34,10 @@ public class KakaoRegistrationHelper {
 
         return user;
     }
+
+    // REQUIRES_NEW: 외부 트랜잭션 스냅샷(REPEATABLE READ) 우회 — 경쟁 요청이 커밋한 최신 row를 보기 위함
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public AuthIdentity findExistingIdentity(String provider, String providerUid) {
+        return authIdentityMapper.findByProviderAndProviderUid(provider, providerUid);
+    }
 }

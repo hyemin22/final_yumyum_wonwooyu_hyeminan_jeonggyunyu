@@ -61,8 +61,8 @@ public class AuthService {
                         kakaoNickname(kakaoUser), providerUid, kakaoUser.getEmail());
                 return issueTokens(newUser.getId(), false);
             } catch (DataIntegrityViolationException e) {
-                // 동시 가입 경쟁: uk_provider_uid 충돌 → 이미 생성된 계정으로 재조회 후 로그인
-                identity = authIdentityMapper.findByProviderAndProviderUid("kakao", providerUid);
+                // REQUIRES_NEW로 재조회 — 외부 트랜잭션 스냅샷(REPEATABLE READ) 우회
+                identity = kakaoRegistrationHelper.findExistingIdentity("kakao", providerUid);
                 if (identity == null) throw new BusinessException(ErrorCode.INVALID_TOKEN);
             }
         }
