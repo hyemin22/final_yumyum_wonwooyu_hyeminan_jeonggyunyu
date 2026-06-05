@@ -9,6 +9,7 @@ import com.yumyum.backend.auth.dto.EmailSignupRequest;
 import com.yumyum.backend.auth.dto.KakaoLoginRequest;
 import com.yumyum.backend.auth.dto.TokenRefreshRequest;
 import com.yumyum.backend.auth.kakao.KakaoClient;
+import com.yumyum.backend.auth.kakao.KakaoRegistrationHelper;
 import com.yumyum.backend.auth.kakao.KakaoUserInfo;
 import com.yumyum.backend.auth.mapper.AuthIdentityMapper;
 import com.yumyum.backend.auth.mapper.RefreshTokenMapper;
@@ -45,6 +46,7 @@ class AuthServiceTest {
     @Mock JwtProvider jwtProvider;
     @Mock PasswordEncoder passwordEncoder;
     @Mock KakaoClient kakaoClient;
+    @Mock KakaoRegistrationHelper kakaoRegistrationHelper;
     @Mock Claims claims;
 
     @InjectMocks AuthService authService;
@@ -54,10 +56,10 @@ class AuthServiceTest {
     @Test
     void kakaoLogin_신규가입_성공() {
         KakaoUserInfo kakaoUser = kakaoUserInfo(12345L, "kakao@example.com");
+        User newUser = user(1L, false);
         when(kakaoClient.getUserInfo("auth-code", "http://localhost:3000/callback")).thenReturn(kakaoUser);
         when(authIdentityMapper.findByProviderAndProviderUid("kakao", "12345")).thenReturn(null);
-        doAnswer(inv -> { ((User) inv.getArgument(0)).setId(1L); return null; })
-                .when(userMapper).insert(any(User.class));
+        when(kakaoRegistrationHelper.register(any(), eq("12345"), eq("kakao@example.com"))).thenReturn(newUser);
         when(jwtProvider.createAccessToken(1L)).thenReturn("access-token");
         when(jwtProvider.createRefreshToken(1L)).thenReturn("refresh-token");
         when(jwtProvider.getRefreshExpiryMs()).thenReturn(604800000L);
@@ -66,8 +68,7 @@ class AuthServiceTest {
 
         assertThat(result.getAccess()).isEqualTo("access-token");
         assertThat(result.isOnboarded()).isFalse();
-        verify(userMapper).insert(any(User.class));
-        verify(authIdentityMapper).insert(any(AuthIdentity.class));
+        verify(kakaoRegistrationHelper).register(any(), eq("12345"), eq("kakao@example.com"));
     }
 
     @Test
@@ -92,10 +93,10 @@ class AuthServiceTest {
     @Test
     void kakaoLogin_이메일없는_카카오유저_신규가입() {
         KakaoUserInfo kakaoUser = kakaoUserInfo(99999L, null);
+        User newUser = user(2L, false);
         when(kakaoClient.getUserInfo("auth-code", "http://localhost:3000/callback")).thenReturn(kakaoUser);
         when(authIdentityMapper.findByProviderAndProviderUid("kakao", "99999")).thenReturn(null);
-        doAnswer(inv -> { ((User) inv.getArgument(0)).setId(2L); return null; })
-                .when(userMapper).insert(any(User.class));
+        when(kakaoRegistrationHelper.register(any(), eq("99999"), isNull())).thenReturn(newUser);
         when(jwtProvider.createAccessToken(2L)).thenReturn("access-token");
         when(jwtProvider.createRefreshToken(2L)).thenReturn("refresh-token");
         when(jwtProvider.getRefreshExpiryMs()).thenReturn(604800000L);
@@ -103,7 +104,7 @@ class AuthServiceTest {
         AuthTokenResponse result = authService.kakaoLogin(kakaoRequest("auth-code", "http://localhost:3000/callback"));
 
         assertThat(result.getAccess()).isEqualTo("access-token");
-        verify(userMapper).insert(argThat(u -> ((User) u).getNickname().startsWith("kakao_")));
+        verify(kakaoRegistrationHelper).register(argThat(n -> n.startsWith("kakao_")), eq("99999"), isNull());
     }
 
     @Test

@@ -4,6 +4,7 @@ import com.yumyum.backend.common.exception.BusinessException;
 import com.yumyum.backend.common.exception.ErrorCode;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
@@ -24,7 +25,10 @@ public class KakaoClient {
             @Value("${kakao.user-info-url}") String userInfoUrl,
             @Value("${kakao.client-id}") String clientId,
             @Value("${kakao.client-secret}") String clientSecret) {
-        this.restClient = RestClient.create();
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(3000); // 3초
+        factory.setReadTimeout(5000);    // 5초
+        this.restClient = RestClient.builder().requestFactory(factory).build();
         this.tokenUrl = tokenUrl;
         this.userInfoUrl = userInfoUrl;
         this.clientId = clientId;

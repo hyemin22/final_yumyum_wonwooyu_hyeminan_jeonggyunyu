@@ -10,6 +10,7 @@ import com.yumyum.backend.auth.dto.KakaoLoginRequest;
 import com.yumyum.backend.auth.dto.TokenRefreshRequest;
 import com.yumyum.backend.auth.jwt.JwtProvider;
 import com.yumyum.backend.auth.kakao.KakaoClient;
+import com.yumyum.backend.auth.kakao.KakaoRegistrationHelper;
 import com.yumyum.backend.auth.kakao.KakaoUserInfo;
 import com.yumyum.backend.auth.mapper.AuthIdentityMapper;
 import com.yumyum.backend.auth.mapper.RefreshTokenMapper;
@@ -40,6 +41,7 @@ public class AuthService {
     private final JwtProvider jwtProvider;
     private final PasswordEncoder passwordEncoder;
     private final KakaoClient kakaoClient;
+    private final KakaoRegistrationHelper kakaoRegistrationHelper;
 
     public AuthTokenResponse kakaoLogin(KakaoLoginRequest req) {
         // 프론트에서 받은 code로 카카오 서버에서 직접 유저 정보 조회 (Authorization Code Flow)
@@ -54,24 +56,14 @@ public class AuthService {
 
         if (identity == null) {
             try {
-                // 신규 유저: users → auth_identity 순서로 생성 (FK 제약 때문에 순서 중요)
-                User user = new User();
-                user.setNickname(kakaoNickname(kakaoUser));
-                user.setIsOnboarded(false);
-                userMapper.insert(user);
-
-                AuthIdentity newIdentity = new AuthIdentity();
-                newIdentity.setUserId(user.getId());
-                newIdentity.setProvider("kakao");
-                newIdentity.setProviderUid(providerUid);
-                newIdentity.setEmail(kakaoUser.getEmail()); // 동의 안 한 경우 null 가능
-                authIdentityMapper.insert(newIdentity);
-
-                return issueTokens(user.getId(), false);
+                // REQUIRES_NEW 트랜잭션으로 분리 — 충돌 시 users·auth_identity 함께 롤백 (orphan 방지)
+                User newUser = kakaoRegistrationHelper.register(
+                        kakaoNickname(kakaoUser), providerUid, kakaoUser.getEmail());
+                return issueTokens(newUser.getId(), false);
             } catch (DataIntegrityViolationException e) {
-                // 동시 가입 경쟁: 두 요청이 동시에 identity == null을 통과했을 때
-                // uk_provider_uid 위반으로 한 쪽이 실패 → 이미 생성된 계정으로 재조회 후 로그인
+                // 동시 가입 경쟁: uk_provider_uid 충돌 → 이미 생성된 계정으로 재조회 후 로그인
                 identity = authIdentityMapper.findByProviderAndProviderUid("kakao", providerUid);
+                if (identity == null) throw new BusinessException(ErrorCode.INVALID_TOKEN);
             }
         }
 
@@ -99,7 +91,13 @@ public class AuthService {
         identity.setProvider("email");
         identity.setEmail(req.getEmail());
         identity.setPasswordHash(passwordEncoder.encode(req.getPassword())); // BCrypt 해싱
-        authIdentityMapper.insert(identity);
+
+        try {
+            authIdentityMapper.insert(identity);
+        } catch (DataIntegrityViolationException e) {
+            // 선조회 후 동시 요청이 끼어든 경우 — @Transactional이 rollback 처리
+            throw new BusinessException(ErrorCode.EMAIL_DUPLICATE);
+        }
 
         // 가입 즉시 로그인 처리
         return issueTokens(user.getId(), false);
