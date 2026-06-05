@@ -39,16 +39,19 @@ public class AuthService {
     private final KakaoClient kakaoClient;
 
     public AuthTokenResponse kakaoLogin(KakaoLoginRequest req) {
+        // 프론트에서 받은 code로 카카오 서버에서 직접 유저 정보 조회 (Authorization Code Flow)
         KakaoUserInfo kakaoUser = kakaoClient.getUserInfo(req.getCode(), req.getRedirectUri());
         if (kakaoUser.getId() == null) {
             throw new BusinessException(ErrorCode.INVALID_TOKEN);
         }
         String providerUid = String.valueOf(kakaoUser.getId());
 
+        // 카카오 uid로 기존 가입 여부 확인
         AuthIdentity identity = authIdentityMapper.findByProviderAndProviderUid("kakao", providerUid);
 
         if (identity == null) {
             try {
+                // 신규 유저: users → auth_identity 순서로 생성 (FK 제약 때문에 순서 중요)
                 User user = new User();
                 user.setNickname(kakaoNickname(kakaoUser));
                 user.setIsOnboarded(false);
@@ -58,16 +61,18 @@ public class AuthService {
                 newIdentity.setUserId(user.getId());
                 newIdentity.setProvider("kakao");
                 newIdentity.setProviderUid(providerUid);
-                newIdentity.setEmail(kakaoUser.getEmail());
+                newIdentity.setEmail(kakaoUser.getEmail()); // 동의 안 한 경우 null 가능
                 authIdentityMapper.insert(newIdentity);
 
                 return issueTokens(user.getId(), false);
             } catch (DataIntegrityViolationException e) {
-                // 동시 가입 경쟁 — 이미 생성된 계정으로 로그인
+                // 동시 가입 경쟁: 두 요청이 동시에 identity == null을 통과했을 때
+                // uk_provider_uid 위반으로 한 쪽이 실패 → 이미 생성된 계정으로 재조회 후 로그인
                 identity = authIdentityMapper.findByProviderAndProviderUid("kakao", providerUid);
             }
         }
 
+        // 기존 유저 로그인 (탈퇴 유저는 findById에서 deleted_at IS NULL 조건으로 걸러짐)
         User user = userMapper.findById(identity.getUserId());
         if (user == null) {
             throw new BusinessException(ErrorCode.USER_NOT_FOUND);
@@ -76,6 +81,7 @@ public class AuthService {
     }
 
     public AuthTokenResponse emailSignup(EmailSignupRequest req) {
+        // UNIQUE(provider, email) 제약이 있지만 명시적 중복 체크로 409 선반환 (DB 에러 전에 처리)
         if (authIdentityMapper.findByProviderAndEmail("email", req.getEmail()) != null) {
             throw new BusinessException(ErrorCode.EMAIL_DUPLICATE);
         }
@@ -89,9 +95,10 @@ public class AuthService {
         identity.setUserId(user.getId());
         identity.setProvider("email");
         identity.setEmail(req.getEmail());
-        identity.setPasswordHash(passwordEncoder.encode(req.getPassword()));
+        identity.setPasswordHash(passwordEncoder.encode(req.getPassword())); // BCrypt 해싱
         authIdentityMapper.insert(identity);
 
+        // 가입 즉시 로그인 처리
         return issueTokens(user.getId(), false);
     }
 
@@ -109,6 +116,7 @@ public class AuthService {
     }
 
     public AuthTokenResponse tokenRefresh(TokenRefreshRequest req) {
+        // JWT 서명·만료 검증
         Claims claims;
         try {
             claims = jwtProvider.getClaims(req.getRefresh());
@@ -116,20 +124,24 @@ public class AuthService {
             throw new BusinessException(ErrorCode.INVALID_TOKEN);
         }
 
+        // access 토큰을 refresh 엔드포인트에 잘못 보내는 경우 차단
         if (!"refresh".equals(claims.get("type", String.class))) {
             throw new BusinessException(ErrorCode.INVALID_TOKEN);
         }
 
+        // DB에서 토큰 조회 (만료된 토큰은 expires_at > NOW() 조건으로 이미 걸러짐)
         RefreshToken stored = refreshTokenMapper.findByToken(req.getRefresh());
         if (stored == null) {
             throw new BusinessException(ErrorCode.INVALID_TOKEN);
         }
 
+        // JWT subject와 DB user_id 교차검증 — DB 이상 상태에서 다른 유저 세션 생성 방지
         Long userId = Long.parseLong(claims.getSubject());
         if (!stored.getUserId().equals(userId)) {
             throw new BusinessException(ErrorCode.INVALID_TOKEN);
         }
 
+        // atomic DELETE로 1회용 보장 — 동시 요청 시 한 쪽만 통과 (affected rows == 0이면 이미 소비됨)
         if (refreshTokenMapper.consume(req.getRefresh()) == 0) {
             throw new BusinessException(ErrorCode.INVALID_TOKEN);
         }
@@ -138,10 +150,12 @@ public class AuthService {
         if (user == null) {
             throw new BusinessException(ErrorCode.USER_NOT_FOUND);
         }
+        // 기존 토큰 삭제 + 새 토큰 쌍 발급 (rotation)
         return issueTokens(userId, user.getIsOnboarded());
     }
 
     public void logout(Long userId, String refreshToken) {
+        // userId 조건을 함께 걸어 다른 유저의 토큰을 폐기하는 것을 방지
         refreshTokenMapper.deleteByTokenAndUserId(refreshToken, userId);
     }
 
@@ -149,6 +163,7 @@ public class AuthService {
         String access = jwtProvider.createAccessToken(userId);
         String refresh = jwtProvider.createRefreshToken(userId);
 
+        // DB에 refresh 토큰 저장 — 재발급·로그아웃 시 이 row를 삭제해 무효화
         LocalDateTime expiresAt = LocalDateTime.now()
                 .plusSeconds(jwtProvider.getRefreshExpiryMs() / 1000);
 
