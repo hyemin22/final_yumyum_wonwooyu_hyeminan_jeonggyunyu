@@ -25,6 +25,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -199,8 +202,8 @@ class AuthServiceTest {
         when(jwtProvider.getClaims("old-refresh")).thenReturn(claims);
         when(claims.get("type", String.class)).thenReturn("refresh");
         when(claims.getSubject()).thenReturn("1");
-        when(refreshTokenMapper.findByToken("old-refresh")).thenReturn(stored);
-        when(refreshTokenMapper.consume("old-refresh")).thenReturn(1);
+        when(refreshTokenMapper.findByToken(hash("old-refresh"))).thenReturn(stored);
+        when(refreshTokenMapper.consume(hash("old-refresh"))).thenReturn(1);
         when(userMapper.findById(1L)).thenReturn(user);
         when(jwtProvider.createAccessToken(1L)).thenReturn("new-access");
         when(jwtProvider.createRefreshToken(1L)).thenReturn("new-refresh");
@@ -210,7 +213,7 @@ class AuthServiceTest {
 
         assertThat(result.getAccess()).isEqualTo("new-access");
         assertThat(result.getRefresh()).isEqualTo("new-refresh");
-        verify(refreshTokenMapper).consume("old-refresh");
+        verify(refreshTokenMapper).consume(hash("old-refresh"));
         verify(refreshTokenMapper).insert(any(RefreshToken.class));
     }
 
@@ -228,7 +231,7 @@ class AuthServiceTest {
     void tokenRefresh_DB에없는토큰_401() {
         when(jwtProvider.getClaims("revoked")).thenReturn(claims);
         when(claims.get("type", String.class)).thenReturn("refresh");
-        when(refreshTokenMapper.findByToken("revoked")).thenReturn(null);
+        when(refreshTokenMapper.findByToken(hash("revoked"))).thenReturn(null);
 
         assertThatThrownBy(() -> authService.tokenRefresh(refreshRequest("revoked")))
                 .isInstanceOf(BusinessException.class)
@@ -242,7 +245,7 @@ class AuthServiceTest {
         when(jwtProvider.getClaims("stolen-refresh")).thenReturn(claims);
         when(claims.get("type", String.class)).thenReturn("refresh");
         when(claims.getSubject()).thenReturn("1"); // JWT는 userId=1
-        when(refreshTokenMapper.findByToken("stolen-refresh")).thenReturn(stored);
+        when(refreshTokenMapper.findByToken(hash("stolen-refresh"))).thenReturn(stored);
 
         assertThatThrownBy(() -> authService.tokenRefresh(refreshRequest("stolen-refresh")))
                 .isInstanceOf(BusinessException.class)
@@ -256,8 +259,8 @@ class AuthServiceTest {
         when(jwtProvider.getClaims("raced-refresh")).thenReturn(claims);
         when(claims.get("type", String.class)).thenReturn("refresh");
         when(claims.getSubject()).thenReturn("1");
-        when(refreshTokenMapper.findByToken("raced-refresh")).thenReturn(stored);
-        when(refreshTokenMapper.consume("raced-refresh")).thenReturn(0); // 이미 소비됨
+        when(refreshTokenMapper.findByToken(hash("raced-refresh"))).thenReturn(stored);
+        when(refreshTokenMapper.consume(hash("raced-refresh"))).thenReturn(0); // 이미 소비됨
 
         assertThatThrownBy(() -> authService.tokenRefresh(refreshRequest("raced-refresh")))
                 .isInstanceOf(BusinessException.class)
@@ -270,7 +273,7 @@ class AuthServiceTest {
     @Test
     void logout_성공() {
         authService.logout(1L, "some-refresh-token");
-        verify(refreshTokenMapper).deleteByTokenAndUserId("some-refresh-token", 1L);
+        verify(refreshTokenMapper).deleteByTokenAndUserId(hash("some-refresh-token"), 1L);
     }
 
     // ─── 헬퍼 ──────────────────────────────────────────────────────────────
@@ -340,8 +343,20 @@ class AuthServiceTest {
     private RefreshToken storedRefreshToken(Long userId, String token) {
         RefreshToken rt = new RefreshToken();
         rt.setUserId(userId);
-        rt.setToken(token);
+        rt.setTokenHash(token);
         rt.setExpiresAt(LocalDateTime.now().plusDays(7));
         return rt;
+    }
+
+    private String hash(String raw) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] bytes = digest.digest(raw.getBytes(StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder();
+            for (byte b : bytes) hex.append(String.format("%02x", b));
+            return hex.toString();
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 }

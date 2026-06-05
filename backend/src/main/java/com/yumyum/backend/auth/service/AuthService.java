@@ -24,6 +24,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 
 @Service
@@ -130,7 +133,7 @@ public class AuthService {
         }
 
         // DB에서 토큰 조회 (만료된 토큰은 expires_at > NOW() 조건으로 이미 걸러짐)
-        RefreshToken stored = refreshTokenMapper.findByToken(req.getRefresh());
+        RefreshToken stored = refreshTokenMapper.findByToken(hash(req.getRefresh()));
         if (stored == null) {
             throw new BusinessException(ErrorCode.INVALID_TOKEN);
         }
@@ -142,7 +145,7 @@ public class AuthService {
         }
 
         // atomic DELETE로 1회용 보장 — 동시 요청 시 한 쪽만 통과 (affected rows == 0이면 이미 소비됨)
-        if (refreshTokenMapper.consume(req.getRefresh()) == 0) {
+        if (refreshTokenMapper.consume(hash(req.getRefresh())) == 0) {
             throw new BusinessException(ErrorCode.INVALID_TOKEN);
         }
 
@@ -156,20 +159,20 @@ public class AuthService {
 
     public void logout(Long userId, String refreshToken) {
         // userId 조건을 함께 걸어 다른 유저의 토큰을 폐기하는 것을 방지
-        refreshTokenMapper.deleteByTokenAndUserId(refreshToken, userId);
+        refreshTokenMapper.deleteByTokenAndUserId(hash(refreshToken), userId);
     }
 
     private AuthTokenResponse issueTokens(Long userId, boolean isOnboarded) {
         String access = jwtProvider.createAccessToken(userId);
         String refresh = jwtProvider.createRefreshToken(userId);
 
-        // DB에 refresh 토큰 저장 — 재발급·로그아웃 시 이 row를 삭제해 무효화
+        // DB에는 해시만 저장 — 원본 JWT는 응답으로만 내보내고 서버에 남기지 않음
         LocalDateTime expiresAt = LocalDateTime.now()
                 .plusSeconds(jwtProvider.getRefreshExpiryMs() / 1000);
 
         RefreshToken rt = new RefreshToken();
         rt.setUserId(userId);
-        rt.setToken(refresh);
+        rt.setTokenHash(hash(refresh));
         rt.setExpiresAt(expiresAt);
         refreshTokenMapper.insert(rt);
 
@@ -179,6 +182,18 @@ public class AuthService {
     private String emailPrefix(String email) {
         int atIdx = email.indexOf('@');
         return email.substring(0, Math.min(atIdx, 50));
+    }
+
+    private String hash(String raw) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] bytes = digest.digest(raw.getBytes(StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder();
+            for (byte b : bytes) hex.append(String.format("%02x", b));
+            return hex.toString();
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 unavailable", e);
+        }
     }
 
     private String kakaoNickname(KakaoUserInfo kakaoUser) {
