@@ -3,56 +3,17 @@
  * 홈 · 대시보드 (F5) — 프로토타입: AppF5 / WebF5
  * 라우트: /home
  *
- * 한 페이지에서 md 분기로 모바일/웹 두 레이아웃 모두 렌더. 데이터는 mock.
+ * 한 페이지에서 md 분기로 모바일/웹 두 레이아웃 모두 렌더.
+ * 데이터는 useHomeMock — 후속 PR에서 useHome()(실 API)로 교체.
  */
 import { useRouter } from 'vue-router'
 import { Card, Fab, TabBar } from '@/design-system'
+import { useHomeMock } from '@/composables/useHomeMock'
 
 const router = useRouter()
 
-const todayTotal = {
-  kcal: 1220,
-  goalKcal: 1800,
-  macros: [
-    { key: 'carb', label: '탄수', value: 142, goal: 220 },
-    { key: 'protein', label: '단백', value: 64, goal: 110 },
-    { key: 'fat', label: '지방', value: 42, goal: 60 },
-  ],
-}
-
-const meals = [
-  {
-    time: '08:20',
-    slot: '아침',
-    name: '아보카도 토스트 & 라떼',
-    kcal: 320,
-    macros: { carb: 38, protein: 12, fat: 14 },
-  },
-  {
-    time: '12:45',
-    slot: '점심',
-    name: '연어 포케 보울',
-    kcal: 720,
-    macros: { carb: 74, protein: 38, fat: 22 },
-  },
-]
-const nowLabel = '15:30'
-const dinnerSuggestion = {
-  name: '닭가슴살 데리야끼 덮밥',
-  meta: '4:32 · 480kcal · 단백 ↑',
-}
-const dinnerSuggestionWeb = [
-  dinnerSuggestion,
-  { name: '두부 스테이크', meta: '6:12 · 310kcal · 단백 ↑' },
-]
-const recent = [
-  { kcal: 320, name: '아보카도 토스트', date: '5/14' },
-  { kcal: 540, name: '연어 포케 보울', date: '5/14' },
-  { kcal: 480, name: '닭가슴살 덮밥', date: '5/13' },
-  { kcal: 310, name: '두부 스테이크', date: '5/13' },
-  { kcal: 420, name: '에그 인 헬', date: '5/12' },
-  { kcal: 610, name: '토마토 파스타', date: '5/12' },
-]
+const { headerLabel, nowLabel, todayTotal, meals, recent, dinnerSuggestion, dinnerSuggestionWeb } =
+  useHomeMock()
 
 function macroPct(v: number, g: number) {
   return Math.min(100, Math.round((v / g) * 100))
@@ -64,7 +25,7 @@ function macroPct(v: number, g: number) {
   <div class="md:hidden flex min-h-dvh flex-col bg-[var(--color-bg)]">
     <main class="flex-1 overflow-y-auto px-5 pt-6 pb-28">
       <p class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]">
-        5월 15일 목요일
+        {{ headerLabel }}
       </p>
       <h1 class="mt-1 text-[length:var(--font-size-h1)] font-extrabold text-[color:var(--color-text)]">
         오늘의 식사 타임라인
@@ -228,7 +189,7 @@ function macroPct(v: number, g: number) {
       <div class="mx-auto flex max-w-screen-xl flex-col gap-6">
         <section class="flex flex-col gap-1">
           <p class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]">
-            5월 15일 목요일
+            {{ headerLabel }}
           </p>
           <h1 class="text-[length:var(--font-size-h1)] font-extrabold text-[color:var(--color-text)]">
             오늘의 기록

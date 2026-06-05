@@ -4,10 +4,17 @@
  * 라우트: /
  * 다음: /auth/login, /auth/signup, /home (카카오/이메일로 계속)
  */
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { Button } from '@/design-system'
 
 const router = useRouter()
+
+const todayBadge = computed(() => {
+  const s = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(new Date())
+  return `TODAY · ${s.toUpperCase()}`
+})
+
 function onKakao() {
   // TODO(auth): 카카오 SDK 연결. 일단 mock으로 홈 진입.
   router.push('/home')
@@ -26,7 +33,7 @@ function onKakao() {
         n
       </div>
       <p class="text-[length:var(--font-size-label)] font-semibold tracking-widest text-[color:var(--color-text-soft)]">
-        TODAY · MAY 15
+        {{ todayBadge }}
       </p>
     </header>
 
