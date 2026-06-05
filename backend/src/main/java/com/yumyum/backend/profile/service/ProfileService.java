@@ -7,13 +7,16 @@ import com.yumyum.backend.common.exception.ErrorCode;
 import com.yumyum.backend.profile.dto.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class ProfileService {
 
     private final UserMapper userMapper;
 
+    @Transactional(readOnly = true)
     public ProfileResponse getProfile(Long userId) {
         return new ProfileResponse(findActiveUser(userId));
     }
@@ -47,6 +50,7 @@ public class ProfileService {
         return new ProfileResponse(findActiveUser(userId));
     }
 
+    @Transactional(readOnly = true)
     public GoalPreviewResponse previewGoal(GoalPreviewRequest req) {
         int targetKcal = calculateTargetKcal(req.getWeightKg(), req.getTargetWeightKg(), req.getHeightCm());
         return new GoalPreviewResponse(targetKcal, 50, 25, 25);

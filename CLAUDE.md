@@ -71,6 +71,7 @@ refactor: DB 연결 로직 클래스화
 
 - 비밀값(DB 비번·API 키 등) 커밋 금지. `application-local.properties`로 분리하고 gitignore. 명세·코드에 하드코딩 금지.
 - `main` 직접 push, rebase 금지.
+- **빌드 도구는 Maven** — `./gradlew` 사용 금지. 테스트는 `mvn test`.
 
 ---
 
