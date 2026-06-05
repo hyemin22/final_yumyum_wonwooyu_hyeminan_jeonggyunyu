@@ -8,6 +8,7 @@ import org.apache.ibatis.annotations.Param;
 public interface RefreshTokenMapper {
     void insert(RefreshToken refreshToken);
     RefreshToken findByToken(String token);
+    int consume(String token);
     void deleteByToken(String token);
     void deleteByTokenAndUserId(@Param("token") String token, @Param("userId") Long userId);
     void deleteExpired();

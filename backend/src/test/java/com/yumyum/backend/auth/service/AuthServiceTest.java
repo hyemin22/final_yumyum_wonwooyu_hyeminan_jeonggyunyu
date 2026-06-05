@@ -200,6 +200,7 @@ class AuthServiceTest {
         when(claims.get("type", String.class)).thenReturn("refresh");
         when(claims.getSubject()).thenReturn("1");
         when(refreshTokenMapper.findByToken("old-refresh")).thenReturn(stored);
+        when(refreshTokenMapper.consume("old-refresh")).thenReturn(1);
         when(userMapper.findById(1L)).thenReturn(user);
         when(jwtProvider.createAccessToken(1L)).thenReturn("new-access");
         when(jwtProvider.createRefreshToken(1L)).thenReturn("new-refresh");
@@ -209,7 +210,7 @@ class AuthServiceTest {
 
         assertThat(result.getAccess()).isEqualTo("new-access");
         assertThat(result.getRefresh()).isEqualTo("new-refresh");
-        verify(refreshTokenMapper).deleteByToken("old-refresh");
+        verify(refreshTokenMapper).consume("old-refresh");
         verify(refreshTokenMapper).insert(any(RefreshToken.class));
     }
 
@@ -230,6 +231,35 @@ class AuthServiceTest {
         when(refreshTokenMapper.findByToken("revoked")).thenReturn(null);
 
         assertThatThrownBy(() -> authService.tokenRefresh(refreshRequest("revoked")))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.INVALID_TOKEN);
+    }
+
+    @Test
+    void tokenRefresh_userId불일치_401() {
+        RefreshToken stored = storedRefreshToken(2L, "stolen-refresh"); // userId=2
+        when(jwtProvider.getClaims("stolen-refresh")).thenReturn(claims);
+        when(claims.get("type", String.class)).thenReturn("refresh");
+        when(claims.getSubject()).thenReturn("1"); // JWT는 userId=1
+        when(refreshTokenMapper.findByToken("stolen-refresh")).thenReturn(stored);
+
+        assertThatThrownBy(() -> authService.tokenRefresh(refreshRequest("stolen-refresh")))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.INVALID_TOKEN);
+    }
+
+    @Test
+    void tokenRefresh_동시요청_두번째는_401() {
+        RefreshToken stored = storedRefreshToken(1L, "raced-refresh");
+        when(jwtProvider.getClaims("raced-refresh")).thenReturn(claims);
+        when(claims.get("type", String.class)).thenReturn("refresh");
+        when(claims.getSubject()).thenReturn("1");
+        when(refreshTokenMapper.findByToken("raced-refresh")).thenReturn(stored);
+        when(refreshTokenMapper.consume("raced-refresh")).thenReturn(0); // 이미 소비됨
+
+        assertThatThrownBy(() -> authService.tokenRefresh(refreshRequest("raced-refresh")))
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.INVALID_TOKEN);

@@ -16,6 +16,10 @@
           AND expires_at > NOW()
     </select>
 
+    <delete id="consume">
+        DELETE FROM refresh_token WHERE token = #{token} AND expires_at > NOW()
+    </delete>
+
     <delete id="deleteByToken">
         DELETE FROM refresh_token WHERE token = #{token}
     </delete>

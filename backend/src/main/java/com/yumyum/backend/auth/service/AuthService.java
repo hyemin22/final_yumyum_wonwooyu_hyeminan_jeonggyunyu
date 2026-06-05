@@ -120,12 +120,19 @@ public class AuthService {
             throw new BusinessException(ErrorCode.INVALID_TOKEN);
         }
 
-        if (refreshTokenMapper.findByToken(req.getRefresh()) == null) {
+        RefreshToken stored = refreshTokenMapper.findByToken(req.getRefresh());
+        if (stored == null) {
             throw new BusinessException(ErrorCode.INVALID_TOKEN);
         }
 
         Long userId = Long.parseLong(claims.getSubject());
-        refreshTokenMapper.deleteByToken(req.getRefresh());
+        if (!stored.getUserId().equals(userId)) {
+            throw new BusinessException(ErrorCode.INVALID_TOKEN);
+        }
+
+        if (refreshTokenMapper.consume(req.getRefresh()) == 0) {
+            throw new BusinessException(ErrorCode.INVALID_TOKEN);
+        }
 
         User user = userMapper.findById(userId);
         if (user == null) {
