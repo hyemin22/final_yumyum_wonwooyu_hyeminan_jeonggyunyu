@@ -298,15 +298,3 @@ CREATE TABLE insight (
     PRIMARY KEY (user_id, scope),
     CONSTRAINT fk_insight_user FOREIGN KEY (user_id) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- 21. refresh 토큰 (유효한 토큰만 보관 — 로그아웃/재발급 시 삭제)
-CREATE TABLE refresh_token (
-    id         BIGINT AUTO_INCREMENT PRIMARY KEY,
-    user_id    BIGINT       NOT NULL,
-    token      VARCHAR(500) NOT NULL,
-    expires_at TIMESTAMP    NOT NULL,
-    created_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_rt_user  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    CONSTRAINT uk_rt_token UNIQUE (token),
-    INDEX idx_rt_user (user_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
