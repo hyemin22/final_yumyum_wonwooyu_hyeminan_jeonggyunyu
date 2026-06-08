@@ -45,10 +45,8 @@ public class AuthService {
 
     public AuthTokenResponse kakaoLogin(KakaoLoginRequest req) {
         // 프론트에서 받은 code로 카카오 서버에서 직접 유저 정보 조회 (Authorization Code Flow)
+        // KakaoClient.getUserInfo가 응답 검증(null/id 누락)까지 책임짐 — 여기선 정상 응답만 가정
         KakaoUserInfo kakaoUser = kakaoClient.getUserInfo(req.getCode(), req.getRedirectUri());
-        if (kakaoUser.getId() == null) {
-            throw new BusinessException(ErrorCode.INVALID_TOKEN);
-        }
         String providerUid = String.valueOf(kakaoUser.getId());
 
         // 카카오 uid로 기존 가입 여부 확인
