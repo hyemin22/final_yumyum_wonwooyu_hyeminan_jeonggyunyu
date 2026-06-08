@@ -194,6 +194,17 @@ class ProfileControllerTest {
                 .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
     }
 
+    @Test
+    @DisplayName("목표 저장 탄단지 비율 합계 100 초과 → 400 INVALID_INPUT")
+    void updateGoal_비율합계오류_400() throws Exception {
+        mockMvc.perform(put("/me/goal")
+                        .header("Authorization", BEARER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"target_kcal\":2000,\"macro_carb_pct\":100,\"macro_protein_pct\":100,\"macro_fat_pct\":100}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+    }
+
     // ─── POST /me/onboarding/complete ─────────────────────────────────────
 
     @Test
