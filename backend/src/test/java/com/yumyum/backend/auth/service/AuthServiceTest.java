@@ -9,6 +9,7 @@ import com.yumyum.backend.auth.dto.EmailSignupRequest;
 import com.yumyum.backend.auth.dto.KakaoLoginRequest;
 import com.yumyum.backend.auth.dto.TokenRefreshRequest;
 import com.yumyum.backend.auth.kakao.KakaoClient;
+import com.yumyum.backend.auth.kakao.KakaoRegistrationHelper;
 import com.yumyum.backend.auth.kakao.KakaoUserInfo;
 import com.yumyum.backend.auth.mapper.AuthIdentityMapper;
 import com.yumyum.backend.auth.mapper.RefreshTokenMapper;
@@ -25,6 +26,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -42,6 +46,7 @@ class AuthServiceTest {
     @Mock JwtProvider jwtProvider;
     @Mock PasswordEncoder passwordEncoder;
     @Mock KakaoClient kakaoClient;
+    @Mock KakaoRegistrationHelper kakaoRegistrationHelper;
     @Mock Claims claims;
 
     @InjectMocks AuthService authService;
@@ -51,10 +56,10 @@ class AuthServiceTest {
     @Test
     void kakaoLogin_신규가입_성공() {
         KakaoUserInfo kakaoUser = kakaoUserInfo(12345L, "kakao@example.com");
+        User newUser = user(1L, false);
         when(kakaoClient.getUserInfo("auth-code", "http://localhost:3000/callback")).thenReturn(kakaoUser);
         when(authIdentityMapper.findByProviderAndProviderUid("kakao", "12345")).thenReturn(null);
-        doAnswer(inv -> { ((User) inv.getArgument(0)).setId(1L); return null; })
-                .when(userMapper).insert(any(User.class));
+        when(kakaoRegistrationHelper.register(any(), eq("12345"), eq("kakao@example.com"))).thenReturn(newUser);
         when(jwtProvider.createAccessToken(1L)).thenReturn("access-token");
         when(jwtProvider.createRefreshToken(1L)).thenReturn("refresh-token");
         when(jwtProvider.getRefreshExpiryMs()).thenReturn(604800000L);
@@ -63,8 +68,7 @@ class AuthServiceTest {
 
         assertThat(result.getAccess()).isEqualTo("access-token");
         assertThat(result.isOnboarded()).isFalse();
-        verify(userMapper).insert(any(User.class));
-        verify(authIdentityMapper).insert(any(AuthIdentity.class));
+        verify(kakaoRegistrationHelper).register(any(), eq("12345"), eq("kakao@example.com"));
     }
 
     @Test
@@ -89,10 +93,10 @@ class AuthServiceTest {
     @Test
     void kakaoLogin_이메일없는_카카오유저_신규가입() {
         KakaoUserInfo kakaoUser = kakaoUserInfo(99999L, null);
+        User newUser = user(2L, false);
         when(kakaoClient.getUserInfo("auth-code", "http://localhost:3000/callback")).thenReturn(kakaoUser);
         when(authIdentityMapper.findByProviderAndProviderUid("kakao", "99999")).thenReturn(null);
-        doAnswer(inv -> { ((User) inv.getArgument(0)).setId(2L); return null; })
-                .when(userMapper).insert(any(User.class));
+        when(kakaoRegistrationHelper.register(any(), eq("99999"), isNull())).thenReturn(newUser);
         when(jwtProvider.createAccessToken(2L)).thenReturn("access-token");
         when(jwtProvider.createRefreshToken(2L)).thenReturn("refresh-token");
         when(jwtProvider.getRefreshExpiryMs()).thenReturn(604800000L);
@@ -100,7 +104,29 @@ class AuthServiceTest {
         AuthTokenResponse result = authService.kakaoLogin(kakaoRequest("auth-code", "http://localhost:3000/callback"));
 
         assertThat(result.getAccess()).isEqualTo("access-token");
-        verify(userMapper).insert(argThat(u -> ((User) u).getNickname().startsWith("kakao_")));
+        verify(kakaoRegistrationHelper).register(argThat(n -> n.startsWith("kakao_")), eq("99999"), isNull());
+    }
+
+    @Test
+    void kakaoLogin_동시가입_충돌후_기존계정으로_로그인() {
+        KakaoUserInfo kakaoUser = kakaoUserInfo(12345L, "kakao@example.com");
+        AuthIdentity existing = authIdentity(1L, "12345", "kakao");
+        User user = user(1L, false);
+
+        when(kakaoClient.getUserInfo("auth-code", "http://localhost:3000/callback")).thenReturn(kakaoUser);
+        when(authIdentityMapper.findByProviderAndProviderUid("kakao", "12345")).thenReturn(null);
+        when(kakaoRegistrationHelper.register(any(), eq("12345"), eq("kakao@example.com")))
+                .thenThrow(new org.springframework.dao.DataIntegrityViolationException("uk_provider_uid"));
+        when(kakaoRegistrationHelper.findExistingIdentity("kakao", "12345")).thenReturn(existing);
+        when(userMapper.findById(1L)).thenReturn(user);
+        when(jwtProvider.createAccessToken(1L)).thenReturn("access-token");
+        when(jwtProvider.createRefreshToken(1L)).thenReturn("refresh-token");
+        when(jwtProvider.getRefreshExpiryMs()).thenReturn(604800000L);
+
+        AuthTokenResponse result = authService.kakaoLogin(kakaoRequest("auth-code", "http://localhost:3000/callback"));
+
+        assertThat(result.getAccess()).isEqualTo("access-token");
+        verify(kakaoRegistrationHelper).findExistingIdentity("kakao", "12345");
     }
 
     @Test
@@ -199,7 +225,8 @@ class AuthServiceTest {
         when(jwtProvider.getClaims("old-refresh")).thenReturn(claims);
         when(claims.get("type", String.class)).thenReturn("refresh");
         when(claims.getSubject()).thenReturn("1");
-        when(refreshTokenMapper.findByToken("old-refresh")).thenReturn(stored);
+        when(refreshTokenMapper.findByToken(hash("old-refresh"))).thenReturn(stored);
+        when(refreshTokenMapper.consume(hash("old-refresh"))).thenReturn(1);
         when(userMapper.findById(1L)).thenReturn(user);
         when(jwtProvider.createAccessToken(1L)).thenReturn("new-access");
         when(jwtProvider.createRefreshToken(1L)).thenReturn("new-refresh");
@@ -209,7 +236,7 @@ class AuthServiceTest {
 
         assertThat(result.getAccess()).isEqualTo("new-access");
         assertThat(result.getRefresh()).isEqualTo("new-refresh");
-        verify(refreshTokenMapper).deleteByToken("old-refresh");
+        verify(refreshTokenMapper).consume(hash("old-refresh"));
         verify(refreshTokenMapper).insert(any(RefreshToken.class));
     }
 
@@ -227,9 +254,38 @@ class AuthServiceTest {
     void tokenRefresh_DB에없는토큰_401() {
         when(jwtProvider.getClaims("revoked")).thenReturn(claims);
         when(claims.get("type", String.class)).thenReturn("refresh");
-        when(refreshTokenMapper.findByToken("revoked")).thenReturn(null);
+        when(refreshTokenMapper.findByToken(hash("revoked"))).thenReturn(null);
 
         assertThatThrownBy(() -> authService.tokenRefresh(refreshRequest("revoked")))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.INVALID_TOKEN);
+    }
+
+    @Test
+    void tokenRefresh_userId불일치_401() {
+        RefreshToken stored = storedRefreshToken(2L, "stolen-refresh"); // userId=2
+        when(jwtProvider.getClaims("stolen-refresh")).thenReturn(claims);
+        when(claims.get("type", String.class)).thenReturn("refresh");
+        when(claims.getSubject()).thenReturn("1"); // JWT는 userId=1
+        when(refreshTokenMapper.findByToken(hash("stolen-refresh"))).thenReturn(stored);
+
+        assertThatThrownBy(() -> authService.tokenRefresh(refreshRequest("stolen-refresh")))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.INVALID_TOKEN);
+    }
+
+    @Test
+    void tokenRefresh_동시요청_두번째는_401() {
+        RefreshToken stored = storedRefreshToken(1L, "raced-refresh");
+        when(jwtProvider.getClaims("raced-refresh")).thenReturn(claims);
+        when(claims.get("type", String.class)).thenReturn("refresh");
+        when(claims.getSubject()).thenReturn("1");
+        when(refreshTokenMapper.findByToken(hash("raced-refresh"))).thenReturn(stored);
+        when(refreshTokenMapper.consume(hash("raced-refresh"))).thenReturn(0); // 이미 소비됨
+
+        assertThatThrownBy(() -> authService.tokenRefresh(refreshRequest("raced-refresh")))
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.INVALID_TOKEN);
@@ -240,7 +296,7 @@ class AuthServiceTest {
     @Test
     void logout_성공() {
         authService.logout(1L, "some-refresh-token");
-        verify(refreshTokenMapper).deleteByTokenAndUserId("some-refresh-token", 1L);
+        verify(refreshTokenMapper).deleteByTokenAndUserId(hash("some-refresh-token"), 1L);
     }
 
     // ─── 헬퍼 ──────────────────────────────────────────────────────────────
@@ -310,8 +366,20 @@ class AuthServiceTest {
     private RefreshToken storedRefreshToken(Long userId, String token) {
         RefreshToken rt = new RefreshToken();
         rt.setUserId(userId);
-        rt.setToken(token);
+        rt.setTokenHash(token);
         rt.setExpiresAt(LocalDateTime.now().plusDays(7));
         return rt;
+    }
+
+    private String hash(String raw) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] bytes = digest.digest(raw.getBytes(StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder();
+            for (byte b : bytes) hex.append(String.format("%02x", b));
+            return hex.toString();
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 }

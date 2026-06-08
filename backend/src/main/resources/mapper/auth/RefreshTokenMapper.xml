@@ -5,23 +5,27 @@
 <mapper namespace="com.yumyum.backend.auth.mapper.RefreshTokenMapper">
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO refresh_token (user_id, token, expires_at)
-        VALUES (#{userId}, #{token}, #{expiresAt})
+        INSERT INTO refresh_token (user_id, token_hash, expires_at)
+        VALUES (#{userId}, #{tokenHash}, #{expiresAt})
     </insert>
 
     <select id="findByToken" resultType="com.yumyum.backend.auth.domain.RefreshToken">
-        SELECT id, user_id, token, expires_at, created_at
+        SELECT id, user_id, token_hash, expires_at, created_at
         FROM refresh_token
-        WHERE token = #{token}
+        WHERE token_hash = #{token}
           AND expires_at > NOW()
     </select>
 
+    <delete id="consume">
+        DELETE FROM refresh_token WHERE token_hash = #{token} AND expires_at > NOW()
+    </delete>
+
     <delete id="deleteByToken">
-        DELETE FROM refresh_token WHERE token = #{token}
+        DELETE FROM refresh_token WHERE token_hash = #{token}
     </delete>
 
     <delete id="deleteByTokenAndUserId">
-        DELETE FROM refresh_token WHERE token = #{token} AND user_id = #{userId}
+        DELETE FROM refresh_token WHERE token_hash = #{token} AND user_id = #{userId}
     </delete>
 
     <delete id="deleteByUserId">

@@ -83,7 +83,7 @@ class AuthControllerTest {
 
         mockMvc.perform(post("/auth/email/signup")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"test@example.com\",\"password\":\"secret\",\"agree_terms\":true}"))
+                        .content("{\"email\":\"test@example.com\",\"password\":\"secret123\",\"agree_terms\":true}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.access").value("access-token"))
                 .andExpect(jsonPath("$.refresh").value("refresh-token"))
@@ -95,7 +95,7 @@ class AuthControllerTest {
     void emailSignup_이메일형식오류_400() throws Exception {
         mockMvc.perform(post("/auth/email/signup")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"not-an-email\",\"password\":\"secret\",\"agree_terms\":true}"))
+                        .content("{\"email\":\"not-an-email\",\"password\":\"secret123\",\"agree_terms\":true}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
     }
@@ -105,7 +105,7 @@ class AuthControllerTest {
     void emailSignup_약관미동의_400() throws Exception {
         mockMvc.perform(post("/auth/email/signup")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"test@example.com\",\"password\":\"secret\",\"agree_terms\":false}"))
+                        .content("{\"email\":\"test@example.com\",\"password\":\"secret123\",\"agree_terms\":false}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
     }
@@ -118,7 +118,7 @@ class AuthControllerTest {
 
         mockMvc.perform(post("/auth/email/signup")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"dup@example.com\",\"password\":\"secret\",\"agree_terms\":true}"))
+                        .content("{\"email\":\"dup@example.com\",\"password\":\"secret123\",\"agree_terms\":true}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("EMAIL_DUPLICATE"));
     }
@@ -132,7 +132,7 @@ class AuthControllerTest {
 
         mockMvc.perform(post("/auth/email/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"test@example.com\",\"password\":\"secret\"}"))
+                        .content("{\"email\":\"test@example.com\",\"password\":\"secret123\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.access").value("access-token"))
                 .andExpect(jsonPath("$.refresh").value("refresh-token"));

@@ -4,9 +4,11 @@ import com.yumyum.backend.common.exception.BusinessException;
 import com.yumyum.backend.common.exception.ErrorCode;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
+import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
@@ -24,7 +26,10 @@ public class KakaoClient {
             @Value("${kakao.user-info-url}") String userInfoUrl,
             @Value("${kakao.client-id}") String clientId,
             @Value("${kakao.client-secret}") String clientSecret) {
-        this.restClient = RestClient.create();
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(3000); // 3초
+        factory.setReadTimeout(5000);    // 5초
+        this.restClient = RestClient.builder().requestFactory(factory).build();
         this.tokenUrl = tokenUrl;
         this.userInfoUrl = userInfoUrl;
         this.clientId = clientId;
@@ -49,7 +54,7 @@ public class KakaoClient {
             MultiValueMap<String, String> params = new LinkedMultiValueMap<>();
             params.add("grant_type", "authorization_code");
             params.add("client_id", clientId);
-            params.add("client_secret", clientSecret);
+            if (StringUtils.hasText(clientSecret)) params.add("client_secret", clientSecret);
             params.add("redirect_uri", redirectUri);
             params.add("code", code);
 

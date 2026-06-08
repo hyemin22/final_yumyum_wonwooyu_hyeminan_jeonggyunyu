@@ -12,7 +12,7 @@ import java.time.LocalDateTime;
 public class RefreshToken {
     private Long id;
     private Long userId;
-    private String token;
+    private String tokenHash;
     private LocalDateTime expiresAt;
     private LocalDateTime createdAt;
 }
