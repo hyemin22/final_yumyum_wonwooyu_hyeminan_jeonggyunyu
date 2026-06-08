@@ -32,4 +32,7 @@ build/
 ### VS Code ###
 .vscode/
 
+### CodeGraph (로컬 인덱싱 도구 산출물) ###
+.codegraph/
+
 src/main/resources/application-local.properties
