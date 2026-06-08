@@ -1,6 +1,7 @@
 package com.yumyum.backend.profile.service;
 
 import com.yumyum.backend.auth.domain.User;
+import com.yumyum.backend.auth.mapper.RefreshTokenMapper;
 import com.yumyum.backend.auth.mapper.UserMapper;
 import com.yumyum.backend.common.exception.BusinessException;
 import com.yumyum.backend.common.exception.ErrorCode;
@@ -15,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ProfileService {
 
     private final UserMapper userMapper;
+    private final RefreshTokenMapper refreshTokenMapper;
 
     @Transactional(readOnly = true)
     public ProfileResponse getProfile(Long userId) {
@@ -64,6 +66,8 @@ public class ProfileService {
     public void deleteAccount(Long userId) {
         findActiveUser(userId);
         userMapper.softDelete(userId);
+        // 탈퇴 즉시 세션 종료 — refresh token을 남겨두면 만료 전까지 갱신 시도가 가능해짐
+        refreshTokenMapper.deleteByUserId(userId);
     }
 
     private User findActiveUser(Long userId) {

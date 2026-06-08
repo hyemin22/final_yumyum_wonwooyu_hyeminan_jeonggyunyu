@@ -1,6 +1,7 @@
 package com.yumyum.backend.profile.service;
 
 import com.yumyum.backend.auth.domain.User;
+import com.yumyum.backend.auth.mapper.RefreshTokenMapper;
 import com.yumyum.backend.auth.mapper.UserMapper;
 import com.yumyum.backend.common.exception.BusinessException;
 import com.yumyum.backend.common.exception.ErrorCode;
@@ -20,6 +21,7 @@ import static org.mockito.Mockito.*;
 class ProfileServiceTest {
 
     @Mock UserMapper userMapper;
+    @Mock RefreshTokenMapper refreshTokenMapper;
     @InjectMocks ProfileService profileService;
 
     private User activeUser(long id) {
@@ -164,13 +166,14 @@ class ProfileServiceTest {
     // ─── deleteAccount ────────────────────────────────────────────────────
 
     @Test
-    @DisplayName("회원 탈퇴 — softDelete 호출 확인")
+    @DisplayName("회원 탈퇴 — softDelete 및 refresh token 일괄 삭제 확인")
     void deleteAccount_성공() {
         when(userMapper.findById(1L)).thenReturn(activeUser(1L));
 
         profileService.deleteAccount(1L);
 
         verify(userMapper).softDelete(1L);
+        verify(refreshTokenMapper).deleteByUserId(1L);
     }
 
     @Test

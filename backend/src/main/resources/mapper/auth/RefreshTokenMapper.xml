@@ -24,6 +24,10 @@
         DELETE FROM refresh_token WHERE token = #{token} AND user_id = #{userId}
     </delete>
 
+    <delete id="deleteByUserId">
+        DELETE FROM refresh_token WHERE user_id = #{userId}
+    </delete>
+
     <delete id="deleteExpired">
         DELETE FROM refresh_token WHERE expires_at &lt;= NOW()
     </delete>
