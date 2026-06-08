@@ -40,25 +40,43 @@
 - DB 트리거는 사용하지 않음 — 프로젝트 전체에 트리거가 전무하고, MyBatis로 모든 SQL을
   매퍼에 명시하는 기존 컨벤션과 어긋나기 때문
 
-## 결정 4 — 재가입 정책 (확정: 유예기간 내 재가입 시도 = 탈퇴 취소·계정 복구)
+## 결정 4 — 재가입/복구 정책 (확정: 로그인 흐름에서만 복구, 가입 흐름에서는 복구하지 않음)
 - `auth_identity`에 `UNIQUE(provider, email)` / `UNIQUE(provider, provider_uid)` 제약이
   있어, soft delete 상태(`deleted_at` 기록됨, 아직 hard delete 전)인 계정과 같은
   이메일/카카오로 "가입"을 시도하면 단순 신규 가입으로는 충돌(409) 발생
-- **정책**: 이메일 회원가입·카카오 로그인 플로우에서 `auth_identity` 조회 시 분기 추가
-  - 매칭되는 identity 없음 → 정상 신규 가입
-  - 있는데 연결된 `users.deleted_at IS NULL` → 기존과 동일하게 409(중복)
-  - 있는데 `users.deleted_at IS NOT NULL` (= 유예기간 내) → **신규 가입이 아니라
-    기존 계정 복구**(`deleted_at = NULL`)로 처리. 30일 경과로 hard delete된 뒤에는
-    해당 row 자체가 없으므로 자연스럽게 정상 신규 가입 경로를 탐
-- 장점: `UNIQUE` 충돌을 회피하면서, soft delete 유예기간이 본래 의도한 "탈퇴 취소"
-  기능까지 자연스럽게 따라옴 (기존 (a)=재가입 차단으로 UX 저하, (b)=즉시 식별값
-  정리로 유예기간 중 복구 불가 — 두 대안의 단점을 모두 피함)
+- **검토했다가 폐기한 안**: 가입(signup) 시점에 `auth_identity` 매칭 + `users.deleted_at`
+  분기를 두어 "재가입 = 복구"로 처리하는 방안 — 이메일 인증·비밀번호 검증 등 신원 확인
+  없이 이메일/카카오 식별값만 일치하면 복구되므로, 공격자가 **피해자 이메일만 알아도
+  탈퇴 유예기간 중인 계정을 가로챌 수 있는 구멍**이 생김 → 폐기
+- **확정 정책**: 복구는 반드시 **로그인 흐름(신원 검증을 통과한 뒤)에서만** 수행
+  - 가입(`/auth/email/signup`) 흐름: `auth_identity` 존재 여부만 보고 그대로 409
+    (`deleted_at` 상태와 무관 — "이미 가입된 이메일이니 로그인하라"로 유도)
+  - 로그인(`/auth/email/login`, `/auth/kakao`) 흐름: 비밀번호 매칭(이메일) 또는
+    카카오 OAuth 인증(카카오)까지 통과한 뒤, 연결된 `users.deleted_at IS NOT NULL`이면
+    **그제서야 계정 복구**(`deleted_at = NULL`) 후 정상 토큰 발급. 30일 경과로
+    hard delete된 뒤에는 해당 row 자체가 없으므로 자연스럽게 정상 신규 가입 경로를 탐
+  - 구현: `feat/ujk/account-recovery` — `UserMapper.findByIdIncludingDeleted`/`restore` +
+    `AuthService.restoreIfSoftDeleted` (kakaoLogin·emailLogin 공통 사용)
+- 장점: 신원 검증 없이는 복구가 절대 일어나지 않아 계정 탈취 경로를 차단하면서도,
+  soft delete 유예기간이 본래 의도한 "탈퇴 취소" 기능은 그대로 살림
 - 후속 설계 필요: 복구 시 사용자에게 안내 문구(예: "탈퇴 처리된 계정을 복구했습니다")
   노출 여부, 복구 이벤트 로깅 여부는 별도 결정
+
+## 알려진 한계 — soft delete 직후에도 기존 access token은 최대 1시간 유효
+- `deleteAccount`는 `refresh_token`만 즉시 삭제함. access token(JWT)은 stateless라
+  서버가 즉시 무효화할 수 없고, 서명·만료가 유효한 한 `jwt.access-expiry-ms`
+  (현재 1시간) 동안 계속 인증을 통과함
+- `JwtAuthFilter`는 서명·만료·타입만 검증하고 DB의 `deleted_at` 상태는 보지 않음
+- 현재(`profile`)는 모든 서비스 메서드가 `findActiveUser`(`deleted_at IS NULL` 체크)를
+  거쳐서 탈퇴 직후 바로 404(`USER_NOT_FOUND`)로 막히지만, 앞으로 추가될
+  `meal`/`recipe`/`chat`/`story` 등 도메인 서비스가 동일한 활성 체크를 빠뜨리면
+  탈퇴 후에도 최대 1시간 동안 기존 access token으로 요청이 통과하는 구멍이 생길 수 있음
+- 후속 검토: 매 도메인이 개별적으로 활성 체크를 기억해야 하는 구조는 누락 위험이 있으므로,
+  필터/인터셉터 레벨에서 `deleted_at`을 공통으로 체크하는 장치 도입을 검토할 것
 
 ## 작업 순서 제안
 1. **지금 (onboarding MR)**: ~~`recipe.uploader_user_id` NULL 허용 스키마 변경~~ (적용 완료) +
    ~~`API.md` `DELETE /me` 정책 문구 구체화~~ (적용 완료) +
-   ~~재가입 정책(결정 4) 확정~~ (정책 확정 — 구현은 auth 가입·로그인 플로우 작업 시 반영)
+   ~~재가입/복구 정책(결정 4) 확정 및 구현~~ (`feat/ujk/account-recovery`에서 로그인 흐름 복구로 구현 완료)
 2. **각 도메인 구현 시점**: 신규 테이블 생성 시 위 FK 옵션(결정 2)을 처음부터 적용
 3. **모든 연관 도메인 구현 완료 후**: 하드 삭제 스케줄러(결정 3) 구현
