@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
+import java.util.UUID;
 
 @Component
 public class JwtProvider {
@@ -48,6 +49,7 @@ public class JwtProvider {
         return Jwts.builder()
                 .subject(String.valueOf(userId))
                 .claim("type", type)
+                .id(UUID.randomUUID().toString()) // 동일 유저·동일 초 중복 발급 시 token_hash 충돌 방지
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + expiryMs))
                 .signWith(key())
@@ -64,5 +66,9 @@ public class JwtProvider {
 
     public Long extractUserId(String token) {
         return Long.parseLong(getClaims(token).getSubject());
+    }
+
+    public long getRefreshExpiryMs() {
+        return refreshExpiryMs;
     }
 }

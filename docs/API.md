@@ -16,8 +16,8 @@ ENT: USER · AUTH_IDENTITY
 
 | METHOD | PATH | 설명 · 요청 본문 |
 |---|---|---|
-| POST | /auth/kakao | 카카오 OAuth 로그인/가입 (없으면 USER 자동생성) · body { kakao_access_token } → { access, refresh, is_onboarded } |
-| POST | /auth/email/signup | 이메일 회원가입 · body { email, password, agree_terms } → { access, refresh, is_onboarded:false } (가입 즉시 로그인 처리, 이메일 중복 시 409) |
+| POST | /auth/kakao | 카카오 OAuth 로그인/가입 (없으면 USER 자동생성) · body { code, redirect_uri } → { access, refresh, is_onboarded } |
+| POST | /auth/email/signup | 이메일 회원가입 · body { email, password(min 8자), agree_terms } → { access, refresh, is_onboarded:false } (가입 즉시 로그인 처리, 이메일 중복 시 409) |
 | POST | /auth/email/login | 이메일 로그인 · body { email, password } → { access, refresh, is_onboarded } |
 | POST | /auth/password/forgot | 재설정 링크 메일 발송 · body { email } |
 | POST | /auth/password/reset | 새 비밀번호 설정 · body { reset_token, new_password } |

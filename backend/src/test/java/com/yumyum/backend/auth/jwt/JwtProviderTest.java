@@ -87,4 +87,22 @@ class JwtProviderTest {
         assertThatThrownBy(() -> jwtProvider.getClaims(token))
                 .isInstanceOf(JwtException.class);
     }
+
+    @Test
+    @DisplayName("같은 userId로 연속 발급한 refresh 토큰은 서로 다름 (jti 보장)")
+    void createRefreshToken_sameUser_tokensAreDifferent() {
+        String first = jwtProvider.createRefreshToken(1L);
+        String second = jwtProvider.createRefreshToken(1L);
+
+        assertThat(first).isNotEqualTo(second);
+    }
+
+    @Test
+    @DisplayName("같은 userId로 연속 발급한 access 토큰은 서로 다름 (jti 보장)")
+    void createAccessToken_sameUser_tokensAreDifferent() {
+        String first = jwtProvider.createAccessToken(1L);
+        String second = jwtProvider.createAccessToken(1L);
+
+        assertThat(first).isNotEqualTo(second);
+    }
 }

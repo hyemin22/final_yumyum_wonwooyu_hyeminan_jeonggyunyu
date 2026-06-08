@@ -1,4 +1,4 @@
-// 냠냠 ERD v6.2 — dbdiagram.io (DBML)
+// 냠냠 ERD v6.4 — dbdiagram.io (DBML)
 // https://dbdiagram.io 에 그대로 붙여넣기
 // 붙여넣은 뒤 테이블을 드래그해서 위치 정리하면 깔끔하게 보임
 //
@@ -13,6 +13,17 @@
 //  ~ RECIPE.source_url UNIQUE: prefix 768자 적용 (utf8mb4 인덱스 한도 대응)
 //  ~ AUTH_IDENTITY.provider_uid UNIQUE: (provider_uid) → (provider, provider_uid)
 //  ~ MEAL_FOOD_ITEM: is_ai_estimated 추가 (식약처DB vs AI 추정치 구분 플래그)
+//
+// v6.2 → v6.3 변경점
+//  ~ FOOD: serving_g 삭제
+//  ~ FOOD: source 추가 enum(normal,processed)
+//
+// v6.3 → v6.4 변경점
+//  ~ FOOD: base_amount_g 삭제 (전체 데이터 100g/ml 기준 통일 — 재계산은 ÷100 고정)
+//  ~ RECIPE: uploader_user_id nullable + ON DELETE SET NULL
+//  ~ MEAL_FOOD_ITEM: ON DELETE CASCADE 추가
+//  ~ RECIPE 자식 테이블: ON DELETE CASCADE 추가
+//  ~ CHAT_MESSAGE: ON DELETE CASCADE 추가
 //
 // v6.2 → v6.3 변경점
 //  ~ FOOD: serving_g 삭제 (1인분 그램 입력 제거)
@@ -94,7 +105,7 @@ Table MEAL_FOOD_ITEM {
 
 Table RECIPE {
   id ulid [pk]
-  uploader_user_id ulid [ref: > USER.id]
+  uploader_user_id ulid [ref: > USER.id, note: 'nullable - ON DELETE SET NULL']
   title string
   source "enum(youtube,instagram)"
   source_url string [unique, note: 'UNIQUE prefix 768자 (utf8mb4 × VARCHAR(2000) 인덱스 한도 대응)']
