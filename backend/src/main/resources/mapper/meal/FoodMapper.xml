@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.yumyum.backend.meal.mapper.FoodMapper">
+
+    <select id="search" resultType="com.yumyum.backend.meal.domain.Food">
+        SELECT id, food_code, name, maker, category, base_amount_g, kcal, carb_g, protein_g, fat_g, source
+        FROM food
+        WHERE name LIKE CONCAT(#{q}, '%')
+        <if test="cursor != null">
+            AND id &gt; #{cursor}
+        </if>
+        ORDER BY id
+        LIMIT #{limit}
+    </select>
+
+    <select id="findById" resultType="com.yumyum.backend.meal.domain.Food">
+        SELECT id, food_code, name, maker, category, base_amount_g, kcal, carb_g, protein_g, fat_g, source
+        FROM food
+        WHERE id = #{id}
+    </select>
+
+</mapper>
