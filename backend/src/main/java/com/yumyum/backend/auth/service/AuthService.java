@@ -67,11 +67,8 @@ public class AuthService {
             }
         }
 
-        // 기존 유저 로그인 (탈퇴 유저는 findById에서 deleted_at IS NULL 조건으로 걸러짐)
-        User user = userMapper.findById(identity.getUserId());
-        if (user == null) {
-            throw new BusinessException(ErrorCode.USER_NOT_FOUND);
-        }
+        // 기존 유저 로그인 — 탈퇴 유예기간 내(deleted_at IS NOT NULL)라면 계정 복구 후 로그인
+        User user = restoreIfSoftDeleted(identity.getUserId());
         return issueTokens(user.getId(), user.getIsOnboarded());
     }
 
@@ -109,10 +106,8 @@ public class AuthService {
             throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
         }
 
-        User user = userMapper.findById(identity.getUserId());
-        if (user == null) {
-            throw new BusinessException(ErrorCode.USER_NOT_FOUND);
-        }
+        // 탈퇴 유예기간 내(deleted_at IS NOT NULL)라면 계정 복구 후 로그인
+        User user = restoreIfSoftDeleted(identity.getUserId());
         return issueTokens(user.getId(), user.getIsOnboarded());
     }
 
@@ -158,6 +153,21 @@ public class AuthService {
     public void logout(Long userId, String refreshToken) {
         // userId 조건을 함께 걸어 다른 유저의 토큰을 폐기하는 것을 방지
         refreshTokenMapper.deleteByTokenAndUserId(hash(refreshToken), userId);
+    }
+
+    // 비밀번호 검증·카카오 OAuth로 본인 확인이 끝난 뒤 호출 — 탈퇴 유예기간 중(deleted_at IS NOT NULL)이면
+    // 계정 복구(deleted_at = NULL) 후 반환. 본인 확인 없는 가입 경로에서 복구를 처리하면
+    // 이메일만 알아도 타인이 탈퇴 계정을 가로챌 수 있어, 반드시 인증된 로그인 흐름에서만 수행한다
+    private User restoreIfSoftDeleted(Long userId) {
+        User user = userMapper.findByIdIncludingDeleted(userId);
+        if (user == null) {
+            throw new BusinessException(ErrorCode.USER_NOT_FOUND);
+        }
+        if (user.getDeletedAt() != null) {
+            userMapper.restore(userId);
+            user.setDeletedAt(null);
+        }
+        return user;
     }
 
     private AuthTokenResponse issueTokens(Long userId, boolean isOnboarded) {
