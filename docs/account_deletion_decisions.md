@@ -1,8 +1,10 @@
 # 회원 탈퇴 — 연관 데이터 정리 정책 (추후 결정사항)
 
 > onboarding(`feat/ujk/onboarding`) 구현 중 논의된 내용. meal/recipe/chat/story 등
-> 연관 도메인이 아직 구현 전이라 실제 스케줄러는 후속 작업으로 미루되, 아래
-> 스키마·정책 결정은 **각 도메인 테이블을 만드는 시점에 반영**해야 한다.
+> 연관 도메인의 실제 기능(서비스·컨트롤러)은 아직 구현 전이라 하드 삭제 스케줄러는
+> 후속 작업으로 미루되, **FK `ON DELETE` 옵션(결정 2)은 테이블이 이미 schema.sql에
+> 만들어져 있어 운영 데이터 적재 전인 지금 일괄로 정정**(v6.4 → v6.5). 앞으로 새
+> 테이블을 추가할 때도 처음부터 결정 2의 옵션을 적용해 같은 상황을 반복하지 말 것.
 > (운영 데이터가 쌓인 뒤 FK 옵션을 ALTER TABLE로 바꾸는 건 위험·고비용)
 
 ## 배경
@@ -18,12 +20,17 @@
   공개 콘텐츠이므로 업로더 탈퇴와 무관하게 유지. 대신 업로더 정보는 NULL 처리.
 - 그 외 user 종속 테이블은 전부 개인 데이터 → **하드 삭제**
 
-## 결정 2 — FK `ON DELETE` 정책 (각 도메인 테이블 생성 시 반영)
+## 결정 2 — FK `ON DELETE` 정책
 
 | 테이블 | 옵션 |
 |---|---|
-| `auth_identity`, `meal_entry`, `saved_recipe`, `story`, `chat_session`(+`chat_message`), `daily/weekly/monthly_summary`, `insight` | `ON DELETE CASCADE` |
+| `auth_identity`, `meal_entry`, `saved_recipe`, `story`, `chat_session`(+`chat_message`), `daily/weekly/monthly_summary`, `insight` | `ON DELETE CASCADE` — **적용 완료** (`schema.sql`/`ERD.dbml` v6.5) |
 | `recipe.uploader_user_id` | `NULL` 허용 + `ON DELETE SET NULL` — **적용 완료** (`schema.sql`, `ERD.dbml`) |
+
+> 위 테이블들은 이미 `schema.sql`에 만들어져 있던 상태라 "각 도메인 구현 시점에 반영"을
+> 기다리면 운영 데이터가 쌓인 뒤 `ALTER TABLE`로 옵션을 바꿔야 하는 위험·고비용 상황이
+> 됨 → 데이터 적재 전인 지금 일괄로 정정(v6.4 → v6.5). 신규 도메인 테이블을 추가로
+> 만들 때도 이 표의 옵션을 그대로 적용할 것.
 
 > `recipe.uploader_user_id`가 NULL이 되는 케이스의 화면 표시(예: "탈퇴한 사용자")는
 > 프론트·백 양쪽에서 별도로 설계 필요.
@@ -77,6 +84,7 @@
 ## 작업 순서 제안
 1. **지금 (onboarding MR)**: ~~`recipe.uploader_user_id` NULL 허용 스키마 변경~~ (적용 완료) +
    ~~`API.md` `DELETE /me` 정책 문구 구체화~~ (적용 완료) +
-   ~~재가입/복구 정책(결정 4) 확정 및 구현~~ (`feat/ujk/account-recovery`에서 로그인 흐름 복구로 구현 완료)
-2. **각 도메인 구현 시점**: 신규 테이블 생성 시 위 FK 옵션(결정 2)을 처음부터 적용
+   ~~재가입/복구 정책(결정 4) 확정 및 구현~~ (`feat/ujk/account-recovery`에서 로그인 흐름 복구로 구현 완료) +
+   ~~기존 테이블 FK `ON DELETE CASCADE` 일괄 정정(결정 2)~~ (적용 완료, schema.sql/ERD.dbml v6.5)
+2. **신규 도메인 테이블 추가 시**: 결정 2의 FK 옵션 표를 그대로 적용해 처음부터 일치시킬 것
 3. **모든 연관 도메인 구현 완료 후**: 하드 삭제 스케줄러(결정 3) 구현

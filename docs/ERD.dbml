@@ -1,4 +1,4 @@
-// 냠냠 ERD v6.4 — dbdiagram.io (DBML)
+// 냠냠 ERD v6.5 — dbdiagram.io (DBML)
 // https://dbdiagram.io 에 그대로 붙여넣기
 // 붙여넣은 뒤 테이블을 드래그해서 위치 정리하면 깔끔하게 보임
 //
@@ -24,6 +24,11 @@
 //  ~ MEAL_FOOD_ITEM: ON DELETE CASCADE 추가
 //  ~ RECIPE 자식 테이블: ON DELETE CASCADE 추가
 //  ~ CHAT_MESSAGE: ON DELETE CASCADE 추가
+//
+// v6.4 → v6.5 변경점
+//  ~ AUTH_IDENTITY, MEAL_ENTRY, STORY, CHAT_SESSION, DAILY/WEEKLY/MONTHLY_SUMMARY,
+//    INSIGHT: user_id FK에 ON DELETE CASCADE 추가 (탈퇴 30일 후 하드 삭제 배치 대비 —
+//    account_deletion_decisions.md 결정2 정책과 정합. 운영 데이터 적재 전 정정)
 //
 // v6.2 → v6.3 변경점
 //  ~ FOOD: serving_g 삭제 (1인분 그램 입력 제거)
