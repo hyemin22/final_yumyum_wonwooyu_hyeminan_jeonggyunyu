@@ -38,6 +38,7 @@ public class ProfileController {
 
     @PostMapping("/goal/preview")
     public ResponseEntity<GoalPreviewResponse> previewGoal(
+            // 계산 자체엔 userId가 불필요하지만 /me 하위 엔드포인트라 인증을 강제하기 위해 받음
             @AuthenticationPrincipal Long userId,
             @Valid @RequestBody GoalPreviewRequest request) {
         return ResponseEntity.ok(profileService.previewGoal(request));
