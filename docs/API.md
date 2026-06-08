@@ -36,7 +36,7 @@ ENT: USER
 | PUT | /me/goal | 목표 확정/수정 · body { target_kcal, macro_carb_pct, macro_protein_pct, macro_fat_pct } |
 | PATCH | /me/body | 신체정보 수정 · body { height_cm?, weight_kg?, target_weight_kg? } |
 | POST | /me/onboarding/complete | 온보딩 종료 → is_onboarded=true |
-| DELETE | /me | 회원 탈퇴 → deleted_at 기록, 30일 후 연관 데이터 hard delete |
+| DELETE | /me | 회원 탈퇴 → soft delete(`deleted_at` 기록), 30일 후 연관 데이터 hard delete (단, 레시피는 콘텐츠 보존·업로더 정보만 NULL 처리) |
 
 ## 3. 식사 기록 · 분석
 ENT: MEAL_ENTRY · MEAL_FOOD_ITEM · FOOD
