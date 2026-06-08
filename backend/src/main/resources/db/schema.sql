@@ -110,7 +110,7 @@ CREATE TABLE meal_food_item (
 -- 6. 레시피
 CREATE TABLE recipe (
                         id               BIGINT AUTO_INCREMENT PRIMARY KEY,
-                        uploader_user_id BIGINT NOT NULL,
+                        uploader_user_id BIGINT NULL,
                         title            VARCHAR(255) NOT NULL,
                         source           VARCHAR(20) NOT NULL,         -- youtube, instagram
                         source_url       VARCHAR(2000) NOT NULL,
@@ -126,7 +126,7 @@ CREATE TABLE recipe (
                         status           VARCHAR(20) NOT NULL,         -- processing, live, failed
                         created_at       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
                         updated_at       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-                        CONSTRAINT fk_recipe_user FOREIGN KEY (uploader_user_id) REFERENCES users(id),
+                        CONSTRAINT fk_recipe_user FOREIGN KEY (uploader_user_id) REFERENCES users(id) ON DELETE SET NULL,
                         CONSTRAINT uk_recipe_source_url UNIQUE (source_url(768))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

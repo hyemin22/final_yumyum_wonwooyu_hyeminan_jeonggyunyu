@@ -95,7 +95,7 @@ Table MEAL_FOOD_ITEM {
 
 Table RECIPE {
   id ulid [pk]
-  uploader_user_id ulid [ref: > USER.id]
+  uploader_user_id ulid [ref: > USER.id, note: 'nullable, ON DELETE SET NULL — 업로더 탈퇴 후에도 레시피 자체는 보존']
   title string
   source "enum(youtube,instagram)"
   source_url string [unique, note: 'UNIQUE prefix 768자 (utf8mb4 × VARCHAR(2000) 인덱스 한도 대응)']
