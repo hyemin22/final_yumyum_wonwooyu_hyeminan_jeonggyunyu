@@ -1,0 +1,194 @@
+package com.yumyum.backend.meal.service;
+
+import com.yumyum.backend.common.exception.BusinessException;
+import com.yumyum.backend.common.exception.ErrorCode;
+import com.yumyum.backend.meal.domain.Food;
+import com.yumyum.backend.meal.domain.MealEntry;
+import com.yumyum.backend.meal.domain.MealFoodItem;
+import com.yumyum.backend.meal.dto.AddMealItemRequest;
+import com.yumyum.backend.meal.dto.MealCreateResponse;
+import com.yumyum.backend.meal.dto.MealDetailResponse;
+import com.yumyum.backend.meal.dto.MealFoodItemResponse;
+import com.yumyum.backend.meal.dto.MealStatusResponse;
+import com.yumyum.backend.meal.dto.MealSummaryResponse;
+import com.yumyum.backend.meal.dto.UpdateMealItemRequest;
+import com.yumyum.backend.meal.dto.UpdateMealRequest;
+import com.yumyum.backend.meal.mapper.FoodMapper;
+import com.yumyum.backend.meal.mapper.MealEntryMapper;
+import com.yumyum.backend.meal.mapper.MealFoodItemMapper;
+import com.yumyum.backend.meal.storage.PhotoStorage;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Objects;
+import java.util.function.Function;
+
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class MealService {
+
+    private final MealEntryMapper mealEntryMapper;
+    private final MealFoodItemMapper mealFoodItemMapper;
+    private final FoodMapper foodMapper;
+    private final PhotoStorage photoStorage;
+    private final MealAnalysisService mealAnalysisService;
+
+    public MealCreateResponse registerMeal(Long userId, MultipartFile photo, String slot, String slotLabel, LocalDateTime eatenAt) {
+        String photoUrl = photoStorage.store(photo);
+
+        MealEntry entry = new MealEntry();
+        entry.setUserId(userId);
+        entry.setEatenAt(eatenAt);
+        entry.setSlot(slot);
+        entry.setSlotLabel(slotLabel);
+        entry.setPhotoUrl(photoUrl);
+        entry.setStatus("uploaded");
+        mealEntryMapper.insert(entry);
+
+        mealEntryMapper.updateStatus(entry.getId(), "analyzing");
+        mealAnalysisService.analyze(entry.getId());
+
+        return new MealCreateResponse(entry.getId(), "analyzing");
+    }
+
+    @Transactional(readOnly = true)
+    public List<MealSummaryResponse> getMeals(Long userId, LocalDate date) {
+        LocalDateTime start = date.atStartOfDay();
+        LocalDateTime end = start.plusDays(1);
+        return mealEntryMapper.findByUserAndDateRange(userId, start, end).stream()
+                .map(MealSummaryResponse::new)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public MealDetailResponse getMeal(Long userId, Long mealId) {
+        MealEntry entry = findOwnedMeal(userId, mealId);
+        return new MealDetailResponse(entry, mealFoodItemMapper.findByMealEntryId(mealId));
+    }
+
+    @Transactional(readOnly = true)
+    public MealStatusResponse getMealStatus(Long userId, Long mealId) {
+        return new MealStatusResponse(findOwnedMeal(userId, mealId).getStatus());
+    }
+
+    public MealDetailResponse updateMeal(Long userId, Long mealId, UpdateMealRequest request) {
+        MealEntry entry = findOwnedMeal(userId, mealId);
+        if (request.getSlot() != null) entry.setSlot(request.getSlot());
+        if (request.getSlotLabel() != null) entry.setSlotLabel(request.getSlotLabel());
+        if (request.getKcal() != null) entry.setKcal(request.getKcal());
+        if (request.getCarbG() != null) entry.setCarbG(request.getCarbG());
+        if (request.getProteinG() != null) entry.setProteinG(request.getProteinG());
+        if (request.getFatG() != null) entry.setFatG(request.getFatG());
+        mealEntryMapper.updateFields(entry);
+
+        return new MealDetailResponse(entry, mealFoodItemMapper.findByMealEntryId(mealId));
+    }
+
+    public void deleteMeal(Long userId, Long mealId) {
+        findOwnedMeal(userId, mealId);
+        mealFoodItemMapper.deleteByMealEntryId(mealId);
+        mealEntryMapper.delete(mealId);
+    }
+
+    public MealFoodItemResponse addItem(Long userId, Long mealId, AddMealItemRequest request) {
+        MealEntry entry = findOwnedMeal(userId, mealId);
+
+        MealFoodItem item = new MealFoodItem();
+        item.setMealEntryId(mealId);
+        item.setFoodId(request.getFoodId());
+        item.setGrams(request.getGrams());
+        item.setIsAiEstimated(false);
+
+        if (request.getFoodId() != null) {
+            Food food = findFood(request.getFoodId());
+            item.setName(food.getName());
+            applyFoodNutrition(item, food, request.getGrams());
+        } else {
+            item.setName(request.getName());
+        }
+
+        mealFoodItemMapper.insert(item);
+        recalculateTotals(entry);
+        return new MealFoodItemResponse(item);
+    }
+
+    public MealFoodItemResponse updateItem(Long userId, Long mealId, Long itemId, UpdateMealItemRequest request) {
+        MealEntry entry = findOwnedMeal(userId, mealId);
+        MealFoodItem item = findOwnedItem(mealId, itemId);
+
+        if (request.getGrams() != null) {
+            item.setGrams(request.getGrams());
+            if (item.getFoodId() != null) {
+                applyFoodNutrition(item, findFood(item.getFoodId()), request.getGrams());
+            }
+        }
+
+        mealFoodItemMapper.update(item);
+        recalculateTotals(entry);
+        return new MealFoodItemResponse(item);
+    }
+
+    public void deleteItem(Long userId, Long mealId, Long itemId) {
+        MealEntry entry = findOwnedMeal(userId, mealId);
+        findOwnedItem(mealId, itemId);
+
+        mealFoodItemMapper.delete(itemId);
+        recalculateTotals(entry);
+    }
+
+    // food.base_amount_g(기준량) 기준 영양 재계산: 기준값 × (grams ÷ base_amount_g)
+    private void applyFoodNutrition(MealFoodItem item, Food food, Float grams) {
+        float ratio = grams / food.getBaseAmountG();
+        item.setKcal(Math.round(food.getKcal() * ratio));
+        item.setCarbG(food.getCarbG() * ratio);
+        item.setProteinG(food.getProteinG() * ratio);
+        item.setFatG(food.getFatG() * ratio);
+    }
+
+    private void recalculateTotals(MealEntry entry) {
+        List<MealFoodItem> items = mealFoodItemMapper.findByMealEntryId(entry.getId());
+        entry.setKcal((int) sumNullable(items, MealFoodItem::getKcal));
+        entry.setCarbG(sumNullable(items, MealFoodItem::getCarbG));
+        entry.setProteinG(sumNullable(items, MealFoodItem::getProteinG));
+        entry.setFatG(sumNullable(items, MealFoodItem::getFatG));
+        mealEntryMapper.updateFields(entry);
+    }
+
+    private float sumNullable(List<MealFoodItem> items, Function<MealFoodItem, ? extends Number> extractor) {
+        return (float) items.stream()
+                .map(extractor)
+                .filter(Objects::nonNull)
+                .mapToDouble(Number::doubleValue)
+                .sum();
+    }
+
+    private MealEntry findOwnedMeal(Long userId, Long mealId) {
+        MealEntry entry = mealEntryMapper.findById(mealId);
+        if (entry == null || !entry.getUserId().equals(userId)) {
+            throw new BusinessException(ErrorCode.MEAL_NOT_FOUND);
+        }
+        return entry;
+    }
+
+    private MealFoodItem findOwnedItem(Long mealId, Long itemId) {
+        MealFoodItem item = mealFoodItemMapper.findById(itemId);
+        if (item == null || !item.getMealEntryId().equals(mealId)) {
+            throw new BusinessException(ErrorCode.MEAL_ITEM_NOT_FOUND);
+        }
+        return item;
+    }
+
+    private Food findFood(Long foodId) {
+        Food food = foodMapper.findById(foodId);
+        if (food == null) {
+            throw new BusinessException(ErrorCode.FOOD_NOT_FOUND);
+        }
+        return food;
+    }
+}
