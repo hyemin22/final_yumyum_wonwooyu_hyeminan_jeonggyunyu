@@ -29,10 +29,6 @@
 //  ~ AUTH_IDENTITY, MEAL_ENTRY, STORY, CHAT_SESSION, DAILY/WEEKLY/MONTHLY_SUMMARY,
 //    INSIGHT: user_id FK에 ON DELETE CASCADE 추가 (탈퇴 30일 후 하드 삭제 배치 대비 —
 //    account_deletion_decisions.md 결정2 정책과 정합. 운영 데이터 적재 전 정정)
-//
-// v6.2 → v6.3 변경점
-//  ~ FOOD: serving_g 삭제 (1인분 그램 입력 제거)
-//  ~ FOOD: source 추가 enum(normal,processed) DEFAULT 'normal' (normal=음식DB, processed=가공식품DB)
 
 Table USER {
   id ulid [pk]
@@ -63,6 +59,15 @@ Table AUTH_IDENTITY {
     (provider, provider_uid) [unique, note: '카카오 계정 중복 방지']
     (provider, email) [unique, note: '이메일 가입 중복 방지(provider별)']
   }
+}
+
+// 유효한 토큰만 보관 — 로그아웃/재발급 시 삭제, 원본 JWT는 서버에 남기지 않고 해시만 저장
+Table REFRESH_TOKEN {
+  id ulid [pk]
+  user_id ulid
+  token_hash string [unique, note: 'SHA-256 hex (64자) — 원본 JWT는 클라이언트에만 존재']
+  expires_at timestamp
+  created_at timestamp
 }
 
 Table MEAL_ENTRY {
@@ -261,6 +266,7 @@ Table INSIGHT {
 // CASCADE/SET NULL이 필요한 FK는 컬럼에서 ref를 빼고 아래처럼 별도 Ref로 선언
 // (회원 탈퇴 정책 — account_deletion_decisions.md 결정 1·2)
 Ref: AUTH_IDENTITY.user_id > USER.id [delete: cascade]
+Ref: REFRESH_TOKEN.user_id > USER.id [delete: cascade]
 Ref: MEAL_ENTRY.user_id > USER.id [delete: cascade]
 Ref: RECIPE.uploader_user_id > USER.id [delete: set null]
 Ref: SAVED_RECIPE.user_id > USER.id [delete: cascade]
