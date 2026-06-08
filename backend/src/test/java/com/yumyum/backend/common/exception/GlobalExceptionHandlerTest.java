@@ -30,6 +30,12 @@ class GlobalExceptionHandlerTest {
     @MockitoBean
     private com.yumyum.backend.auth.service.AuthService authService;
 
+    @MockitoBean
+    private com.yumyum.backend.meal.service.MealService mealService;
+
+    @MockitoBean
+    private com.yumyum.backend.meal.service.FoodService foodService;
+
     @TestConfiguration
     static class FakeControllerConfig {
         @Bean
