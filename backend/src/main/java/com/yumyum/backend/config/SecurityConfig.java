@@ -47,9 +47,7 @@ public class SecurityConfig {
                                 "/auth/email/signup",
                                 "/auth/email/login",
                                 "/auth/token/refresh",
-                                "/auth/kakao",
-                                "/auth/password/forgot",
-                                "/auth/password/reset"
+                                "/auth/kakao"
                         ).permitAll()
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .anyRequest().authenticated()

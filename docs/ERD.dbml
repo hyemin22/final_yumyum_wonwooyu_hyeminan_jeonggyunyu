@@ -1,4 +1,4 @@
-// 냠냠 ERD v6.4 — dbdiagram.io (DBML)
+// 냠냠 ERD v6.5 — dbdiagram.io (DBML)
 // https://dbdiagram.io 에 그대로 붙여넣기
 // 붙여넣은 뒤 테이블을 드래그해서 위치 정리하면 깔끔하게 보임
 //
@@ -25,9 +25,10 @@
 //  ~ RECIPE 자식 테이블: ON DELETE CASCADE 추가
 //  ~ CHAT_MESSAGE: ON DELETE CASCADE 추가
 //
-// v6.2 → v6.3 변경점
-//  ~ FOOD: serving_g 삭제 (1인분 그램 입력 제거)
-//  ~ FOOD: source 추가 enum(normal,processed) DEFAULT 'normal' (normal=음식DB, processed=가공식품DB)
+// v6.4 → v6.5 변경점
+//  ~ AUTH_IDENTITY, MEAL_ENTRY, STORY, CHAT_SESSION, DAILY/WEEKLY/MONTHLY_SUMMARY,
+//    INSIGHT: user_id FK에 ON DELETE CASCADE 추가 (탈퇴 30일 후 하드 삭제 배치 대비 —
+//    account_deletion_decisions.md 결정2 정책과 정합. 운영 데이터 적재 전 정정)
 
 Table USER {
   id ulid [pk]
@@ -48,7 +49,7 @@ Table USER {
 
 Table AUTH_IDENTITY {
   id ulid [pk]
-  user_id ulid [ref: > USER.id]
+  user_id ulid
   provider "enum(kakao,email)"
   provider_uid string [note: 'nullable - 카카오 계정 식별자']
   email string [note: 'nullable']
@@ -60,9 +61,18 @@ Table AUTH_IDENTITY {
   }
 }
 
+// 유효한 토큰만 보관 — 로그아웃/재발급 시 삭제, 원본 JWT는 서버에 남기지 않고 해시만 저장
+Table REFRESH_TOKEN {
+  id ulid [pk]
+  user_id ulid
+  token_hash string [unique, note: 'SHA-256 hex (64자) — 원본 JWT는 클라이언트에만 존재']
+  expires_at timestamp
+  created_at timestamp
+}
+
 Table MEAL_ENTRY {
   id ulid [pk]
-  user_id ulid [ref: > USER.id]
+  user_id ulid
   eaten_at timestamp
   slot "enum(breakfast,lunch,dinner,snack,custom)"
   slot_label string [note: 'nullable - slot=custom일 때 유저 입력']
@@ -92,7 +102,7 @@ Table FOOD {
 
 Table MEAL_FOOD_ITEM {
   id ulid [pk]
-  meal_entry_id ulid [ref: > MEAL_ENTRY.id]
+  meal_entry_id ulid
   food_id ulid [ref: > FOOD.id, note: 'nullable - 검색으로 추가한 음식만 (AI 추출은 NULL)']
   name string [note: 'nullable']
   grams float [note: 'nullable - 섭취량(g), 재계산 기준']
@@ -105,7 +115,7 @@ Table MEAL_FOOD_ITEM {
 
 Table RECIPE {
   id ulid [pk]
-  uploader_user_id ulid [ref: > USER.id, note: 'nullable - ON DELETE SET NULL']
+  uploader_user_id ulid [note: 'nullable - 탈퇴 유저 레시피 보존']
   title string
   source "enum(youtube,instagram)"
   source_url string [unique, note: 'UNIQUE prefix 768자 (utf8mb4 × VARCHAR(2000) 인덱스 한도 대응)']
@@ -125,7 +135,7 @@ Table RECIPE {
 
 Table RECIPE_INGREDIENT {
   id ulid [pk]
-  recipe_id ulid [ref: > RECIPE.id]
+  recipe_id ulid
   name string [note: 'nullable']
   amount float [note: 'nullable']
   unit string [note: 'nullable']
@@ -134,14 +144,14 @@ Table RECIPE_INGREDIENT {
 
 Table RECIPE_STEP {
   id ulid [pk]
-  recipe_id ulid [ref: > RECIPE.id]
+  recipe_id ulid
   order_idx int
   text string [note: 'nullable']
 }
 
 Table RECIPE_CHAPTER {
   id ulid [pk]
-  recipe_id ulid [ref: > RECIPE.id]
+  recipe_id ulid
   order_idx int
   start_sec int
   end_sec int
@@ -155,7 +165,7 @@ Table TAG {
 }
 
 Table RECIPE_TAG {
-  recipe_id ulid [ref: > RECIPE.id]
+  recipe_id ulid
   tag_id ulid [ref: > TAG.id]
   indexes {
     (recipe_id, tag_id) [pk]
@@ -163,8 +173,8 @@ Table RECIPE_TAG {
 }
 
 Table SAVED_RECIPE {
-  user_id ulid [ref: > USER.id]
-  recipe_id ulid [ref: > RECIPE.id]
+  user_id ulid
+  recipe_id ulid
   saved_at timestamp
   indexes {
     (user_id, recipe_id) [pk]
@@ -173,7 +183,7 @@ Table SAVED_RECIPE {
 
 Table STORY {
   id ulid [pk]
-  user_id ulid [ref: > USER.id]
+  user_id ulid
   kind "enum(today,weekly)"
   status "enum(rendering,done,failed)"
   rendered_url string [note: 'nullable - 완료 시 최종 PNG 1장']
@@ -182,7 +192,7 @@ Table STORY {
 
 Table CHAT_SESSION {
   id ulid [pk]
-  user_id ulid [ref: > USER.id]
+  user_id ulid
   recipe_id ulid [ref: > RECIPE.id]
   created_at timestamp
   indexes {
@@ -192,7 +202,7 @@ Table CHAT_SESSION {
 
 Table CHAT_MESSAGE {
   id ulid [pk]
-  session_id ulid [ref: > CHAT_SESSION.id]
+  session_id ulid
   role "enum(user,assistant)"
   content text
   created_at timestamp
@@ -200,7 +210,7 @@ Table CHAT_MESSAGE {
 
 Table DAILY_SUMMARY {
   id ulid [pk]
-  user_id ulid [ref: > USER.id]
+  user_id ulid
   day date
   kcal_total int
   carb_g float
@@ -214,7 +224,7 @@ Table DAILY_SUMMARY {
 
 Table WEEKLY_SUMMARY {
   id ulid [pk]
-  user_id ulid [ref: > USER.id]
+  user_id ulid
   week_start date [note: '주 시작일(월요일)']
   kcal_total int
   carb_g float
@@ -228,7 +238,7 @@ Table WEEKLY_SUMMARY {
 
 Table MONTHLY_SUMMARY {
   id ulid [pk]
-  user_id ulid [ref: > USER.id]
+  user_id ulid
   year int
   month int
   kcal_total int
@@ -242,7 +252,7 @@ Table MONTHLY_SUMMARY {
 }
 
 Table INSIGHT {
-  user_id ulid [ref: > USER.id]
+  user_id ulid
   scope "enum(daily,weekly,monthly)"
   content text [note: 'AI 생성 문구 캐시']
   updated_at timestamp
@@ -250,3 +260,27 @@ Table INSIGHT {
     (user_id, scope) [pk]
   }
 }
+
+// ── FK delete rule ──
+// dbdiagram의 컬럼 inline [ref: > X.id]는 delete rule을 표현하지 못하므로,
+// CASCADE/SET NULL이 필요한 FK는 컬럼에서 ref를 빼고 아래처럼 별도 Ref로 선언
+// (회원 탈퇴 정책 — account_deletion_decisions.md 결정 1·2)
+Ref: AUTH_IDENTITY.user_id > USER.id [delete: cascade]
+Ref: REFRESH_TOKEN.user_id > USER.id [delete: cascade]
+Ref: MEAL_ENTRY.user_id > USER.id [delete: cascade]
+Ref: RECIPE.uploader_user_id > USER.id [delete: set null]
+Ref: SAVED_RECIPE.user_id > USER.id [delete: cascade]
+Ref: STORY.user_id > USER.id [delete: cascade]
+Ref: CHAT_SESSION.user_id > USER.id [delete: cascade]
+Ref: DAILY_SUMMARY.user_id > USER.id [delete: cascade]
+Ref: WEEKLY_SUMMARY.user_id > USER.id [delete: cascade]
+Ref: MONTHLY_SUMMARY.user_id > USER.id [delete: cascade]
+Ref: INSIGHT.user_id > USER.id [delete: cascade]
+
+Ref: MEAL_FOOD_ITEM.meal_entry_id > MEAL_ENTRY.id [delete: cascade]
+Ref: RECIPE_INGREDIENT.recipe_id > RECIPE.id [delete: cascade]
+Ref: RECIPE_STEP.recipe_id > RECIPE.id [delete: cascade]
+Ref: RECIPE_CHAPTER.recipe_id > RECIPE.id [delete: cascade]
+Ref: RECIPE_TAG.recipe_id > RECIPE.id [delete: cascade]
+Ref: SAVED_RECIPE.recipe_id > RECIPE.id [delete: cascade]
+Ref: CHAT_MESSAGE.session_id > CHAT_SESSION.id [delete: cascade]
