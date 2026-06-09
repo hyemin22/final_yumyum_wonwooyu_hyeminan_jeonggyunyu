@@ -18,6 +18,19 @@
           AND deleted_at IS NULL
     </select>
 
+    <select id="findByIdIncludingDeleted" resultType="com.yumyum.backend.auth.domain.User">
+        SELECT id, nickname, is_onboarded, deleted_at
+        FROM users
+        WHERE id = #{id}
+    </select>
+
+    <update id="restore">
+        UPDATE users
+        SET deleted_at = NULL,
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
     <update id="updateProfile">
         UPDATE users
         SET nickname   = #{nickname},

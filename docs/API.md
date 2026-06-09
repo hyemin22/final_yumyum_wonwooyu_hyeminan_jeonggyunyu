@@ -13,12 +13,14 @@
 ## 1. 인증 · 계정
 ENT: USER · AUTH_IDENTITY
 카카오와 이메일은 동등 취급. 이메일 가입은 `(provider, email)` 유니크로 중복 차단(중복 시 409).
+탈퇴 유예기간(30일, `users.deleted_at`) 중 본인 인증(비밀번호·카카오 OAuth)에 성공해 로그인하면
+신규 가입이 아닌 **계정 복구**(`deleted_at = NULL`)로 처리 — 본인 확인 없는 가입 경로에서는 복구하지 않음(계정 탈취 방지).
 
 | METHOD | PATH | 설명 · 요청 본문 |
 |---|---|---|
-| POST | /auth/kakao | 카카오 OAuth 로그인/가입 (없으면 USER 자동생성) · body { code, redirect_uri } → { access, refresh, is_onboarded } |
+| POST | /auth/kakao | 카카오 OAuth 로그인/가입 (없으면 USER 자동생성, 탈퇴 유예기간 내 계정이면 복구) · body { code, redirect_uri } → { access, refresh, is_onboarded } |
 | POST | /auth/email/signup | 이메일 회원가입 · body { email, password(min 8자), agree_terms } → { access, refresh, is_onboarded:false } (가입 즉시 로그인 처리, 이메일 중복 시 409) |
-| POST | /auth/email/login | 이메일 로그인 · body { email, password } → { access, refresh, is_onboarded } |
+| POST | /auth/email/login | 이메일 로그인 (탈퇴 유예기간 내 계정이면 복구 후 로그인) · body { email, password } → { access, refresh, is_onboarded } |
 | POST | /auth/password/forgot | 재설정 링크 메일 발송 · body { email } |
 | POST | /auth/password/reset | 새 비밀번호 설정 · body { reset_token, new_password } |
 | POST | /auth/token/refresh | access 토큰 재발급 · body { refresh } |
