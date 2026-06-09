@@ -23,4 +23,18 @@
           AND provider_uid = #{providerUid}
     </select>
 
+
+    <select id="findByUserId" resultType="com.yumyum.backend.auth.domain.AuthIdentity">
+        SELECT id, user_id, provider, provider_uid, email, password_hash
+        FROM auth_identity
+        WHERE user_id = #{userId}
+          AND provider = 'email'
+    </select>
+
+    <update id="updatePasswordHash">
+        UPDATE auth_identity
+        SET password_hash = #{passwordHash}
+        WHERE id = #{id}
+    </update>
+
 </mapper>

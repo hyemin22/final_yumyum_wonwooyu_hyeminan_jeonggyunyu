@@ -9,4 +9,6 @@ public interface AuthIdentityMapper {
     void insert(AuthIdentity authIdentity);
     AuthIdentity findByProviderAndEmail(@Param("provider") String provider, @Param("email") String email);
     AuthIdentity findByProviderAndProviderUid(@Param("provider") String provider, @Param("providerUid") String providerUid);
+    AuthIdentity findByUserId(@Param("userId") Long userId);
+    void updatePasswordHash(AuthIdentity authIdentity);
 }

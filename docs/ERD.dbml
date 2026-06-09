@@ -25,6 +25,9 @@
 //  ~ RECIPE 자식 테이블: ON DELETE CASCADE 추가
 //  ~ CHAT_MESSAGE: ON DELETE CASCADE 추가
 //
+// v6.5 → v6.6 변경점
+//  + PASSWORD_RESET_TOKEN 신설 (이메일 비밀번호 재설정 — 1시간 유효, used_at으로 단회 사용 보장)
+//
 // v6.4 → v6.5 변경점
 //  ~ AUTH_IDENTITY, MEAL_ENTRY, STORY, CHAT_SESSION, DAILY/WEEKLY/MONTHLY_SUMMARY,
 //    INSIGHT: user_id FK에 ON DELETE CASCADE 추가 (탈퇴 30일 후 하드 삭제 배치 대비 —
@@ -261,10 +264,20 @@ Table INSIGHT {
   }
 }
 
+Table PASSWORD_RESET_TOKEN {
+  id ulid [pk]
+  user_id ulid
+  token_hash string [unique, note: 'SHA-256 hex (64자)']
+  expires_at timestamp [note: '발급 후 1시간']
+  used_at timestamp [note: 'nullable - 사용 시각, NOT NULL이면 소진된 토큰']
+  created_at timestamp
+}
+
 // ── FK delete rule ──
 // dbdiagram의 컬럼 inline [ref: > X.id]는 delete rule을 표현하지 못하므로,
 // CASCADE/SET NULL이 필요한 FK는 컬럼에서 ref를 빼고 아래처럼 별도 Ref로 선언
 // (회원 탈퇴 정책 — account_deletion_decisions.md 결정 1·2)
+Ref: PASSWORD_RESET_TOKEN.user_id > USER.id [delete: cascade]
 Ref: AUTH_IDENTITY.user_id > USER.id [delete: cascade]
 Ref: REFRESH_TOKEN.user_id > USER.id [delete: cascade]
 Ref: MEAL_ENTRY.user_id > USER.id [delete: cascade]

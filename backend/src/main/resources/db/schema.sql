@@ -1,4 +1,4 @@
--- 냠냠 DDL (ERD v6.5 기반)
+-- 냠냠 DDL (ERD v6.6 기반)
 -- PK: BIGINT AUTO_INCREMENT, 문자셋 utf8mb4
 --
 -- v6 → v6.1
@@ -294,7 +294,19 @@ CREATE TABLE monthly_summary (
     CONSTRAINT uk_monthly_user_ym UNIQUE (user_id, year, month)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 20. AI 인사이트
+-- 20. 비밀번호 재설정 토큰
+CREATE TABLE password_reset_token (
+    id         BIGINT    AUTO_INCREMENT PRIMARY KEY,
+    user_id    BIGINT    NOT NULL,
+    token_hash CHAR(64)  NOT NULL,              -- SHA-256 hex
+    expires_at TIMESTAMP NOT NULL,
+    used_at    TIMESTAMP NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_prt_user  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT uk_prt_token UNIQUE (token_hash)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 21. AI 인사이트
 CREATE TABLE insight (
     user_id    BIGINT      NOT NULL,
     scope      VARCHAR(20) NOT NULL,               -- daily, weekly, monthly

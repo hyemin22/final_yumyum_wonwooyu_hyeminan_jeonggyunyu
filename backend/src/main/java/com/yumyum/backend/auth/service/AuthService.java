@@ -1,18 +1,23 @@
 package com.yumyum.backend.auth.service;
 
 import com.yumyum.backend.auth.domain.AuthIdentity;
+import com.yumyum.backend.auth.domain.PasswordResetToken;
 import com.yumyum.backend.auth.domain.RefreshToken;
 import com.yumyum.backend.auth.domain.User;
 import com.yumyum.backend.auth.dto.AuthTokenResponse;
 import com.yumyum.backend.auth.dto.EmailLoginRequest;
 import com.yumyum.backend.auth.dto.EmailSignupRequest;
+import com.yumyum.backend.auth.dto.ForgotPasswordRequest;
 import com.yumyum.backend.auth.dto.KakaoLoginRequest;
+import com.yumyum.backend.auth.dto.ResetPasswordRequest;
 import com.yumyum.backend.auth.dto.TokenRefreshRequest;
 import com.yumyum.backend.auth.jwt.JwtProvider;
 import com.yumyum.backend.auth.kakao.KakaoClient;
 import com.yumyum.backend.auth.kakao.KakaoRegistrationHelper;
 import com.yumyum.backend.auth.kakao.KakaoUserInfo;
+import com.yumyum.backend.auth.mail.MailSender;
 import com.yumyum.backend.auth.mapper.AuthIdentityMapper;
+import com.yumyum.backend.auth.mapper.PasswordResetTokenMapper;
 import com.yumyum.backend.auth.mapper.RefreshTokenMapper;
 import com.yumyum.backend.auth.mapper.UserMapper;
 import com.yumyum.backend.common.exception.BusinessException;
@@ -28,7 +33,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
+import java.util.HexFormat;
 
 @Service
 @RequiredArgsConstructor
@@ -38,10 +45,12 @@ public class AuthService {
     private final UserMapper userMapper;
     private final AuthIdentityMapper authIdentityMapper;
     private final RefreshTokenMapper refreshTokenMapper;
+    private final PasswordResetTokenMapper passwordResetTokenMapper;
     private final JwtProvider jwtProvider;
     private final PasswordEncoder passwordEncoder;
     private final KakaoClient kakaoClient;
     private final KakaoRegistrationHelper kakaoRegistrationHelper;
+    private final MailSender mailSender;
 
     public AuthTokenResponse kakaoLogin(KakaoLoginRequest req) {
         // 프론트에서 받은 code로 카카오 서버에서 직접 유저 정보 조회 (Authorization Code Flow)
@@ -153,6 +162,44 @@ public class AuthService {
         refreshTokenMapper.deleteByTokenAndUserId(hash(refreshToken), userId);
     }
 
+    // 이메일 provider가 없거나 존재하지 않는 이메일이어도 200을 반환 — 이메일 존재 여부를 노출하지 않음
+    public void forgotPassword(ForgotPasswordRequest request) {
+        AuthIdentity identity = authIdentityMapper.findByProviderAndEmail("email", request.getEmail());
+        if (identity == null) {
+            return;
+        }
+
+        String rawToken = generateSecureToken();
+        PasswordResetToken prt = new PasswordResetToken();
+        prt.setUserId(identity.getUserId());
+        prt.setTokenHash(hash(rawToken));
+        prt.setExpiresAt(LocalDateTime.now().plusHours(1));
+        passwordResetTokenMapper.insert(prt);
+
+        mailSender.sendPasswordReset(request.getEmail(), rawToken);
+    }
+
+    public void resetPassword(ResetPasswordRequest request) {
+        String tokenHash = hash(request.getResetToken());
+        PasswordResetToken prt = passwordResetTokenMapper.findByTokenHash(tokenHash);
+
+        if (prt == null || prt.getUsedAt() != null || prt.getExpiresAt().isBefore(LocalDateTime.now())) {
+            throw new BusinessException(ErrorCode.INVALID_RESET_TOKEN);
+        }
+
+        AuthIdentity identity = authIdentityMapper.findByUserId(prt.getUserId());
+        if (identity == null) {
+            throw new BusinessException(ErrorCode.INVALID_RESET_TOKEN);
+        }
+
+        identity.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        authIdentityMapper.updatePasswordHash(identity);
+
+        passwordResetTokenMapper.markUsed(tokenHash);
+        // 비밀번호 변경 후 기존 세션 전체 무효화
+        refreshTokenMapper.deleteByUserId(prt.getUserId());
+    }
+
     // 비밀번호 검증·카카오 OAuth로 본인 확인이 끝난 뒤 호출 — 탈퇴 유예기간 중(deleted_at IS NOT NULL)이면
     // 계정 복구(deleted_at = NULL) 후 반환. 본인 확인 없는 가입 경로에서 복구를 처리하면
     // 이메일만 알아도 타인이 탈퇴 계정을 가로챌 수 있어, 반드시 인증된 로그인 흐름에서만 수행한다
@@ -186,6 +233,12 @@ public class AuthService {
         refreshTokenMapper.insert(rt);
 
         return new AuthTokenResponse(access, refresh, isOnboarded);
+    }
+
+    private String generateSecureToken() {
+        byte[] bytes = new byte[32];
+        new SecureRandom().nextBytes(bytes);
+        return HexFormat.of().formatHex(bytes);
     }
 
     private String emailPrefix(String email) {

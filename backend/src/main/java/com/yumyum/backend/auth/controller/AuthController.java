@@ -3,8 +3,10 @@ package com.yumyum.backend.auth.controller;
 import com.yumyum.backend.auth.dto.AuthTokenResponse;
 import com.yumyum.backend.auth.dto.EmailLoginRequest;
 import com.yumyum.backend.auth.dto.EmailSignupRequest;
+import com.yumyum.backend.auth.dto.ForgotPasswordRequest;
 import com.yumyum.backend.auth.dto.KakaoLoginRequest;
 import com.yumyum.backend.auth.dto.LogoutRequest;
+import com.yumyum.backend.auth.dto.ResetPasswordRequest;
 import com.yumyum.backend.auth.dto.TokenRefreshRequest;
 import com.yumyum.backend.auth.service.AuthService;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -50,6 +52,18 @@ public class AuthController {
     public ResponseEntity<Void> logout(@AuthenticationPrincipal Long userId,
                                        @Valid @RequestBody LogoutRequest request) {
         authService.logout(userId, request.getRefresh());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/password/forgot")
+    public ResponseEntity<Void> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        authService.forgotPassword(request);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/password/reset")
+    public ResponseEntity<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        authService.resetPassword(request);
         return ResponseEntity.noContent().build();
     }
 }

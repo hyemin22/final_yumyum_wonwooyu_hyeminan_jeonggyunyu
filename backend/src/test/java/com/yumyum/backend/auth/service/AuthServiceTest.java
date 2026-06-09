@@ -1,17 +1,22 @@
 package com.yumyum.backend.auth.service;
 
 import com.yumyum.backend.auth.domain.AuthIdentity;
+import com.yumyum.backend.auth.domain.PasswordResetToken;
 import com.yumyum.backend.auth.domain.RefreshToken;
 import com.yumyum.backend.auth.domain.User;
 import com.yumyum.backend.auth.dto.AuthTokenResponse;
 import com.yumyum.backend.auth.dto.EmailLoginRequest;
 import com.yumyum.backend.auth.dto.EmailSignupRequest;
+import com.yumyum.backend.auth.dto.ForgotPasswordRequest;
 import com.yumyum.backend.auth.dto.KakaoLoginRequest;
+import com.yumyum.backend.auth.dto.ResetPasswordRequest;
 import com.yumyum.backend.auth.dto.TokenRefreshRequest;
 import com.yumyum.backend.auth.kakao.KakaoClient;
 import com.yumyum.backend.auth.kakao.KakaoRegistrationHelper;
 import com.yumyum.backend.auth.kakao.KakaoUserInfo;
+import com.yumyum.backend.auth.mail.MailSender;
 import com.yumyum.backend.auth.mapper.AuthIdentityMapper;
+import com.yumyum.backend.auth.mapper.PasswordResetTokenMapper;
 import com.yumyum.backend.auth.mapper.RefreshTokenMapper;
 import com.yumyum.backend.auth.mapper.UserMapper;
 import com.yumyum.backend.auth.jwt.JwtProvider;
@@ -43,10 +48,12 @@ class AuthServiceTest {
     @Mock UserMapper userMapper;
     @Mock AuthIdentityMapper authIdentityMapper;
     @Mock RefreshTokenMapper refreshTokenMapper;
+    @Mock PasswordResetTokenMapper passwordResetTokenMapper;
     @Mock JwtProvider jwtProvider;
     @Mock PasswordEncoder passwordEncoder;
     @Mock KakaoClient kakaoClient;
     @Mock KakaoRegistrationHelper kakaoRegistrationHelper;
+    @Mock MailSender mailSender;
     @Mock Claims claims;
 
     @InjectMocks AuthService authService;
@@ -447,6 +454,106 @@ class AuthServiceTest {
         rt.setTokenHash(token);
         rt.setExpiresAt(LocalDateTime.now().plusDays(7));
         return rt;
+    }
+
+    // ── 비밀번호 재설정 ──────────────────────────────────────────
+
+    @Test
+    void forgotPassword_이메일없으면_조용히_무시() {
+        when(authIdentityMapper.findByProviderAndEmail("email", "none@example.com")).thenReturn(null);
+
+        authService.forgotPassword(forgotRequest("none@example.com"));
+
+        verify(passwordResetTokenMapper, never()).insert(any());
+        verify(mailSender, never()).sendPasswordReset(any(), any());
+    }
+
+    @Test
+    void forgotPassword_이메일있으면_토큰저장_및_메일발송() {
+        AuthIdentity identity = authIdentity(1L, "hashed");
+        when(authIdentityMapper.findByProviderAndEmail("email", "test@example.com")).thenReturn(identity);
+
+        authService.forgotPassword(forgotRequest("test@example.com"));
+
+        verify(passwordResetTokenMapper).insert(any());
+        verify(mailSender).sendPasswordReset(eq("test@example.com"), anyString());
+    }
+
+    @Test
+    void resetPassword_유효한토큰_비밀번호변경_및_세션무효화() {
+        String rawToken = "validtoken";
+        AuthIdentity identity = authIdentity(1L, "oldhash");
+        identity.setId(10L);
+        PasswordResetToken prt = passwordResetToken(1L, hash(rawToken), LocalDateTime.now().plusHours(1), null);
+
+        when(passwordResetTokenMapper.findByTokenHash(hash(rawToken))).thenReturn(prt);
+        when(authIdentityMapper.findByUserId(1L)).thenReturn(identity);
+        when(passwordEncoder.encode("newpassword1")).thenReturn("newhash");
+
+        authService.resetPassword(resetRequest(rawToken, "newpassword1"));
+
+        verify(authIdentityMapper).updatePasswordHash(argThat(ai -> "newhash".equals(ai.getPasswordHash())));
+        verify(passwordResetTokenMapper).markUsed(hash(rawToken));
+        verify(refreshTokenMapper).deleteByUserId(1L);
+    }
+
+    @Test
+    void resetPassword_이미사용된토큰_예외() {
+        String rawToken = "usedtoken";
+        PasswordResetToken prt = passwordResetToken(1L, hash(rawToken), LocalDateTime.now().plusHours(1), LocalDateTime.now().minusMinutes(5));
+
+        when(passwordResetTokenMapper.findByTokenHash(hash(rawToken))).thenReturn(prt);
+
+        assertThatThrownBy(() -> authService.resetPassword(resetRequest(rawToken, "newpassword1")))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.INVALID_RESET_TOKEN);
+        verify(authIdentityMapper, never()).updatePasswordHash(any());
+    }
+
+    @Test
+    void resetPassword_만료된토큰_예외() {
+        String rawToken = "expiredtoken";
+        PasswordResetToken prt = passwordResetToken(1L, hash(rawToken), LocalDateTime.now().minusSeconds(1), null);
+
+        when(passwordResetTokenMapper.findByTokenHash(hash(rawToken))).thenReturn(prt);
+
+        assertThatThrownBy(() -> authService.resetPassword(resetRequest(rawToken, "newpassword1")))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.INVALID_RESET_TOKEN);
+    }
+
+    @Test
+    void resetPassword_존재하지않는토큰_예외() {
+        when(passwordResetTokenMapper.findByTokenHash(any())).thenReturn(null);
+
+        assertThatThrownBy(() -> authService.resetPassword(resetRequest("ghosttoken", "newpassword1")))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.INVALID_RESET_TOKEN);
+    }
+
+    private ForgotPasswordRequest forgotRequest(String email) {
+        ForgotPasswordRequest req = new ForgotPasswordRequest();
+        req.setEmail(email);
+        return req;
+    }
+
+    private ResetPasswordRequest resetRequest(String token, String newPassword) {
+        ResetPasswordRequest req = new ResetPasswordRequest();
+        req.setResetToken(token);
+        req.setNewPassword(newPassword);
+        return req;
+    }
+
+    private PasswordResetToken passwordResetToken(Long userId, String tokenHash, LocalDateTime expiresAt, LocalDateTime usedAt) {
+        PasswordResetToken prt = new PasswordResetToken();
+        prt.setUserId(userId);
+        prt.setTokenHash(tokenHash);
+        prt.setExpiresAt(expiresAt);
+        prt.setUsedAt(usedAt);
+        return prt;
     }
 
     private String hash(String raw) {
