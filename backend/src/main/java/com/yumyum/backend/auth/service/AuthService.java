@@ -169,6 +169,8 @@ public class AuthService {
             return;
         }
 
+        // 기존 미사용 토큰 전부 무효화 후 새 토큰 발급
+        passwordResetTokenMapper.deleteByUserId(identity.getUserId());
         String rawToken = generateSecureToken();
         PasswordResetToken prt = new PasswordResetToken();
         prt.setUserId(identity.getUserId());

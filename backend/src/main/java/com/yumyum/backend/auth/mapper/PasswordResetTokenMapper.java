@@ -9,4 +9,5 @@ public interface PasswordResetTokenMapper {
     void insert(PasswordResetToken token);
     PasswordResetToken findByTokenHash(@Param("tokenHash") String tokenHash);
     void markUsed(@Param("tokenHash") String tokenHash);
+    void deleteByUserId(@Param("userId") Long userId);
 }

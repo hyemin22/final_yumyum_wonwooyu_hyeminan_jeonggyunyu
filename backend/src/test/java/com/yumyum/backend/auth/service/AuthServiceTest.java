@@ -469,12 +469,13 @@ class AuthServiceTest {
     }
 
     @Test
-    void forgotPassword_이메일있으면_토큰저장_및_메일발송() {
+    void forgotPassword_이메일있으면_기존토큰삭제_후_새토큰저장_및_메일발송() {
         AuthIdentity identity = authIdentity(1L, "hashed");
         when(authIdentityMapper.findByProviderAndEmail("email", "test@example.com")).thenReturn(identity);
 
         authService.forgotPassword(forgotRequest("test@example.com"));
 
+        verify(passwordResetTokenMapper).deleteByUserId(1L);
         verify(passwordResetTokenMapper).insert(any());
         verify(mailSender).sendPasswordReset(eq("test@example.com"), anyString());
     }
