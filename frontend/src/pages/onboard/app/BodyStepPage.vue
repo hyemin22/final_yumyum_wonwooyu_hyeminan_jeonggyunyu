@@ -1,0 +1,96 @@
+<script setup lang="ts">
+/**
+ * 앱 온보딩 STEP2 — 신체정보
+ * 라우트: /onboard/body
+ * PATCH /me/body → POST /me/goal/preview (preview를 GoalStepPage에 전달)
+ */
+import { ref, computed } from 'vue'
+import { useRouter } from 'vue-router'
+import { Button, Input } from '@/design-system'
+import { useOnboarding } from '@/composables/useOnboarding'
+import { useMeStore } from '@/stores/me'
+import type { GoalPreview } from '@/types/api'
+
+const router = useRouter()
+const { submitBody } = useOnboarding()
+const me = useMeStore()
+
+// 서버에 저장된 값으로 prefill
+const heightCm = ref(me.heightCm !== null ? String(me.heightCm) : '')
+const weightKg = ref(me.weightKg !== null ? String(me.weightKg) : '')
+const targetWeightKg = ref(me.targetWeightKg !== null ? String(me.targetWeightKg) : '')
+
+const submitting = ref(false)
+const formError = ref<string>()
+
+const canSubmit = computed(
+  () =>
+    heightCm.value !== '' &&
+    weightKg.value !== '' &&
+    targetWeightKg.value !== '' &&
+    !submitting.value,
+)
+
+// GoalStepPage에 preview를 넘기기 위해 sessionStorage 사용
+async function onSubmit() {
+  if (!canSubmit.value) return
+  formError.value = undefined
+  submitting.value = true
+  try {
+    const preview: GoalPreview = await submitBody({
+      height_cm: Number(heightCm.value),
+      weight_kg: Number(weightKg.value),
+      target_weight_kg: Number(targetWeightKg.value),
+    })
+    sessionStorage.setItem('onboard_preview', JSON.stringify(preview))
+    router.push({ name: 'onboard-goal' })
+  } catch (e: unknown) {
+    const detail = (e as { response?: { data?: { detail?: string } } })?.response?.data?.detail
+    formError.value = detail ?? '저장에 실패했습니다. 다시 시도해주세요.'
+  } finally {
+    submitting.value = false
+  }
+}
+</script>
+
+<template>
+  <main class="mx-auto flex min-h-dvh max-w-screen-sm flex-col px-6 pt-14 pb-10">
+    <header class="mb-10">
+      <button
+        type="button"
+        class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]"
+        @click="router.back()"
+      >
+        ← 뒤로
+      </button>
+      <p class="mt-4 text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
+        2 / 3
+      </p>
+      <h1 class="mt-2 text-[length:var(--font-size-h1)] font-extrabold text-[color:var(--color-text)]">
+        신체정보를 입력해주세요
+      </h1>
+    </header>
+
+    <form class="flex flex-1 flex-col gap-5" novalidate @submit.prevent="onSubmit">
+      <Input v-model="heightCm" label="키 (cm)" type="number" size="lg" placeholder="예: 170" />
+      <Input v-model="weightKg" label="현재 체중 (kg)" type="number" size="lg" placeholder="예: 70" />
+      <Input v-model="targetWeightKg" label="목표 체중 (kg)" type="number" size="lg" placeholder="예: 65" />
+
+      <p v-if="formError" class="text-sm text-red-500">{{ formError }}</p>
+
+      <div class="mt-auto">
+        <Button
+          type="submit"
+          size="lg"
+          variant="primary"
+          pill
+          :disabled="!canSubmit"
+          :loading="submitting"
+          class="w-full"
+        >
+          다음
+        </Button>
+      </div>
+    </form>
+  </main>
+</template>
