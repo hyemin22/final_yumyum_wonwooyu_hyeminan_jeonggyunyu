@@ -6,7 +6,7 @@
  * 3. 목표 칼로리·탄단지 (preview로 prefill, hasUserEdited로 덮어쓰기 방지)
  * 제출: PATCH /me → PATCH /me/body → POST /me/goal/preview → PUT /me/goal → POST /me/onboarding/complete
  */
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { Button, Input } from '@/design-system'
 import { useOnboarding } from '@/composables/useOnboarding'
@@ -35,6 +35,7 @@ const proteinPct = ref('25')
 const fatPct = ref('25')
 const hasUserEdited = ref(false)
 const previewLoading = ref(false)
+const previewError = ref<string>()
 const macroError = computed(() => {
   const sum = Number(carbPct.value) + Number(proteinPct.value) + Number(fatPct.value)
   return sum !== 100 ? '탄단지 비율의 합이 100이어야 합니다.' : undefined
@@ -51,6 +52,7 @@ watch(
   () => {
     if (!bodyValid.value || hasUserEdited.value) return
     if (previewTimer) clearTimeout(previewTimer)
+    previewError.value = undefined
     previewTimer = setTimeout(async () => {
       previewLoading.value = true
       try {
@@ -66,6 +68,8 @@ watch(
           proteinPct.value = String(preview.macro_protein_pct)
           fatPct.value = String(preview.macro_fat_pct)
         }
+      } catch {
+        previewError.value = 'AI 추천값을 불러오지 못했어요. 직접 입력해주세요.'
       } finally {
         previewLoading.value = false
       }
@@ -76,6 +80,10 @@ watch(
 function onGoalInput() {
   hasUserEdited.value = true
 }
+
+onUnmounted(() => {
+  if (previewTimer) clearTimeout(previewTimer)
+})
 
 // ── 제출
 const submitting = ref(false)
@@ -188,6 +196,7 @@ async function onSubmit() {
             @input="onGoalInput"
           />
         </div>
+        <p v-if="previewError" class="text-sm text-[color:var(--color-text-soft)]">{{ previewError }}</p>
         <p v-if="macroError" class="text-sm text-red-500">{{ macroError }}</p>
       </section>
 

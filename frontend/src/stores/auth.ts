@@ -22,6 +22,7 @@ export const useAuthStore = defineStore(
       refreshToken.value = null
       isOnboarded.value = null
       localStorage.removeItem('access_token')
+      sessionStorage.removeItem('onboard_preview')
       useMeStore().$reset()
     }
 

@@ -28,13 +28,6 @@ export function useOnboarding() {
       target_weight_kg: payload.target_weight_kg,
     })
 
-    // preview는 결과 표시용 — 실제 저장 전 사용자가 확인
-    await meService.postGoalPreview({
-      height_cm: payload.height_cm,
-      weight_kg: payload.weight_kg,
-      target_weight_kg: payload.target_weight_kg,
-    })
-
     await meService.putGoal({
       target_kcal: payload.target_kcal,
       macro_carb_pct: payload.macro_carb_pct,

@@ -32,7 +32,7 @@ describe('OnboardWebPage', () => {
     resetDb()
   })
 
-  it('제출 시 5개 엔드포인트를 순서대로 호출하고 /home으로 push한다', async () => {
+  it('제출 시 4개 엔드포인트를 순서대로 호출하고 /home으로 push한다 (preview는 watch에서만 호출)', async () => {
     const calls: string[] = []
     server.use(
       http.patch(`${BASE}/me`, () => { calls.push('PATCH /me'); return HttpResponse.json(mockMe) }),
@@ -73,7 +73,6 @@ describe('OnboardWebPage', () => {
     expect(calls).toEqual([
       'PATCH /me',
       'PATCH /me/body',
-      'POST /me/goal/preview',
       'PUT /me/goal',
       'POST /me/onboarding/complete',
     ])

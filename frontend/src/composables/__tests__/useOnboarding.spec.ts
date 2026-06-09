@@ -26,7 +26,7 @@ describe('useOnboarding — web submitAll()', () => {
     setActivePinia(createPinia())
   })
 
-  it('5개 엔드포인트를 정확한 순서로 호출한다', async () => {
+  it('4개 엔드포인트를 정확한 순서로 호출한다 (preview는 포함하지 않음)', async () => {
     const callOrder: string[] = []
 
     server.use(
@@ -37,10 +37,6 @@ describe('useOnboarding — web submitAll()', () => {
       http.patch(`${BASE}/me/body`, () => {
         callOrder.push('PATCH /me/body')
         return HttpResponse.json(mockMe)
-      }),
-      http.post(`${BASE}/me/goal/preview`, () => {
-        callOrder.push('POST /me/goal/preview')
-        return HttpResponse.json(previewResponse)
       }),
       http.put(`${BASE}/me/goal`, () => {
         callOrder.push('PUT /me/goal')
@@ -67,7 +63,6 @@ describe('useOnboarding — web submitAll()', () => {
     expect(callOrder).toEqual([
       'PATCH /me',
       'PATCH /me/body',
-      'POST /me/goal/preview',
       'PUT /me/goal',
       'POST /me/onboarding/complete',
     ])
