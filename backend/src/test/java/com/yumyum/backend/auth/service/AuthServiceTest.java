@@ -111,6 +111,23 @@ class AuthServiceTest {
     }
 
     @Test
+    void kakaoLogin_탈퇴30일초과_복구거부() {
+        KakaoUserInfo kakaoUser = kakaoUserInfo(12345L, "kakao@example.com");
+        AuthIdentity existing = authIdentity(1L, "12345", "kakao");
+        User expired = user(1L, true, LocalDateTime.now().minusDays(31));
+
+        when(kakaoClient.getUserInfo("auth-code", "http://localhost:3000/callback")).thenReturn(kakaoUser);
+        when(authIdentityMapper.findByProviderAndProviderUid("kakao", "12345")).thenReturn(existing);
+        when(userMapper.findByIdIncludingDeleted(1L)).thenReturn(expired);
+
+        assertThatThrownBy(() -> authService.kakaoLogin(kakaoRequest("auth-code", "http://localhost:3000/callback")))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.USER_NOT_FOUND);
+        verify(userMapper, never()).restore(any());
+    }
+
+    @Test
     void kakaoLogin_이메일없는_카카오유저_신규가입() {
         KakaoUserInfo kakaoUser = kakaoUserInfo(99999L, null);
         User newUser = user(2L, false);
@@ -230,6 +247,22 @@ class AuthServiceTest {
 
         assertThat(result.getAccess()).isEqualTo("access-token");
         verify(userMapper).restore(1L);
+    }
+
+    @Test
+    void emailLogin_탈퇴30일초과_복구거부() {
+        AuthIdentity identity = authIdentity(1L, "hashed");
+        User expired = user(1L, true, LocalDateTime.now().minusDays(31));
+
+        when(authIdentityMapper.findByProviderAndEmail("email", "test@example.com")).thenReturn(identity);
+        when(passwordEncoder.matches("password", "hashed")).thenReturn(true);
+        when(userMapper.findByIdIncludingDeleted(1L)).thenReturn(expired);
+
+        assertThatThrownBy(() -> authService.emailLogin(loginRequest("test@example.com", "password")))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.USER_NOT_FOUND);
+        verify(userMapper, never()).restore(any());
     }
 
     @Test

@@ -162,6 +162,9 @@ public class AuthService {
             throw new BusinessException(ErrorCode.USER_NOT_FOUND);
         }
         if (user.getDeletedAt() != null) {
+            if (user.getDeletedAt().isBefore(LocalDateTime.now().minusDays(30))) {
+                throw new BusinessException(ErrorCode.USER_NOT_FOUND);
+            }
             userMapper.restore(userId);
             user.setDeletedAt(null);
         }
