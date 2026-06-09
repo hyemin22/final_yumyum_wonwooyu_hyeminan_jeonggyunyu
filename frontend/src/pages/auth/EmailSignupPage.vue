@@ -2,13 +2,16 @@
 /**
  * 이메일 가입 STEP1 — 프로토타입: AuthV3 / WebSignupStep1V1
  * 라우트: /auth/signup
- * 다음: /auth/onboard (미구현, 임시 /home)
  */
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { http } from '@/services/http'
+import { useAuthStore } from '@/stores/auth'
 import { Button, Input } from '@/design-system'
+import type { AuthResponse } from '@/types/api'
 
 const router = useRouter()
+const auth = useAuthStore()
 const email = ref('')
 const password = ref('')
 const passwordConfirm = ref('')
@@ -38,11 +41,19 @@ async function onSubmit() {
   formError.value = undefined
   submitting.value = true
   try {
-    // TODO(auth): POST /auth/signup. 이메일 중복(409) 처리.
-    await new Promise((r) => setTimeout(r, 250))
-    router.push('/home')
-  } catch {
-    formError.value = '가입에 실패했습니다. 잠시 후 다시 시도해주세요.'
+    const { data } = await http.post<AuthResponse>('/auth/email/signup', {
+      email: email.value,
+      password: password.value,
+      agree_terms: true,
+    })
+    auth.login(data)
+    router.push(data.is_onboarded ? '/home' : '/onboard')
+  } catch (e: unknown) {
+    const status = (e as { response?: { status?: number } })?.response?.status
+    formError.value =
+      status === 409
+        ? '이미 사용 중인 이메일입니다.'
+        : '가입에 실패했습니다. 잠시 후 다시 시도해주세요.'
   } finally {
     submitting.value = false
   }
