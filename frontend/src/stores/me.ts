@@ -105,5 +105,6 @@ export const useMeStore = defineStore('me', () => {
     updateGoal,
     completeOnboarding,
     $reset,
+    _applyMePublic: _applyMe,
   }
 })
