@@ -1,7 +1,7 @@
 import type { Router } from 'vue-router'
-import { useAuthStore } from '@/stores/auth'
-import { useMeStore } from '@/stores/me'
-import { isApiError } from '@/services/http'
+import { useAuthStore } from '@/features/auth/store'
+import { useMeStore } from '@/features/me/store'
+import { isApiError } from '@/shared/services/http'
 
 const PUBLIC_ROUTES = new Set(['intro', 'auth-login', 'auth-signup'])
 
