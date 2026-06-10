@@ -13,7 +13,7 @@ import { http, HttpResponse } from 'msw'
 import { currentUser, resetDb } from './db'
 import type { DbUser } from './db'
 
-const BASE = 'http://localhost:3000'
+const BASE = import.meta.env.VITE_API_BASE_URL
 
 function problemDetail(code: string, detail: string, status = 422) {
   return HttpResponse.json({ code, detail }, { status })
