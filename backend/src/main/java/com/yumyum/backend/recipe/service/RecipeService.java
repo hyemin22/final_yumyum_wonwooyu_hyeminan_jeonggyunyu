@@ -2,6 +2,9 @@ package com.yumyum.backend.recipe.service;
 
 import com.yumyum.backend.common.exception.BusinessException;
 import com.yumyum.backend.common.exception.ErrorCode;
+import com.yumyum.backend.recipe.dto.RecipeChapterListResponse;
+import com.yumyum.backend.recipe.dto.RecipeChapterResponse;
+import com.yumyum.backend.recipe.dto.RecipeDetailResponse;
 import com.yumyum.backend.recipe.dto.RecipeListItemResponse;
 import com.yumyum.backend.recipe.dto.RecipeListResponse;
 import com.yumyum.backend.recipe.dto.RecipeSearchResponse;
@@ -9,6 +12,7 @@ import com.yumyum.backend.recipe.dto.RecipeSuggestionListResponse;
 import com.yumyum.backend.recipe.dto.RecipeSuggestionResponse;
 import com.yumyum.backend.recipe.dto.TagCountResponse;
 import com.yumyum.backend.recipe.mapper.RecipeMapper;
+import com.yumyum.backend.recipe.query.RecipeDetail;
 import com.yumyum.backend.recipe.query.RecipeListItem;
 import com.yumyum.backend.recipe.query.RecipeListQuery;
 import com.yumyum.backend.recipe.query.RecipeSearchQuery;
@@ -133,6 +137,59 @@ public class RecipeService {
                 .toList();
 
         return new RecipeSuggestionListResponse(items);
+    }
+
+    // 접근 가능한 레시피의 상세 데이터와 사용자별 저장·소유 상태를 구성한다.
+    public RecipeDetailResponse getRecipeDetail(Long recipeId, Long userId) {
+        RecipeDetail recipe = findAccessibleRecipe(recipeId, userId);
+        boolean owner = isOwner(recipe, userId);
+        boolean saved = userId != null
+                && recipeMapper.existsSavedRecipe(userId, recipeId);
+
+        return new RecipeDetailResponse(
+                recipe,
+                recipeMapper.findTagNamesByRecipeId(recipeId),
+                recipeMapper.findIngredientsByRecipeId(recipeId),
+                recipeMapper.findStepsByRecipeId(recipeId),
+                saved,
+                owner);
+    }
+
+    // 접근 가능한 레시피의 영상 챕터를 재생 순서대로 조회한다.
+    public RecipeChapterListResponse getRecipeChapters(
+            Long recipeId,
+            Long userId) {
+        findAccessibleRecipe(recipeId, userId);
+
+        List<RecipeChapterResponse> items =
+                recipeMapper.findChaptersByRecipeId(recipeId).stream()
+                        .map(RecipeChapterResponse::new)
+                        .toList();
+
+        return new RecipeChapterListResponse(items);
+    }
+
+    // 존재 여부와 공개 상태를 함께 검사하고 접근할 수 없는 경우 동일한 404를 반환한다.
+    private RecipeDetail findAccessibleRecipe(Long recipeId, Long userId) {
+        RecipeDetail recipe = recipeMapper.findRecipeDetail(recipeId);
+        if (recipe == null) {
+            throw new BusinessException(ErrorCode.RECIPE_NOT_FOUND);
+        }
+
+        boolean accessible = "live".equals(recipe.getStatus())
+                || isOwner(recipe, userId);
+        if (!accessible) {
+            // 비공개 레시피의 존재 여부가 다른 사용자에게 노출되지 않도록 404로 처리한다.
+            throw new BusinessException(ErrorCode.RECIPE_NOT_FOUND);
+        }
+
+        return recipe;
+    }
+
+    // 현재 로그인 사용자가 레시피를 업로드한 소유자인지 확인한다.
+    private boolean isOwner(RecipeDetail recipe, Long userId) {
+        return userId != null
+                && userId.equals(recipe.getUploaderUserId());
     }
 
     // 목록과 검색에서 사용하는 필터·정렬·커서 조건을 검증하고 정규화한다

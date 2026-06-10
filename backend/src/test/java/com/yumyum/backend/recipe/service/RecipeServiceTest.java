@@ -2,13 +2,19 @@ package com.yumyum.backend.recipe.service;
 
 import com.yumyum.backend.common.exception.BusinessException;
 import com.yumyum.backend.common.exception.ErrorCode;
+import com.yumyum.backend.recipe.dto.RecipeChapterListResponse;
+import com.yumyum.backend.recipe.dto.RecipeDetailResponse;
 import com.yumyum.backend.recipe.dto.RecipeListResponse;
 import com.yumyum.backend.recipe.dto.RecipeSearchResponse;
 import com.yumyum.backend.recipe.dto.RecipeSuggestionListResponse;
 import com.yumyum.backend.recipe.mapper.RecipeMapper;
+import com.yumyum.backend.recipe.query.RecipeChapter;
+import com.yumyum.backend.recipe.query.RecipeDetail;
+import com.yumyum.backend.recipe.query.RecipeIngredient;
 import com.yumyum.backend.recipe.query.RecipeListItem;
 import com.yumyum.backend.recipe.query.RecipeListQuery;
 import com.yumyum.backend.recipe.query.RecipeSearchQuery;
+import com.yumyum.backend.recipe.query.RecipeStep;
 import com.yumyum.backend.recipe.query.RecipeSuggestion;
 import com.yumyum.backend.recipe.query.RecipeTagRow;
 import com.yumyum.backend.recipe.query.TagCount;
@@ -331,6 +337,160 @@ class RecipeServiceTest {
         verifyNoInteractions(recipeMapper);
     }
 
+    // 비로그인 사용자는 공개 레시피를 조회하며 저장·소유 상태는 모두 false로 받는다.
+    @Test
+    @DisplayName("비로그인 공개 레시피 상세 조회")
+    void getRecipeDetail_비로그인_공개조회() {
+        RecipeDetail recipe = detail(1L, 7L, "live");
+        when(recipeMapper.findRecipeDetail(1L)).thenReturn(recipe);
+        when(recipeMapper.findTagNamesByRecipeId(1L))
+                .thenReturn(List.of("한식"));
+        when(recipeMapper.findIngredientsByRecipeId(1L))
+                .thenReturn(List.of(ingredient()));
+        when(recipeMapper.findStepsByRecipeId(1L))
+                .thenReturn(List.of(step()));
+
+        RecipeDetailResponse result =
+                recipeService.getRecipeDetail(1L, null);
+
+        assertThat(result.isSaved()).isFalse();
+        assertThat(result.isOwner()).isFalse();
+        assertThat(result.getTags()).containsExactly("한식");
+        assertThat(result.getIngredients()).hasSize(1);
+        assertThat(result.getSteps()).hasSize(1);
+        verify(recipeMapper, never())
+                .existsSavedRecipe(anyLong(), anyLong());
+    }
+
+    // 로그인 사용자가 저장한 공개 레시피를 조회하면 사용자 기준 저장 상태를 반환한다.
+    @Test
+    @DisplayName("로그인 사용자의 저장된 공개 레시피 상세 조회")
+    void getRecipeDetail_로그인_저장상태조회() {
+        RecipeDetail recipe = detail(1L, 7L, "live");
+        when(recipeMapper.findRecipeDetail(1L)).thenReturn(recipe);
+        when(recipeMapper.existsSavedRecipe(3L, 1L))
+                .thenReturn(true);
+        when(recipeMapper.findTagNamesByRecipeId(1L))
+                .thenReturn(List.of());
+        when(recipeMapper.findIngredientsByRecipeId(1L))
+                .thenReturn(List.of());
+        when(recipeMapper.findStepsByRecipeId(1L))
+                .thenReturn(List.of());
+
+        RecipeDetailResponse result =
+                recipeService.getRecipeDetail(1L, 3L);
+
+        assertThat(result.isSaved()).isTrue();
+        assertThat(result.isOwner()).isFalse();
+    }
+
+    // OWNER는 공개 전 상태의 레시피를 조회하고 생성 전 하위 데이터는 빈 배열로 받는다.
+    @Test
+    @DisplayName("OWNER 비공개 상태 상세 조회")
+    void getRecipeDetail_OWNER_비공개조회() {
+        for (String status : List.of(
+                "processing", "review", "failed")) {
+            reset(recipeMapper);
+            RecipeDetail recipe = detail(1L, 3L, status);
+            when(recipeMapper.findRecipeDetail(1L))
+                    .thenReturn(recipe);
+            when(recipeMapper.findTagNamesByRecipeId(1L))
+                    .thenReturn(List.of());
+            when(recipeMapper.findIngredientsByRecipeId(1L))
+                    .thenReturn(List.of());
+            when(recipeMapper.findStepsByRecipeId(1L))
+                    .thenReturn(List.of());
+
+            RecipeDetailResponse result =
+                    recipeService.getRecipeDetail(1L, 3L);
+
+            assertThat(result.isOwner()).isTrue();
+            assertThat(result.getTags()).isEmpty();
+            assertThat(result.getIngredients()).isEmpty();
+            assertThat(result.getSteps()).isEmpty();
+        }
+    }
+
+    // 비로그인 사용자와 다른 사용자는 비공개 레시피의 존재 여부를 확인할 수 없다.
+    @Test
+    @DisplayName("비공개 레시피 비OWNER 접근 → RECIPE_NOT_FOUND")
+    void getRecipeDetail_비공개_비OWNER_거부() {
+        for (Long userId : new Long[]{null, 9L}) {
+            reset(recipeMapper);
+            when(recipeMapper.findRecipeDetail(1L))
+                    .thenReturn(detail(1L, 3L, "review"));
+
+            assertRecipeNotFound(() ->
+                    recipeService.getRecipeDetail(1L, userId));
+
+            verify(recipeMapper, never())
+                    .findTagNamesByRecipeId(anyLong());
+            verify(recipeMapper, never())
+                    .findIngredientsByRecipeId(anyLong());
+            verify(recipeMapper, never())
+                    .findStepsByRecipeId(anyLong());
+        }
+    }
+
+    // 존재하지 않는 레시피 상세 요청은 공통 레시피 없음 예외로 처리한다.
+    @Test
+    @DisplayName("존재하지 않는 레시피 상세 조회 → RECIPE_NOT_FOUND")
+    void getRecipeDetail_존재하지않음() {
+        when(recipeMapper.findRecipeDetail(99L))
+                .thenReturn(null);
+
+        assertRecipeNotFound(() ->
+                recipeService.getRecipeDetail(99L, null));
+    }
+
+    // 공개 레시피의 챕터 조회 결과를 응답 DTO 목록으로 변환한다.
+    @Test
+    @DisplayName("공개 레시피 챕터 조회")
+    void getRecipeChapters_공개조회() {
+        when(recipeMapper.findRecipeDetail(1L))
+                .thenReturn(detail(1L, 3L, "live"));
+        when(recipeMapper.findChaptersByRecipeId(1L))
+                .thenReturn(List.of(chapter()));
+
+        RecipeChapterListResponse result =
+                recipeService.getRecipeChapters(1L, null);
+
+        assertThat(result.getItems()).hasSize(1);
+        assertThat(result.getItems().get(0).getStartSec())
+                .isEqualTo(0);
+        assertThat(result.getItems().get(0).getEndSec())
+                .isEqualTo(35);
+    }
+
+    // OWNER는 공개 전 상태인 레시피의 영상 챕터를 조회할 수 있다.
+    @Test
+    @DisplayName("OWNER 비공개 레시피 챕터 조회")
+    void getRecipeChapters_OWNER_비공개조회() {
+        when(recipeMapper.findRecipeDetail(1L))
+                .thenReturn(detail(1L, 3L, "review"));
+        when(recipeMapper.findChaptersByRecipeId(1L))
+                .thenReturn(List.of());
+
+        RecipeChapterListResponse result =
+                recipeService.getRecipeChapters(1L, 3L);
+
+        assertThat(result.getItems()).isEmpty();
+    }
+
+    // 다른 사용자는 비공개 레시피의 챕터를 조회할 수 없다.
+    @Test
+    @DisplayName("비공개 레시피 챕터 비OWNER 접근 → RECIPE_NOT_FOUND")
+    void getRecipeChapters_비공개_비OWNER_거부() {
+        when(recipeMapper.findRecipeDetail(1L))
+                .thenReturn(detail(1L, 3L, "processing"));
+
+        assertRecipeNotFound(() ->
+                recipeService.getRecipeChapters(1L, 9L));
+
+        verify(recipeMapper, never())
+                .findChaptersByRecipeId(anyLong());
+    }
+
     private RecipeListItem recipe(Long id, String title) {
         RecipeListItem recipe = new RecipeListItem();
         recipe.setId(id);
@@ -364,10 +524,69 @@ class RecipeServiceTest {
         return suggestion;
     }
 
+    private RecipeDetail detail(
+            Long id,
+            Long uploaderUserId,
+            String status) {
+        RecipeDetail recipe = new RecipeDetail();
+        recipe.setId(id);
+        recipe.setUploaderUserId(uploaderUserId);
+        recipe.setTitle("닭가슴살 데리야끼 덮밥");
+        recipe.setSource("youtube");
+        recipe.setSourceUrl("https://youtube.com/example");
+        recipe.setStatus(status);
+        recipe.setKcal(480);
+        recipe.setProteinG(32.0F);
+        recipe.setSaveCount(142);
+        recipe.setCreatedAt(LocalDateTime.of(
+                2026, 6, 10, 10, 30));
+        recipe.setUpdatedAt(LocalDateTime.of(
+                2026, 6, 10, 10, 35));
+        return recipe;
+    }
+
+    private RecipeIngredient ingredient() {
+        RecipeIngredient ingredient = new RecipeIngredient();
+        ingredient.setId(1L);
+        ingredient.setName("닭가슴살");
+        ingredient.setAmount(150.0F);
+        ingredient.setUnit("g");
+        ingredient.setOrderIdx(1);
+        return ingredient;
+    }
+
+    private RecipeStep step() {
+        RecipeStep step = new RecipeStep();
+        step.setId(1L);
+        step.setOrderIdx(1);
+        step.setText("닭가슴살을 한입 크기로 자른다.");
+        return step;
+    }
+
+    private RecipeChapter chapter() {
+        RecipeChapter chapter = new RecipeChapter();
+        chapter.setId(1L);
+        chapter.setOrderIdx(1);
+        chapter.setStartSec(0);
+        chapter.setEndSec(35);
+        chapter.setTitle("닭가슴살 손질");
+        chapter.setThumbnailUrl(
+                "https://example.com/chapter.jpg");
+        return chapter;
+    }
+
     private void assertInvalidInput(Runnable action) {
         assertThatThrownBy(action::run)
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.INVALID_INPUT);
+    }
+
+    private void assertRecipeNotFound(Runnable action) {
+        assertThatThrownBy(action::run)
+                .isInstanceOf(BusinessException.class)
+                .extracting(e ->
+                        ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.RECIPE_NOT_FOUND);
     }
 }

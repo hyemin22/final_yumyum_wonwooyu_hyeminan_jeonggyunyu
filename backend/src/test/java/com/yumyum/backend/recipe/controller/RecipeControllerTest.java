@@ -5,10 +5,19 @@ import com.yumyum.backend.common.exception.BusinessException;
 import com.yumyum.backend.common.exception.ErrorCode;
 import com.yumyum.backend.common.exception.GlobalExceptionHandler;
 import com.yumyum.backend.config.SecurityConfig;
+import com.yumyum.backend.recipe.dto.RecipeChapterListResponse;
+import com.yumyum.backend.recipe.dto.RecipeChapterResponse;
+import com.yumyum.backend.recipe.dto.RecipeDetailResponse;
 import com.yumyum.backend.recipe.dto.RecipeListResponse;
 import com.yumyum.backend.recipe.dto.RecipeSearchResponse;
 import com.yumyum.backend.recipe.dto.RecipeSuggestionListResponse;
+import com.yumyum.backend.recipe.query.RecipeChapter;
+import com.yumyum.backend.recipe.query.RecipeDetail;
+import com.yumyum.backend.recipe.query.RecipeIngredient;
+import com.yumyum.backend.recipe.query.RecipeStep;
 import com.yumyum.backend.recipe.service.RecipeService;
+import io.jsonwebtoken.Claims;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,8 +29,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -33,6 +41,20 @@ class RecipeControllerTest {
 
     @MockitoBean RecipeService recipeService;
     @MockitoBean JwtProvider jwtProvider;
+
+    private static final long USER_ID = 3L;
+    private static final String BEARER = "Bearer valid-token";
+
+    @BeforeEach
+    void stubJwt() {
+        Claims claims = mock(Claims.class);
+        when(jwtProvider.getClaims("valid-token"))
+                .thenReturn(claims);
+        when(claims.get("type", String.class))
+                .thenReturn("access");
+        when(claims.getSubject())
+                .thenReturn(String.valueOf(USER_ID));
+    }
 
     // 인증 없이도 공개 레시피 목록을 조회한다
     @Test
@@ -185,5 +207,134 @@ class RecipeControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code")
                         .value("INVALID_INPUT"));
+    }
+
+    // 인증 없이 공개 레시피 상세를 조회하고 snake_case 응답 필드를 반환한다.
+    @Test
+    @DisplayName("비로그인 레시피 상세 조회 성공 → 200")
+    void getRecipeDetail_비로그인_성공() throws Exception {
+        when(recipeService.getRecipeDetail(1L, null))
+                .thenReturn(detailResponse(false, false));
+
+        mockMvc.perform(get("/recipes/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.source_url")
+                        .value("https://youtube.com/example"))
+                .andExpect(jsonPath("$.cook_minutes")
+                        .value(15))
+                .andExpect(jsonPath("$.is_saved")
+                        .value(false))
+                .andExpect(jsonPath("$.is_owner")
+                        .value(false))
+                .andExpect(jsonPath("$.nutrition.protein_g")
+                        .value(32.0))
+                .andExpect(jsonPath("$.ingredients[0].order_idx")
+                        .value(1))
+                .andExpect(jsonPath("$.steps[0].order_idx")
+                        .value(1));
+
+        verify(recipeService)
+                .getRecipeDetail(1L, null);
+    }
+
+    // 유효한 액세스 토큰의 사용자 ID를 상세 조회 서비스에 전달한다.
+    @Test
+    @DisplayName("로그인 레시피 상세 조회 사용자 ID 전달")
+    void getRecipeDetail_로그인_userId전달() throws Exception {
+        when(recipeService.getRecipeDetail(1L, USER_ID))
+                .thenReturn(detailResponse(true, true));
+
+        mockMvc.perform(get("/recipes/1")
+                        .header("Authorization", BEARER))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.is_saved")
+                        .value(true))
+                .andExpect(jsonPath("$.is_owner")
+                        .value(true));
+
+        verify(recipeService)
+                .getRecipeDetail(1L, USER_ID);
+    }
+
+    // 인증 없이 공개 레시피의 영상 챕터를 조회하고 snake_case 필드를 반환한다.
+    @Test
+    @DisplayName("비로그인 레시피 챕터 조회 성공 → 200")
+    void getRecipeChapters_비로그인_성공() throws Exception {
+        when(recipeService.getRecipeChapters(1L, null))
+                .thenReturn(chapterResponse());
+
+        mockMvc.perform(get("/recipes/1/chapters"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].start_sec")
+                        .value(0))
+                .andExpect(jsonPath("$.items[0].end_sec")
+                        .value(35))
+                .andExpect(jsonPath("$.items[0].thumbnail_url")
+                        .value("https://example.com/chapter.jpg"));
+
+        verify(recipeService)
+                .getRecipeChapters(1L, null);
+    }
+
+    // 상세 서비스의 레시피 없음 예외를 404 공통 오류 응답으로 반환한다.
+    @Test
+    @DisplayName("레시피 상세 조회 실패 → 404 RECIPE_NOT_FOUND")
+    void getRecipeDetail_없음_404() throws Exception {
+        when(recipeService.getRecipeDetail(99L, null))
+                .thenThrow(new BusinessException(
+                        ErrorCode.RECIPE_NOT_FOUND));
+
+        mockMvc.perform(get("/recipes/99"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code")
+                        .value("RECIPE_NOT_FOUND"));
+    }
+
+    private RecipeDetailResponse detailResponse(
+            boolean saved,
+            boolean owner) {
+        RecipeDetail recipe = new RecipeDetail();
+        recipe.setId(1L);
+        recipe.setTitle("닭가슴살 데리야끼 덮밥");
+        recipe.setSource("youtube");
+        recipe.setSourceUrl("https://youtube.com/example");
+        recipe.setCookMinutes(15);
+        recipe.setProteinG(32.0F);
+        recipe.setSaveCount(142);
+        recipe.setStatus("live");
+
+        RecipeIngredient ingredient = new RecipeIngredient();
+        ingredient.setId(1L);
+        ingredient.setName("닭가슴살");
+        ingredient.setAmount(150.0F);
+        ingredient.setUnit("g");
+        ingredient.setOrderIdx(1);
+
+        RecipeStep step = new RecipeStep();
+        step.setId(1L);
+        step.setOrderIdx(1);
+        step.setText("닭가슴살을 자른다.");
+
+        return new RecipeDetailResponse(
+                recipe,
+                List.of("고단백"),
+                List.of(ingredient),
+                List.of(step),
+                saved,
+                owner);
+    }
+
+    private RecipeChapterListResponse chapterResponse() {
+        RecipeChapter chapter = new RecipeChapter();
+        chapter.setId(1L);
+        chapter.setOrderIdx(1);
+        chapter.setStartSec(0);
+        chapter.setEndSec(35);
+        chapter.setTitle("닭가슴살 손질");
+        chapter.setThumbnailUrl(
+                "https://example.com/chapter.jpg");
+
+        return new RecipeChapterListResponse(
+                List.of(new RecipeChapterResponse(chapter)));
     }
 }

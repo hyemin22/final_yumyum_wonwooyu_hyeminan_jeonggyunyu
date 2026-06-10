@@ -1,8 +1,12 @@
 package com.yumyum.backend.recipe.mapper;
 
+import com.yumyum.backend.recipe.query.RecipeChapter;
+import com.yumyum.backend.recipe.query.RecipeDetail;
+import com.yumyum.backend.recipe.query.RecipeIngredient;
 import com.yumyum.backend.recipe.query.RecipeListItem;
 import com.yumyum.backend.recipe.query.RecipeListQuery;
 import com.yumyum.backend.recipe.query.RecipeSearchQuery;
+import com.yumyum.backend.recipe.query.RecipeStep;
 import com.yumyum.backend.recipe.query.RecipeSuggestion;
 import com.yumyum.backend.recipe.query.RecipeTagRow;
 import com.yumyum.backend.recipe.query.TagCount;
@@ -33,4 +37,24 @@ public interface RecipeMapper {
     List<RecipeSuggestion> findTitleSuggestions(
             @Param("keyword") String keyword,
             @Param("limit") int limit);
+
+    // 레시피 상세 정보와 삭제되지 않은 업로더 정보를 조회한다.
+    RecipeDetail findRecipeDetail(Long recipeId);
+
+    // 레시피에 연결된 태그 이름을 조회한다.
+    List<String> findTagNamesByRecipeId(Long recipeId);
+
+    // 레시피 재료를 표시 순서대로 조회한다.
+    List<RecipeIngredient> findIngredientsByRecipeId(Long recipeId);
+
+    // 레시피 조리 단계를 표시 순서대로 조회한다.
+    List<RecipeStep> findStepsByRecipeId(Long recipeId);
+
+    // 레시피 영상 챕터를 재생 순서대로 조회한다.
+    List<RecipeChapter> findChaptersByRecipeId(Long recipeId);
+
+    // 사용자가 해당 레시피를 저장했는지 확인한다.
+    boolean existsSavedRecipe(
+            @Param("userId") Long userId,
+            @Param("recipeId") Long recipeId);
 }

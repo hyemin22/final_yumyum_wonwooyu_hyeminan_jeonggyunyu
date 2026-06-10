@@ -55,6 +55,8 @@ public class SecurityConfig {
                                 "/recipes",
                                 "/recipes/search",
                                 "/recipes/search/suggestions",
+                                "/recipes/*",
+                                "/recipes/*/chapters",
                                 "/tags"
                         ).permitAll()
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()

@@ -304,3 +304,88 @@ processing → review → live
 `POST /recipes/{recipeId}/publish`는 OWNER가 검토를 마친 레시피를 `review`에서 `live`로 전환한다.
 이 API는 이번 검색 기능 구현 범위에는 포함되지 않으며 영상 가져오기 기능에서 구현한다.
 
+## 9. 레시피 상세 및 영상 챕터
+
+### 레시피 상세
+
+```http
+GET /recipes/{recipeId}
+```
+
+- `live`: 로그인 여부와 관계없이 조회 가능
+- `processing`, `review`, `failed`: 업로드한 OWNER만 조회 가능
+- 다른 사용자가 비공개 레시피에 접근하면 존재 여부를 숨기기 위해 `404 RECIPE_NOT_FOUND`
+- 비로그인 응답은 `is_saved=false`, `is_owner=false`
+- 삭제된 업로더의 정보는 `uploader=null`
+- 아직 AI 분석 결과가 생성되지 않았다면 `tags`, `ingredients`, `steps`는 빈 배열
+- `nutrition`은 1인분이나 100g 기준이 아닌 레시피 전체 분량의 예상 합계
+
+```json
+{
+  "id": 10,
+  "title": "닭가슴살 데리야끼 덮밥",
+  "source": "youtube",
+  "source_url": "https://youtube.com/example",
+  "thumbnail_url": "https://example.com/thumbnail.jpg",
+  "duration_sec": 272,
+  "cook_minutes": 15,
+  "difficulty": "easy",
+  "save_count": 142,
+  "status": "live",
+  "nutrition": {
+    "kcal": 480,
+    "carb_g": 52.0,
+    "protein_g": 32.0,
+    "fat_g": 14.0
+  },
+  "uploader": {
+    "id": 3,
+    "nickname": "김밥햄선생",
+    "avatar_url": "https://example.com/avatar.jpg"
+  },
+  "tags": ["고단백", "한식"],
+  "ingredients": [
+    {
+      "id": 1,
+      "name": "닭가슴살",
+      "amount": 150.0,
+      "unit": "g",
+      "order_idx": 1
+    }
+  ],
+  "steps": [
+    {
+      "id": 1,
+      "order_idx": 1,
+      "text": "닭가슴살을 한입 크기로 자른다."
+    }
+  ],
+  "is_saved": false,
+  "is_owner": false,
+  "created_at": "2026-06-10T10:30:00",
+  "updated_at": "2026-06-10T10:35:00"
+}
+```
+
+### 영상 챕터
+
+```http
+GET /recipes/{recipeId}/chapters
+```
+
+상세 조회와 같은 공개 범위를 적용한다. 챕터는 `order_idx`, `id` 오름차순으로 반환하며 아직 생성되지 않았다면 `items=[]`로 반환한다.
+
+```json
+{
+  "items": [
+    {
+      "id": 1,
+      "order_idx": 1,
+      "start_sec": 0,
+      "end_sec": 35,
+      "title": "닭가슴살 손질",
+      "thumbnail_url": "https://example.com/chapter.jpg"
+    }
+  ]
+}
+```

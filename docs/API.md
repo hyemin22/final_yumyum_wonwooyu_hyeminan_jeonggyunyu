@@ -81,8 +81,8 @@ ENT: RECIPE · RECIPE_INGREDIENT/STEP/CHAPTER · TAG
 | GET | /recipes | 레시피 목록(피드) · ?tags=&difficulties=&max_minutes=&sort=latest\|popular\|shortest&cursor=&limit= |
 | GET | /recipes/search | 제목 키워드+필터 검색 · ?q=김치&tags=한식,고단백&difficulties=&max_minutes=&sort=&cursor=&limit= (매칭건수·관련태그 포함) |
 | GET | /recipes/search/suggestions | 공개 레시피 제목 자동완성 · ?q=김치&limit=5 (동일 제목 공개 레시피 수 포함) |
-| GET | /recipes/{recipeId} | 상세 (메타·영양·재료·조리단계) |
-| GET | /recipes/{recipeId}/chapters | 영상 챕터 (start_sec·end_sec·썸네일) |
+| GET | /recipes/{recipeId} | 상세 (메타·전체 분량 영양·재료·조리단계) · live 공개, 그 외 OWNER |
+| GET | /recipes/{recipeId}/chapters | 영상 챕터 (start_sec·end_sec·썸네일) · 상세과 동일한 공개 범위 |
 | PATCH | /recipes/{recipeId} | OWNER 메타 수정 · body { title?, tags? } |
 | PATCH | /recipes/{recipeId}/nutrition | OWNER 칼로리·영양성분 편집 |
 | PUT | /recipes/{recipeId}/ingredients | OWNER 재료 일괄 편집 · order_idx |

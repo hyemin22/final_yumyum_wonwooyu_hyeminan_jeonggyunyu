@@ -1,12 +1,16 @@
 package com.yumyum.backend.recipe.controller;
 
+import com.yumyum.backend.recipe.dto.RecipeChapterListResponse;
+import com.yumyum.backend.recipe.dto.RecipeDetailResponse;
 import com.yumyum.backend.recipe.dto.RecipeListResponse;
 import com.yumyum.backend.recipe.dto.RecipeSearchResponse;
 import com.yumyum.backend.recipe.dto.RecipeSuggestionListResponse;
 import com.yumyum.backend.recipe.service.RecipeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -53,5 +57,23 @@ public class RecipeController {
             @RequestParam String q,
             @RequestParam(defaultValue = "5") Integer limit) {
         return ResponseEntity.ok(recipeService.getSuggestions(q, limit));
+    }
+
+    // 레시피의 기본 정보와 영양성분, 재료, 조리 단계 및 사용자별 상태를 조회한다.
+    @GetMapping("/{recipeId}")
+    public ResponseEntity<RecipeDetailResponse> getRecipeDetail(
+            @PathVariable Long recipeId,
+            @AuthenticationPrincipal Long userId) {
+        return ResponseEntity.ok(
+                recipeService.getRecipeDetail(recipeId, userId));
+    }
+
+    // 레시피 영상의 재생 구간별 챕터 목록을 조회한다.
+    @GetMapping("/{recipeId}/chapters")
+    public ResponseEntity<RecipeChapterListResponse> getRecipeChapters(
+            @PathVariable Long recipeId,
+            @AuthenticationPrincipal Long userId) {
+        return ResponseEntity.ok(
+                recipeService.getRecipeChapters(recipeId, userId));
     }
 }
