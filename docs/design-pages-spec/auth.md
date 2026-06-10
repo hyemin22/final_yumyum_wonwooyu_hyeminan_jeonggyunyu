@@ -22,7 +22,7 @@
 - **prototype label**: 진입 (시작 화면)
 - **app component**: `AuthV2`
 - **web component**: `WebV5`
-- **vue file**: `frontend/src/pages/auth/IntroPage.vue` ✅
+- **vue file**: `frontend/src/features/auth/pages/IntroPage.vue` ✅
 - **route**: `/`
 - **transitions**:
   - → [authLogin](#authLogin) — 이메일 로그인 텍스트 링크
@@ -39,7 +39,7 @@
 - **prototype label**: 이메일 로그인
 - **app component**: `AuthV1`
 - **web component**: `WebV5`
-- **vue file**: `frontend/src/pages/auth/EmailLoginPage.vue` ✅
+- **vue file**: `frontend/src/features/auth/pages/EmailLoginPage.vue` ✅
 - **route**: `/auth/login`
 - **transitions**:
   - → [home](main.md#home) — 로그인 성공
@@ -81,7 +81,7 @@
 - **prototype label**: 이메일 가입 STEP1
 - **app component**: `AuthV3`
 - **web component**: `WebSignupStep1V1`
-- **vue file**: `frontend/src/pages/auth/EmailSignupPage.vue` ✅
+- **vue file**: `frontend/src/features/auth/pages/EmailSignupPage.vue` ✅
 - **route**: `/auth/signup`
 - **transitions**:
   - → [onboard](#onboard) — 다음 (이메일 중복 사전 체크 후)

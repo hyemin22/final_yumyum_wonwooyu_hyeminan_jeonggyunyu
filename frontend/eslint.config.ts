@@ -27,7 +27,7 @@ export default defineConfigWithVueTs(
     // 디자인시스템 atom(Button·Card·Input·Fab)은 의도된 단일 단어 네이밍.
     // develop 기준 기존 빨강 — lint:oxlint 선행 실패(run-s)로 가려져 있었음.
     name: 'app/design-system-atoms',
-    files: ['src/design-system/*.vue'],
+    files: ['src/shared/design-system/*.vue'],
     rules: { 'vue/multi-word-component-names': 'off' },
   },
 

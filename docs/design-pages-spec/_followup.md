@@ -20,7 +20,7 @@
 | 🔴 | [B5-1 XSS 방어선](#b5-1-xss-방어선) | L5 | 외부콘텐츠·사용자 입력 렌더 화면 (lint ✅, sanitize·CSP 잔여) |
 | 🔴 | [B6-1 ASYNC 폴링 컴포저블](#b6-1-async-폴링-컴포저블) | L6 | capture·레시피 import 구현 |
 | 🔴 | [Item 4 모바일·웹 동거 분리](#item-4--모바일웹-동거-분리-homepage-외-후속-페이지-패턴) | A | 숨긴 레이아웃에 API 호출 들어갈 때 |
-| 🟡 | [B3-1 feature-slice 전환](#b3-1-feature-slice-전환) | L3 | 첫 도메인이 store+api+types 동시 요구 |
+| 🟡 | [B3-1 feature-slice 전환](#b3-1-feature-slice-전환) | L3 | 구조 전환 ✅ (MR4) — 배럴·경계 lint 잔여 |
 | 🟡 | [B6-3 dead catch](#b6-3-도달-불가-catch-잔재) | L6 | http 도입 시 (진행 중) |
 | 🟡 | [B7-1 zod 경계 검증](#b7-1-zod-경계-검증) | L7 | 첫 http 소비자 |
 | 🟡 | [B7-2 3겹 변환 매퍼](#b7-2-3겹-변환-매퍼) | L7 | 첫 http 소비자 |
@@ -114,9 +114,11 @@
 
 #### B3-1 feature-slice 전환
 
-- **근거**: 하위 레이어는 타입별 버킷인데 `pages/` 만 도메인별이라 그룹핑이 **비대칭** — "도메인 경계를 어디서 그을지 미정"의 신호. 타입별을 유지하면 한 도메인(recipe 등)이 `pages·stores·types·services` 4~6곳에 흩어지고, 도메인 8~10개가 되면 `stores/` 가 접두사로 구분하는 평면 더미가 된다.
-- **반영할 것**: `pages/<domain>/` 를 `features/<domain>/{pages,components,store,api,types,index.ts}` 로 승격하고 공유물(design-system·http·공통 composable)은 `shared/` 로. 외부는 `index.ts` 배럴만 import(도메인 경계 물리적 강제).
-- **트리거**: 첫 도메인이 store+api+types 를 동시에 요구하는 순간. **stores·types·services 가 빈 지금이 전환 비용 0** 이므로 본격 구현 전에 적극 결정 권고. → **전환 확정됨** ([인계 3](#인계-부채-mr-남은-작업-2026-06-11-기준-완료-시-본-섹션-삭제) 참조).
+> **상태: ✅ 구조 전환 완료 (MR4, 2026-06-11)** — `pages/<domain>/`·`stores/`·`services/`·`composables/`·`types/` 를 `features/{auth,me,onboard,home,capture}/{pages,store,api,composables}` + `shared/{design-system,services,composables,types}` 로 이동(동작 변경 0, rename 36건). 잔여는 아래 배럴 경계 강제뿐.
+
+- **근거(잔여)**: `index.ts` 배럴 없이 deep import 를 쓰므로 도메인 경계가 물리적으로 강제되지 않는다. 배럴을 MR4 에서 의도적으로 보류한 이유 — `shared/services/http.ts` ↔ auth store 순환을 !25 가 lazy dynamic import 로 차단해 뒀는데, pages 까지 재수출하는 배럴을 그 자리에 끼우면 순환이 재유발될 수 있다.
+- **반영할 것**: `features/<domain>/index.ts` 배럴(단, pages 제외·store/api 만 수출 등 순환 검토 필수) + deep import 금지 lint(`no-restricted-imports` 류).
+- **트리거**: 도메인 간 교차 import 가 늘어 경계 위반이 관측될 때.
 - **출처**: L3.
 
 ### L4 — 디자인 시스템
@@ -187,10 +189,10 @@
 
 #### B6-3 도달 불가 catch 잔재
 
-> **상태: 진행 중** — 에러 정규화 1곳(`services/http.ts` 응답 인터셉터의 `ApiError`)이 확보돼 전제 충족. 각 화면이 http로 전환하며 catch를 살릴 때 자연 해소 진행 중.
+> **상태: 진행 중** — 에러 정규화 1곳(`shared/services/http.ts` 응답 인터셉터의 `ApiError`)이 확보돼 전제 충족. 각 화면이 http로 전환하며 catch를 살릴 때 자연 해소 진행 중.
 
 - **근거**: 폼 4화면의 `catch(formError = ...)` 가 mock Promise 가 reject 를 안 해 도달 불가능한 죽은 코드다. 에러 UI 가 한 번도 렌더되지 않아 "에러 상태가 어떻게 보이는지" 미검증(signup 은 클라 validation 만 살아 있고 서버 409 는 dead — 커버리지 절반).
-- **반영할 것**: http 도입 시 mock `setTimeout` 을 실 호출로 바꾸고 `catch` 를 살리되, **에러 정규화는 `services/http.ts` 응답 인터셉터 1곳**에서 처리(화면은 정규화된 에러만 표시, 중복 try/catch 회피). 그 전까지 dead 상태는 "예약"이 아니라 부채로 인지.
+- **반영할 것**: http 도입 시 mock `setTimeout` 을 실 호출로 바꾸고 `catch` 를 살리되, **에러 정규화는 `shared/services/http.ts` 응답 인터셉터 1곳**에서 처리(화면은 정규화된 에러만 표시, 중복 try/catch 회피). 그 전까지 dead 상태는 "예약"이 아니라 부채로 인지.
 - **트리거**: http 도입 시.
 - **출처**: L6.
 
@@ -236,13 +238,3 @@
 1. **우선순위 인덱스** — 지금 손댈 것(🔴) vs 트리거 대기(🟡⚪) 한눈 파악.
 2. 손대는 기능의 트리거가 걸린 항목을 인덱스에서 찾아 본문(A/B)으로 점프.
 3. 다수 트리거가 **"첫 http 소비자"** 로 수렴 — 그 시점엔 [B6-3](#b6-3-도달-불가-catch-잔재)·[B7-1](#b7-1-zod-경계-검증)·[B7-2](#b7-2-3겹-변환-매퍼)를 한 묶음으로 처리.
-
----
-
-## 인계: 부채 MR 남은 작업 (2026-06-11 기준, 완료 시 본 섹션 삭제)
-
-> 부채 MR 3건(!23 scaffold-cleanup · !24 lint-test-gate · !25 http-response-interceptor)은 **develop 머지 완료**(순서 !23→!24→!25 준수). API.md 철회(`7db02a8`)·!25 description 철회 표기도 완료.
-
-- [x] **1. 머지 후 develop 검증** — ✅ 전부 green (2026-06-11). 머지 통합 회귀 1건 발견·수정: useOnboarding 스펙(Gate A)이 !25 `ApiError` 정규화 이전의 axios 원문 메시지(`Request failed with status code 422`)를 기대 — 기대값을 정규화 계약(detail 노출)으로 정렬.
-- [x] **2. 머지 후 정리** — ✅ 완료 (2026-06-11). ① `.oxlintrc.json` 국소 override 제거(제거 후 lint 0/0 — !25의 해소 확인) ② 워크트리 3개 제거 ③ 본 섹션 갱신.
-- [ ] **3. MR4 — [B3-1 feature-slice 전환](#b3-1-feature-slice-전환)** (전환 확정됨, 별도 단독 MR) — `pages/<domain>/` → `features/<domain>/{pages,components,store,api,types,index.ts}` + 공유물 `shared/`. **동작 변경 0의 이동만**으로 구성(리뷰는 `--stat`+테스트 통과로 검증), 팀원 in-flight 브랜치가 비는 틈에 진행.

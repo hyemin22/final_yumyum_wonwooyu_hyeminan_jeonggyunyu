@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { createRouter, createWebHistory } from 'vue-router'
-import { useAuthStore } from '../../stores/auth'
-import { useMeStore } from '../../stores/me'
-import { ApiError } from '../../services/http'
+import { useAuthStore } from '@/features/auth/store'
+import { useMeStore } from '@/features/me/store'
+import { ApiError } from '@/shared/services/http'
 import { applyAuthGuard } from '../guard'
 
 // 경량 라우터 픽스처
