@@ -34,6 +34,18 @@ export default defineConfigWithVueTs(
   ...pluginVueA11y.configs['flat/recommended'],
 
   {
+    name: 'app/a11y-adjustments',
+    rules: {
+      // 디자인시스템 <Input> 래퍼를 native input으로 오인해 사용처 전건(21건) 오탐 —
+      // 래퍼 내부에서 useId로 label↔input을 이미 연결하므로 off.
+      // (룰에 제외 옵션 없음. raw <input> 직접 사용은 리뷰로 차단 — 프로젝트는 래퍼 사용이 규약)
+      'vuejs-accessibility/form-control-has-label': 'off',
+      // label 은 sibling + for/id 연결도 유효한 a11y 패턴 — 기본값(nesting AND id)을 some 으로 완화.
+      'vuejs-accessibility/label-has-for': ['error', { required: { some: ['nesting', 'id'] } }],
+    },
+  },
+
+  {
     ...pluginVitest.configs.recommended,
     files: ['src/**/__tests__/*'],
   },

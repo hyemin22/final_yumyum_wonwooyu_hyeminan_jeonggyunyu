@@ -61,7 +61,6 @@ async function onSubmit() {
         placeholder="2~16자"
         size="lg"
         :error="nicknameError"
-        autofocus
       />
       <p v-if="formError" class="text-[14px] text-red-500">{{ formError }}</p>
 
