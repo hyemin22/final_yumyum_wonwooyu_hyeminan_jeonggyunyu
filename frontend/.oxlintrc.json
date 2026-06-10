@@ -6,13 +6,5 @@
   },
   "categories": {
     "correctness": "error"
-  },
-  "overrides": [
-    // 기존 미사용 import 2건 — 해당 파일은 병렬 MR 소유라 본 MR(lint 게이트)에서 수정 불가.
-    // 소유 MR에서 import 제거 후 이 override 를 삭제할 것.
-    {
-      "files": ["src/mocks/handlers.ts", "src/stores/me.ts"],
-      "rules": { "no-unused-vars": "off" }
-    }
-  ]
+  }
 }

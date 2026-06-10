@@ -242,8 +242,7 @@
 ## 인계: 부채 MR 남은 작업 (2026-06-11 기준, 완료 시 본 섹션 삭제)
 
 > 부채 MR 3건(!23 scaffold-cleanup · !24 lint-test-gate · !25 http-response-interceptor)은 **develop 머지 완료**(순서 !23→!24→!25 준수). API.md 철회(`7db02a8`)·!25 description 철회 표기도 완료.
-> 로컬 워크트리 유지 중: `.claude/worktrees/agent-ab16121becf85182c`(!23) · `agent-a3582f4de7840f322`(!24) · `agent-a1907c73d9f627382`(!25). 배경 계획(참고용): `~/.claude/plans/replicated-jingling-manatee.md`
 
 - [x] **1. 머지 후 develop 검증** — ✅ 전부 green (2026-06-11). 머지 통합 회귀 1건 발견·수정: useOnboarding 스펙(Gate A)이 !25 `ApiError` 정규화 이전의 axios 원문 메시지(`Request failed with status code 422`)를 기대 — 기대값을 정규화 계약(detail 노출)으로 정렬.
-- [ ] **2. 머지 후 정리** — ① `.oxlintrc.json`의 handlers.ts·me.ts 국소 override 제거(!24가 우회한 원인을 !25가 해소함) ② 워크트리 3개 `git worktree remove` ③ 본 섹션 갱신.
+- [x] **2. 머지 후 정리** — ✅ 완료 (2026-06-11). ① `.oxlintrc.json` 국소 override 제거(제거 후 lint 0/0 — !25의 해소 확인) ② 워크트리 3개 제거 ③ 본 섹션 갱신.
 - [ ] **3. MR4 — [B3-1 feature-slice 전환](#b3-1-feature-slice-전환)** (전환 확정됨, 별도 단독 MR) — `pages/<domain>/` → `features/<domain>/{pages,components,store,api,types,index.ts}` + 공유물 `shared/`. **동작 변경 0의 이동만**으로 구성(리뷰는 `--stat`+테스트 통과로 검증), 팀원 in-flight 브랜치가 비는 틈에 진행.
