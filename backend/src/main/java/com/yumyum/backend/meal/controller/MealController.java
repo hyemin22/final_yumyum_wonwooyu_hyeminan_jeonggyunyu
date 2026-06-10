@@ -10,6 +10,7 @@ import com.yumyum.backend.meal.dto.UpdateMealItemRequest;
 import com.yumyum.backend.meal.dto.UpdateMealRequest;
 import com.yumyum.backend.meal.service.MealService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -37,9 +38,9 @@ public class MealController {
     public ResponseEntity<MealCreateResponse> registerMeal(
             @AuthenticationPrincipal Long userId,
             @RequestParam("photo") MultipartFile photo,
-            @RequestParam String slot,
+            @Parameter(example = "lunch", description = "breakfast, lunch, dinner, snack, custom 중 하나") @RequestParam String slot,
             @RequestParam(name = "slot_label", required = false) String slotLabel,
-            @RequestParam(name = "eaten_at") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime eatenAt) {
+            @Parameter(example = "2026-06-10T12:30:00") @RequestParam(name = "eaten_at") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime eatenAt) {
         return ResponseEntity.ok(mealService.registerMeal(userId, photo, slot, slotLabel, eatenAt));
     }
 
@@ -47,7 +48,7 @@ public class MealController {
     @GetMapping
     public ResponseEntity<List<MealSummaryResponse>> getMeals(
             @AuthenticationPrincipal Long userId,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+            @Parameter(example = "2026-06-10") @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         return ResponseEntity.ok(mealService.getMeals(userId, date));
     }
 
