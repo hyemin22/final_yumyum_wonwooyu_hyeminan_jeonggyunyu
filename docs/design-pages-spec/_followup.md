@@ -17,13 +17,13 @@
 | 우선 | 항목 | 출처 | 트리거(언제) |
 |---|---|---|---|
 | 🔴 | [B5-1 XSS 방어선](#b5-1-xss-방어선) | L5 | v-html·외부콘텐츠 화면 (lint 는 즉시) |
-| 🔴 | [B5-2 응답 인터셉터 부재](#b5-2-응답-인터셉터-부재) | L5 | 첫 http 소비자 |
+| 🔴 | ~~[B5-2 응답 인터셉터 부재](#b5-2-응답-인터셉터-부재)~~ ✅ 해소 | L5 | 첫 http 소비자 |
 | 🔴 | [B6-1 ASYNC 폴링 컴포저블](#b6-1-async-폴링-컴포저블) | L6 | capture·레시피 import 구현 |
 | 🔴 | [Item 4 모바일·웹 동거 분리](#item-4--모바일웹-동거-분리-homepage-외-후속-페이지-패턴) | A | 숨긴 레이아웃에 API 호출 들어갈 때 |
-| 🟡 | [B1-3 동기 mount → isReady](#b1-3-동기-mount-에서-isready-마운트로) | L1 | 인증 가드 도입 시 |
+| 🟡 | ~~[B1-3 동기 mount → isReady](#b1-3-동기-mount-에서-isready-마운트로)~~ ✅ 해소 | L1 | 인증 가드 도입 시 |
 | 🟡 | [B2-1 인증 가드 부재](#b2-1-인증-가드-부재) | L2 | 인증 구현 시 |
 | 🟡 | [B3-1 feature-slice 전환](#b3-1-feature-slice-전환) | L3 | 첫 도메인이 store+api+types 동시 요구 |
-| 🟡 | [B5-3 이중 영속 미통합](#b5-3-이중-영속-전략-미통합) | L5 | 인증/store 활성화 |
+| 🟡 | ~~[B5-3 이중 영속 미통합](#b5-3-이중-영속-전략-미통합)~~ ✅ 해소 | L5 | 인증/store 활성화 |
 | 🟡 | [B5-4 토큰 writer 부재](#b5-4-토큰-writerremover-부재) | L5 | 로그인 구현 시 |
 | 🟡 | [B6-2 mock → MSW 전환](#b6-2-mock-에서-msw-로-전환) | L6 | 첫 http 소비자 |
 | 🟡 | [B6-3 dead catch](#b6-3-도달-불가-catch-잔재) | L6 | http 도입 시 |
@@ -131,6 +131,8 @@
 - **출처**: L1.
 
 #### B1-3 동기 mount 에서 isReady 마운트로
+
+> **상태: ✅ 해소** — `main.ts`가 `app.use(router)` 후 `await router.isReady()` 뒤에 mount하도록 전환. 가드의 비동기 hydrate가 첫 렌더 전에 resolve된다 (http 인터셉터 MR).
 
 - **근거**: `main.ts` 가 `app.mount('#app')` 를 동기 호출한다. 인증 가드(`beforeEach`)가 비동기 인증 확인(API 호출)을 하게 되면, 가드 resolve 전에 미인증 화면이 잠깐 렌더됐다 리다이렉트되는 깜빡임이 생긴다.
 - **반영할 것**: `router.isReady().then(() => app.mount('#app'))` 로 전환해 첫 렌더 전 가드 resolve 보장.
@@ -249,12 +251,18 @@
 
 #### B5-2 응답 인터셉터 부재
 
+> **상태: ✅ 해소** — `services/http.ts` 응답 인터셉터가 모든 에러를 `ApiError`(status·code·detail·isNetworkError)로 정규화하고, 401은 refresh single-flight → 원요청 1회 재시도 → 실패 시 logout+intro 이동까지 한 곳에서 처리 (http 인터셉터 MR).
+
 - **근거**: 요청 인터셉터(Bearer 주입)는 있으나 응답 인터셉터가 없다. 401·네트워크 에러·토큰 refresh 가 전부 미처리라, 기능이 붙는 즉시 각 호출처가 try/catch·401 분기를 중복 작성하게 되고 토큰 만료 UX 가 설 자리가 없다.
 - **반영할 것**: 응답 인터셉터 1곳에 401→로그아웃·라우팅, 에러 객체 정규화, refresh 토큰 흐름을 집중. 화면은 정규화된 에러만 표시([B6-3 dead catch](#b6-3-도달-불가-catch-잔재)와 한 묶음).
 - **트리거**: 첫 http 소비자 시점.
 - **출처**: L5.
 
 #### B5-3 이중 영속 전략 미통합
+
+> **상태: ✅ 해소** — **(a)안 채택**: pinia-persist(`persist: true`)가 토큰 영속의 단일 진실원.
+> 요청 인터셉터는 auth store getter를 lazy 참조하고, raw localStorage `access_token` 미러는 제거했다.
+> logout 시 과거 미러의 고아 키 1회 정리만 유지 (http 인터셉터 MR).
 
 - **근거**: 토큰은 raw localStorage(`http.ts`)에, 나머지 상태는 pinia-persist 에 둘 예정이라 진실원이 2개로 갈린다. 로그아웃 시 양쪽을 따로 비워야 하고, 토큰을 반응형으로 추적 못 한다(`localStorage` 는 비반응형). 갈린 이유는 요청 인터셉터가 매 요청 동기적으로 토큰을 읽어야 해서.
 - **반영할 것**: 둘 중 하나로 무결정 상태를 끝낼 것 — (a) auth store+persist 로 토큰 통합하고 인터셉터가 store getter 참조, 또는 (b) 토큰만 의도적으로 localStorage 직접관리로 못박고 그 결정을 명문화.
@@ -269,6 +277,8 @@
 - **출처**: L5.
 
 #### B5-5 env untyped · 누락 가드
+
+> **상태: 부분 처리** — 누락 런타임 가드(`VITE_API_BASE_URL` 빈 값이면 `http.ts`에서 즉시 throw)는 http 인터셉터 MR에서 처리. `ImportMetaEnv` 타입 증강은 scaffold-cleanup MR 담당.
 
 - **근거**: `env.d.ts` 가 `vite/client` 만 참조해 `ImportMetaEnv` 가 미증강 → `import.meta.env` 가 `any`. 키 오타·누락이 컴파일에서 안 잡히고, env 가 비면 `baseURL` 이 `undefined` 로 조용히 깨진다. (`.env` 는 git 미추적·localhost URL 이라 비밀값 누출 우려는 없음.)
 - **반영할 것**: `ImportMetaEnv` 인터페이스 증강으로 키 타입화 + 부팅 시 누락 가드.
@@ -292,6 +302,8 @@
 - **출처**: L6.
 
 #### B6-3 도달 불가 catch 잔재
+
+> **상태: 진행 중** — 에러 정규화 1곳(`ApiError`, [B5-2](#b5-2-응답-인터셉터-부재) 해소)이 확보돼 전제 충족. 각 화면이 http로 전환하며 catch를 살릴 때 자연 해소 진행 중.
 
 - **근거**: 폼 4화면의 `catch(formError = ...)` 가 mock Promise 가 reject 를 안 해 도달 불가능한 죽은 코드다. 에러 UI 가 한 번도 렌더되지 않아 "에러 상태가 어떻게 보이는지" 미검증(signup 은 클라 validation 만 살아 있고 서버 409 는 dead — 커버리지 절반).
 - **반영할 것**: http 도입 시 mock `setTimeout` 을 실 호출로 바꾸고 `catch` 를 살리되, **에러 정규화는 [B5-2 응답 인터셉터](#b5-2-응답-인터셉터-부재) 1곳**에서 처리(화면은 정규화된 에러만 표시, 중복 try/catch 회피). 그 전까지 dead 상태는 "예약"이 아니라 부채로 인지.
