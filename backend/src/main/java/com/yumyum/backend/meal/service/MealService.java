@@ -137,10 +137,14 @@ public class MealService {
         MealFoodItem item = findOwnedItem(mealId, itemId);
 
         if (request.getGrams() != null) {
-            item.setGrams(request.getGrams());
+            Float newGrams = request.getGrams();
             if (item.getFoodId() != null) {
-                applyFoodNutrition(item, findFood(item.getFoodId()), request.getGrams());
+                applyFoodNutrition(item, findFood(item.getFoodId()), newGrams);
+            } else if (item.getGrams() != null && item.getGrams() > 0) {
+                // food_id 없는 항목(AI 추정 등)은 기존 grams 대비 비율로 영양소 스케일링
+                rescaleNutrition(item, newGrams / item.getGrams());
             }
+            item.setGrams(newGrams);
         }
 
         mealFoodItemMapper.update(item);
@@ -163,6 +167,14 @@ public class MealService {
         item.setCarbG(food.getCarbG() * ratio);
         item.setProteinG(food.getProteinG() * ratio);
         item.setFatG(food.getFatG() * ratio);
+    }
+
+    // food_id 없는 항목의 grams 변경 시, 기존 영양소 값을 grams 비율만큼 스케일링
+    private void rescaleNutrition(MealFoodItem item, float ratio) {
+        if (item.getKcal() != null) item.setKcal(Math.round(item.getKcal() * ratio));
+        if (item.getCarbG() != null) item.setCarbG(item.getCarbG() * ratio);
+        if (item.getProteinG() != null) item.setProteinG(item.getProteinG() * ratio);
+        if (item.getFatG() != null) item.setFatG(item.getFatG() * ratio);
     }
 
     private void recalculateTotals(MealEntry entry) {

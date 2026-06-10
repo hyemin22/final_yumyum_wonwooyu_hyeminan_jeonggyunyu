@@ -235,6 +235,30 @@ class MealServiceTest {
     }
 
     @Test
+    @DisplayName("음식 항목 그램 수정 — food_id 없는 항목(AI 추정)은 grams 비율로 영양소 스케일링")
+    void updateItem_foodId없음_grams비율로영양재계산() {
+        MealFoodItem item = mealFoodItem(20L, 1L, null, 200f);
+        item.setKcal(310);
+        item.setCarbG(68.6f);
+        item.setProteinG(5.6f);
+        item.setFatG(0.6f);
+        when(mealEntryMapper.findById(1L)).thenReturn(mealEntry(1L, 1L, "done"));
+        when(mealFoodItemMapper.findById(20L)).thenReturn(item);
+        when(mealFoodItemMapper.findByMealEntryId(1L)).thenReturn(List.of(item));
+
+        UpdateMealItemRequest req = new UpdateMealItemRequest();
+        req.setGrams(100f);
+
+        MealFoodItemResponse res = mealService.updateItem(1L, 1L, 20L, req);
+
+        assertThat(res.getGrams()).isEqualTo(100f);
+        assertThat(res.getKcal()).isEqualTo(155);
+        assertThat(res.getCarbG()).isEqualTo(34.3f);
+        verify(foodMapper, never()).findById(any());
+        verify(mealFoodItemMapper).update(any());
+    }
+
+    @Test
     @DisplayName("존재하지 않는 음식 항목 수정 → MEAL_ITEM_NOT_FOUND")
     void updateItem_없음_예외() {
         when(mealEntryMapper.findById(1L)).thenReturn(mealEntry(1L, 1L, "done"));
