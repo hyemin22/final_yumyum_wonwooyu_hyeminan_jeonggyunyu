@@ -79,7 +79,7 @@ public class MealController {
         return ResponseEntity.noContent().build();
     }
 
-    @Operation(summary = "음식 항목 추가", description = "끼니에 음식 항목을 추가한다. food_id가 있으면 food 기준(100g당)으로 영양을 자동 계산하고, 없으면 입력값을 그대로 저장한다. 추가 후 끼니 총량이 재계산된다")
+    @Operation(summary = "음식 항목 추가", description = "끼니에 음식 항목을 추가한다. food_id가 있으면 food 기준(100g당)으로 영양을 자동 계산하고, 없으면 입력값을 그대로 저장한다. 추가 후 끼니 총량이 재계산된다. AI 분석 결과에서 누락된 음식을 사용자가 직접 추가할 때 사용")
     @PostMapping("/{mealId}/items")
     public ResponseEntity<MealFoodItemResponse> addItem(
             @AuthenticationPrincipal Long userId,
@@ -88,7 +88,7 @@ public class MealController {
         return ResponseEntity.ok(mealService.addItem(userId, mealId, request));
     }
 
-    @Operation(summary = "음식 항목 그램 수정", description = "음식 항목의 grams를 수정한다. food_id가 있으면 food 기준으로 영양을 재계산하고, 없으면(AI 추정 등) 기존 영양값을 grams 변경 비율만큼 스케일링한다. 수정 후 끼니 총량이 재계산된다")
+    @Operation(summary = "음식 항목 그램 수정", description = "음식 항목의 grams를 수정한다. food_id가 있으면 food 기준으로 영양을 재계산하고, 없으면(AI 추정 등) 기존 영양값을 grams 변경 비율만큼 스케일링한다. 수정 후 끼니 총량이 재계산된다. AI가 잘못 추정한 음식 양을 사용자가 보정할 때 사용")
     @PatchMapping("/{mealId}/items/{foodItemId}")
     public ResponseEntity<MealFoodItemResponse> updateItem(
             @AuthenticationPrincipal Long userId,
@@ -98,7 +98,7 @@ public class MealController {
         return ResponseEntity.ok(mealService.updateItem(userId, mealId, foodItemId, request));
     }
 
-    @Operation(summary = "음식 항목 삭제", description = "음식 항목을 삭제한다. 삭제 후 끼니 총량이 재계산된다")
+    @Operation(summary = "음식 항목 삭제", description = "음식 항목을 삭제한다. 삭제 후 끼니 총량이 재계산된다. AI가 잘못 인식한 음식을 사용자가 제거할 때 사용")
     @DeleteMapping("/{mealId}/items/{foodItemId}")
     public ResponseEntity<Void> deleteItem(
             @AuthenticationPrincipal Long userId,
