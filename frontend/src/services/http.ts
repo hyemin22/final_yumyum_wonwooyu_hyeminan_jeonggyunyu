@@ -104,6 +104,18 @@ interface RetriableConfig extends InternalAxiosRequestConfig {
   _retried?: boolean
 }
 
+/**
+ * 백엔드 SecurityConfig의 permitAll 목록과 동기 — 이 경로들의 401은 자격 증명 실패이지
+ * 세션 만료가 아니므로 refresh 대상에서 제외한다. /auth/logout 등 보호 auth 엔드포인트는
+ * 일반 엔드포인트와 동일하게 refresh → 1회 재시도 대상이다.
+ */
+const PUBLIC_AUTH_PATHS = new Set([
+  '/auth/email/signup',
+  '/auth/email/login',
+  '/auth/token/refresh',
+  '/auth/kakao',
+])
+
 /** 동시 401 N건이 refresh를 1회만 발생시키도록 모듈 레벨에서 공유하는 promise */
 let refreshInFlight: Promise<string> | null = null
 
@@ -156,10 +168,10 @@ http.interceptors.response.use(
       ? (error.config as RetriableConfig | undefined)
       : undefined
 
-    // /auth/* 의 401(로그인 실패 등)은 세션 만료가 아니므로 refresh 대상에서 제외
-    const isAuthEndpoint = config?.url?.startsWith('/auth/') ?? false
+    const requestPath = config?.url?.split('?')[0] ?? ''
+    const isPublicAuthEndpoint = PUBLIC_AUTH_PATHS.has(requestPath)
 
-    if (apiError.status === 401 && config && !config._retried && !isAuthEndpoint) {
+    if (apiError.status === 401 && config && !config._retried && !isPublicAuthEndpoint) {
       try {
         await refreshAccessToken()
       } catch {

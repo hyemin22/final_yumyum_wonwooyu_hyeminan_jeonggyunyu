@@ -194,6 +194,50 @@ describe('응답 인터셉터 — 401 refresh', () => {
     expect(refreshCalls.count).toBe(1)
   })
 
+  it('보호 auth 엔드포인트(/auth/logout) 401은 refresh 성공 후 1회 재시도한다', async () => {
+    const auth = useAuthStore()
+    auth.login({ access: 'expired-access', refresh: 'ref-1', is_onboarded: true })
+    server.use(
+      mswHttp.post(`${BASE}/auth/logout`, ({ request }) => {
+        if (request.headers.get('Authorization') === 'Bearer new-access') {
+          return new HttpResponse(null, { status: 204 })
+        }
+        return HttpResponse.json({ code: 'UNAUTHORIZED', detail: '토큰 만료' }, { status: 401 })
+      }),
+    )
+    const refreshCalls = useRefreshEndpoint('success')
+
+    const res = await http.post('/auth/logout')
+
+    expect(res.status).toBe(204)
+    expect(refreshCalls.count).toBe(1)
+    expect(auth.accessToken).toBe('new-access')
+    expect(vi.mocked(router.push)).not.toHaveBeenCalled()
+  })
+
+  it('공개 auth 엔드포인트(/auth/email/login) 401은 refresh를 타지 않는다', async () => {
+    const auth = useAuthStore()
+    // 만료 세션의 토큰이 남아 있어도 로그인 실패 401은 refresh·세션 종료 대상이 아니다
+    auth.login({ access: 'old-access', refresh: 'ref-1', is_onboarded: true })
+    server.use(
+      mswHttp.post(`${BASE}/auth/email/login`, () =>
+        HttpResponse.json(
+          { code: 'INVALID_CREDENTIALS', detail: '이메일 또는 비밀번호가 올바르지 않습니다.' },
+          { status: 401 },
+        ),
+      ),
+    )
+    const refreshCalls = useRefreshEndpoint('success')
+
+    const err = await rejectionOf(http.post('/auth/email/login', { email: 'a@b.c', password: 'x' }))
+
+    expect(err.status).toBe(401)
+    expect(err.code).toBe('INVALID_CREDENTIALS')
+    expect(refreshCalls.count).toBe(0)
+    expect(auth.accessToken).toBe('old-access') // logout 미발생
+    expect(vi.mocked(router.push)).not.toHaveBeenCalled()
+  })
+
   it('재시도 후에도 401이면 추가 refresh 없이 정규화 에러로 종료한다', async () => {
     const auth = useAuthStore()
     auth.login({ access: 'old-access', refresh: 'ref-1', is_onboarded: true })
