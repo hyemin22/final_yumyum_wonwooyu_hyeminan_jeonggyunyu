@@ -1,6 +1,7 @@
 import type { Router } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useMeStore } from '@/stores/me'
+import { isApiError } from '@/services/http'
 
 const PUBLIC_ROUTES = new Set(['intro', 'auth-login', 'auth-signup'])
 
@@ -26,9 +27,9 @@ export function applyAuthGuard(router: Router) {
           auth.setOnboarded(me.isOnboarded ?? false)
         }
       } catch (err: unknown) {
-        const status = (err as { response?: { status?: number } })?.response?.status
-        if (status === 401) {
-          // 토큰 만료 → 로그아웃 후 intro로
+        // 인터셉터가 401에서 refresh→실패 시 logout+intro 이동까지 처리하므로,
+        // 여기 도달한 401은 세션 만료 확정 — 동일 정책으로 마무리(logout은 멱등)
+        if (isApiError(err) && err.status === 401) {
           auth.logout()
           return { name: 'intro' }
         }
