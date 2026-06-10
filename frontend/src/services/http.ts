@@ -16,6 +16,11 @@ export class ApiError extends Error {
   readonly detail: string | null
   /** 응답을 받지 못한 네트워크 계열 오류 여부 */
   readonly isNetworkError: boolean
+  /**
+   * @deprecated 기존 화면의 axios 구조 파싱(`e.response.status`·`e.response.data.detail`) 호환용.
+   * 각 화면이 status·code·detail 직접 참조로 전환하면 제거한다(B6-3).
+   */
+  readonly response?: { status: number; data: unknown }
 
   constructor(args: {
     message: string
@@ -23,6 +28,7 @@ export class ApiError extends Error {
     code: string | null
     detail: string | null
     isNetworkError: boolean
+    response?: { status: number; data: unknown }
   }) {
     super(args.message)
     this.name = 'ApiError'
@@ -30,6 +36,7 @@ export class ApiError extends Error {
     this.code = args.code
     this.detail = args.detail
     this.isNetworkError = args.isNetworkError
+    this.response = args.response
   }
 }
 
@@ -40,15 +47,17 @@ export function isApiError(err: unknown): err is ApiError {
 function toApiError(err: unknown): ApiError {
   if (isApiError(err)) return err
   if (axios.isAxiosError(err)) {
-    const body = err.response?.data as Partial<ProblemDetail> | null | undefined
+    const res = err.response
+    const body = res?.data as Partial<ProblemDetail> | null | undefined
     const code = typeof body?.code === 'string' ? body.code : null
     const detail = typeof body?.detail === 'string' ? body.detail : null
     return new ApiError({
       message: detail ?? err.message,
-      status: err.response?.status ?? null,
+      status: res?.status ?? null,
       code,
       detail,
-      isNetworkError: !err.response,
+      isNetworkError: !res,
+      response: res ? { status: res.status, data: res.data } : undefined,
     })
   }
   return new ApiError({
