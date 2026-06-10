@@ -48,13 +48,13 @@ function calcPreview(height_cm: number, weight_kg: number, target_weight_kg: num
 }
 
 export const handlers = [
-  // 기본은 refresh 성공 — 실패/회전 등 변형은 테스트에서 server.use()로 오버라이드
+  // 기본은 refresh 성공(회전 — 새 access·refresh 쌍 반환). 실패 등 변형은 테스트에서 server.use()로 오버라이드
   http.post(`${BASE}/auth/token/refresh`, async ({ request }) => {
     const body = (await request.json()) as { refresh?: string }
     if (typeof body?.refresh !== 'string' || body.refresh.length === 0) {
       return problemDetail('INVALID_REFRESH', 'refresh 토큰이 유효하지 않습니다.', 401)
     }
-    return HttpResponse.json({ access: 'refreshed-access-token' })
+    return HttpResponse.json({ access: 'refreshed-access-token', refresh: 'rotated-refresh-token' })
   }),
 
   http.get(`${BASE}/me`, () => {

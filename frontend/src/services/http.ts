@@ -113,13 +113,16 @@ async function doRefresh(): Promise<string> {
   const refresh = auth.refreshToken
   if (!refresh) throw new Error('refresh token 없음')
 
-  // docs/API.md에 응답 형태 미기재 — { access } 필수 + { refresh } 선택(회전)으로 관용 파싱
+  // 백엔드는 기존 refresh를 소비하고 새 토큰 쌍을 발급한다(회전 — AuthService.tokenRefresh).
+  // 둘 중 하나라도 없으면 기존 refresh는 이미 소비됐으므로 유지 불가 → 실패(세션 종료)로 간주한다.
   const { data } = await refreshHttp.post<{ access?: string; refresh?: string }>(
     '/auth/token/refresh',
     { refresh },
   )
-  if (typeof data?.access !== 'string') throw new Error('refresh 응답에 access 없음')
-  auth.setTokens(data.access, typeof data.refresh === 'string' ? data.refresh : undefined)
+  if (typeof data?.access !== 'string' || typeof data?.refresh !== 'string') {
+    throw new Error('refresh 응답이 회전 계약(access·refresh 필수)을 충족하지 않음')
+  }
+  auth.setTokens(data.access, data.refresh)
   return data.access
 }
 

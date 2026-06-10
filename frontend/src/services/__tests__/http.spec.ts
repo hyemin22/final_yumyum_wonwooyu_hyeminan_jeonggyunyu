@@ -30,7 +30,7 @@ function useProtectedEndpoint(path: string, validToken: string) {
 }
 
 /** refresh 핸들러를 오버라이드하고 호출 횟수 카운터를 반환 */
-function useRefreshEndpoint(result: 'success' | 'failure') {
+function useRefreshEndpoint(result: 'success' | 'failure' | 'access-only') {
   const calls = { count: 0 }
   server.use(
     mswHttp.post(`${BASE}/auth/token/refresh`, async () => {
@@ -39,7 +39,11 @@ function useRefreshEndpoint(result: 'success' | 'failure') {
       if (result === 'failure') {
         return HttpResponse.json({ code: 'INVALID_REFRESH', detail: 'refresh 만료' }, { status: 401 })
       }
-      return HttpResponse.json({ access: 'new-access' })
+      if (result === 'access-only') {
+        // 회전 계약 위반 응답 — refresh 누락
+        return HttpResponse.json({ access: 'new-access' })
+      }
+      return HttpResponse.json({ access: 'new-access', refresh: 'new-refresh' })
     }),
   )
   return calls
@@ -126,8 +130,23 @@ describe('응답 인터셉터 — 401 refresh', () => {
 
     expect(res.data).toEqual({ ok: true })
     expect(auth.accessToken).toBe('new-access')
+    expect(auth.refreshToken).toBe('new-refresh') // 회전 — 새 refresh로 교체
     expect(refreshCalls.count).toBe(1)
     expect(vi.mocked(router.push)).not.toHaveBeenCalled()
+  })
+
+  it('refresh 응답에 refresh가 누락되면 실패로 간주해 logout 후 intro로 이동한다', async () => {
+    const auth = useAuthStore()
+    auth.login({ access: 'old-access', refresh: 'ref-1', is_onboarded: true })
+    useProtectedEndpoint('/protected', 'new-access')
+    useRefreshEndpoint('access-only')
+
+    const err = await rejectionOf(http.get('/protected'))
+
+    expect(err.status).toBe(401)
+    expect(auth.accessToken).toBeNull()
+    expect(auth.refreshToken).toBeNull()
+    expect(vi.mocked(router.push)).toHaveBeenCalledWith({ name: 'intro' })
   })
 
   it('401 → refresh 실패 → logout 후 intro 이동·정규화 에러 reject', async () => {
