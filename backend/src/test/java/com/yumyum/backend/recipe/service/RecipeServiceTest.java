@@ -3,10 +3,15 @@ package com.yumyum.backend.recipe.service;
 import com.yumyum.backend.common.exception.BusinessException;
 import com.yumyum.backend.common.exception.ErrorCode;
 import com.yumyum.backend.recipe.dto.RecipeListResponse;
+import com.yumyum.backend.recipe.dto.RecipeSearchResponse;
+import com.yumyum.backend.recipe.dto.RecipeSuggestionListResponse;
 import com.yumyum.backend.recipe.mapper.RecipeMapper;
 import com.yumyum.backend.recipe.query.RecipeListItem;
 import com.yumyum.backend.recipe.query.RecipeListQuery;
+import com.yumyum.backend.recipe.query.RecipeSearchQuery;
+import com.yumyum.backend.recipe.query.RecipeSuggestion;
 import com.yumyum.backend.recipe.query.RecipeTagRow;
+import com.yumyum.backend.recipe.query.TagCount;
 import com.yumyum.backend.recipe.support.RecipeCursor;
 import com.yumyum.backend.recipe.support.RecipeCursorCodec;
 import org.junit.jupiter.api.DisplayName;
@@ -207,6 +212,125 @@ class RecipeServiceTest {
         verifyNoInteractions(recipeMapper);
     }
 
+    // 검색어와 필터를 적용해 검색 결과, 전체 개수, 관련 태그를 조립한다
+    @Test
+    @DisplayName("레시피 검색 성공 — 결과 개수와 관련 태그 포함")
+    void searchRecipes_성공() {
+        RecipeListItem recipe = recipe(1L, "김치찌개");
+        TagCount relatedTag = tagCount(3L, "집밥", 5L);
+
+        when(recipeMapper.searchPublicRecipes(any()))
+                .thenReturn(List.of(recipe));
+        when(recipeMapper.findTagsByRecipeIds(List.of(1L)))
+                .thenReturn(List.of(tag(1L, "한식")));
+        when(recipeMapper.countPublicRecipes(any()))
+                .thenReturn(12L);
+        when(recipeMapper.findRelatedTags(any()))
+                .thenReturn(List.of(relatedTag));
+
+        RecipeSearchResponse result = recipeService.searchRecipes(
+                " 김치 ",
+                List.of("한식"),
+                List.of("easy,medium"),
+                30,
+                "latest",
+                null,
+                24);
+
+        assertThat(result.getItems()).hasSize(1);
+        assertThat(result.getMatchCount()).isEqualTo(12L);
+        assertThat(result.getRelatedTags()).hasSize(1);
+        assertThat(result.getRelatedTags().get(0).getName())
+                .isEqualTo("집밥");
+
+        ArgumentCaptor<RecipeSearchQuery> captor =
+                ArgumentCaptor.forClass(RecipeSearchQuery.class);
+        verify(recipeMapper).searchPublicRecipes(captor.capture());
+
+        RecipeSearchQuery query = captor.getValue();
+        assertThat(query.getKeyword()).isEqualTo("김치");
+        assertThat(query.getTags()).containsExactly("한식");
+        assertThat(query.getDifficulties())
+                .containsExactly("easy", "medium");
+        assertThat(query.getLimit()).isEqualTo(25);
+    }
+
+    // LIKE 와일드카드 문자가 검색 범위를 넓히지 않도록 escape한다
+    @Test
+    @DisplayName("검색어 LIKE 특수문자 escape")
+    void searchRecipes_Like문자_escape() {
+        when(recipeMapper.searchPublicRecipes(any()))
+                .thenReturn(List.of());
+        when(recipeMapper.countPublicRecipes(any()))
+                .thenReturn(0L);
+        when(recipeMapper.findRelatedTags(any()))
+                .thenReturn(List.of());
+
+        recipeService.searchRecipes(
+                "50%_할인\\레시피",
+                null, null, null,
+                "latest", null, 24);
+
+        ArgumentCaptor<RecipeSearchQuery> captor =
+                ArgumentCaptor.forClass(RecipeSearchQuery.class);
+        verify(recipeMapper).searchPublicRecipes(captor.capture());
+
+        assertThat(captor.getValue().getKeyword())
+                .isEqualTo("50\\%\\_할인\\\\레시피");
+    }
+
+    // 공백만 있는 검색어는 매퍼 호출 전에 거부한다
+    @Test
+    @DisplayName("빈 검색어 → INVALID_INPUT")
+    void searchRecipes_빈검색어() {
+        assertInvalidInput(() -> recipeService.searchRecipes(
+                "   ", null, null, null,
+                "latest", null, 24));
+
+        verifyNoInteractions(recipeMapper);
+    }
+
+    // 100자를 초과하는 검색어는 거부한다
+    @Test
+    @DisplayName("검색어 100자 초과 → INVALID_INPUT")
+    void searchRecipes_검색어초과() {
+        assertInvalidInput(() -> recipeService.searchRecipes(
+                "가".repeat(101), null, null, null,
+                "latest", null, 24));
+
+        verifyNoInteractions(recipeMapper);
+    }
+
+    // 자동완성은 기본 5개를 요청하고 조회 결과를 응답으로 변환한다
+    @Test
+    @DisplayName("제목 자동완성 기본 조회")
+    void getSuggestions_기본조회() {
+        RecipeSuggestion suggestion = suggestion(
+                "초간단 김치찌개", 12L);
+
+        when(recipeMapper.findTitleSuggestions("김치", 5))
+                .thenReturn(List.of(suggestion));
+
+        RecipeSuggestionListResponse result =
+                recipeService.getSuggestions(" 김치 ", null);
+
+        assertThat(result.getItems()).hasSize(1);
+        assertThat(result.getItems().get(0).getKeyword())
+                .isEqualTo("초간단 김치찌개");
+        assertThat(result.getItems().get(0).getMatchCount())
+                .isEqualTo(12L);
+    }
+
+    // 자동완성 개수는 최대 10개까지만 허용한다
+    @Test
+    @DisplayName("자동완성 limit 초과 → INVALID_INPUT")
+    void getSuggestions_limit초과() {
+        assertInvalidInput(() ->
+                recipeService.getSuggestions("김치", 11));
+
+        verifyNoInteractions(recipeMapper);
+    }
+
     private RecipeListItem recipe(Long id, String title) {
         RecipeListItem recipe = new RecipeListItem();
         recipe.setId(id);
@@ -223,6 +347,21 @@ class RecipeServiceTest {
         row.setRecipeId(recipeId);
         row.setTagName(tagName);
         return row;
+    }
+
+    private TagCount tagCount(Long id, String name, Long recipeCount) {
+        TagCount tag = new TagCount();
+        tag.setId(id);
+        tag.setName(name);
+        tag.setRecipeCount(recipeCount);
+        return tag;
+    }
+
+    private RecipeSuggestion suggestion(String keyword, Long matchCount) {
+        RecipeSuggestion suggestion = new RecipeSuggestion();
+        suggestion.setKeyword(keyword);
+        suggestion.setMatchCount(matchCount);
+        return suggestion;
     }
 
     private void assertInvalidInput(Runnable action) {

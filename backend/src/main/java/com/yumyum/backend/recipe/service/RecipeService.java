@@ -4,9 +4,14 @@ import com.yumyum.backend.common.exception.BusinessException;
 import com.yumyum.backend.common.exception.ErrorCode;
 import com.yumyum.backend.recipe.dto.RecipeListItemResponse;
 import com.yumyum.backend.recipe.dto.RecipeListResponse;
+import com.yumyum.backend.recipe.dto.RecipeSearchResponse;
+import com.yumyum.backend.recipe.dto.RecipeSuggestionListResponse;
+import com.yumyum.backend.recipe.dto.RecipeSuggestionResponse;
+import com.yumyum.backend.recipe.dto.TagCountResponse;
 import com.yumyum.backend.recipe.mapper.RecipeMapper;
 import com.yumyum.backend.recipe.query.RecipeListItem;
 import com.yumyum.backend.recipe.query.RecipeListQuery;
+import com.yumyum.backend.recipe.query.RecipeSearchQuery;
 import com.yumyum.backend.recipe.query.RecipeTagRow;
 import com.yumyum.backend.recipe.support.RecipeCursor;
 import com.yumyum.backend.recipe.support.RecipeCursorCodec;
@@ -28,6 +33,8 @@ public class RecipeService {
 
     private static final int DEFAULT_LIMIT = 24;
     private static final int MAX_LIMIT = 60;
+    private static final int DEFAULT_SUGGESTION_LIMIT = 5;
+    private static final int MAX_SUGGESTION_LIMIT = 10;
 
     private static final Set<String> ALLOWED_SORTS =
             Set.of("latest", "popular", "shortest");
@@ -50,6 +57,93 @@ public class RecipeService {
             String encodedCursor,
             Integer requestedLimit) {
 
+        RecipeQueryCondition condition = validateCondition(
+                tags, difficulties, maxMinutes,
+                sort, encodedCursor, requestedLimit);
+
+        RecipeListQuery query = new RecipeListQuery(
+                condition.getTags(),
+                condition.getDifficulties(),
+                condition.getMaxMinutes(),
+                condition.getSort(),
+                condition.getCursor(),
+                condition.getLimit() + 1
+        );
+
+        RecipePageResult page = buildPage(
+                recipeMapper.findPublicRecipes(query),
+                condition.getLimit(),
+                condition.getSort());
+
+        return new RecipeListResponse(page.getItems(), page.getNextCursor());
+    }
+
+    // 제목 검색과 필터 조건을 적용해 공개 레시피와 관련 태그를 조회한다
+    public RecipeSearchResponse searchRecipes(
+            String keyword,
+            List<String> tags,
+            List<String> difficulties,
+            Integer maxMinutes,
+            String sort,
+            String encodedCursor,
+            Integer requestedLimit) {
+
+        String normalizedKeyword = validateKeyword(keyword);
+        RecipeQueryCondition condition = validateCondition(
+                tags, difficulties, maxMinutes,
+                sort, encodedCursor, requestedLimit);
+
+        RecipeSearchQuery query = new RecipeSearchQuery(
+                escapeLike(normalizedKeyword),
+                condition.getTags(),
+                condition.getDifficulties(),
+                condition.getMaxMinutes(),
+                condition.getSort(),
+                condition.getCursor(),
+                condition.getLimit() + 1);
+
+        RecipePageResult page = buildPage(
+                recipeMapper.searchPublicRecipes(query),
+                condition.getLimit(),
+                condition.getSort());
+
+        long matchCount = recipeMapper.countPublicRecipes(query);
+        List<TagCountResponse> relatedTags = recipeMapper.findRelatedTags(query).stream()
+                .map(TagCountResponse::new)
+                .toList();
+
+        return new RecipeSearchResponse(
+                page.getItems(),
+                matchCount,
+                relatedTags,
+                page.getNextCursor());
+    }
+
+    // 입력 문구와 일치하는 공개 레시피 제목 자동완성 목록을 조회한다
+    public RecipeSuggestionListResponse getSuggestions(
+            String keyword,
+            Integer requestedLimit) {
+
+        String normalizedKeyword = validateKeyword(keyword);
+        int limit = validateSuggestionLimit(requestedLimit);
+
+        List<RecipeSuggestionResponse> items = recipeMapper.findTitleSuggestions(
+                        escapeLike(normalizedKeyword), limit).stream()
+                .map(RecipeSuggestionResponse::new)
+                .toList();
+
+        return new RecipeSuggestionListResponse(items);
+    }
+
+    // 목록과 검색에서 사용하는 필터·정렬·커서 조건을 검증하고 정규화한다
+    private RecipeQueryCondition validateCondition(
+            List<String> tags,
+            List<String> difficulties,
+            Integer maxMinutes,
+            String sort,
+            String encodedCursor,
+            Integer requestedLimit) {
+
         String normalizedSort = normalizeSort(sort);
         int limit = validateLimit(requestedLimit);
         List<String> normalizedTags = normalizeValues(tags);
@@ -61,38 +155,40 @@ public class RecipeService {
         RecipeCursor cursor = recipeCursorCodec.decode(encodedCursor);
         validateCursor(cursor, normalizedSort);
 
-        RecipeListQuery query = new RecipeListQuery(
+        return new RecipeQueryCondition(
                 normalizedTags,
                 normalizedDifficulties,
                 maxMinutes,
                 normalizedSort,
                 cursor,
-                limit + 1
-        );
+                limit);
+    }
 
-        List<RecipeListItem> queriedRecipes =
-                new ArrayList<>(recipeMapper.findPublicRecipes(query));
+    // 초과 조회 항목을 제거하고 태그 목록과 다음 페이지 커서를 조립한다
+    private RecipePageResult buildPage(
+            List<RecipeListItem> queriedRecipes,
+            int limit,
+            String sort) {
 
-        boolean hasNext = queriedRecipes.size() > limit;
+        List<RecipeListItem> pageRecipes = new ArrayList<>(queriedRecipes);
+        boolean hasNext = pageRecipes.size() > limit;
         if (hasNext) {
-            queriedRecipes.remove(queriedRecipes.size() - 1);
+            pageRecipes.remove(pageRecipes.size() - 1);
         }
 
-        Map<Long, List<String>> tagsByRecipeId = findTagsByRecipeId(queriedRecipes);
-
-        List<RecipeListItemResponse> items = queriedRecipes.stream()
+        Map<Long, List<String>> tagsByRecipeId = findTagsByRecipeId(pageRecipes);
+        List<RecipeListItemResponse> items = pageRecipes.stream()
                 .map(recipe -> new RecipeListItemResponse(
                         recipe,
                         tagsByRecipeId.getOrDefault(recipe.getId(), List.of())))
                 .toList();
 
-        String nextCursor = hasNext && !queriedRecipes.isEmpty()
+        String nextCursor = hasNext && !pageRecipes.isEmpty()
                 ? recipeCursorCodec.encode(
-                        createCursor(normalizedSort,
-                                queriedRecipes.get(queriedRecipes.size() - 1)))
+                        createCursor(sort, pageRecipes.get(pageRecipes.size() - 1)))
                 : null;
 
-        return new RecipeListResponse(items, nextCursor);
+        return new RecipePageResult(items, nextCursor);
     }
 
     // 정렬값이 없으면 최신순을 적용하고 지원하지 않는 값은 거부한다
@@ -111,6 +207,39 @@ public class RecipeService {
     private int validateLimit(Integer requestedLimit) {
         int limit = requestedLimit == null ? DEFAULT_LIMIT : requestedLimit;
         if (limit < 1 || limit > MAX_LIMIT) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+        return limit;
+    }
+
+    // 검색어의 앞뒤 공백을 제거하고 1자 이상 100자 이하인지 검증한다
+    private String validateKeyword(String keyword) {
+        if (keyword == null) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+
+        String normalized = keyword.trim();
+        if (normalized.isEmpty() || normalized.length() > 100) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+        return normalized;
+    }
+
+    // LIKE 검색에서 %, _, 역슬래시가 와일드카드로 동작하지 않도록 변환한다
+    private String escapeLike(String keyword) {
+        return keyword
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_");
+    }
+
+    // 자동완성 개수가 1개 이상 10개 이하인지 검증한다
+    private int validateSuggestionLimit(Integer requestedLimit) {
+        int limit = requestedLimit == null
+                ? DEFAULT_SUGGESTION_LIMIT
+                : requestedLimit;
+
+        if (limit < 1 || limit > MAX_SUGGESTION_LIMIT) {
             throw new BusinessException(ErrorCode.INVALID_INPUT);
         }
         return limit;

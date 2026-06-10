@@ -1,6 +1,8 @@
 package com.yumyum.backend.recipe.controller;
 
 import com.yumyum.backend.recipe.dto.RecipeListResponse;
+import com.yumyum.backend.recipe.dto.RecipeSearchResponse;
+import com.yumyum.backend.recipe.dto.RecipeSuggestionListResponse;
 import com.yumyum.backend.recipe.service.RecipeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -29,5 +31,27 @@ public class RecipeController {
             @RequestParam(defaultValue = "24") Integer limit) {
         return ResponseEntity.ok(recipeService.getRecipes(
                 tags, difficulties, maxMinutes, sort, cursor, limit));
+    }
+
+    // 제목과 필터 조건에 맞는 공개 레시피를 검색한다
+    @GetMapping("/search")
+    public ResponseEntity<RecipeSearchResponse> searchRecipes(
+            @RequestParam String q,
+            @RequestParam(required = false) List<String> tags,
+            @RequestParam(required = false) List<String> difficulties,
+            @RequestParam(name = "max_minutes", required = false) Integer maxMinutes,
+            @RequestParam(defaultValue = "latest") String sort,
+            @RequestParam(required = false) String cursor,
+            @RequestParam(defaultValue = "24") Integer limit) {
+        return ResponseEntity.ok(recipeService.searchRecipes(
+                q, tags, difficulties, maxMinutes, sort, cursor, limit));
+    }
+
+    // 입력 문구를 포함하는 공개 레시피 제목 자동완성 목록을 조회한다
+    @GetMapping("/search/suggestions")
+    public ResponseEntity<RecipeSuggestionListResponse> getSuggestions(
+            @RequestParam String q,
+            @RequestParam(defaultValue = "5") Integer limit) {
+        return ResponseEntity.ok(recipeService.getSuggestions(q, limit));
     }
 }

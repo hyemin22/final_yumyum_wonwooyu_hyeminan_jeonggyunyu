@@ -6,6 +6,8 @@ import com.yumyum.backend.common.exception.ErrorCode;
 import com.yumyum.backend.common.exception.GlobalExceptionHandler;
 import com.yumyum.backend.config.SecurityConfig;
 import com.yumyum.backend.recipe.dto.RecipeListResponse;
+import com.yumyum.backend.recipe.dto.RecipeSearchResponse;
+import com.yumyum.backend.recipe.dto.RecipeSuggestionListResponse;
 import com.yumyum.backend.recipe.service.RecipeService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -99,6 +101,86 @@ class RecipeControllerTest {
     @DisplayName("페이지 크기 타입 오류 → 400 INVALID_INPUT")
     void getRecipes_limit타입오류_400() throws Exception {
         mockMvc.perform(get("/recipes")
+                        .queryParam("limit", "invalid"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code")
+                        .value("INVALID_INPUT"));
+    }
+
+    // 인증 없이 제목과 필터 조건으로 공개 레시피를 검색한다
+    @Test
+    @DisplayName("비로그인 레시피 검색 성공 → 200")
+    void searchRecipes_비로그인_성공() throws Exception {
+        when(recipeService.searchRecipes(
+                eq("김치"),
+                eq(List.of("한식")),
+                eq(List.of("easy", "medium")),
+                eq(30),
+                eq("popular"),
+                isNull(),
+                eq(24)))
+                .thenReturn(new RecipeSearchResponse(
+                        List.of(), 0L, List.of(), null));
+
+        mockMvc.perform(get("/recipes/search")
+                        .queryParam("q", "김치")
+                        .queryParam("tags", "한식")
+                        .queryParam("difficulties", "easy", "medium")
+                        .queryParam("max_minutes", "30")
+                        .queryParam("sort", "popular"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items").isArray())
+                .andExpect(jsonPath("$.match_count").value(0))
+                .andExpect(jsonPath("$.related_tags").isArray())
+                .andExpect(jsonPath("$.next_cursor").isEmpty());
+    }
+
+    // 인증 없이 공개 레시피 제목 자동완성 목록을 조회한다
+    @Test
+    @DisplayName("비로그인 제목 자동완성 성공 → 200")
+    void getSuggestions_비로그인_성공() throws Exception {
+        when(recipeService.getSuggestions("김치", 5))
+                .thenReturn(new RecipeSuggestionListResponse(List.of()));
+
+        mockMvc.perform(get("/recipes/search/suggestions")
+                        .queryParam("q", "김치"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items").isArray());
+    }
+
+    // 검색어가 누락되면 잘못된 요청 응답을 반환한다
+    @Test
+    @DisplayName("검색어 누락 → 400 INVALID_INPUT")
+    void searchRecipes_검색어누락_400() throws Exception {
+        mockMvc.perform(get("/recipes/search"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code")
+                        .value("INVALID_INPUT"));
+    }
+
+    // 서비스 검색어 검증 실패를 공통 오류 응답으로 반환한다
+    @Test
+    @DisplayName("빈 검색어 → 400 INVALID_INPUT")
+    void searchRecipes_빈검색어_400() throws Exception {
+        when(recipeService.searchRecipes(
+                eq(" "),
+                isNull(), isNull(), isNull(),
+                eq("latest"), isNull(), eq(24)))
+                .thenThrow(new BusinessException(ErrorCode.INVALID_INPUT));
+
+        mockMvc.perform(get("/recipes/search")
+                        .queryParam("q", " "))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code")
+                        .value("INVALID_INPUT"));
+    }
+
+    // 자동완성 페이지 크기의 타입이 잘못되면 공통 오류 응답을 반환한다
+    @Test
+    @DisplayName("자동완성 limit 타입 오류 → 400 INVALID_INPUT")
+    void getSuggestions_limit타입오류_400() throws Exception {
+        mockMvc.perform(get("/recipes/search/suggestions")
+                        .queryParam("q", "김치")
                         .queryParam("limit", "invalid"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code")

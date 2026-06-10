@@ -4,6 +4,41 @@
 
 <mapper namespace="com.yumyum.backend.recipe.mapper.RecipeMapper">
 
+    <sql id="searchFilters">
+        AND r.title LIKE CONCAT('%', #{keyword}, '%') ESCAPE '\\'
+
+        <!-- 선택한 태그를 모두 포함하는 레시피만 조회한다 -->
+        <if test="tags != null and !tags.isEmpty()">
+            AND r.id IN (
+                SELECT selected_rt.recipe_id
+                FROM recipe_tag selected_rt
+                JOIN tag selected_t ON selected_t.id = selected_rt.tag_id
+                WHERE selected_t.name IN
+                <foreach collection="tags" item="tag"
+                         open="(" separator="," close=")">
+                    #{tag}
+                </foreach>
+                GROUP BY selected_rt.recipe_id
+                HAVING COUNT(DISTINCT selected_t.name) = #{tags.size}
+            )
+        </if>
+
+        <!-- 선택한 난이도 중 하나와 일치하는 레시피를 조회한다 -->
+        <if test="difficulties != null and !difficulties.isEmpty()">
+            AND r.difficulty IN
+            <foreach collection="difficulties" item="difficulty"
+                     open="(" separator="," close=")">
+                #{difficulty}
+            </foreach>
+        </if>
+
+        <!-- 설정한 최대 조리시간 이하의 레시피만 조회한다 -->
+        <if test="maxMinutes != null">
+            AND r.cook_minutes IS NOT NULL
+            AND r.cook_minutes &lt;= #{maxMinutes}
+        </if>
+    </sql>
+
     <!-- 공개 레시피 목록을 필터, 정렬, 커서 조건에 따라 조회한다 -->
     <select id="findPublicRecipes"
             parameterType="com.yumyum.backend.recipe.query.RecipeListQuery"
@@ -115,6 +150,137 @@
             </otherwise>
         </choose>
 
+        LIMIT #{limit}
+    </select>
+
+    <!-- 제목과 필터 조건에 맞는 공개 레시피 목록을 조회한다 -->
+    <select id="searchPublicRecipes"
+            parameterType="com.yumyum.backend.recipe.query.RecipeSearchQuery"
+            resultType="com.yumyum.backend.recipe.query.RecipeListItem">
+        SELECT r.id,
+               r.title,
+               r.thumbnail_url AS thumbnailUrl,
+               r.source,
+               r.duration_sec AS durationSec,
+               r.cook_minutes AS cookMinutes,
+               r.difficulty,
+               r.kcal,
+               r.save_count AS saveCount,
+               r.created_at AS createdAt
+        FROM recipe r
+        WHERE r.status = 'live'
+
+        <include refid="searchFilters"/>
+
+        <if test="cursor != null and sort == 'latest'">
+            AND (
+                r.created_at &lt; #{cursor.createdAt}
+                OR (
+                    r.created_at = #{cursor.createdAt}
+                    AND r.id &lt; #{cursor.id}
+                )
+            )
+        </if>
+
+        <if test="cursor != null and sort == 'popular'">
+            AND (
+                r.save_count &lt; #{cursor.saveCount}
+                OR (
+                    r.save_count = #{cursor.saveCount}
+                    AND r.id &lt; #{cursor.id}
+                )
+            )
+        </if>
+
+        <if test="cursor != null
+                  and sort == 'shortest'
+                  and cursor.cookMinutes != null">
+            AND (
+                (
+                    r.cook_minutes IS NOT NULL
+                    AND (
+                        r.cook_minutes &gt; #{cursor.cookMinutes}
+                        OR (
+                            r.cook_minutes = #{cursor.cookMinutes}
+                            AND r.id &lt; #{cursor.id}
+                        )
+                    )
+                )
+                OR r.cook_minutes IS NULL
+            )
+        </if>
+
+        <if test="cursor != null
+                  and sort == 'shortest'
+                  and cursor.cookMinutes == null">
+            AND r.cook_minutes IS NULL
+            AND r.id &lt; #{cursor.id}
+        </if>
+
+        <choose>
+            <when test="sort == 'popular'">
+                ORDER BY r.save_count DESC, r.id DESC
+            </when>
+            <when test="sort == 'shortest'">
+                ORDER BY r.cook_minutes IS NULL ASC,
+                         r.cook_minutes ASC,
+                         r.id DESC
+            </when>
+            <otherwise>
+                ORDER BY r.created_at DESC, r.id DESC
+            </otherwise>
+        </choose>
+
+        LIMIT #{limit}
+    </select>
+
+    <!-- 커서와 페이지 크기를 제외한 검색 결과 전체 개수를 조회한다 -->
+    <select id="countPublicRecipes"
+            parameterType="com.yumyum.backend.recipe.query.RecipeSearchQuery"
+            resultType="long">
+        SELECT COUNT(*)
+        FROM recipe r
+        WHERE r.status = 'live'
+        <include refid="searchFilters"/>
+    </select>
+
+    <!-- 검색 결과에 함께 포함된 미선택 태그를 사용 횟수순으로 조회한다 -->
+    <select id="findRelatedTags"
+            parameterType="com.yumyum.backend.recipe.query.RecipeSearchQuery"
+            resultType="com.yumyum.backend.recipe.query.TagCount">
+        SELECT t.id,
+               t.name,
+               COUNT(DISTINCT r.id) AS recipeCount
+        FROM recipe r
+        JOIN recipe_tag rt ON rt.recipe_id = r.id
+        JOIN tag t ON t.id = rt.tag_id
+        WHERE r.status = 'live'
+
+        <include refid="searchFilters"/>
+
+        <if test="tags != null and !tags.isEmpty()">
+            AND t.name NOT IN
+            <foreach collection="tags" item="tag"
+                     open="(" separator="," close=")">
+                #{tag}
+            </foreach>
+        </if>
+
+        GROUP BY t.id, t.name
+        ORDER BY recipeCount DESC, t.name ASC
+        LIMIT 8
+    </select>
+
+    <!-- 입력 문구를 포함하는 실제 공개 레시피 제목을 자동완성 후보로 조회한다 -->
+    <select id="findTitleSuggestions"
+            resultType="com.yumyum.backend.recipe.query.RecipeSuggestion">
+        SELECT r.title AS keyword,
+               COUNT(*) AS matchCount
+        FROM recipe r
+        WHERE r.status = 'live'
+          AND r.title LIKE CONCAT('%', #{keyword}, '%') ESCAPE '\\'
+        GROUP BY r.title
+        ORDER BY matchCount DESC, r.title ASC
         LIMIT #{limit}
     </select>
 

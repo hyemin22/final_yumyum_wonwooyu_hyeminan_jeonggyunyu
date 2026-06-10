@@ -50,7 +50,13 @@ public class SecurityConfig {
                                 "/auth/token/refresh",
                                 "/auth/kakao"
                         ).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/recipes").permitAll()
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/recipes",
+                                "/recipes/search",
+                                "/recipes/search/suggestions",
+                                "/tags"
+                        ).permitAll()
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .anyRequest().authenticated()
                 )
