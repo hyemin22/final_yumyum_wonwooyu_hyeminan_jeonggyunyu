@@ -71,8 +71,18 @@ const refreshHttp = axios.create({
   timeout: 10_000,
 })
 
-http.interceptors.request.use((config) => {
-  const token = localStorage.getItem('access_token')
+async function getAccessToken(): Promise<string | null> {
+  try {
+    // lazy import — 순환 import 차단 + pinia 미활성 시점(부트스트랩 이전) 호출 방어
+    const { useAuthStore } = await import('@/stores/auth')
+    return useAuthStore().accessToken
+  } catch {
+    return null
+  }
+}
+
+http.interceptors.request.use(async (config) => {
+  const token = await getAccessToken()
   if (token) config.headers.Authorization = `Bearer ${token}`
   return config
 })
