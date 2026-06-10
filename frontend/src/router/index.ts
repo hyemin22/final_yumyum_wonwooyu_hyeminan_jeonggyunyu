@@ -7,47 +7,47 @@ const router = createRouter({
     {
       path: '/',
       name: 'intro',
-      component: () => import('../pages/auth/IntroPage.vue'),
+      component: () => import('@/pages/auth/IntroPage.vue'),
     },
     {
       path: '/auth/login',
       name: 'auth-login',
-      component: () => import('../pages/auth/EmailLoginPage.vue'),
+      component: () => import('@/pages/auth/EmailLoginPage.vue'),
     },
     {
       path: '/auth/signup',
       name: 'auth-signup',
-      component: () => import('../pages/auth/EmailSignupPage.vue'),
+      component: () => import('@/pages/auth/EmailSignupPage.vue'),
     },
     {
       path: '/onboard',
       name: 'onboard',
-      component: () => import('../pages/onboard/OnboardEntryPage.vue'),
+      component: () => import('@/pages/onboard/OnboardEntryPage.vue'),
     },
     {
       path: '/onboard/profile',
       name: 'onboard-profile',
-      component: () => import('../pages/onboard/app/ProfileStepPage.vue'),
+      component: () => import('@/pages/onboard/app/ProfileStepPage.vue'),
     },
     {
       path: '/onboard/body',
       name: 'onboard-body',
-      component: () => import('../pages/onboard/app/BodyStepPage.vue'),
+      component: () => import('@/pages/onboard/app/BodyStepPage.vue'),
     },
     {
       path: '/onboard/goal',
       name: 'onboard-goal',
-      component: () => import('../pages/onboard/app/GoalStepPage.vue'),
+      component: () => import('@/pages/onboard/app/GoalStepPage.vue'),
     },
     {
       path: '/home',
       name: 'home',
-      component: () => import('../pages/home/HomePage.vue'),
+      component: () => import('@/pages/home/HomePage.vue'),
     },
     {
       path: '/capture',
       name: 'capture',
-      component: () => import('../pages/capture/CaptureStep1Page.vue'),
+      component: () => import('@/pages/capture/CaptureStep1Page.vue'),
     },
   ],
 })
