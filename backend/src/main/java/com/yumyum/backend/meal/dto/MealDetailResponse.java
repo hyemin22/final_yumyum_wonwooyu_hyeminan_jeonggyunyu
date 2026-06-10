@@ -38,11 +38,11 @@ public class MealDetailResponse {
 
     private final List<MealFoodItemResponse> items;
 
-    public MealDetailResponse(MealEntry entry, List<MealFoodItem> items) {
+    public MealDetailResponse(MealEntry entry, List<MealFoodItem> items, String photoUrl) {
         this.id = entry.getId();
         this.slot = entry.getSlot();
         this.slotLabel = entry.getSlotLabel();
-        this.photoUrl = entry.getPhotoUrl();
+        this.photoUrl = photoUrl;
         this.status = entry.getStatus();
         this.eatenAt = entry.getEatenAt();
         this.kcal = entry.getKcal();

@@ -1,5 +1,6 @@
 package com.yumyum.backend.meal.service;
 
+import com.yumyum.backend.common.storage.PhotoStorage;
 import com.yumyum.backend.meal.analyzer.EstimatedFoodItem;
 import com.yumyum.backend.meal.analyzer.MealAnalysisResult;
 import com.yumyum.backend.meal.analyzer.MealAnalyzer;
@@ -19,6 +20,7 @@ public class MealAnalysisService {
     private final MealEntryMapper mealEntryMapper;
     private final MealFoodItemMapper mealFoodItemMapper;
     private final MealAnalyzer mealAnalyzer;
+    private final PhotoStorage photoStorage;
 
     @Async
     @Transactional
@@ -29,7 +31,8 @@ public class MealAnalysisService {
         }
 
         try {
-            MealAnalysisResult result = mealAnalyzer.analyze(entry.getPhotoUrl());
+            String photoUrl = photoStorage.toUrl(entry.getPhotoUrl());
+            MealAnalysisResult result = mealAnalyzer.analyze(photoUrl);
             for (EstimatedFoodItem estimated : result.getItems()) {
                 mealFoodItemMapper.insert(toAiEstimatedItem(mealEntryId, estimated));
             }

@@ -34,11 +34,11 @@ public class MealSummaryResponse {
     @JsonProperty("fat_g")
     private final Float fatG;
 
-    public MealSummaryResponse(MealEntry entry) {
+    public MealSummaryResponse(MealEntry entry, String photoUrl) {
         this.id = entry.getId();
         this.slot = entry.getSlot();
         this.slotLabel = entry.getSlotLabel();
-        this.photoUrl = entry.getPhotoUrl();
+        this.photoUrl = photoUrl;
         this.status = entry.getStatus();
         this.eatenAt = entry.getEatenAt();
         this.kcal = entry.getKcal();

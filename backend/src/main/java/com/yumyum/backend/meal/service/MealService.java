@@ -16,7 +16,7 @@ import com.yumyum.backend.meal.dto.UpdateMealRequest;
 import com.yumyum.backend.meal.mapper.FoodMapper;
 import com.yumyum.backend.meal.mapper.MealEntryMapper;
 import com.yumyum.backend.meal.mapper.MealFoodItemMapper;
-import com.yumyum.backend.meal.storage.PhotoStorage;
+import com.yumyum.backend.common.storage.PhotoStorage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,14 +40,14 @@ public class MealService {
     private final MealAnalysisService mealAnalysisService;
 
     public MealCreateResponse registerMeal(Long userId, MultipartFile photo, String slot, String slotLabel, LocalDateTime eatenAt) {
-        String photoUrl = photoStorage.store(photo);
+        String photoKey = photoStorage.store(photo, "meals/" + userId);
 
         MealEntry entry = new MealEntry();
         entry.setUserId(userId);
         entry.setEatenAt(eatenAt);
         entry.setSlot(slot);
         entry.setSlotLabel(slotLabel);
-        entry.setPhotoUrl(photoUrl);
+        entry.setPhotoUrl(photoKey);
         entry.setStatus("uploaded");
         mealEntryMapper.insert(entry);
 
@@ -62,14 +62,14 @@ public class MealService {
         LocalDateTime start = date.atStartOfDay();
         LocalDateTime end = start.plusDays(1);
         return mealEntryMapper.findByUserAndDateRange(userId, start, end).stream()
-                .map(MealSummaryResponse::new)
+                .map(entry -> new MealSummaryResponse(entry, resolvePhotoUrl(entry)))
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public MealDetailResponse getMeal(Long userId, Long mealId) {
         MealEntry entry = findOwnedMeal(userId, mealId);
-        return new MealDetailResponse(entry, mealFoodItemMapper.findByMealEntryId(mealId));
+        return new MealDetailResponse(entry, mealFoodItemMapper.findByMealEntryId(mealId), resolvePhotoUrl(entry));
     }
 
     @Transactional(readOnly = true)
@@ -87,7 +87,7 @@ public class MealService {
         if (request.getFatG() != null) entry.setFatG(request.getFatG());
         mealEntryMapper.updateFields(entry);
 
-        return new MealDetailResponse(entry, mealFoodItemMapper.findByMealEntryId(mealId));
+        return new MealDetailResponse(entry, mealFoodItemMapper.findByMealEntryId(mealId), resolvePhotoUrl(entry));
     }
 
     public void deleteMeal(Long userId, Long mealId) {
@@ -182,6 +182,12 @@ public class MealService {
             throw new BusinessException(ErrorCode.MEAL_ITEM_NOT_FOUND);
         }
         return item;
+    }
+
+    // meal_entry.photo_url에는 S3 key가 저장됨 → 응답 시 presigned URL로 변환
+    private String resolvePhotoUrl(MealEntry entry) {
+        String photoKey = entry.getPhotoUrl();
+        return photoKey != null ? photoStorage.toUrl(photoKey) : null;
     }
 
     private Food findFood(Long foodId) {

@@ -9,7 +9,7 @@ import com.yumyum.backend.meal.dto.*;
 import com.yumyum.backend.meal.mapper.FoodMapper;
 import com.yumyum.backend.meal.mapper.MealEntryMapper;
 import com.yumyum.backend.meal.mapper.MealFoodItemMapper;
-import com.yumyum.backend.meal.storage.PhotoStorage;
+import com.yumyum.backend.common.storage.PhotoStorage;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -73,7 +73,7 @@ class MealServiceTest {
     @DisplayName("끼니 등록 — 사진 저장 후 분석 시작, status=analyzing 즉시 반환")
     void registerMeal_성공() {
         MultipartFile photo = mock(MultipartFile.class);
-        when(photoStorage.store(photo)).thenReturn("https://stub-storage.local/meal-photos/abc.jpg");
+        when(photoStorage.store(eq(photo), anyString())).thenReturn("meals/1/abc.jpg");
         doAnswer(invocation -> {
             MealEntry entry = invocation.getArgument(0);
             entry.setId(10L);
