@@ -19,4 +19,25 @@
         LIMIT #{limit}
     </select>
 
+    <!-- 존재하지 않는 태그를 유니크 제약 충돌 없이 일괄 생성한다 -->
+    <insert id="insertIgnoreTags">
+        INSERT IGNORE INTO tag (name)
+        VALUES
+        <foreach collection="tagNames" item="name" separator=",">
+            (#{name})
+        </foreach>
+    </insert>
+
+    <!-- 태그 이름 목록에 대응하는 태그 ID를 조회한다 -->
+    <select id="findTagIdsByNames" resultType="long">
+        SELECT id
+        FROM tag
+        WHERE name IN
+        <foreach collection="tagNames" item="name"
+                 open="(" separator="," close=")">
+            #{name}
+        </foreach>
+        ORDER BY id
+    </select>
+
 </mapper>

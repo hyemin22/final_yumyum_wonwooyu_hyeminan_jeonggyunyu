@@ -3,15 +3,20 @@ package com.yumyum.backend.recipe.controller;
 import com.yumyum.backend.recipe.dto.RecipeChapterListResponse;
 import com.yumyum.backend.recipe.dto.RecipeDetailResponse;
 import com.yumyum.backend.recipe.dto.RecipeListResponse;
+import com.yumyum.backend.recipe.dto.RecipeMetaUpdateRequest;
+import com.yumyum.backend.recipe.dto.RecipeNutritionUpdateRequest;
 import com.yumyum.backend.recipe.dto.RecipeSearchResponse;
 import com.yumyum.backend.recipe.dto.RecipeSuggestionListResponse;
 import com.yumyum.backend.recipe.service.RecipeService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -75,5 +80,26 @@ public class RecipeController {
             @AuthenticationPrincipal Long userId) {
         return ResponseEntity.ok(
                 recipeService.getRecipeChapters(recipeId, userId));
+    }
+
+    // OWNER가 레시피 제목과 태그를 수정한다.
+    @PatchMapping("/{recipeId}")
+    public ResponseEntity<Void> updateRecipeMeta(
+            @PathVariable Long recipeId,
+            @AuthenticationPrincipal Long userId,
+            @Valid @RequestBody RecipeMetaUpdateRequest request) {
+        recipeService.updateRecipeMeta(recipeId, userId, request);
+        return ResponseEntity.noContent().build();
+    }
+
+    // OWNER가 레시피 전체 분량의 예상 영양성분을 수정한다.
+    @PatchMapping("/{recipeId}/nutrition")
+    public ResponseEntity<Void> updateRecipeNutrition(
+            @PathVariable Long recipeId,
+            @AuthenticationPrincipal Long userId,
+            @Valid @RequestBody RecipeNutritionUpdateRequest request) {
+        recipeService.updateRecipeNutrition(
+                recipeId, userId, request);
+        return ResponseEntity.noContent().build();
     }
 }

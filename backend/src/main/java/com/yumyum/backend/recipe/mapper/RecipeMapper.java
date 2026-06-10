@@ -1,5 +1,6 @@
 package com.yumyum.backend.recipe.mapper;
 
+import com.yumyum.backend.recipe.dto.RecipeNutritionUpdateRequest;
 import com.yumyum.backend.recipe.query.RecipeChapter;
 import com.yumyum.backend.recipe.query.RecipeDetail;
 import com.yumyum.backend.recipe.query.RecipeIngredient;
@@ -57,4 +58,22 @@ public interface RecipeMapper {
     boolean existsSavedRecipe(
             @Param("userId") Long userId,
             @Param("recipeId") Long recipeId);
+
+    // 레시피 제목을 수정한다.
+    void updateRecipeTitle(
+            @Param("recipeId") Long recipeId,
+            @Param("title") String title);
+
+    // 레시피 전체 분량의 예상 영양성분 중 전달된 값을 수정한다.
+    void updateRecipeNutrition(
+            @Param("recipeId") Long recipeId,
+            @Param("request") RecipeNutritionUpdateRequest request);
+
+    // 레시피에 연결된 기존 태그를 모두 제거한다.
+    void deleteRecipeTags(Long recipeId);
+
+    // 레시피와 태그의 연결을 일괄 생성한다.
+    void insertRecipeTags(
+            @Param("recipeId") Long recipeId,
+            @Param("tagIds") List<Long> tagIds);
 }

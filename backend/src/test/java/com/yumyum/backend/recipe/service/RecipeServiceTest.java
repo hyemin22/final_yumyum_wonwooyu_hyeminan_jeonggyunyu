@@ -5,9 +5,12 @@ import com.yumyum.backend.common.exception.ErrorCode;
 import com.yumyum.backend.recipe.dto.RecipeChapterListResponse;
 import com.yumyum.backend.recipe.dto.RecipeDetailResponse;
 import com.yumyum.backend.recipe.dto.RecipeListResponse;
+import com.yumyum.backend.recipe.dto.RecipeMetaUpdateRequest;
+import com.yumyum.backend.recipe.dto.RecipeNutritionUpdateRequest;
 import com.yumyum.backend.recipe.dto.RecipeSearchResponse;
 import com.yumyum.backend.recipe.dto.RecipeSuggestionListResponse;
 import com.yumyum.backend.recipe.mapper.RecipeMapper;
+import com.yumyum.backend.recipe.mapper.TagMapper;
 import com.yumyum.backend.recipe.query.RecipeChapter;
 import com.yumyum.backend.recipe.query.RecipeDetail;
 import com.yumyum.backend.recipe.query.RecipeIngredient;
@@ -23,8 +26,11 @@ import com.yumyum.backend.recipe.support.RecipeCursorCodec;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -40,6 +46,7 @@ import static org.mockito.Mockito.*;
 class RecipeServiceTest {
 
     @Mock RecipeMapper recipeMapper;
+    @Mock TagMapper tagMapper;
     @Mock RecipeCursorCodec recipeCursorCodec;
     @InjectMocks RecipeService recipeService;
 
@@ -491,6 +498,165 @@ class RecipeServiceTest {
                 .findChaptersByRecipeId(anyLong());
     }
 
+    // OWNER는 processing, review, live 상태에서 제목을 수정할 수 있다.
+    @ParameterizedTest
+    @ValueSource(strings = {"processing", "review", "live"})
+    @DisplayName("OWNER 수정 가능 상태의 레시피 제목 수정")
+    void updateRecipeMeta_수정가능상태(String status) {
+        when(recipeMapper.findRecipeDetail(1L))
+                .thenReturn(detail(1L, 3L, status));
+
+        RecipeMetaUpdateRequest request =
+                new RecipeMetaUpdateRequest();
+        request.setTitle("  초간단 덮밥  ");
+
+        recipeService.updateRecipeMeta(1L, 3L, request);
+
+        verify(recipeMapper)
+                .updateRecipeTitle(1L, "초간단 덮밥");
+        verify(recipeMapper, never())
+                .deleteRecipeTags(anyLong());
+    }
+
+    // 비OWNER는 레시피의 존재 여부를 알 수 없도록 수정 요청을 404로 처리한다.
+    @Test
+    @DisplayName("비OWNER 레시피 메타 수정 → RECIPE_NOT_FOUND")
+    void updateRecipeMeta_비OWNER_거부() {
+        when(recipeMapper.findRecipeDetail(1L))
+                .thenReturn(detail(1L, 3L, "review"));
+
+        RecipeMetaUpdateRequest request =
+                metaRequest("수정 제목", null);
+
+        assertRecipeNotFound(() ->
+                recipeService.updateRecipeMeta(1L, 9L, request));
+
+        verify(recipeMapper, never())
+                .updateRecipeTitle(anyLong(), anyString());
+    }
+
+    // failed 상태와 존재하지 않는 레시피는 수정 가능한 대상으로 노출하지 않는다.
+    @Test
+    @DisplayName("failed 또는 미존재 레시피 메타 수정 → RECIPE_NOT_FOUND")
+    void updateRecipeMeta_수정불가능레시피_거부() {
+        when(recipeMapper.findRecipeDetail(1L))
+                .thenReturn(detail(1L, 3L, "failed"));
+        when(recipeMapper.findRecipeDetail(99L))
+                .thenReturn(null);
+        RecipeMetaUpdateRequest request =
+                metaRequest("수정 제목", null);
+
+        assertRecipeNotFound(() ->
+                recipeService.updateRecipeMeta(1L, 3L, request));
+        assertRecipeNotFound(() ->
+                recipeService.updateRecipeMeta(99L, 3L, request));
+    }
+
+    // 태그의 공백과 중복을 제거한 뒤 기존 연결을 요청 목록으로 전체 교체한다.
+    @Test
+    @DisplayName("레시피 태그 정규화 및 전체 교체")
+    void updateRecipeMeta_태그전체교체() {
+        when(recipeMapper.findRecipeDetail(1L))
+                .thenReturn(detail(1L, 3L, "live"));
+        when(tagMapper.findTagIdsByNames(
+                List.of("한식", "고단백")))
+                .thenReturn(List.of(10L, 11L));
+
+        RecipeMetaUpdateRequest request = metaRequest(
+                null,
+                List.of(" 한식 ", "고단백", "한식"));
+
+        recipeService.updateRecipeMeta(1L, 3L, request);
+
+        InOrder order = inOrder(recipeMapper, tagMapper);
+        order.verify(recipeMapper).deleteRecipeTags(1L);
+        order.verify(tagMapper).insertIgnoreTags(
+                List.of("한식", "고단백"));
+        order.verify(tagMapper).findTagIdsByNames(
+                List.of("한식", "고단백"));
+        order.verify(recipeMapper).insertRecipeTags(
+                1L, List.of(10L, 11L));
+    }
+
+    // 빈 태그 목록은 기존 태그 연결만 제거하고 새 태그를 생성하지 않는다.
+    @Test
+    @DisplayName("레시피 태그 전체 제거")
+    void updateRecipeMeta_태그전체제거() {
+        when(recipeMapper.findRecipeDetail(1L))
+                .thenReturn(detail(1L, 3L, "review"));
+        RecipeMetaUpdateRequest request =
+                metaRequest(null, List.of());
+
+        recipeService.updateRecipeMeta(1L, 3L, request);
+
+        verify(recipeMapper).deleteRecipeTags(1L);
+        verifyNoInteractions(tagMapper);
+    }
+
+    // 수정 필드가 없거나 제목과 태그가 유효하지 않으면 매퍼 수정 전에 거부한다.
+    @Test
+    @DisplayName("빈 메타 요청과 잘못된 제목·태그 → INVALID_INPUT")
+    void updateRecipeMeta_잘못된입력() {
+        when(recipeMapper.findRecipeDetail(1L))
+                .thenReturn(detail(1L, 3L, "review"));
+
+        assertInvalidInput(() -> recipeService.updateRecipeMeta(
+                1L, 3L, new RecipeMetaUpdateRequest()));
+        assertInvalidInput(() -> recipeService.updateRecipeMeta(
+                1L, 3L, metaRequest("   ", null)));
+        assertInvalidInput(() -> recipeService.updateRecipeMeta(
+                1L, 3L, metaRequest(null, List.of("   "))));
+
+        verify(recipeMapper, never())
+                .updateRecipeTitle(anyLong(), anyString());
+        verify(recipeMapper, never())
+                .deleteRecipeTags(anyLong());
+    }
+
+    // OWNER는 영양성분 중 전달한 일부 필드만 수정 요청으로 전달할 수 있다.
+    @Test
+    @DisplayName("레시피 영양성분 일부 수정")
+    void updateRecipeNutrition_일부수정() {
+        when(recipeMapper.findRecipeDetail(1L))
+                .thenReturn(detail(1L, 3L, "live"));
+        RecipeNutritionUpdateRequest request =
+                new RecipeNutritionUpdateRequest();
+        request.setProteinG(32.0F);
+
+        recipeService.updateRecipeNutrition(
+                1L, 3L, request);
+
+        verify(recipeMapper)
+                .updateRecipeNutrition(1L, request);
+    }
+
+    // 영양 필드가 없거나 실수 값이 유한하지 않으면 수정 요청을 거부한다.
+    @Test
+    @DisplayName("빈 영양 요청과 NaN·무한대 → INVALID_INPUT")
+    void updateRecipeNutrition_잘못된입력() {
+        when(recipeMapper.findRecipeDetail(1L))
+                .thenReturn(detail(1L, 3L, "review"));
+
+        RecipeNutritionUpdateRequest nan =
+                nutritionRequest(Float.NaN);
+        RecipeNutritionUpdateRequest positiveInfinity =
+                nutritionRequest(Float.POSITIVE_INFINITY);
+        RecipeNutritionUpdateRequest negativeInfinity =
+                nutritionRequest(Float.NEGATIVE_INFINITY);
+
+        assertInvalidInput(() -> recipeService.updateRecipeNutrition(
+                1L, 3L, new RecipeNutritionUpdateRequest()));
+        assertInvalidInput(() -> recipeService.updateRecipeNutrition(
+                1L, 3L, nan));
+        assertInvalidInput(() -> recipeService.updateRecipeNutrition(
+                1L, 3L, positiveInfinity));
+        assertInvalidInput(() -> recipeService.updateRecipeNutrition(
+                1L, 3L, negativeInfinity));
+
+        verify(recipeMapper, never())
+                .updateRecipeNutrition(anyLong(), any());
+    }
+
     private RecipeListItem recipe(Long id, String title) {
         RecipeListItem recipe = new RecipeListItem();
         recipe.setId(id);
@@ -543,6 +709,24 @@ class RecipeServiceTest {
         recipe.setUpdatedAt(LocalDateTime.of(
                 2026, 6, 10, 10, 35));
         return recipe;
+    }
+
+    private RecipeMetaUpdateRequest metaRequest(
+            String title,
+            List<String> tags) {
+        RecipeMetaUpdateRequest request =
+                new RecipeMetaUpdateRequest();
+        request.setTitle(title);
+        request.setTags(tags);
+        return request;
+    }
+
+    private RecipeNutritionUpdateRequest nutritionRequest(
+            Float proteinG) {
+        RecipeNutritionUpdateRequest request =
+                new RecipeNutritionUpdateRequest();
+        request.setProteinG(proteinG);
+        return request;
     }
 
     private RecipeIngredient ingredient() {

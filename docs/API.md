@@ -83,8 +83,8 @@ ENT: RECIPE · RECIPE_INGREDIENT/STEP/CHAPTER · TAG
 | GET | /recipes/search/suggestions | 공개 레시피 제목 자동완성 · ?q=김치&limit=5 (동일 제목 공개 레시피 수 포함) |
 | GET | /recipes/{recipeId} | 상세 (메타·전체 분량 영양·재료·조리단계) · live 공개, 그 외 OWNER |
 | GET | /recipes/{recipeId}/chapters | 영상 챕터 (start_sec·end_sec·썸네일) · 상세과 동일한 공개 범위 |
-| PATCH | /recipes/{recipeId} | OWNER 메타 수정 · body { title?, tags? } |
-| PATCH | /recipes/{recipeId}/nutrition | OWNER 칼로리·영양성분 편집 |
+| PATCH | /recipes/{recipeId} | OWNER 메타 수정 · body { title?, tags? } · processing/review/live |
+| PATCH | /recipes/{recipeId}/nutrition | OWNER 전체 분량 칼로리·영양성분 편집 · processing/review/live |
 | PUT | /recipes/{recipeId}/ingredients | OWNER 재료 일괄 편집 · order_idx |
 | PUT | /recipes/{recipeId}/steps | OWNER 조리 단계 일괄 편집 · order_idx |
 | POST | /recipes/{recipeId}/publish | OWNER 검토 완료 후 공개 · review→live (영상 가져오기 기능에서 구현) |

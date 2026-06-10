@@ -7,11 +7,14 @@ import com.yumyum.backend.recipe.dto.RecipeChapterResponse;
 import com.yumyum.backend.recipe.dto.RecipeDetailResponse;
 import com.yumyum.backend.recipe.dto.RecipeListItemResponse;
 import com.yumyum.backend.recipe.dto.RecipeListResponse;
+import com.yumyum.backend.recipe.dto.RecipeMetaUpdateRequest;
+import com.yumyum.backend.recipe.dto.RecipeNutritionUpdateRequest;
 import com.yumyum.backend.recipe.dto.RecipeSearchResponse;
 import com.yumyum.backend.recipe.dto.RecipeSuggestionListResponse;
 import com.yumyum.backend.recipe.dto.RecipeSuggestionResponse;
 import com.yumyum.backend.recipe.dto.TagCountResponse;
 import com.yumyum.backend.recipe.mapper.RecipeMapper;
+import com.yumyum.backend.recipe.mapper.TagMapper;
 import com.yumyum.backend.recipe.query.RecipeDetail;
 import com.yumyum.backend.recipe.query.RecipeListItem;
 import com.yumyum.backend.recipe.query.RecipeListQuery;
@@ -50,6 +53,7 @@ public class RecipeService {
             Set.of(15, 30, 60);
 
     private final RecipeMapper recipeMapper;
+    private final TagMapper tagMapper;
     private final RecipeCursorCodec recipeCursorCodec;
 
     // 공개 레시피를 필터·정렬 조건에 따라 조회하고 다음 페이지 커서를 생성한다
@@ -167,6 +171,125 @@ public class RecipeService {
                         .toList();
 
         return new RecipeChapterListResponse(items);
+    }
+
+    // OWNER가 수정 가능한 상태의 레시피 제목과 태그 연결을 변경한다.
+    @Transactional
+    public void updateRecipeMeta(
+            Long recipeId,
+            Long userId,
+            RecipeMetaUpdateRequest request) {
+        findEditableRecipe(recipeId, userId);
+
+        String title = normalizeTitle(request.getTitle());
+        List<String> tags = normalizeTags(request.getTags());
+        if (title == null && tags == null) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+
+        if (title != null) {
+            recipeMapper.updateRecipeTitle(recipeId, title);
+        }
+        if (tags != null) {
+            replaceRecipeTags(recipeId, tags);
+        }
+    }
+
+    // OWNER가 수정 가능한 레시피의 전체 분량 예상 영양성분을 변경한다.
+    @Transactional
+    public void updateRecipeNutrition(
+            Long recipeId,
+            Long userId,
+            RecipeNutritionUpdateRequest request) {
+        findEditableRecipe(recipeId, userId);
+        validateNutritionRequest(request);
+        recipeMapper.updateRecipeNutrition(recipeId, request);
+    }
+
+    // 레시피의 소유권과 수정 가능한 상태를 확인한다.
+    private RecipeDetail findEditableRecipe(
+            Long recipeId,
+            Long userId) {
+        RecipeDetail recipe = recipeMapper.findRecipeDetail(recipeId);
+        boolean editable = recipe != null
+                && userId != null
+                && userId.equals(recipe.getUploaderUserId())
+                && Set.of("processing", "review", "live")
+                        .contains(recipe.getStatus());
+
+        if (!editable) {
+            throw new BusinessException(ErrorCode.RECIPE_NOT_FOUND);
+        }
+        return recipe;
+    }
+
+    // 제목의 앞뒤 공백을 제거하고 빈 문자열과 최대 길이를 검증한다.
+    private String normalizeTitle(String title) {
+        if (title == null) {
+            return null;
+        }
+
+        String normalized = title.trim();
+        if (normalized.isEmpty() || normalized.length() > 255) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+        return normalized;
+    }
+
+    // 태그의 앞뒤 공백과 중복을 제거하고 이름 길이를 검증한다.
+    private List<String> normalizeTags(List<String> tags) {
+        if (tags == null) {
+            return null;
+        }
+
+        LinkedHashSet<String> normalized = new LinkedHashSet<>();
+        for (String tag : tags) {
+            if (tag == null) {
+                throw new BusinessException(ErrorCode.INVALID_INPUT);
+            }
+
+            String name = tag.trim();
+            if (name.isEmpty() || name.length() > 50) {
+                throw new BusinessException(ErrorCode.INVALID_INPUT);
+            }
+            normalized.add(name);
+        }
+        return List.copyOf(normalized);
+    }
+
+    // 영양 수정 요청에 필드가 존재하고 모든 실수 값이 유한한지 검증한다.
+    private void validateNutritionRequest(
+            RecipeNutritionUpdateRequest request) {
+        boolean empty = request.getKcal() == null
+                && request.getCarbG() == null
+                && request.getProteinG() == null
+                && request.getFatG() == null;
+        boolean finite = isFinite(request.getCarbG())
+                && isFinite(request.getProteinG())
+                && isFinite(request.getFatG());
+
+        if (empty || !finite) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+    }
+
+    // 값이 없거나 NaN과 무한대가 아닌 유한한 실수인지 확인한다.
+    private boolean isFinite(Float value) {
+        return value == null || Float.isFinite(value);
+    }
+
+    // 요청 태그를 생성하거나 재사용해 레시피 태그 연결을 전체 교체한다.
+    private void replaceRecipeTags(
+            Long recipeId,
+            List<String> tagNames) {
+        recipeMapper.deleteRecipeTags(recipeId);
+        if (tagNames.isEmpty()) {
+            return;
+        }
+
+        tagMapper.insertIgnoreTags(tagNames);
+        List<Long> tagIds = tagMapper.findTagIdsByNames(tagNames);
+        recipeMapper.insertRecipeTags(recipeId, tagIds);
     }
 
     // 존재 여부와 공개 상태를 함께 검사하고 접근할 수 없는 경우 동일한 404를 반환한다.

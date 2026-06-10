@@ -389,3 +389,70 @@ GET /recipes/{recipeId}/chapters
   ]
 }
 ```
+
+## 10. 레시피 메타 및 영양성분 수정
+
+두 API 모두 로그인이 필요하며 레시피를 업로드한 OWNER만 호출할 수 있다.
+
+- 수정 가능 상태: `processing`, `review`, `live`
+- `live` 레시피의 변경 내용은 전체 피드와 상세 화면에 즉시 반영
+- `failed`, 비OWNER 또는 존재하지 않는 레시피: `404 RECIPE_NOT_FOUND`
+- 성공 응답: `204 No Content`
+
+### 제목 및 태그 수정
+
+```http
+PATCH /recipes/{recipeId}
+Authorization: Bearer {accessToken}
+Content-Type: application/json
+```
+
+```json
+{
+  "title": "초간단 닭가슴살 덮밥",
+  "tags": ["한식", "고단백"]
+}
+```
+
+| 필드 | 타입 | 필수 | 규칙 |
+|---|---|---|---|
+| `title` | string | 아니요 | 앞뒤 공백 제거 후 1~255자 |
+| `tags` | string[] | 아니요 | 각 태그는 공백 제거 후 1~50자 |
+
+- `title` 생략: 기존 제목 유지
+- `tags` 생략: 기존 태그 유지
+- `tags: []`: 기존 태그 전체 제거
+- 태그 목록 전달: 기존 연결을 전달한 목록으로 전체 교체
+- 중복 태그: 첫 번째 순서를 기준으로 하나로 정리
+- 존재하지 않는 태그: 자동 생성
+- 두 필드 모두 생략: `400 INVALID_INPUT`
+
+### 영양성분 수정
+
+```http
+PATCH /recipes/{recipeId}/nutrition
+Authorization: Bearer {accessToken}
+Content-Type: application/json
+```
+
+```json
+{
+  "kcal": 480,
+  "carb_g": 52.0,
+  "protein_g": 32.0,
+  "fat_g": 14.0
+}
+```
+
+모든 값은 **레시피 전체 분량의 예상 영양성분 합계**다.
+
+| 필드 | 타입 | 필수 | 규칙 |
+|---|---|---|---|
+| `kcal` | integer | 아니요 | 0 이상 |
+| `carb_g` | number | 아니요 | 0 이상의 유한한 값 |
+| `protein_g` | number | 아니요 | 0 이상의 유한한 값 |
+| `fat_g` | number | 아니요 | 0 이상의 유한한 값 |
+
+- 일부 필드만 전달 가능하며 생략한 값은 유지
+- 모든 필드 생략: `400 INVALID_INPUT`
+- 음수, `NaN`, 무한대: `400 INVALID_INPUT`

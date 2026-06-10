@@ -386,4 +386,46 @@
         )
     </select>
 
+    <!-- 레시피 제목을 수정한다 -->
+    <update id="updateRecipeTitle">
+        UPDATE recipe
+        SET title = #{title}
+        WHERE id = #{recipeId}
+    </update>
+
+    <!-- 레시피 전체 분량의 예상 영양성분 중 전달된 값을 수정한다 -->
+    <update id="updateRecipeNutrition">
+        UPDATE recipe
+        <set>
+            <if test="request.kcal != null">
+                kcal = #{request.kcal},
+            </if>
+            <if test="request.carbG != null">
+                carb_g = #{request.carbG},
+            </if>
+            <if test="request.proteinG != null">
+                protein_g = #{request.proteinG},
+            </if>
+            <if test="request.fatG != null">
+                fat_g = #{request.fatG},
+            </if>
+        </set>
+        WHERE id = #{recipeId}
+    </update>
+
+    <!-- 레시피에 연결된 기존 태그를 모두 제거한다 -->
+    <delete id="deleteRecipeTags">
+        DELETE FROM recipe_tag
+        WHERE recipe_id = #{recipeId}
+    </delete>
+
+    <!-- 레시피와 태그의 연결을 일괄 생성한다 -->
+    <insert id="insertRecipeTags">
+        INSERT INTO recipe_tag (recipe_id, tag_id)
+        VALUES
+        <foreach collection="tagIds" item="tagId" separator=",">
+            (#{recipeId}, #{tagId})
+        </foreach>
+    </insert>
+
 </mapper>

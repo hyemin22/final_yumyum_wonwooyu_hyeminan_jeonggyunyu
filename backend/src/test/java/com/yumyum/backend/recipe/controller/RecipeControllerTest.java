@@ -9,6 +9,8 @@ import com.yumyum.backend.recipe.dto.RecipeChapterListResponse;
 import com.yumyum.backend.recipe.dto.RecipeChapterResponse;
 import com.yumyum.backend.recipe.dto.RecipeDetailResponse;
 import com.yumyum.backend.recipe.dto.RecipeListResponse;
+import com.yumyum.backend.recipe.dto.RecipeMetaUpdateRequest;
+import com.yumyum.backend.recipe.dto.RecipeNutritionUpdateRequest;
 import com.yumyum.backend.recipe.dto.RecipeSearchResponse;
 import com.yumyum.backend.recipe.dto.RecipeSuggestionListResponse;
 import com.yumyum.backend.recipe.query.RecipeChapter;
@@ -23,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -31,6 +34,7 @@ import java.util.List;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(RecipeController.class)
@@ -288,6 +292,152 @@ class RecipeControllerTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code")
                         .value("RECIPE_NOT_FOUND"));
+    }
+
+    // OWNER가 제목과 태그를 수정하면 본문 없이 204를 반환한다.
+    @Test
+    @DisplayName("레시피 메타 수정 성공 → 204")
+    void updateRecipeMeta_성공_204() throws Exception {
+        mockMvc.perform(patch("/recipes/1")
+                        .header("Authorization", BEARER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "title": "초간단 덮밥",
+                                  "tags": ["한식", "고단백"]
+                                }
+                                """))
+                .andExpect(status().isNoContent())
+                .andExpect(content().string(""));
+
+        verify(recipeService).updateRecipeMeta(
+                eq(1L),
+                eq(USER_ID),
+                argThat(request ->
+                        "초간단 덮밥".equals(request.getTitle())
+                                && request.getTags().equals(
+                                List.of("한식", "고단백"))));
+    }
+
+    // 인증 없이 레시피 수정 API를 호출하면 서비스 실행 전에 401을 반환한다.
+    @Test
+    @DisplayName("레시피 메타 수정 인증 없음 → 401")
+    void updateRecipeMeta_인증없음_401() throws Exception {
+        mockMvc.perform(patch("/recipes/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title": "수정 제목"}
+                                """))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(recipeService);
+    }
+
+    // 50자를 초과하는 태그 이름은 Bean Validation에서 거부한다.
+    @Test
+    @DisplayName("레시피 메타 태그 길이 초과 → 400 INVALID_INPUT")
+    void updateRecipeMeta_태그길이초과_400() throws Exception {
+        String longTag = "가".repeat(51);
+
+        mockMvc.perform(patch("/recipes/1")
+                        .header("Authorization", BEARER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"tags": ["%s"]}
+                                """.formatted(longTag)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code")
+                        .value("INVALID_INPUT"));
+
+        verify(recipeService, never()).updateRecipeMeta(
+                anyLong(), anyLong(), any());
+    }
+
+    // snake_case 영양 요청을 DTO에 변환해 서비스에 전달하고 204를 반환한다.
+    @Test
+    @DisplayName("레시피 영양성분 수정 성공 → 204")
+    void updateRecipeNutrition_성공_204() throws Exception {
+        mockMvc.perform(patch("/recipes/1/nutrition")
+                        .header("Authorization", BEARER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "kcal": 480,
+                                  "carb_g": 52.0,
+                                  "protein_g": 32.0,
+                                  "fat_g": 14.0
+                                }
+                                """))
+                .andExpect(status().isNoContent())
+                .andExpect(content().string(""));
+
+        verify(recipeService).updateRecipeNutrition(
+                eq(1L),
+                eq(USER_ID),
+                argThat(request ->
+                        request.getKcal() == 480
+                                && request.getCarbG() == 52.0F
+                                && request.getProteinG() == 32.0F
+                                && request.getFatG() == 14.0F));
+    }
+
+    // 음수 영양성분은 Bean Validation에서 서비스 호출 전에 거부한다.
+    @Test
+    @DisplayName("레시피 영양성분 음수 → 400 INVALID_INPUT")
+    void updateRecipeNutrition_음수_400() throws Exception {
+        mockMvc.perform(patch("/recipes/1/nutrition")
+                        .header("Authorization", BEARER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"protein_g": -1}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code")
+                        .value("INVALID_INPUT"));
+
+        verify(recipeService, never()).updateRecipeNutrition(
+                anyLong(), anyLong(), any());
+    }
+
+    // 서비스의 소유권·상태 검증 실패를 레시피 없음 응답으로 반환한다.
+    @Test
+    @DisplayName("레시피 메타 수정 권한 없음 → 404 RECIPE_NOT_FOUND")
+    void updateRecipeMeta_권한없음_404() throws Exception {
+        doThrow(new BusinessException(
+                ErrorCode.RECIPE_NOT_FOUND))
+                .when(recipeService)
+                .updateRecipeMeta(
+                        eq(1L),
+                        eq(USER_ID),
+                        any(RecipeMetaUpdateRequest.class));
+
+        mockMvc.perform(patch("/recipes/1")
+                        .header("Authorization", BEARER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title": "수정 제목"}
+                                """))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code")
+                        .value("RECIPE_NOT_FOUND"));
+    }
+
+    // 영양성분에 문자열 타입을 보내면 공통 잘못된 요청 응답을 반환한다.
+    @Test
+    @DisplayName("레시피 영양성분 JSON 타입 오류 → 400 INVALID_INPUT")
+    void updateRecipeNutrition_타입오류_400() throws Exception {
+        mockMvc.perform(patch("/recipes/1/nutrition")
+                        .header("Authorization", BEARER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"kcal": "invalid"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code")
+                        .value("INVALID_INPUT"));
+
+        verify(recipeService, never()).updateRecipeNutrition(
+                anyLong(), anyLong(), any());
     }
 
     private RecipeDetailResponse detailResponse(
