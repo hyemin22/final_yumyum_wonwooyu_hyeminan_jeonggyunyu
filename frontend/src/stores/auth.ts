@@ -17,6 +17,13 @@ export const useAuthStore = defineStore(
       localStorage.setItem('access_token', payload.access)
     }
 
+    /** refresh 성공 시 토큰 갱신 — refresh는 회전(rotation) 응답일 때만 교체 */
+    function setTokens(access: string, refresh?: string) {
+      accessToken.value = access
+      if (refresh !== undefined) refreshToken.value = refresh
+      localStorage.setItem('access_token', access)
+    }
+
     function logout() {
       accessToken.value = null
       refreshToken.value = null
@@ -30,7 +37,7 @@ export const useAuthStore = defineStore(
       isOnboarded.value = value
     }
 
-    return { accessToken, refreshToken, isOnboarded, login, logout, setOnboarded }
+    return { accessToken, refreshToken, isOnboarded, login, logout, setOnboarded, setTokens }
   },
   { persist: true },
 )

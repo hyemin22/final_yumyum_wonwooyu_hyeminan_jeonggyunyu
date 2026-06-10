@@ -1,7 +1,73 @@
-import axios from 'axios'
+import axios, { type InternalAxiosRequestConfig } from 'axios'
+import type { ProblemDetail } from '@/types/api'
+
+const baseURL = import.meta.env.VITE_API_BASE_URL
+if (!baseURL) throw new Error('VITE_API_BASE_URL이 비어 있다 — .env 설정을 확인할 것')
+
+/**
+ * 정규화된 API 에러 — 화면·가드는 axios 내부 구조(err.response.status) 대신 이 타입만 본다.
+ * status가 null이면 응답 자체를 받지 못한 경우(네트워크 오류·타임아웃).
+ */
+export class ApiError extends Error {
+  readonly status: number | null
+  /** 백엔드 ProblemDetail.code */
+  readonly code: string | null
+  /** 백엔드 ProblemDetail.detail */
+  readonly detail: string | null
+  /** 응답을 받지 못한 네트워크 계열 오류 여부 */
+  readonly isNetworkError: boolean
+
+  constructor(args: {
+    message: string
+    status: number | null
+    code: string | null
+    detail: string | null
+    isNetworkError: boolean
+  }) {
+    super(args.message)
+    this.name = 'ApiError'
+    this.status = args.status
+    this.code = args.code
+    this.detail = args.detail
+    this.isNetworkError = args.isNetworkError
+  }
+}
+
+export function isApiError(err: unknown): err is ApiError {
+  return err instanceof ApiError
+}
+
+function toApiError(err: unknown): ApiError {
+  if (isApiError(err)) return err
+  if (axios.isAxiosError(err)) {
+    const body = err.response?.data as Partial<ProblemDetail> | null | undefined
+    const code = typeof body?.code === 'string' ? body.code : null
+    const detail = typeof body?.detail === 'string' ? body.detail : null
+    return new ApiError({
+      message: detail ?? err.message,
+      status: err.response?.status ?? null,
+      code,
+      detail,
+      isNetworkError: !err.response,
+    })
+  }
+  return new ApiError({
+    message: err instanceof Error ? err.message : String(err),
+    status: null,
+    code: null,
+    detail: null,
+    isNetworkError: false,
+  })
+}
 
 export const http = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL,
+  baseURL,
+  timeout: 10_000,
+})
+
+// refresh 전용 인스턴스 — Bearer·401 인터셉터를 타지 않으므로 refresh 401이 재귀(무한루프)하지 않는다
+const refreshHttp = axios.create({
+  baseURL,
   timeout: 10_000,
 })
 
@@ -10,3 +76,79 @@ http.interceptors.request.use((config) => {
   if (token) config.headers.Authorization = `Bearer ${token}`
   return config
 })
+
+// ── 401 → refresh single-flight ──────────────────────────────────────────────
+// 순환 import(http → stores/auth → services/me → http) 차단을 위해
+// store·router는 모듈 톱레벨이 아닌 콜백 시점에 lazy import 한다.
+
+interface RetriableConfig extends InternalAxiosRequestConfig {
+  _retried?: boolean
+}
+
+/** 동시 401 N건이 refresh를 1회만 발생시키도록 모듈 레벨에서 공유하는 promise */
+let refreshInFlight: Promise<string> | null = null
+
+async function doRefresh(): Promise<string> {
+  const { useAuthStore } = await import('@/stores/auth')
+  const auth = useAuthStore()
+  const refresh = auth.refreshToken
+  if (!refresh) throw new Error('refresh token 없음')
+
+  // docs/API.md에 응답 형태 미기재 — { access } 필수 + { refresh } 선택(회전)으로 관용 파싱
+  const { data } = await refreshHttp.post<{ access?: string; refresh?: string }>(
+    '/auth/token/refresh',
+    { refresh },
+  )
+  if (typeof data?.access !== 'string') throw new Error('refresh 응답에 access 없음')
+  auth.setTokens(data.access, typeof data.refresh === 'string' ? data.refresh : undefined)
+  return data.access
+}
+
+function refreshAccessToken(): Promise<string> {
+  if (!refreshInFlight) {
+    refreshInFlight = doRefresh().finally(() => {
+      refreshInFlight = null
+    })
+  }
+  return refreshInFlight
+}
+
+async function logoutToIntro(): Promise<void> {
+  try {
+    const [{ useAuthStore }, { default: router }] = await Promise.all([
+      import('@/stores/auth'),
+      import('@/router'),
+    ])
+    useAuthStore().logout()
+    await router.push({ name: 'intro' })
+  } catch {
+    // pinia/router 미가동 시점 — 세션 정리는 못 해도 원 에러 reject는 보장
+  }
+}
+
+http.interceptors.response.use(
+  (res) => res,
+  async (error: unknown) => {
+    const apiError = toApiError(error)
+    const config = axios.isAxiosError(error)
+      ? (error.config as RetriableConfig | undefined)
+      : undefined
+
+    // /auth/* 의 401(로그인 실패 등)은 세션 만료가 아니므로 refresh 대상에서 제외
+    const isAuthEndpoint = config?.url?.startsWith('/auth/') ?? false
+
+    if (apiError.status === 401 && config && !config._retried && !isAuthEndpoint) {
+      try {
+        await refreshAccessToken()
+      } catch {
+        // refresh 실패·refreshToken 부재 → 세션 종료
+        await logoutToIntro()
+        throw apiError
+      }
+      config._retried = true
+      return http(config) // 새 토큰은 요청 인터셉터가 재주입
+    }
+
+    throw apiError
+  },
+)
