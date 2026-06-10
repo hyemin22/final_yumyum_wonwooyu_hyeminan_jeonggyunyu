@@ -4,10 +4,12 @@ import com.yumyum.backend.recipe.dto.RecipeNutritionUpdateRequest;
 import com.yumyum.backend.recipe.query.RecipeChapter;
 import com.yumyum.backend.recipe.query.RecipeDetail;
 import com.yumyum.backend.recipe.query.RecipeIngredient;
+import com.yumyum.backend.recipe.query.RecipeIngredientReplaceRow;
 import com.yumyum.backend.recipe.query.RecipeListItem;
 import com.yumyum.backend.recipe.query.RecipeListQuery;
 import com.yumyum.backend.recipe.query.RecipeSearchQuery;
 import com.yumyum.backend.recipe.query.RecipeStep;
+import com.yumyum.backend.recipe.query.RecipeStepReplaceRow;
 import com.yumyum.backend.recipe.query.RecipeSuggestion;
 import com.yumyum.backend.recipe.query.RecipeTagRow;
 import com.yumyum.backend.recipe.query.TagCount;
@@ -76,4 +78,20 @@ public interface RecipeMapper {
     void insertRecipeTags(
             @Param("recipeId") Long recipeId,
             @Param("tagIds") List<Long> tagIds);
+
+    // 레시피의 기존 재료를 모두 제거한다.
+    void deleteRecipeIngredients(Long recipeId);
+
+    // 레시피 재료를 표시 순서와 함께 일괄 생성한다.
+    void insertRecipeIngredients(
+            @Param("recipeId") Long recipeId,
+            @Param("items") List<RecipeIngredientReplaceRow> items);
+
+    // 레시피의 기존 조리 단계를 모두 제거한다.
+    void deleteRecipeSteps(Long recipeId);
+
+    // 레시피 조리 단계를 표시 순서와 함께 일괄 생성한다.
+    void insertRecipeSteps(
+            @Param("recipeId") Long recipeId,
+            @Param("items") List<RecipeStepReplaceRow> items);
 }

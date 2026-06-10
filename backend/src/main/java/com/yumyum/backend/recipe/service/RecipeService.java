@@ -5,20 +5,26 @@ import com.yumyum.backend.common.exception.ErrorCode;
 import com.yumyum.backend.recipe.dto.RecipeChapterListResponse;
 import com.yumyum.backend.recipe.dto.RecipeChapterResponse;
 import com.yumyum.backend.recipe.dto.RecipeDetailResponse;
+import com.yumyum.backend.recipe.dto.RecipeIngredientItemRequest;
+import com.yumyum.backend.recipe.dto.RecipeIngredientReplaceRequest;
 import com.yumyum.backend.recipe.dto.RecipeListItemResponse;
 import com.yumyum.backend.recipe.dto.RecipeListResponse;
 import com.yumyum.backend.recipe.dto.RecipeMetaUpdateRequest;
 import com.yumyum.backend.recipe.dto.RecipeNutritionUpdateRequest;
 import com.yumyum.backend.recipe.dto.RecipeSearchResponse;
+import com.yumyum.backend.recipe.dto.RecipeStepItemRequest;
+import com.yumyum.backend.recipe.dto.RecipeStepReplaceRequest;
 import com.yumyum.backend.recipe.dto.RecipeSuggestionListResponse;
 import com.yumyum.backend.recipe.dto.RecipeSuggestionResponse;
 import com.yumyum.backend.recipe.dto.TagCountResponse;
 import com.yumyum.backend.recipe.mapper.RecipeMapper;
 import com.yumyum.backend.recipe.mapper.TagMapper;
 import com.yumyum.backend.recipe.query.RecipeDetail;
+import com.yumyum.backend.recipe.query.RecipeIngredientReplaceRow;
 import com.yumyum.backend.recipe.query.RecipeListItem;
 import com.yumyum.backend.recipe.query.RecipeListQuery;
 import com.yumyum.backend.recipe.query.RecipeSearchQuery;
+import com.yumyum.backend.recipe.query.RecipeStepReplaceRow;
 import com.yumyum.backend.recipe.query.RecipeTagRow;
 import com.yumyum.backend.recipe.support.RecipeCursor;
 import com.yumyum.backend.recipe.support.RecipeCursorCodec;
@@ -204,6 +210,104 @@ public class RecipeService {
         findEditableRecipe(recipeId, userId);
         validateNutritionRequest(request);
         recipeMapper.updateRecipeNutrition(recipeId, request);
+    }
+
+    // OWNER가 수정 가능한 레시피의 재료를 요청 배열로 전체 교체한다.
+    @Transactional
+    public void replaceRecipeIngredients(
+            Long recipeId,
+            Long userId,
+            RecipeIngredientReplaceRequest request) {
+        findEditableRecipe(recipeId, userId);
+        List<RecipeIngredientReplaceRow> rows =
+                normalizeIngredients(request.getItems());
+
+        recipeMapper.deleteRecipeIngredients(recipeId);
+        if (!rows.isEmpty()) {
+            recipeMapper.insertRecipeIngredients(recipeId, rows);
+        }
+    }
+
+    // OWNER가 수정 가능한 레시피의 조리 단계를 요청 배열로 전체 교체한다.
+    @Transactional
+    public void replaceRecipeSteps(
+            Long recipeId,
+            Long userId,
+            RecipeStepReplaceRequest request) {
+        findEditableRecipe(recipeId, userId);
+        List<RecipeStepReplaceRow> rows =
+                normalizeSteps(request.getItems());
+
+        recipeMapper.deleteRecipeSteps(recipeId);
+        if (!rows.isEmpty()) {
+            recipeMapper.insertRecipeSteps(recipeId, rows);
+        }
+    }
+
+    // 재료의 공백과 실수값을 검증하고 배열 순서로 표시 순번을 부여한다.
+    private List<RecipeIngredientReplaceRow> normalizeIngredients(
+            List<RecipeIngredientItemRequest> items) {
+        List<RecipeIngredientReplaceRow> rows = new ArrayList<>();
+
+        for (int index = 0; index < items.size(); index++) {
+            RecipeIngredientItemRequest item = items.get(index);
+            if (item == null || item.getName() == null) {
+                throw new BusinessException(ErrorCode.INVALID_INPUT);
+            }
+
+            String name = item.getName().trim();
+            String unit = normalizeOptionalUnit(item.getUnit());
+            Float amount = item.getAmount();
+
+            if (name.isEmpty()
+                    || name.length() > 100
+                    || (amount != null
+                    && (!Float.isFinite(amount) || amount <= 0))) {
+                throw new BusinessException(ErrorCode.INVALID_INPUT);
+            }
+
+            rows.add(new RecipeIngredientReplaceRow(
+                    name, amount, unit, index + 1));
+        }
+        return List.copyOf(rows);
+    }
+
+    // 선택 단위의 공백을 제거하고 빈 값은 미등록 값으로 변환한다.
+    private String normalizeOptionalUnit(String unit) {
+        if (unit == null) {
+            return null;
+        }
+
+        String normalized = unit.trim();
+        if (normalized.isEmpty()) {
+            return null;
+        }
+        if (normalized.length() > 20) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+        return normalized;
+    }
+
+    // 조리 단계의 공백을 검증하고 배열 순서로 표시 순번을 부여한다.
+    private List<RecipeStepReplaceRow> normalizeSteps(
+            List<RecipeStepItemRequest> items) {
+        List<RecipeStepReplaceRow> rows = new ArrayList<>();
+
+        for (int index = 0; index < items.size(); index++) {
+            RecipeStepItemRequest item = items.get(index);
+            if (item == null || item.getText() == null) {
+                throw new BusinessException(ErrorCode.INVALID_INPUT);
+            }
+
+            String text = item.getText().trim();
+            if (text.isEmpty() || text.length() > 1000) {
+                throw new BusinessException(ErrorCode.INVALID_INPUT);
+            }
+
+            rows.add(new RecipeStepReplaceRow(
+                    text, index + 1));
+        }
+        return List.copyOf(rows);
     }
 
     // 레시피의 소유권과 수정 가능한 상태를 확인한다.

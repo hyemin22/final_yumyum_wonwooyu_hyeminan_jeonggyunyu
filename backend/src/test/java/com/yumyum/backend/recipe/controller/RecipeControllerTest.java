@@ -8,10 +8,12 @@ import com.yumyum.backend.config.SecurityConfig;
 import com.yumyum.backend.recipe.dto.RecipeChapterListResponse;
 import com.yumyum.backend.recipe.dto.RecipeChapterResponse;
 import com.yumyum.backend.recipe.dto.RecipeDetailResponse;
+import com.yumyum.backend.recipe.dto.RecipeIngredientReplaceRequest;
 import com.yumyum.backend.recipe.dto.RecipeListResponse;
 import com.yumyum.backend.recipe.dto.RecipeMetaUpdateRequest;
 import com.yumyum.backend.recipe.dto.RecipeNutritionUpdateRequest;
 import com.yumyum.backend.recipe.dto.RecipeSearchResponse;
+import com.yumyum.backend.recipe.dto.RecipeStepReplaceRequest;
 import com.yumyum.backend.recipe.dto.RecipeSuggestionListResponse;
 import com.yumyum.backend.recipe.query.RecipeChapter;
 import com.yumyum.backend.recipe.query.RecipeDetail;
@@ -35,6 +37,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(RecipeController.class)
@@ -438,6 +441,207 @@ class RecipeControllerTest {
 
         verify(recipeService, never()).updateRecipeNutrition(
                 anyLong(), anyLong(), any());
+    }
+
+    // OWNER가 재료 목록을 전송하면 서비스에 전달하고 204를 반환한다.
+    @Test
+    @DisplayName("재료 일괄 수정 성공 → 204")
+    void replaceRecipeIngredients_success_returns204()
+            throws Exception {
+        mockMvc.perform(put("/recipes/1/ingredients")
+                        .header("Authorization", BEARER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "items": [
+                                    {
+                                      "name": "닭가슴살",
+                                      "amount": 150.0,
+                                      "unit": "g"
+                                    }
+                                  ]
+                                }
+                                """))
+                .andExpect(status().isNoContent())
+                .andExpect(content().string(""));
+
+        verify(recipeService).replaceRecipeIngredients(
+                eq(1L),
+                eq(USER_ID),
+                argThat(request ->
+                        request.getItems().size() == 1
+                                && request.getItems().get(0)
+                                .getAmount() == 150.0F));
+    }
+
+    // OWNER가 빈 재료 배열을 전송하면 전체 삭제 요청으로 서비스에 전달한다.
+    @Test
+    @DisplayName("빈 재료 배열 수정 성공 → 204")
+    void replaceRecipeIngredients_emptyItems_returns204()
+            throws Exception {
+        mockMvc.perform(put("/recipes/1/ingredients")
+                        .header("Authorization", BEARER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"items": []}
+                                """))
+                .andExpect(status().isNoContent());
+
+        verify(recipeService).replaceRecipeIngredients(
+                eq(1L),
+                eq(USER_ID),
+                argThat(request -> request.getItems().isEmpty()));
+    }
+
+    // 인증 없이 재료 수정 API를 호출하면 서비스 실행 전에 401을 반환한다.
+    @Test
+    @DisplayName("재료 수정 인증 없음 → 401")
+    void replaceRecipeIngredients_unauthenticated_returns401()
+            throws Exception {
+        mockMvc.perform(put("/recipes/1/ingredients")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"items": []}
+                                """))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(recipeService);
+    }
+
+    // items 누락과 잘못된 재료 값은 Bean Validation에서 거부한다.
+    @Test
+    @DisplayName("잘못된 재료 요청 → 400 INVALID_INPUT")
+    void replaceRecipeIngredients_invalidRequest_returns400()
+            throws Exception {
+        mockMvc.perform(put("/recipes/1/ingredients")
+                        .header("Authorization", BEARER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code")
+                        .value("INVALID_INPUT"));
+
+        mockMvc.perform(put("/recipes/1/ingredients")
+                        .header("Authorization", BEARER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "items": [
+                                    {
+                                      "name": " ",
+                                      "amount": 0
+                                    }
+                                  ]
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code")
+                        .value("INVALID_INPUT"));
+
+        mockMvc.perform(put("/recipes/1/ingredients")
+                        .header("Authorization", BEARER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"items": [null]}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code")
+                        .value("INVALID_INPUT"));
+
+        verify(recipeService, never()).replaceRecipeIngredients(
+                anyLong(), anyLong(), any());
+    }
+
+    // OWNER가 조리 단계 목록을 전송하면 서비스에 전달하고 204를 반환한다.
+    @Test
+    @DisplayName("조리 단계 일괄 수정 성공 → 204")
+    void replaceRecipeSteps_success_returns204()
+            throws Exception {
+        mockMvc.perform(put("/recipes/1/steps")
+                        .header("Authorization", BEARER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "items": [
+                                    {"text": "재료를 손질한다."}
+                                  ]
+                                }
+                                """))
+                .andExpect(status().isNoContent());
+
+        verify(recipeService).replaceRecipeSteps(
+                eq(1L),
+                eq(USER_ID),
+                argThat(request ->
+                        request.getItems().size() == 1
+                                && "재료를 손질한다.".equals(
+                                request.getItems().get(0)
+                                        .getText())));
+    }
+
+    // items 누락, 빈 문구, null 단계 항목은 Bean Validation에서 거부한다.
+    @Test
+    @DisplayName("잘못된 조리 단계 요청 → 400 INVALID_INPUT")
+    void replaceRecipeSteps_invalidRequest_returns400()
+            throws Exception {
+        mockMvc.perform(put("/recipes/1/steps")
+                        .header("Authorization", BEARER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"items": null}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code")
+                        .value("INVALID_INPUT"));
+
+        mockMvc.perform(put("/recipes/1/steps")
+                        .header("Authorization", BEARER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"items": [{"text": " "}]}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code")
+                        .value("INVALID_INPUT"));
+
+        mockMvc.perform(put("/recipes/1/steps")
+                        .header("Authorization", BEARER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"items": [null]}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code")
+                        .value("INVALID_INPUT"));
+
+        verify(recipeService, never()).replaceRecipeSteps(
+                anyLong(), anyLong(), any());
+    }
+
+    // 서비스의 소유권·상태 검증 실패를 레시피 없음 응답으로 반환한다.
+    @Test
+    @DisplayName("재료 수정 권한 없음 → 404 RECIPE_NOT_FOUND")
+    void replaceRecipeIngredients_notEditable_returns404()
+            throws Exception {
+        doThrow(new BusinessException(
+                ErrorCode.RECIPE_NOT_FOUND))
+                .when(recipeService)
+                .replaceRecipeIngredients(
+                        eq(1L),
+                        eq(USER_ID),
+                        any(RecipeIngredientReplaceRequest.class));
+
+        mockMvc.perform(put("/recipes/1/ingredients")
+                        .header("Authorization", BEARER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"items": []}
+                                """))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code")
+                        .value("RECIPE_NOT_FOUND"));
     }
 
     private RecipeDetailResponse detailResponse(

@@ -2,10 +2,12 @@ package com.yumyum.backend.recipe.controller;
 
 import com.yumyum.backend.recipe.dto.RecipeChapterListResponse;
 import com.yumyum.backend.recipe.dto.RecipeDetailResponse;
+import com.yumyum.backend.recipe.dto.RecipeIngredientReplaceRequest;
 import com.yumyum.backend.recipe.dto.RecipeListResponse;
 import com.yumyum.backend.recipe.dto.RecipeMetaUpdateRequest;
 import com.yumyum.backend.recipe.dto.RecipeNutritionUpdateRequest;
 import com.yumyum.backend.recipe.dto.RecipeSearchResponse;
+import com.yumyum.backend.recipe.dto.RecipeStepReplaceRequest;
 import com.yumyum.backend.recipe.dto.RecipeSuggestionListResponse;
 import com.yumyum.backend.recipe.service.RecipeService;
 import jakarta.validation.Valid;
@@ -15,6 +17,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -99,6 +102,28 @@ public class RecipeController {
             @AuthenticationPrincipal Long userId,
             @Valid @RequestBody RecipeNutritionUpdateRequest request) {
         recipeService.updateRecipeNutrition(
+                recipeId, userId, request);
+        return ResponseEntity.noContent().build();
+    }
+
+    // OWNER가 레시피 재료를 요청 배열의 순서대로 전체 교체한다.
+    @PutMapping("/{recipeId}/ingredients")
+    public ResponseEntity<Void> replaceRecipeIngredients(
+            @PathVariable Long recipeId,
+            @AuthenticationPrincipal Long userId,
+            @Valid @RequestBody RecipeIngredientReplaceRequest request) {
+        recipeService.replaceRecipeIngredients(
+                recipeId, userId, request);
+        return ResponseEntity.noContent().build();
+    }
+
+    // OWNER가 레시피 조리 단계를 요청 배열의 순서대로 전체 교체한다.
+    @PutMapping("/{recipeId}/steps")
+    public ResponseEntity<Void> replaceRecipeSteps(
+            @PathVariable Long recipeId,
+            @AuthenticationPrincipal Long userId,
+            @Valid @RequestBody RecipeStepReplaceRequest request) {
+        recipeService.replaceRecipeSteps(
                 recipeId, userId, request);
         return ResponseEntity.noContent().build();
     }

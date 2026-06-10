@@ -85,8 +85,8 @@ ENT: RECIPE · RECIPE_INGREDIENT/STEP/CHAPTER · TAG
 | GET | /recipes/{recipeId}/chapters | 영상 챕터 (start_sec·end_sec·썸네일) · 상세과 동일한 공개 범위 |
 | PATCH | /recipes/{recipeId} | OWNER 메타 수정 · body { title?, tags? } · processing/review/live |
 | PATCH | /recipes/{recipeId}/nutrition | OWNER 전체 분량 칼로리·영양성분 편집 · processing/review/live |
-| PUT | /recipes/{recipeId}/ingredients | OWNER 재료 일괄 편집 · order_idx |
-| PUT | /recipes/{recipeId}/steps | OWNER 조리 단계 일괄 편집 · order_idx |
+| PUT | /recipes/{recipeId}/ingredients | OWNER 재료 일괄 교체 · 배열 순서로 order_idx 자동 부여 |
+| PUT | /recipes/{recipeId}/steps | OWNER 조리 단계 일괄 교체 · 배열 순서로 order_idx 자동 부여 |
 | POST | /recipes/{recipeId}/publish | OWNER 검토 완료 후 공개 · review→live (영상 가져오기 기능에서 구현) |
 | DELETE | /recipes/{recipeId} | OWNER 레시피 삭제 |
 | GET | /tags | 공개 레시피 기준 인기 태그 · ?limit=8 (기본 8, 최대 15) |

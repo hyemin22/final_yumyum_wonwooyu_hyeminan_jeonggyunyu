@@ -428,4 +428,54 @@
         </foreach>
     </insert>
 
+    <!-- 레시피의 기존 재료를 모두 제거한다 -->
+    <delete id="deleteRecipeIngredients">
+        DELETE FROM recipe_ingredient
+        WHERE recipe_id = #{recipeId}
+    </delete>
+
+    <!-- 레시피 재료를 표시 순서와 함께 일괄 생성한다 -->
+    <insert id="insertRecipeIngredients">
+        INSERT INTO recipe_ingredient (
+            recipe_id,
+            name,
+            amount,
+            unit,
+            order_idx
+        )
+        VALUES
+        <foreach collection="items" item="item" separator=",">
+            (
+                #{recipeId},
+                #{item.name},
+                #{item.amount},
+                #{item.unit},
+                #{item.orderIdx}
+            )
+        </foreach>
+    </insert>
+
+    <!-- 레시피의 기존 조리 단계를 모두 제거한다 -->
+    <delete id="deleteRecipeSteps">
+        DELETE FROM recipe_step
+        WHERE recipe_id = #{recipeId}
+    </delete>
+
+    <!-- 레시피 조리 단계를 표시 순서와 함께 일괄 생성한다 -->
+    <insert id="insertRecipeSteps">
+        INSERT INTO recipe_step (
+            recipe_id,
+            order_idx,
+            text
+        )
+        VALUES
+        <foreach collection="items" item="item" separator=",">
+            (
+                #{recipeId},
+                #{item.orderIdx},
+                #{item.text}
+            )
+        </foreach>
+    </insert>
+
 </mapper>

@@ -456,3 +456,77 @@ Content-Type: application/json
 - 일부 필드만 전달 가능하며 생략한 값은 유지
 - 모든 필드 생략: `400 INVALID_INPUT`
 - 음수, `NaN`, 무한대: `400 INVALID_INPUT`
+
+## 11. 재료 및 조리 단계 일괄 수정
+
+두 API 모두 로그인이 필요하며 레시피를 업로드한 OWNER만 호출할 수 있다.
+
+- 수정 가능 상태: `processing`, `review`, `live`
+- `live` 레시피의 변경 내용은 상세 화면에 즉시 반영
+- `failed`, 비OWNER 또는 존재하지 않는 레시피: `404 RECIPE_NOT_FOUND`
+- 요청 배열로 기존 데이터를 전체 교체
+- `items: []`: 기존 데이터 전체 삭제
+- 배열 순서대로 서버가 `order_idx`를 1부터 부여
+- 성공 응답: `204 No Content`
+
+### 재료 일괄 수정
+
+```http
+PUT /recipes/{recipeId}/ingredients
+Authorization: Bearer {accessToken}
+Content-Type: application/json
+```
+
+```json
+{
+  "items": [
+    {
+      "name": "닭가슴살",
+      "amount": 150.0,
+      "unit": "g"
+    },
+    {
+      "name": "양파",
+      "amount": 0.5,
+      "unit": "개"
+    }
+  ]
+}
+```
+
+| 필드 | 타입 | 필수 | 규칙 |
+|---|---|---|---|
+| `items` | array | 예 | 빈 배열 허용 |
+| `items[].name` | string | 예 | 공백 제거 후 1~100자 |
+| `items[].amount` | number | 아니요 | 0보다 큰 유한한 값 |
+| `items[].unit` | string | 아니요 | 공백 제거 후 최대 20자, 빈 값은 `null` 저장 |
+
+프론트는 사용자가 정렬한 재료 배열을 그대로 전송하며 `order_idx`를 보내지 않는다.
+
+### 조리 단계 일괄 수정
+
+```http
+PUT /recipes/{recipeId}/steps
+Authorization: Bearer {accessToken}
+Content-Type: application/json
+```
+
+```json
+{
+  "items": [
+    {
+      "text": "닭가슴살을 한입 크기로 자른다."
+    },
+    {
+      "text": "팬에 재료를 넣고 볶는다."
+    }
+  ]
+}
+```
+
+| 필드 | 타입 | 필수 | 규칙 |
+|---|---|---|---|
+| `items` | array | 예 | 빈 배열 허용 |
+| `items[].text` | string | 예 | 공백 제거 후 1~1000자 |
+
+프론트는 사용자가 정렬한 단계 배열을 그대로 전송하며 `order_idx`를 보내지 않는다.

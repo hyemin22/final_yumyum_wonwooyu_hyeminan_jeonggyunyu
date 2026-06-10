@@ -4,20 +4,26 @@ import com.yumyum.backend.common.exception.BusinessException;
 import com.yumyum.backend.common.exception.ErrorCode;
 import com.yumyum.backend.recipe.dto.RecipeChapterListResponse;
 import com.yumyum.backend.recipe.dto.RecipeDetailResponse;
+import com.yumyum.backend.recipe.dto.RecipeIngredientItemRequest;
+import com.yumyum.backend.recipe.dto.RecipeIngredientReplaceRequest;
 import com.yumyum.backend.recipe.dto.RecipeListResponse;
 import com.yumyum.backend.recipe.dto.RecipeMetaUpdateRequest;
 import com.yumyum.backend.recipe.dto.RecipeNutritionUpdateRequest;
 import com.yumyum.backend.recipe.dto.RecipeSearchResponse;
+import com.yumyum.backend.recipe.dto.RecipeStepItemRequest;
+import com.yumyum.backend.recipe.dto.RecipeStepReplaceRequest;
 import com.yumyum.backend.recipe.dto.RecipeSuggestionListResponse;
 import com.yumyum.backend.recipe.mapper.RecipeMapper;
 import com.yumyum.backend.recipe.mapper.TagMapper;
 import com.yumyum.backend.recipe.query.RecipeChapter;
 import com.yumyum.backend.recipe.query.RecipeDetail;
 import com.yumyum.backend.recipe.query.RecipeIngredient;
+import com.yumyum.backend.recipe.query.RecipeIngredientReplaceRow;
 import com.yumyum.backend.recipe.query.RecipeListItem;
 import com.yumyum.backend.recipe.query.RecipeListQuery;
 import com.yumyum.backend.recipe.query.RecipeSearchQuery;
 import com.yumyum.backend.recipe.query.RecipeStep;
+import com.yumyum.backend.recipe.query.RecipeStepReplaceRow;
 import com.yumyum.backend.recipe.query.RecipeSuggestion;
 import com.yumyum.backend.recipe.query.RecipeTagRow;
 import com.yumyum.backend.recipe.query.TagCount;
@@ -27,6 +33,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
@@ -35,10 +42,13 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -657,6 +667,200 @@ class RecipeServiceTest {
                 .updateRecipeNutrition(anyLong(), any());
     }
 
+    // 재료를 정규화하고 배열 순서대로 표시 순번을 부여해 전체 교체한다.
+    @Test
+    @DisplayName("재료 일괄 교체 성공")
+    void replaceRecipeIngredients_success() {
+        when(recipeMapper.findRecipeDetail(1L))
+                .thenReturn(detail(1L, 3L, "live"));
+        RecipeIngredientReplaceRequest request =
+                ingredientRequest(
+                        ingredientItem(
+                                " 닭가슴살 ", 150.0F, " g "),
+                        ingredientItem(
+                                "양파", null, "   "));
+
+        recipeService.replaceRecipeIngredients(
+                1L, 3L, request);
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<RecipeIngredientReplaceRow>> captor =
+                ArgumentCaptor.forClass(List.class);
+        InOrder order = inOrder(recipeMapper);
+        order.verify(recipeMapper)
+                .deleteRecipeIngredients(1L);
+        order.verify(recipeMapper)
+                .insertRecipeIngredients(eq(1L), captor.capture());
+
+        assertThat(captor.getValue())
+                .extracting(
+                        RecipeIngredientReplaceRow::getName,
+                        RecipeIngredientReplaceRow::getAmount,
+                        RecipeIngredientReplaceRow::getUnit,
+                        RecipeIngredientReplaceRow::getOrderIdx)
+                .containsExactly(
+                        tuple("닭가슴살", 150.0F, "g", 1),
+                        tuple("양파", null, null, 2));
+    }
+
+    // 빈 재료 배열은 기존 재료만 삭제하고 새 행을 생성하지 않는다.
+    @Test
+    @DisplayName("빈 재료 배열 → 전체 삭제")
+    void replaceRecipeIngredients_emptyItems_deletesAll() {
+        when(recipeMapper.findRecipeDetail(1L))
+                .thenReturn(detail(1L, 3L, "review"));
+
+        recipeService.replaceRecipeIngredients(
+                1L, 3L, ingredientRequest());
+
+        verify(recipeMapper).deleteRecipeIngredients(1L);
+        verify(recipeMapper, never())
+                .insertRecipeIngredients(
+                        anyLong(), anyList());
+    }
+
+    // 0 이하, NaN, 무한대 수량은 기존 재료 삭제 전에 거부한다.
+    @ParameterizedTest
+    @MethodSource("invalidAmounts")
+    @DisplayName("잘못된 재료 수량 → INVALID_INPUT")
+    void replaceRecipeIngredients_invalidAmount_throwsInvalidInput(
+            Float amount) {
+        when(recipeMapper.findRecipeDetail(1L))
+                .thenReturn(detail(1L, 3L, "review"));
+        RecipeIngredientReplaceRequest request =
+                ingredientRequest(
+                        ingredientItem(
+                                "닭가슴살", amount, "g"));
+
+        assertInvalidInput(() ->
+                recipeService.replaceRecipeIngredients(
+                        1L, 3L, request));
+
+        verify(recipeMapper, never())
+                .deleteRecipeIngredients(anyLong());
+    }
+
+    // 잘못된 재료 이름·단위·null 항목은 기존 재료 삭제 전에 거부한다.
+    @Test
+    @DisplayName("잘못된 재료 항목 → INVALID_INPUT")
+    void replaceRecipeIngredients_invalidItem_throwsInvalidInput() {
+        when(recipeMapper.findRecipeDetail(1L))
+                .thenReturn(detail(1L, 3L, "review"));
+
+        assertInvalidInput(() ->
+                recipeService.replaceRecipeIngredients(
+                        1L, 3L,
+                        ingredientRequest(
+                                ingredientItem(
+                                        "   ", 1.0F, "g"))));
+        assertInvalidInput(() ->
+                recipeService.replaceRecipeIngredients(
+                        1L, 3L,
+                        ingredientRequest(
+                                ingredientItem(
+                                        "재료", 1.0F,
+                                        "가".repeat(21)))));
+        assertInvalidInput(() ->
+                recipeService.replaceRecipeIngredients(
+                        1L, 3L,
+                        ingredientRequest(
+                                (RecipeIngredientItemRequest) null)));
+
+        verify(recipeMapper, never())
+                .deleteRecipeIngredients(anyLong());
+    }
+
+    // 조리 단계 문구를 정규화하고 배열 순서대로 표시 순번을 부여한다.
+    @Test
+    @DisplayName("조리 단계 일괄 교체 성공")
+    void replaceRecipeSteps_success_assignsOrderIndexes() {
+        when(recipeMapper.findRecipeDetail(1L))
+                .thenReturn(detail(1L, 3L, "processing"));
+        RecipeStepReplaceRequest request =
+                stepRequest(
+                        stepItem(" 재료를 손질한다. "),
+                        stepItem("팬에서 볶는다."));
+
+        recipeService.replaceRecipeSteps(1L, 3L, request);
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<RecipeStepReplaceRow>> captor =
+                ArgumentCaptor.forClass(List.class);
+        InOrder order = inOrder(recipeMapper);
+        order.verify(recipeMapper).deleteRecipeSteps(1L);
+        order.verify(recipeMapper)
+                .insertRecipeSteps(eq(1L), captor.capture());
+
+        assertThat(captor.getValue())
+                .extracting(
+                        RecipeStepReplaceRow::getText,
+                        RecipeStepReplaceRow::getOrderIdx)
+                .containsExactly(
+                        tuple("재료를 손질한다.", 1),
+                        tuple("팬에서 볶는다.", 2));
+    }
+
+    // 빈 조리 단계 배열은 기존 단계만 삭제하고 새 행을 생성하지 않는다.
+    @Test
+    @DisplayName("빈 조리 단계 배열 → 전체 삭제")
+    void replaceRecipeSteps_emptyItems_deletesAll() {
+        when(recipeMapper.findRecipeDetail(1L))
+                .thenReturn(detail(1L, 3L, "live"));
+
+        recipeService.replaceRecipeSteps(
+                1L, 3L, stepRequest());
+
+        verify(recipeMapper).deleteRecipeSteps(1L);
+        verify(recipeMapper, never())
+                .insertRecipeSteps(anyLong(), anyList());
+    }
+
+    // 비OWNER, failed 상태, 미존재 레시피는 재료·단계 수정 대상으로 노출하지 않는다.
+    @Test
+    @DisplayName("수정 불가능한 재료·단계 요청 → RECIPE_NOT_FOUND")
+    void replaceRecipeItems_notEditable_throwsRecipeNotFound() {
+        when(recipeMapper.findRecipeDetail(1L))
+                .thenReturn(detail(1L, 3L, "review"));
+        when(recipeMapper.findRecipeDetail(2L))
+                .thenReturn(detail(2L, 3L, "failed"));
+        when(recipeMapper.findRecipeDetail(99L))
+                .thenReturn(null);
+
+        assertRecipeNotFound(() ->
+                recipeService.replaceRecipeIngredients(
+                        1L, 9L, ingredientRequest()));
+        assertRecipeNotFound(() ->
+                recipeService.replaceRecipeSteps(
+                        2L, 3L, stepRequest()));
+        assertRecipeNotFound(() ->
+                recipeService.replaceRecipeSteps(
+                        99L, 3L, stepRequest()));
+    }
+
+    // 빈 문구, 길이 초과, null 단계 항목은 기존 단계 삭제 전에 거부한다.
+    @Test
+    @DisplayName("잘못된 조리 단계 항목 → INVALID_INPUT")
+    void replaceRecipeSteps_invalidItem_throwsInvalidInput() {
+        when(recipeMapper.findRecipeDetail(1L))
+                .thenReturn(detail(1L, 3L, "review"));
+
+        assertInvalidInput(() ->
+                recipeService.replaceRecipeSteps(
+                        1L, 3L, stepRequest(
+                                stepItem("   "))));
+        assertInvalidInput(() ->
+                recipeService.replaceRecipeSteps(
+                        1L, 3L, stepRequest(
+                                stepItem("가".repeat(1001)))));
+        assertInvalidInput(() ->
+                recipeService.replaceRecipeSteps(
+                        1L, 3L, stepRequest(
+                                (RecipeStepItemRequest) null)));
+
+        verify(recipeMapper, never())
+                .deleteRecipeSteps(anyLong());
+    }
+
     private RecipeListItem recipe(Long id, String title) {
         RecipeListItem recipe = new RecipeListItem();
         recipe.setId(id);
@@ -727,6 +931,50 @@ class RecipeServiceTest {
                 new RecipeNutritionUpdateRequest();
         request.setProteinG(proteinG);
         return request;
+    }
+
+    private RecipeIngredientReplaceRequest ingredientRequest(
+            RecipeIngredientItemRequest... items) {
+        RecipeIngredientReplaceRequest request =
+                new RecipeIngredientReplaceRequest();
+        request.setItems(Arrays.asList(items));
+        return request;
+    }
+
+    private RecipeIngredientItemRequest ingredientItem(
+            String name,
+            Float amount,
+            String unit) {
+        RecipeIngredientItemRequest item =
+                new RecipeIngredientItemRequest();
+        item.setName(name);
+        item.setAmount(amount);
+        item.setUnit(unit);
+        return item;
+    }
+
+    private RecipeStepReplaceRequest stepRequest(
+            RecipeStepItemRequest... items) {
+        RecipeStepReplaceRequest request =
+                new RecipeStepReplaceRequest();
+        request.setItems(Arrays.asList(items));
+        return request;
+    }
+
+    private RecipeStepItemRequest stepItem(String text) {
+        RecipeStepItemRequest item =
+                new RecipeStepItemRequest();
+        item.setText(text);
+        return item;
+    }
+
+    private static Stream<Float> invalidAmounts() {
+        return Stream.of(
+                0.0F,
+                -1.0F,
+                Float.NaN,
+                Float.POSITIVE_INFINITY,
+                Float.NEGATIVE_INFINITY);
     }
 
     private RecipeIngredient ingredient() {
