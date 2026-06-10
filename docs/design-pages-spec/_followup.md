@@ -21,33 +21,33 @@
 | 🔴 | [B6-1 ASYNC 폴링 컴포저블](#b6-1-async-폴링-컴포저블) | L6 | capture·레시피 import 구현 |
 | 🔴 | [Item 4 모바일·웹 동거 분리](#item-4--모바일웹-동거-분리-homepage-외-후속-페이지-패턴) | A | 숨긴 레이아웃에 API 호출 들어갈 때 |
 | 🟡 | [B1-3 동기 mount → isReady](#b1-3-동기-mount-에서-isready-마운트로) | L1 | 인증 가드 도입 시 |
-| 🟡 | [B2-1 인증 가드 부재](#b2-1-인증-가드-부재) | L2 | 인증 구현 시 |
+| 🟡 | [~~B2-1 인증 가드 부재~~](#b2-1-인증-가드-부재) | L2 | 인증 구현 시 ✅ 해소 |
 | 🟡 | [B3-1 feature-slice 전환](#b3-1-feature-slice-전환) | L3 | 첫 도메인이 store+api+types 동시 요구 |
 | 🟡 | [B5-3 이중 영속 미통합](#b5-3-이중-영속-전략-미통합) | L5 | 인증/store 활성화 |
-| 🟡 | [B5-4 토큰 writer 부재](#b5-4-토큰-writerremover-부재) | L5 | 로그인 구현 시 |
-| 🟡 | [B6-2 mock → MSW 전환](#b6-2-mock-에서-msw-로-전환) | L6 | 첫 http 소비자 |
+| 🟡 | [~~B5-4 토큰 writer 부재~~](#b5-4-토큰-writerremover-부재) | L5 | 로그인 구현 시 ✅ 해소 |
+| 🟡 | [~~B6-2 mock → MSW 전환~~](#b6-2-mock-에서-msw-로-전환) | L6 | 첫 http 소비자 ✅ 해소 |
 | 🟡 | [B6-3 dead catch](#b6-3-도달-불가-catch-잔재) | L6 | http 도입 시 |
 | 🟡 | [B7-1 zod 경계 검증](#b7-1-zod-경계-검증) | L7 | 첫 http 소비자 |
 | 🟡 | [B7-2 3겹 변환 매퍼](#b7-2-3겹-변환-매퍼) | L7 | 첫 http 소비자 |
 | 🟡 | [B4-2 shadow·ring raw rgba](#b4-2-shadowring-raw-rgba-미참조) | L4 | 다크/리브랜딩 도입 |
 | 🟡 | [B4-4 다크 테마 자리만 예약](#b4-4-다크-테마-미구현) | L4 | 다크 도입 |
-| 🟡 | [B8-1 테스트 0 · passWithNoTests](#b8-1-테스트-0-과-passwithnotests-green-위장) | L8 | 첫 기능 안정화 |
+| 🟡 | [B8-1 테스트 0 · passWithNoTests](#b8-1-테스트-0-과-passwithnotests-green-위장) | L8 | 첫 기능 안정화 🔶 절반 해소 |
 | 🟡 | [B8-2 a11y 정적 lint](#b8-2-a11y-정적-lint-부재) | L8 | 즉시~가능 |
 | 🟡 | [B8-3 aria-live 부재](#b8-3-aria-live-0-동적-알림-무고지) | L8 | 폼·로딩 화면 |
 | 🟡 | [B8-4 1회성 리뷰 → 상시 게이트](#b8-4-1회성-리뷰를-상시-게이트로) | L8 | — |
 | 🟡 | [B1-4 전역 errorHandler 부재](#b1-4-전역-errorhandler-부재) | L1 | 모니터링 연동 |
 | 🟡 | [B1-5 App.vue 전역 호스트 자리](#b1-5-appvue-전역-단일-호스트-자리) | L1 | 첫 토스트/모달 |
-| ⚪ | [B1-1 index.html 메타 부재](#b1-1-indexhtml-메타-부재) | L1 | 즉시 |
-| ⚪ | [B1-2 main.css 순서 주석](#b1-2-maincss-캐스케이드-순서-주석) | L1 | 즉시 |
+| ⚪ | [~~B1-1 index.html 메타 부재~~](#b1-1-indexhtml-메타-부재) | L1 | 즉시 ✅ 해소 |
+| ⚪ | [~~B1-2 main.css 순서 주석~~](#b1-2-maincss-캐스케이드-순서-주석) | L1 | 즉시 ✅ 해소 |
 | ⚪ | [B2-2 scrollBehavior 미정의](#b2-2-scrollbehavior-미정의) | L2 | 목록/피드 화면 |
 | ⚪ | [B2-3 화면 분류 기준](#b2-3-화면-51-route-vs-서브상태-분류-기준) | L2 | IA 확장 시 |
-| ⚪ | [B3-2 별칭 혼용 통일](#b3-2-별칭-혼용-통일) | L3 | 즉시 |
+| ⚪ | [~~B3-2 별칭 혼용 통일~~](#b3-2-별칭-혼용-통일) | L3 | 즉시 ✅ 해소 |
 | ⚪ | [B4-1 usage-doc 부재](#b4-1-usage-doc-부재) | L4 | 신규 기여자 |
 | ⚪ | [B4-3 emoji 아이콘 placeholder](#b4-3-emoji-아이콘-placeholder) | L4 | 아이콘셋 도입 |
 | ⚪ | [B4-5 3차 토큰 승격 신호](#b4-5-3차-토큰-승격-신호) | L4 | 부위값 3회 반복 |
 | ⚪ | [B4-6 Storybook 검토](#b4-6-storybook-임계-초과) | L4 | — |
-| ⚪ | [B5-5 env untyped](#b5-5-env-untyped--누락-가드) | L5 | 즉시~가능 |
-| ⚪ | [B7-3 types/ 빈 골격](#b7-3-types-빈-골격) | L7 | 첫 타입 export |
+| ⚪ | [B5-5 env untyped](#b5-5-env-untyped--누락-가드) | L5 | 즉시~가능 🔶 절반 해소 |
+| ⚪ | [~~B7-3 types/ 빈 골격~~](#b7-3-types-빈-골격) | L7 | 첫 타입 export ✅ 해소 |
 
 ---
 
@@ -118,12 +118,16 @@
 
 #### B1-1 index.html 메타 부재
 
+> **상태: ✅ 해소** — 본 MR(scaffold-cleanup)에서 `lang="ko"`·`<title>냠냠</title>`·description·`viewport-fit=cover`·`theme-color`(brand-500) 반영. apple-touch-icon 은 아이콘 에셋 부재로 생략.
+
 - **근거**: `<html lang="">`·`<title>Vite App`·meta description 부재. 스크린리더가 페이지 언어를 판별 못 하고, 검색엔진의 언어 판별·요약이 실패하며, 모바일 앱인데 `theme-color`·`viewport-fit=cover`(safe-area 전제)가 없어 노치/홈바 영역 대응이 안 된다. 전부 스캐폴드 잔재.
 - **반영할 것**: `lang="ko"` · `<title>냠냠` · `meta name="description"` · `viewport-fit=cover` · `theme-color` · `apple-touch-icon`. 단, **라우트별 동적 title/meta 는 index.html 아님** → JS(`router.afterEach` 또는 `@vueuse/head`).
 - **트리거**: 즉시 (1줄 quick-win, 저위험).
 - **출처**: L1.
 
 #### B1-2 main.css 캐스케이드 순서 주석
+
+> **상태: ✅ 해소** — 본 MR(scaffold-cleanup)에서 `main.css` 에 순서 의도 주석 추가.
 
 - **근거**: `@import 'tailwindcss'` → `tokens.css` 순서가 곧 캐스케이드 우선순위(토큰이 Tailwind 기본값을 덮어쓰도록 뒤에 둠)인데, 주석이 없어 "왜 tokens 가 뒤인지"가 암묵 지식이다.
 - **반영할 것**: 순서 의도를 주석 1줄로 명시.
@@ -155,6 +159,8 @@
 
 #### B2-1 인증 가드 부재
 
+> **상태: ✅ 해소** — `src/router/guard.ts` + 테스트로 구현됨 (commit 8d32816).
+
 - **근거**: 라우터에 `beforeEach`/`meta` 가 전혀 없어 모든 라우트가 무조건 통과한다. 로그아웃 상태로 `/home` 을 직접 쳐도 그대로 렌더 — 접근 제어가 0.
 - **반영할 것**: `meta.requiresAuth` + 단일 `beforeEach` 로 선언적 접근 정책을 한 곳에 둠. 비동기 인증 확인이 들어가므로 [B1-3 isReady 마운트](#b1-3-동기-mount-에서-isready-마운트로)와 반드시 함께.
 - **트리거**: 인증 구현 시.
@@ -184,6 +190,8 @@
 - **출처**: L3.
 
 #### B3-2 별칭 혼용 통일
+
+> **상태: ✅ 해소** — 본 MR(scaffold-cleanup)에서 router 의 `../pages/` import 를 `@/pages/` 로 통일.
 
 - **근거**: pages 는 `@/`(절대), router 는 `../pages/`(상대)로 별칭을 혼용한다. 파일 이동·grep 시 일관성이 깨진다. 순수 부채(이점 없음).
 - **반영할 것**: `@/` 로 통일.
@@ -263,12 +271,16 @@
 
 #### B5-4 토큰 writer/remover 부재
 
+> **상태: ✅ 해소** — `stores/auth.ts` 의 login/logout 구현 (commit 43f9a7c).
+
 - **근거**: 토큰을 저장/삭제하는 코드가 0이다. 즉 로그인이 토큰을 저장하지 않아 인증 흐름이 실제로 닫히지 않는다(현재 능동 소비자 0).
 - **반영할 것**: 로그인 성공 시 토큰 저장, 로그아웃 시 제거. 소재는 [B5-3](#b5-3-이중-영속-전략-미통합) 결정에 따름.
 - **트리거**: 로그인 구현 시.
 - **출처**: L5.
 
 #### B5-5 env untyped · 누락 가드
+
+> **상태: 🔶 절반 해소** — `ImportMetaEnv` 타입 증강은 본 MR(scaffold-cleanup)에서 반영. 런타임 누락 가드는 http 인터셉터 MR 에서 처리 예정.
 
 - **근거**: `env.d.ts` 가 `vite/client` 만 참조해 `ImportMetaEnv` 가 미증강 → `import.meta.env` 가 `any`. 키 오타·누락이 컴파일에서 안 잡히고, env 가 비면 `baseURL` 이 `undefined` 로 조용히 깨진다. (`.env` 는 git 미추적·localhost URL 이라 비밀값 누출 우려는 없음.)
 - **반영할 것**: `ImportMetaEnv` 인터페이스 증강으로 키 타입화 + 부팅 시 누락 가드.
@@ -285,6 +297,8 @@
 - **출처**: L6.
 
 #### B6-2 mock 에서 MSW 로 전환
+
+> **상태: ✅ 해소** — `src/mocks/` 핸들러·in-memory DB + main.ts worker 기동 (commits eafc73b·23385c7·1ab9d15).
 
 - **근거**: 현재 `useHomeMock` 은 네트워크를 안 타는 순수 함수라 직렬화·상태코드·지연·실패가 존재하지 않는다(seam 영구 미검증). MSW 는 실 `fetch`/`XHR` 를 워커가 가로채 가짜 응답(상태코드·JSON·지연)을 주므로 컴포넌트·axios·인터셉터가 실서버처럼 돈다 — 갈아엎기 비용·리스크가 useHomeMock 보다 낮다(교체 = `worker.start()` env 게이트 토글, `useHome` 은 1일차부터 실 http 경로로 작성돼 무수정).
 - **반영할 것**: 이미 만든 `useHomeMock` 은 그대로 두되, **다음 데이터 화면부터는 useHomeMock 패턴을 답습하지 말고 `useHome + http + MSW 핸들러` 로 출발**해 `useHomeMock→useHome` 재작성을 통째로 건너뜀. (POST-후-navigate 화면은 에러·ASYNC 실제 구현 전엔 MSW 이득이 얇으니 데이터·고위험 화면 우선.)
@@ -318,6 +332,8 @@
 
 #### B7-3 types/ 빈 골격
 
+> **상태: ✅ 해소** — `types/api.ts` 계약 타입 작성 (commit b191153).
+
 - **근거**: `src/types/` 가 `.gitkeep` 빈 골격이고, 도메인 표현형은 `useHomeMock` 안에 unexported `interface` 5종으로만 산다. 두 번째 소비자가 생기는 순간 복붙·재선언이 강제된다("있는데 안 씀" 노이즈의 타입판).
 - **반영할 것**: 로컬 interface 를 **export 하는 순간이 곧 옮길 신호** — [B3-1 feature-slice](#b3-1-feature-slice-전환) 결정에 따라 `features/<domain>/types.ts` 로(또는 cursor 페이지네이션·ASYNC status 처럼 전 도메인 공통 계약만 `shared/`). 그 전까진 로컬 유지가 옳다(억지 공유 금지).
 - **트리거**: 첫 타입 export(두 번째 소비자) 시점.
@@ -326,6 +342,8 @@
 ### L8 — 구현 디테일 · 품질
 
 #### B8-1 테스트 0 과 passWithNoTests green 위장
+
+> **상태: 🔶 절반 해소** — 테스트 8개 존재 (188476c 외). 잔여 `passWithNoTests` 제거는 lint-test-gate MR 에서 처리 예정.
 
 - **근거**: 테스트 인프라(vitest4·jsdom·@vue/test-utils·tsconfig.vitest)는 깔렸으나 작동 테스트가 0개다. `passWithNoTests:true` 라 `test:unit` 이 0개로도 통과해 **CI 배지가 초록이어도 실검증은 0**(green 위장). dead catch 류 "한 번도 안 돌려본 코드"가 안전망 없이 쌓인다.
 - **반영할 것**: ROI 가 높은 순수 로직부터 — ① BottomSheet 동시성(ref-count scroll lock·topmost ESC 스택) ② 폼 `canSubmit` 게이트·`submitting` 재진입 잠금 ③ 미래 도메인 매퍼([B7-2](#b7-2-3겹-변환-매퍼))·zod 스키마 `.parse`. mock UI 스냅샷은 후순위. **첫 테스트 작성 시 `passWithNoTests` 제거**해 "0개 통과"를 막는다.
