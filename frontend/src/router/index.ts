@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { applyAuthGuard } from './guard'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -19,6 +20,26 @@ const router = createRouter({
       component: () => import('../pages/auth/EmailSignupPage.vue'),
     },
     {
+      path: '/onboard',
+      name: 'onboard',
+      component: () => import('../pages/onboard/OnboardEntryPage.vue'),
+    },
+    {
+      path: '/onboard/profile',
+      name: 'onboard-profile',
+      component: () => import('../pages/onboard/app/ProfileStepPage.vue'),
+    },
+    {
+      path: '/onboard/body',
+      name: 'onboard-body',
+      component: () => import('../pages/onboard/app/BodyStepPage.vue'),
+    },
+    {
+      path: '/onboard/goal',
+      name: 'onboard-goal',
+      component: () => import('../pages/onboard/app/GoalStepPage.vue'),
+    },
+    {
       path: '/home',
       name: 'home',
       component: () => import('../pages/home/HomePage.vue'),
@@ -30,5 +51,7 @@ const router = createRouter({
     },
   ],
 })
+
+applyAuthGuard(router)
 
 export default router
