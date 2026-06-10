@@ -142,9 +142,9 @@ public class MealService {
         recalculateTotals(entry);
     }
 
-    // food.base_amount_g(기준량) 기준 영양 재계산: 기준값 × (grams ÷ base_amount_g)
+    // food 영양성분은 100g(ml) 기준: 기준값 × (grams ÷ 100)
     private void applyFoodNutrition(MealFoodItem item, Food food, Float grams) {
-        float ratio = grams / food.getBaseAmountG();
+        float ratio = grams / 100f;
         item.setKcal(Math.round(food.getKcal() * ratio));
         item.setCarbG(food.getCarbG() * ratio);
         item.setProteinG(food.getProteinG() * ratio);

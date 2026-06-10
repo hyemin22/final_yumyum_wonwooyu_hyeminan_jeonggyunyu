@@ -16,9 +16,6 @@ public class FoodResponse {
     private final String maker;
     private final String category;
 
-    @JsonProperty("base_amount_g")
-    private final Float baseAmountG;
-
     private final Integer kcal;
 
     @JsonProperty("carb_g")
@@ -36,7 +33,6 @@ public class FoodResponse {
         this.name = food.getName();
         this.maker = food.getMaker();
         this.category = food.getCategory();
-        this.baseAmountG = food.getBaseAmountG();
         this.kcal = food.getKcal();
         this.carbG = food.getCarbG();
         this.proteinG = food.getProteinG();

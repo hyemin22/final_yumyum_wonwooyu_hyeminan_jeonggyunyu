@@ -56,11 +56,10 @@ class MealServiceTest {
         return item;
     }
 
-    private Food food(long id, float baseAmountG, int kcal, float carbG, float proteinG, float fatG) {
+    private Food food(long id, int kcal, float carbG, float proteinG, float fatG) {
         Food food = new Food();
         food.setId(id);
         food.setName("닭가슴살");
-        food.setBaseAmountG(baseAmountG);
         food.setKcal(kcal);
         food.setCarbG(carbG);
         food.setProteinG(proteinG);
@@ -163,7 +162,7 @@ class MealServiceTest {
     @DisplayName("음식 항목 추가 — food_id 있으면 기준량 대비 영양 자동 계산")
     void addItem_foodId있음_영양계산() {
         when(mealEntryMapper.findById(1L)).thenReturn(mealEntry(1L, 1L, "done"));
-        when(foodMapper.findById(5L)).thenReturn(food(5L, 100f, 200, 30f, 10f, 5f));
+        when(foodMapper.findById(5L)).thenReturn(food(5L, 200, 30f, 10f, 5f));
         when(mealFoodItemMapper.findByMealEntryId(1L)).thenReturn(List.of());
 
         AddMealItemRequest req = new AddMealItemRequest();
@@ -221,7 +220,7 @@ class MealServiceTest {
         MealFoodItem item = mealFoodItem(20L, 1L, 5L, 100f);
         when(mealEntryMapper.findById(1L)).thenReturn(mealEntry(1L, 1L, "done"));
         when(mealFoodItemMapper.findById(20L)).thenReturn(item);
-        when(foodMapper.findById(5L)).thenReturn(food(5L, 100f, 200, 30f, 10f, 5f));
+        when(foodMapper.findById(5L)).thenReturn(food(5L, 200, 30f, 10f, 5f));
         when(mealFoodItemMapper.findByMealEntryId(1L)).thenReturn(List.of(item));
 
         UpdateMealItemRequest req = new UpdateMealItemRequest();

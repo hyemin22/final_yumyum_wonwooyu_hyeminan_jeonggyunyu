@@ -13,7 +13,6 @@ public class Food {
     private String name;
     private String maker;
     private String category;
-    private Float baseAmountG;
     private Integer kcal;
     private Float carbG;
     private Float proteinG;
