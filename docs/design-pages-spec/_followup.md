@@ -16,7 +16,7 @@
 
 | 우선 | 항목 | 출처 | 트리거(언제) |
 |---|---|---|---|
-| 🔴 | [B5-1 XSS 방어선](#b5-1-xss-방어선) | L5 | v-html·외부콘텐츠 화면 (lint 는 즉시) |
+| 🔴 | [B5-1 XSS 방어선](#b5-1-xss-방어선) | L5 | v-html·외부콘텐츠 화면 (lint 는 즉시) ✅ 부분 해소(lint) |
 | 🔴 | [B5-2 응답 인터셉터 부재](#b5-2-응답-인터셉터-부재) | L5 | 첫 http 소비자 |
 | 🔴 | [B6-1 ASYNC 폴링 컴포저블](#b6-1-async-폴링-컴포저블) | L6 | capture·레시피 import 구현 |
 | 🔴 | [Item 4 모바일·웹 동거 분리](#item-4--모바일웹-동거-분리-homepage-외-후속-페이지-패턴) | A | 숨긴 레이아웃에 API 호출 들어갈 때 |
@@ -31,8 +31,8 @@
 | 🟡 | [B7-2 3겹 변환 매퍼](#b7-2-3겹-변환-매퍼) | L7 | 첫 http 소비자 |
 | 🟡 | [B4-2 shadow·ring raw rgba](#b4-2-shadowring-raw-rgba-미참조) | L4 | 다크/리브랜딩 도입 |
 | 🟡 | [B4-4 다크 테마 자리만 예약](#b4-4-다크-테마-미구현) | L4 | 다크 도입 |
-| 🟡 | [B8-1 테스트 0 · passWithNoTests](#b8-1-테스트-0-과-passwithnotests-green-위장) | L8 | 첫 기능 안정화 |
-| 🟡 | [B8-2 a11y 정적 lint](#b8-2-a11y-정적-lint-부재) | L8 | 즉시~가능 |
+| 🟡 | [~~B8-1 테스트 0 · passWithNoTests~~](#b8-1-테스트-0-과-passwithnotests-green-위장) | L8 | 첫 기능 안정화 ✅ 해소 |
+| 🟡 | [~~B8-2 a11y 정적 lint~~](#b8-2-a11y-정적-lint-부재) | L8 | 즉시~가능 ✅ 해소 |
 | 🟡 | [B8-3 aria-live 부재](#b8-3-aria-live-0-동적-알림-무고지) | L8 | 폼·로딩 화면 |
 | 🟡 | [B8-4 1회성 리뷰 → 상시 게이트](#b8-4-1회성-리뷰를-상시-게이트로) | L8 | — |
 | 🟡 | [B1-4 전역 errorHandler 부재](#b1-4-전역-errorhandler-부재) | L1 | 모니터링 연동 |
@@ -69,12 +69,16 @@
 
 #### Item 1 — 토큰 우회 차단 (1차 vs 2차 정책 확정)
 
+> **상태: ✅ 해소** — **(b) 실용** 채택(chore/yuwon/lint-test-gate). 2차 semantic 을 `@theme inline` 으로 `f5-*` 유틸리티(`bg-f5-surface`, `text-f5-body`, `rounded-f5-md` 등)로 승격하고, 토큰 충돌 표준 클래스·primitive 직접 참조는 `vue/no-restricted-class` 로 금지. 본 PR 잔여 흔적(HomePage·IntroPage·Fab·TabBar·CaptureStep1 등 17+1건)도 전건 해소.
+
 - **깨질 지점**: `@theme` 에 1차 primitive(`--color-brand-500`, `--radius-md`, …)를 두면 Tailwind v4 가 `bg-brand-500`, `rounded-md` 유틸리티를 자동 노출. "2차만 참조" 정책이 컴파일러 레벨에서 우회 가능. `--radius-*` 는 Tailwind 기본 네임스페이스와 직접 충돌해서 `rounded-md` 클래스가 이 프로젝트의 `13px` 로 변함.
 - **본 PR 잔여 흔적**: `frontend/src/pages/home/HomePage.vue:314` (`bg-[var(--color-brand-300)]` primitive 직접 참조), `IntroPage.vue:24`·`Fab.vue:28-29`·`TabBar.vue:45`·`CaptureStep1Page.vue:111,115` 의 `text-3xl`/`text-2xl`/`text-lg` (Tailwind 기본 `--text-*` 스케일로 렌더, 우리 `--font-size-*` 가 아님)
 - **권장 fix** (양자택일): (a) 엄격 — 1차 변수명을 `--primitive-color-brand-500` 처럼 Tailwind 네임스페이스 밖으로 빼고 페이지는 2차만 사용, (b) 실용 — semantic을 `@theme inline { --color-f5-surface, --radius-f5-card, --text-f5-body }` 로 올리고 표준 유틸리티 혼용 명시 허용
 - **출처**: https://tailwindcss.com/docs/theme, https://tailwindcss.com/docs/border-radius
 
 #### Item 2 — text-[var(…)] 패턴 강제 (lint 규칙)
+
+> **상태: ✅ 해소** — `vue/no-restricted-class` 의 정규식 패턴 2종((b) 토큰 충돌 표준 클래스, (c) primitive `var()` arbitrary 참조)으로 강제(chore/yuwon/lint-test-gate). **커스텀 ESLint rule 은 불필요했음.** (a) 타입 힌트 누락은 룰 미커버 — f5-* 유틸 사용 정착으로 `text-[var(…)]` 패턴 자체가 줄어드는 것으로 갈음, 재발 시 패턴 추가.
 
 - **깨질 지점**: `text-[color:var(...)]` / `text-[length:var(...)]` 타입 힌트 누락 시 Tailwind 가 색·길이 모호성으로 잘못 매핑(font-size 가 이김). 본 PR 에서 sed 로 일괄 교체했으나 후속 작성자가 잊을 위험이 큼. 현재 코드의 primitive 직접 참조·표준 클래스 혼용이 그 증거.
 - **권장 fix**: ESLint 커스텀 rule 작성 — (a) `text-\[var\(--` 타입 힌트 누락, (b) `--color-(brand|accent|ink|warm)-(50|100|200|300|500|600|700)` primitive 직접 참조, (c) `text-(base|sm|lg|xl|[23]xl)` / `rounded-(md|sm|lg|xl)` 등 token-충돌 표준 클래스 사용 금지. Stylelint 는 Vue template 클래스 검사가 약해 1차 guard 로 부적합.
@@ -105,7 +109,7 @@
 
 ### 코드 잔여 (Codex 리뷰 외)
 
-- `frontend/src/pages/HomeView.vue`, `frontend/src/pages/AboutView.vue` — Vite 보일러플레이트, 라우터에서 빠진 미사용 파일. 후속 PR 에서 삭제 검토. (`XxxView` 네이밍이 실제 컨벤션 `XxxPage` 와 불일치)
+- ~~`frontend/src/pages/HomeView.vue`, `frontend/src/pages/AboutView.vue` — Vite 보일러플레이트, 라우터에서 빠진 미사용 파일. 후속 PR 에서 삭제 검토. (`XxxView` 네이밍이 실제 컨벤션 `XxxPage` 와 불일치)~~ ✅ 삭제 완료 — chore/yuwon/lint-test-gate (프로젝트 전역 참조 0 확인)
 - `npm run dev` 에서 콘솔 warning 3건: `Vue Router warn: No match for "/feed" "/recommend" "/mypage"` — TabBar `RouterLink` 가 미정의 라우트를 가리킴. 후속 카테고리 PR(MAIN feed/recommend, 마이) 진행 시 자연 해소.
 
 ---
@@ -242,6 +246,8 @@
 
 #### B5-1 XSS 방어선
 
+> **상태: ✅ 부분 해소** — ② `vue/no-v-html` lint 도입(chore/yuwon/lint-test-gate). ③ sanitize(DOMPurify)·④ CSP 는 외부 콘텐츠·사용자 입력 렌더 화면 구현 트리거 유지.
+
 - **근거**: 토큰을 `localStorage['access_token']` 에 두므로(http.ts), XSS 로 우리 페이지 안에서 악성 JS 가 실행되면 그 토큰을 읽어 외부로 빼돌려 **계정 탈취**가 가능하다. 가장 큰 위험 지점은 **레시피 import**(유튜브/인스타 외부 콘텐츠)·사용자 입력(닉네임·메모·댓글)·URL 파라미터. Vue `{{ }}` 가 기본 이스케이프로 대부분 막지만, `v-html`/직접 DOM 삽입이 그 방어를 끄는 스위치다.
 - **반영할 것** (겹쳐 막음): ① `{{ }}` 기본값 유지 ② `v-html` 금지/최소화를 `vue/no-v-html` lint 로 강제 ③ 꼭 HTML 렌더가 필요하면 DOMPurify 로 sanitize ④ CSP 헤더(허가 안 된 스크립트 실행·토큰 외부 전송 차단) ⑤ 토큰 단명 + refresh 회전(유출 시 피해 축소). [B7-1 zod 경계 검증](#b7-1-zod-경계-검증)이 이 방어선의 타입 측 짝.
 - **트리거**: `vue/no-v-html` lint 는 즉시. sanitize/CSP 는 외부 콘텐츠·사용자 입력을 화면에 렌더하는 화면(레시피 import 등) 구현 시.
@@ -327,12 +333,16 @@
 
 #### B8-1 테스트 0 과 passWithNoTests green 위장
 
+> **상태: ✅ 해소** — 테스트는 기존 존재(스펙 10개·32 테스트) + 본 MR(chore/yuwon/lint-test-gate)이 `passWithNoTests` 제거로 "0개 통과" green 위장 차단.
+
 - **근거**: 테스트 인프라(vitest4·jsdom·@vue/test-utils·tsconfig.vitest)는 깔렸으나 작동 테스트가 0개다. `passWithNoTests:true` 라 `test:unit` 이 0개로도 통과해 **CI 배지가 초록이어도 실검증은 0**(green 위장). dead catch 류 "한 번도 안 돌려본 코드"가 안전망 없이 쌓인다.
 - **반영할 것**: ROI 가 높은 순수 로직부터 — ① BottomSheet 동시성(ref-count scroll lock·topmost ESC 스택) ② 폼 `canSubmit` 게이트·`submitting` 재진입 잠금 ③ 미래 도메인 매퍼([B7-2](#b7-2-3겹-변환-매퍼))·zod 스키마 `.parse`. mock UI 스냅샷은 후순위. **첫 테스트 작성 시 `passWithNoTests` 제거**해 "0개 통과"를 막는다.
 - **트리거**: UI 가 안정되고 첫 순수 로직(매퍼·폴링)이 생기는 시점.
 - **출처**: L8.
 
 #### B8-2 a11y 정적 lint 부재
+
+> **상태: ✅ 해소** — `eslint-plugin-vuejs-accessibility` flat/recommended 도입(chore/yuwon/lint-test-gate). 디자인시스템 `<Input>` 래퍼 오탐(form-control-has-label)은 사유 주석과 함께 국소 조정. 런타임 axe-core/vitest-axe 는 후속 검토 유지.
 
 - **근거**: a11y 가 수동·리뷰 의존이라 TabBar `role=tablist` 오용처럼 사람이 놓치는 것을 못 잡고 회귀에 무방비. 잘못 쓴 ARIA 가 안 쓴 것보다 나쁘다.
 - **반영할 것**: `eslint-plugin-vuejs-accessibility`(정적) 도입. 테스트 인프라가 서면 `axe-core`/`vitest-axe`(런타임)도 검토.
