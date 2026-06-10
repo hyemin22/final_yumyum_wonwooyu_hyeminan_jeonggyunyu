@@ -17,10 +17,19 @@ export default defineConfigWithVueTs(
     files: ['**/*.{vue,ts,mts,tsx}'],
   },
 
-  globalIgnores(['**/dist/**', '**/dist-ssr/**', '**/coverage/**']),
+  // public/mockServiceWorker.js: msw 생성 파일 — eslint --fix 가 eslint-disable 주석을 제거해 오염시킴
+  globalIgnores(['**/dist/**', '**/dist-ssr/**', '**/coverage/**', 'public/mockServiceWorker.js']),
 
   ...pluginVue.configs['flat/essential'],
   vueTsConfigs.recommended,
+
+  {
+    // 디자인시스템 atom(Button·Card·Input·Fab)은 의도된 단일 단어 네이밍.
+    // develop 기준 기존 빨강 — lint:oxlint 선행 실패(run-s)로 가려져 있었음.
+    name: 'app/design-system-atoms',
+    files: ['src/design-system/*.vue'],
+    rules: { 'vue/multi-word-component-names': 'off' },
+  },
 
   ...pluginVueA11y.configs['flat/recommended'],
 
