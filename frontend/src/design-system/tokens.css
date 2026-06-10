@@ -74,6 +74,7 @@
   --color-brand:       var(--color-brand-500);
   --color-brand-hover: var(--color-brand-600);
   --color-brand-deep:  var(--color-brand-700);
+  --color-brand-soft:  var(--color-brand-300);
   --color-brand-tint:  var(--color-brand-50);
 
   /* accent */
@@ -137,6 +138,7 @@ body {
   --color-f5-brand:        var(--color-brand);
   --color-f5-brand-hover:  var(--color-brand-hover);
   --color-f5-brand-deep:   var(--color-brand-deep);
+  --color-f5-brand-soft:   var(--color-brand-soft);
   --color-f5-brand-tint:   var(--color-brand-tint);
   --color-f5-accent:       var(--color-accent);
   --color-f5-accent-hover: var(--color-accent-hover);

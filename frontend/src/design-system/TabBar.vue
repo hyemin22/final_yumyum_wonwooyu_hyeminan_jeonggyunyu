@@ -42,7 +42,7 @@ withDefaults(
         active === tab.key ? 'text-[color:var(--color-brand-deep)]' : 'text-[color:var(--color-text-muted)]',
       ]"
     >
-      <span class="text-lg leading-none" aria-hidden="true">{{ tab.icon }}</span>
+      <span class="text-[18px] leading-none" aria-hidden="true">{{ tab.icon }}</span>
       <span>{{ tab.label }}</span>
     </RouterLink>
 

@@ -105,7 +105,7 @@ async function onSubmit() {
         size="lg"
         :error="passwordConfirmError"
       />
-      <p v-if="formError" class="text-sm text-red-500">{{ formError }}</p>
+      <p v-if="formError" class="text-[14px] text-red-500">{{ formError }}</p>
       <Button
         type="submit"
         size="lg"

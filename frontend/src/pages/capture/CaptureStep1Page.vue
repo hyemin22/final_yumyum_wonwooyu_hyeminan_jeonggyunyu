@@ -108,11 +108,11 @@ async function onSubmit() {
           @click="pickPhoto"
         >
           <span v-if="photoSelected" class="flex flex-col items-center gap-1 text-[length:var(--font-size-label)] font-semibold">
-            <span aria-hidden="true" class="text-3xl">✓</span>
+            <span aria-hidden="true" class="text-[30px]">✓</span>
             사진이 선택됐어요
           </span>
           <span v-else class="flex flex-col items-center gap-1 text-[length:var(--font-size-label)] font-semibold">
-            <span aria-hidden="true" class="text-3xl">＋</span>
+            <span aria-hidden="true" class="text-[30px]">＋</span>
             사진 추가
           </span>
         </button>

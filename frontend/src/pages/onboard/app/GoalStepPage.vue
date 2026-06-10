@@ -115,10 +115,10 @@ async function onSubmit() {
           <Input v-model="proteinPct" label="단백질 (%)" type="number" size="lg" />
           <Input v-model="fatPct" label="지방 (%)" type="number" size="lg" />
         </div>
-        <p v-if="macroError" class="text-sm text-red-500">{{ macroError }}</p>
+        <p v-if="macroError" class="text-[14px] text-red-500">{{ macroError }}</p>
       </div>
 
-      <p v-if="formError" class="text-sm text-red-500">{{ formError }}</p>
+      <p v-if="formError" class="text-[14px] text-red-500">{{ formError }}</p>
 
       <div class="mt-auto">
         <Button

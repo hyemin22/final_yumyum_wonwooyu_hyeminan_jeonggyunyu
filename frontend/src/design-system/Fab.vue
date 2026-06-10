@@ -25,8 +25,8 @@ const variantClass: Record<Variant, string> = {
 }
 
 const sizeClass: Record<Size, string> = {
-  md: 'size-14 text-2xl',
-  lg: 'size-16 text-3xl',
+  md: 'size-14 text-[24px]',
+  lg: 'size-16 text-[30px]',
 }
 </script>
 

@@ -172,7 +172,7 @@ async function onSubmit() {
       <section class="flex flex-col gap-4">
         <h2 class="font-semibold text-[color:var(--color-text)]">
           목표 칼로리 · 탄단지
-          <span v-if="previewLoading" class="ml-2 text-[color:var(--color-text-soft)] text-sm">계산 중…</span>
+          <span v-if="previewLoading" class="ml-2 text-[color:var(--color-text-soft)] text-[14px]">계산 중…</span>
         </h2>
         <Input
           v-model="targetKcal"
@@ -204,12 +204,12 @@ async function onSubmit() {
             @input="onGoalInput"
           />
         </div>
-        <p v-if="previewError" class="text-sm text-[color:var(--color-text-soft)]">{{ previewError }}</p>
-        <p v-if="macroError" class="text-sm text-red-500">{{ macroError }}</p>
+        <p v-if="previewError" class="text-[14px] text-[color:var(--color-text-soft)]">{{ previewError }}</p>
+        <p v-if="macroError" class="text-[14px] text-red-500">{{ macroError }}</p>
       </section>
 
       <!-- 에러 -->
-      <p v-if="formError" class="text-sm text-red-500">{{ formError }}</p>
+      <p v-if="formError" class="text-[14px] text-red-500">{{ formError }}</p>
 
       <Button
         type="submit"

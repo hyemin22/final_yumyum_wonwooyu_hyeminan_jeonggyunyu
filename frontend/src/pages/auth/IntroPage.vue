@@ -28,7 +28,7 @@ function onKakao() {
     <header class="flex flex-col items-center gap-3">
       <div
         aria-hidden="true"
-        class="grid size-16 place-items-center rounded-[var(--radius-lg)] bg-[var(--color-brand)] text-3xl font-extrabold text-[color:var(--color-text-on-brand)] shadow-[var(--shadow-brand)]"
+        class="grid size-16 place-items-center rounded-[var(--radius-lg)] bg-[var(--color-brand)] text-[30px] font-extrabold text-[color:var(--color-text-on-brand)] shadow-[var(--shadow-brand)]"
       >
         n
       </div>
