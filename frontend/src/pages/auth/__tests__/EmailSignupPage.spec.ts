@@ -42,7 +42,7 @@ describe('EmailSignupPage', () => {
     await wrapper.find('input[autocomplete="new-password"]').setValue('password123')
     // 비밀번호 확인 필드는 두 번째 password 타입 input
     const pwInputs = wrapper.findAll('input[type="password"]')
-    await pwInputs[1].setValue('password123')
+    await pwInputs[1]!.setValue('password123')
 
     await wrapper.find('form').trigger('submit')
     await new Promise((r) => setTimeout(r, 50))
@@ -66,7 +66,7 @@ describe('EmailSignupPage', () => {
     await wrapper.find('input[autocomplete="email"]').setValue('dup@b.com')
     await wrapper.find('input[autocomplete="new-password"]').setValue('password123')
     const pwInputs = wrapper.findAll('input[type="password"]')
-    await pwInputs[1].setValue('password123')
+    await pwInputs[1]!.setValue('password123')
 
     await wrapper.find('form').trigger('submit')
     await new Promise((r) => setTimeout(r, 50))

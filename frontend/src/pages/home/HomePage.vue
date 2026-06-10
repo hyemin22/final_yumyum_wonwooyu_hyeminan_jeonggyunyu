@@ -272,7 +272,7 @@ function macroPct(v: number, g: number) {
                 aria-label="이번 주 일별 추이 차트(자리표시자)"
               >
                 <div v-for="d in ['월','화','수','목','금','토','일']" :key="d" class="flex flex-col items-center gap-1">
-                  <div class="w-full flex-1 rounded-[var(--radius-xs)] bg-[var(--color-brand-300)]" />
+                  <div class="w-full flex-1 rounded-[var(--radius-xs)] bg-f5-brand-soft" />
                   <span>{{ d }}</span>
                 </div>
               </div>

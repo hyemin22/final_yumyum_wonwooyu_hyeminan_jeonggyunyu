@@ -112,8 +112,11 @@ onBeforeUnmount(() => setOpen(false))
       enter-from-class="opacity-0"
       leave-to-class="opacity-0"
     >
+      <!-- backdrop: 장식용 스크림(포인터 전용 닫기 경로) — 키보드 닫기는 ESC 스택이 담당.
+           스크린리더에서 숨겨 click-events-have-key-events 류 상호작용 룰 대상에서 제외 -->
       <div
         v-if="open"
+        aria-hidden="true"
         class="fixed inset-0 z-50 bg-[var(--color-bg-overlay)]"
         @click="closeOnBackdrop && emit('close')"
       />

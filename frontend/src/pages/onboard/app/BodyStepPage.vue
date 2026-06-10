@@ -76,7 +76,7 @@ async function onSubmit() {
       <Input v-model="weightKg" label="현재 체중 (kg)" type="number" size="lg" placeholder="예: 70" />
       <Input v-model="targetWeightKg" label="목표 체중 (kg)" type="number" size="lg" placeholder="예: 65" />
 
-      <p v-if="formError" class="text-sm text-red-500">{{ formError }}</p>
+      <p v-if="formError" class="text-[14px] text-red-500">{{ formError }}</p>
 
       <div class="mt-auto">
         <Button

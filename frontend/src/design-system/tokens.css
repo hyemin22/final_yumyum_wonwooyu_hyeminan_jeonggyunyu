@@ -1,8 +1,9 @@
 /* F5 디자인 토큰 — 단일 진실 소스
  *
- * 1차(primitive)는 Tailwind v4 `@theme` 블록에 배치하여 유틸리티 클래스로도 노출.
- * 2차(semantic)는 `:root` 변수로 두며, 페이지/컴포넌트는 이것만 참조한다.
- * 1차 직접 참조 금지 (다크 테마 도입 시 교체 지점이 2차이기 때문).
+ * (b) 실용 정책: 페이지/컴포넌트는 f5-* 유틸리티(아래 `@theme inline`) 또는 2차 var()만 참조.
+ * 1차 primitive 직접 참조 금지(다크 테마 도입 시 교체 지점이 2차이기 때문).
+ * 토큰 충돌 표준 클래스(text-lg, rounded-md 등)도 금지 — 둘 다 lint(vue/no-restricted-class)로 강제.
+ * 비충돌 표준 유틸리티(spacing, flex 등)는 혼용 허용.
  */
 
 @theme {
@@ -73,6 +74,7 @@
   --color-brand:       var(--color-brand-500);
   --color-brand-hover: var(--color-brand-600);
   --color-brand-deep:  var(--color-brand-700);
+  --color-brand-soft:  var(--color-brand-300);
   --color-brand-tint:  var(--color-brand-50);
 
   /* accent */
@@ -113,4 +115,51 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
+}
+
+/* 2차 semantic → f5-* 유틸리티 승격 (@theme inline — 값을 유틸리티에 그대로 인라인).
+ * 변수 정의 자체는 위 `:root`에 유지(컴포넌트들이 var()로 직접 참조 중) — 이 블록은 추가 레이어.
+ * 예: bg-f5-surface, text-f5-text-soft, text-f5-body, rounded-f5-md */
+@theme inline {
+  /* ── Color · surface → bg-f5-* */
+  --color-f5-bg:      var(--color-bg);
+  --color-f5-surface: var(--color-bg-surface);
+  --color-f5-muted:   var(--color-bg-muted);
+  --color-f5-overlay: var(--color-bg-overlay);
+
+  /* ── Color · text → text-f5-* */
+  --color-f5-text:       var(--color-text);
+  --color-f5-text-soft:  var(--color-text-soft);
+  --color-f5-text-muted: var(--color-text-muted);
+  --color-f5-on-brand:   var(--color-text-on-brand);
+  --color-f5-on-accent:  var(--color-text-on-accent);
+
+  /* ── Color · brand/accent */
+  --color-f5-brand:        var(--color-brand);
+  --color-f5-brand-hover:  var(--color-brand-hover);
+  --color-f5-brand-deep:   var(--color-brand-deep);
+  --color-f5-brand-soft:   var(--color-brand-soft);
+  --color-f5-brand-tint:   var(--color-brand-tint);
+  --color-f5-accent:       var(--color-accent);
+  --color-f5-accent-hover: var(--color-accent-hover);
+  --color-f5-accent-tint:  var(--color-accent-tint);
+
+  /* ── Color · border */
+  --color-f5-border:      var(--color-border);
+  --color-f5-border-soft: var(--color-border-soft);
+
+  /* ── Font size → text-f5-* (line-height 2차 변수 없음 — font-size만 매핑) */
+  --text-f5-caption: var(--font-size-caption);
+  --text-f5-label:   var(--font-size-label);
+  --text-f5-body:    var(--font-size-body);
+  --text-f5-h2:      var(--font-size-h2);
+  --text-f5-h1:      var(--font-size-h1);
+  --text-f5-display: var(--font-size-display);
+
+  /* ── Radius → rounded-f5-* */
+  --radius-f5-xs:   var(--radius-xs);
+  --radius-f5-sm:   var(--radius-sm);
+  --radius-f5-md:   var(--radius-md);
+  --radius-f5-lg:   var(--radius-lg);
+  --radius-f5-pill: var(--radius-pill);
 }

@@ -40,10 +40,10 @@ describe('GoalStepPage', () => {
     })
 
     const numInputs = wrapper.findAll('input[type="number"]')
-    await numInputs[0].setValue('2000')  // kcal
-    await numInputs[1].setValue('50')   // carb
-    await numInputs[2].setValue('25')   // protein
-    await numInputs[3].setValue('24')   // fat — 합계 99
+    await numInputs[0]!.setValue('2000')  // kcal
+    await numInputs[1]!.setValue('50')   // carb
+    await numInputs[2]!.setValue('25')   // protein
+    await numInputs[3]!.setValue('24')   // fat — 합계 99
 
     const btn = wrapper.find('button[type="submit"]')
     expect(btn.attributes('disabled')).toBeDefined()
@@ -70,10 +70,10 @@ describe('GoalStepPage', () => {
     })
 
     const numInputs = wrapper.findAll('input[type="number"]')
-    await numInputs[0].setValue('1900')
-    await numInputs[1].setValue('50')
-    await numInputs[2].setValue('25')
-    await numInputs[3].setValue('25')
+    await numInputs[0]!.setValue('1900')
+    await numInputs[1]!.setValue('50')
+    await numInputs[2]!.setValue('25')
+    await numInputs[3]!.setValue('25')
 
     await wrapper.find('form').trigger('submit')
     await new Promise((r) => setTimeout(r, 50))
@@ -103,7 +103,7 @@ describe('GoalStepPage', () => {
     await new Promise((r) => setTimeout(r, 10)) // onMounted 실행 대기
 
     const numInputs = wrapper.findAll('input[type="number"]')
-    expect((numInputs[0].element as HTMLInputElement).value).toBe('1750')
-    expect((numInputs[1].element as HTMLInputElement).value).toBe('45')
+    expect((numInputs[0]!.element as HTMLInputElement).value).toBe('1750')
+    expect((numInputs[1]!.element as HTMLInputElement).value).toBe('45')
   })
 })

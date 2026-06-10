@@ -56,9 +56,9 @@ describe('BodyStepPage', () => {
     })
 
     const numInputs = wrapper.findAll('input[type="number"]')
-    await numInputs[0].setValue('170')
-    await numInputs[1].setValue('70')
-    await numInputs[2].setValue('65')
+    await numInputs[0]!.setValue('170')
+    await numInputs[1]!.setValue('70')
+    await numInputs[2]!.setValue('65')
 
     await wrapper.find('form').trigger('submit')
     await new Promise((r) => setTimeout(r, 50))
