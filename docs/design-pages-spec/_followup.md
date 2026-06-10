@@ -360,3 +360,16 @@
 1. **우선순위 인덱스** — 지금 손댈 것(🔴) vs 트리거 대기(🟡⚪) 한눈 파악.
 2. 손대는 기능의 트리거가 걸린 항목을 인덱스에서 찾아 본문(A/B)으로 점프.
 3. 다수 트리거가 **"첫 http 소비자"** 로 수렴 — 그 시점엔 [B5-2](#b5-2-응답-인터셉터-부재)·[B6-2](#b6-2-mock-에서-msw-로-전환)·[B6-3](#b6-3-도달-불가-catch-잔재)·[B7-1](#b7-1-zod-경계-검증)·[B7-2](#b7-2-3겹-변환-매퍼)를 한 묶음으로 처리.
+
+---
+
+## 인계: 부채 MR 남은 작업 (2026-06-11 기준, 완료 시 본 섹션 삭제)
+
+> 부채 MR 3건(!23 scaffold-cleanup · !24 lint-test-gate · !25 http-response-interceptor)이 **생성·미머지** 상태.
+> 로컬 워크트리 유지 중: `.claude/worktrees/agent-ab16121becf85182c`(!23) · `agent-a3582f4de7840f322`(!24) · `agent-a1907c73d9f627382`(!25). 배경 계획(참고용): `~/.claude/plans/replicated-jingling-manatee.md`
+
+- [ ] **1. !25 API.md 수정 철회** — !25 워크트리에서 `git revert 1b51d60`(docs/API.md 1줄, `/auth/token/refresh` 응답 명세) 후 push. 이유: 백엔드 협의 전이라 코드만 유지하고 문서 선반영은 철회.
+- [ ] **2. !25 overview 갱신** — description의 "docs/API.md 명세 보강" 불릿을 "철회 — **백엔드 협의 후 `→ { access, refresh }`(회전) 명세 추가 필요**"로 교체(`glab mr update 25 --description`). ⚠️ !25 코드는 refresh 응답에 `access`·`refresh` 둘 다 필수로 검증(백엔드 `AuthService.tokenRefresh()` rotation 기준) — 백엔드가 access-only로 응답하면 전원 로그아웃되므로 협의 필수.
+- [ ] **3. 머지 (순서 고정: !23 → !24 → !25)** — 각 머지 후 다음 브랜치에 `origin/develop`을 **merge로** 반영(rebase 금지). 본 문서 우선순위 인덱스 표에서 1줄 충돌 예상 — 양쪽 표기 모두 보존. 전체 머지 후 develop에서 `cd frontend && npm ci && npm run lint && npm run type-check && npm run test:unit -- --run && npm run build` 전부 green 확인.
+- [ ] **4. 머지 후 정리** — ① `.oxlintrc.json`의 handlers.ts·me.ts 국소 override 제거(!24가 우회한 원인을 !25가 해소함) ② 워크트리 3개 `git worktree remove` ③ 본 섹션 갱신.
+- [ ] **5. MR4 — [B3-1 feature-slice 전환](#b3-1-feature-slice-전환)** (전환 확정됨, 별도 단독 MR) — `pages/<domain>/` → `features/<domain>/{pages,components,store,api,types,index.ts}` + 공유물 `shared/`. **동작 변경 0의 이동만**으로 구성(리뷰는 `--stat`+테스트 통과로 검증), 팀원 in-flight 브랜치가 비는 틈에 진행.
