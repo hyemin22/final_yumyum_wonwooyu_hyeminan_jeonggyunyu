@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { meService } from '@/services/me'
-import type { PatchMeBody, PatchBodyBody, PutGoalBody, GoalPreview } from '@/types/api'
+import type { PatchMeBody, PatchBodyBody, PutGoalBody } from '@/types/api'
 
 export const useMeStore = defineStore('me', () => {
   const id = ref<number | null>(null)
