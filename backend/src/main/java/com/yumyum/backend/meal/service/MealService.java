@@ -101,10 +101,6 @@ public class MealService {
         MealEntry entry = findOwnedMeal(userId, mealId);
         if (request.getSlot() != null) entry.setSlot(request.getSlot());
         if (request.getSlotLabel() != null) entry.setSlotLabel(request.getSlotLabel());
-        if (request.getKcal() != null) entry.setKcal(request.getKcal());
-        if (request.getCarbG() != null) entry.setCarbG(request.getCarbG());
-        if (request.getProteinG() != null) entry.setProteinG(request.getProteinG());
-        if (request.getFatG() != null) entry.setFatG(request.getFatG());
         mealEntryMapper.updateFields(entry);
 
         return new MealDetailResponse(entry, mealFoodItemMapper.findByMealEntryId(mealId), resolvePhotoUrl(entry));

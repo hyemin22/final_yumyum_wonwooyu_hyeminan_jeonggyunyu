@@ -50,7 +50,7 @@ AI 분석 원본(추정치·raw 응답)은 S3 보관. MEAL_FOOD_ITEM은 유저�
 | GET | /meals?date=YYYY-MM-DD | 하루치 끼니 목록(분석상태 포함) |
 | GET | /meals/{mealId} | 분석 결과 상세 (kcal·탄단지·음식별 items) |
 | GET | /meals/{mealId}/status | ASYNC 분석 진행 상태 폴링 uploaded→analyzing→done/failed |
-| PATCH | /meals/{mealId} | 끼니·총량 직접 수정 · body { slot?, slot_label?, kcal?, carb_g?, protein_g?, fat_g? } |
+| PATCH | /meals/{mealId} | 끼니 슬롯 정보 수정 · body { slot?, slot_label? } (kcal·탄단지 등 총량은 항상 음식 항목 합계로 자동 산출되며 직접 수정 불가) |
 | DELETE | /meals/{mealId} | 기록 삭제 |
 | POST | /meals/{mealId}/items | 음식 항목 추가 · body { food_id?, name, grams } (food_id 있으면 food 기준 자동 영양 계산) |
 | PATCH | /meals/{mealId}/items/{foodItemId} | 음식별 그램 수정 → food 기준 영양 자동 재계산 · body { grams? } |

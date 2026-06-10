@@ -148,12 +148,12 @@ class MealServiceTest {
         when(mealFoodItemMapper.findByMealEntryId(1L)).thenReturn(List.of());
 
         UpdateMealRequest req = new UpdateMealRequest();
-        req.setKcal(700);
+        req.setSlotLabel("아점");
 
         MealDetailResponse res = mealService.updateMeal(1L, 1L, req);
 
         assertThat(res.getSlot()).isEqualTo("breakfast");
-        assertThat(res.getKcal()).isEqualTo(700);
+        assertThat(res.getSlotLabel()).isEqualTo("아점");
         verify(mealEntryMapper).updateFields(any());
     }
 
