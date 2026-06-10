@@ -23,7 +23,7 @@ ENT: USER · AUTH_IDENTITY
 | POST | /auth/email/login | 이메일 로그인 (탈퇴 유예기간 내 계정이면 복구 후 로그인) · body { email, password } → { access, refresh, is_onboarded } |
 | POST | /auth/password/forgot | 재설정 링크 메일 발송 · body { email } |
 | POST | /auth/password/reset | 새 비밀번호 설정 · body { reset_token, new_password } |
-| POST | /auth/token/refresh | access 토큰 재발급 · body { refresh } |
+| POST | /auth/token/refresh | access 토큰 재발급 · body { refresh } → { access, refresh, is_onboarded } (회전 — 기존 refresh는 소비되고 새 토큰 쌍 발급) |
 | POST | /auth/logout | refresh 토큰 폐기 |
 
 ## 2. 온보딩 · 프로필 · 목표
