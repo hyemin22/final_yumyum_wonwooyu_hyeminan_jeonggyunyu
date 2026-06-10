@@ -20,6 +20,8 @@ import com.yumyum.backend.common.storage.PhotoStorage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
@@ -52,7 +54,19 @@ public class MealService {
         mealEntryMapper.insert(entry);
 
         mealEntryMapper.updateStatus(entry.getId(), "analyzing");
-        mealAnalysisService.analyze(entry.getId());
+
+        // analyze()는 별도 트랜잭션에서 findById로 이 row를 조회하므로,
+        // 이 메서드의 INSERT가 커밋된 후에 실행되어야 row를 찾을 수 있음
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    mealAnalysisService.analyze(entry.getId());
+                }
+            });
+        } else {
+            mealAnalysisService.analyze(entry.getId());
+        }
 
         return new MealCreateResponse(entry.getId(), "analyzing");
     }
