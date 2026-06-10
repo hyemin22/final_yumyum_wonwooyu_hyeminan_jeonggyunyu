@@ -9,10 +9,13 @@ import com.yumyum.backend.meal.domain.MealFoodItem;
 import com.yumyum.backend.meal.mapper.MealEntryMapper;
 import com.yumyum.backend.meal.mapper.MealFoodItemMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class MealAnalysisService {
@@ -44,8 +47,16 @@ public class MealAnalysisService {
             entry.setFatG(result.getFatG());
             mealEntryMapper.updateAnalysisResult(entry);
         } catch (Exception e) {
-            mealEntryMapper.updateStatus(mealEntryId, "failed");
+            log.error("끼니 분석 실패: mealEntryId={}", mealEntryId, e);
+            markFailed(mealEntryId);
+            // 위에서 삽입한 음식 항목은 이 트랜잭션 롤백과 함께 취소됨
+            throw new IllegalStateException("끼니 분석 실패: mealEntryId=" + mealEntryId, e);
         }
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void markFailed(Long mealEntryId) {
+        mealEntryMapper.updateStatus(mealEntryId, "failed");
     }
 
     private MealFoodItem toAiEstimatedItem(Long mealEntryId, EstimatedFoodItem estimated) {
