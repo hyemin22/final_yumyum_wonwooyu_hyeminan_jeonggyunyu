@@ -10,10 +10,71 @@
     </insert>
 
     <select id="findById" resultType="com.yumyum.backend.auth.domain.User">
-        SELECT id, nickname, is_onboarded
+        SELECT id, nickname, avatar_url, height_cm, weight_kg, target_weight_kg,
+               target_kcal, macro_carb_pct, macro_protein_pct, macro_fat_pct,
+               is_onboarded, created_at, updated_at
         FROM users
         WHERE id = #{id}
           AND deleted_at IS NULL
     </select>
+
+    <select id="findByIdIncludingDeleted" resultType="com.yumyum.backend.auth.domain.User">
+        SELECT id, nickname, is_onboarded, deleted_at
+        FROM users
+        WHERE id = #{id}
+    </select>
+
+    <update id="restore">
+        UPDATE users
+        SET deleted_at = NULL,
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateProfile">
+        UPDATE users
+        SET nickname   = #{nickname},
+            avatar_url = #{avatarUrl},
+            updated_at = NOW()
+        WHERE id = #{id}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="updateBody">
+        UPDATE users
+        SET height_cm        = #{heightCm},
+            weight_kg        = #{weightKg},
+            target_weight_kg = #{targetWeightKg},
+            updated_at       = NOW()
+        WHERE id = #{id}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="updateGoal">
+        UPDATE users
+        SET target_kcal       = #{targetKcal},
+            macro_carb_pct    = #{macroCarbPct},
+            macro_protein_pct = #{macroProteinPct},
+            macro_fat_pct     = #{macroFatPct},
+            updated_at        = NOW()
+        WHERE id = #{id}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="completeOnboarding">
+        UPDATE users
+        SET is_onboarded = TRUE,
+            updated_at   = NOW()
+        WHERE id = #{id}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="softDelete">
+        UPDATE users
+        SET deleted_at = NOW(),
+            updated_at = NOW()
+        WHERE id = #{id}
+          AND deleted_at IS NULL
+    </update>
 
 </mapper>

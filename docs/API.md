@@ -1,6 +1,6 @@
 # 냠냠 API 명세
 
-> ERD v6.3 기반. 모든 ASYNC 엔드포인트는 즉시 status 반환 후 백그라운드 처리 + 폴링.
+> ERD v6.5 기반. 모든 ASYNC 엔드포인트는 즉시 status 반환 후 백그라운드 처리 + 폴링.
 
 ## 규약 (공통)
 
@@ -13,12 +13,14 @@
 ## 1. 인증 · 계정
 ENT: USER · AUTH_IDENTITY
 카카오와 이메일은 동등 취급. 이메일 가입은 `(provider, email)` 유니크로 중복 차단(중복 시 409).
+탈퇴 유예기간(30일, `users.deleted_at`) 중 본인 인증(비밀번호·카카오 OAuth)에 성공해 로그인하면
+신규 가입이 아닌 **계정 복구**(`deleted_at = NULL`)로 처리 — 본인 확인 없는 가입 경로에서는 복구하지 않음(계정 탈취 방지).
 
 | METHOD | PATH | 설명 · 요청 본문 |
 |---|---|---|
-| POST | /auth/kakao | 카카오 OAuth 로그인/가입 (없으면 USER 자동생성) · body { code, redirect_uri } → { access, refresh, is_onboarded } |
+| POST | /auth/kakao | 카카오 OAuth 로그인/가입 (없으면 USER 자동생성, 탈퇴 유예기간 내 계정이면 복구) · body { code, redirect_uri } → { access, refresh, is_onboarded } |
 | POST | /auth/email/signup | 이메일 회원가입 · body { email, password(min 8자), agree_terms } → { access, refresh, is_onboarded:false } (가입 즉시 로그인 처리, 이메일 중복 시 409) |
-| POST | /auth/email/login | 이메일 로그인 · body { email, password } → { access, refresh, is_onboarded } |
+| POST | /auth/email/login | 이메일 로그인 (탈퇴 유예기간 내 계정이면 복구 후 로그인) · body { email, password } → { access, refresh, is_onboarded } |
 | POST | /auth/password/forgot | 재설정 링크 메일 발송 · body { email } |
 | POST | /auth/password/reset | 새 비밀번호 설정 · body { reset_token, new_password } |
 | POST | /auth/token/refresh | access 토큰 재발급 · body { refresh } |
@@ -33,10 +35,10 @@ ENT: USER
 | PATCH | /me | 닉네임·아바타 수정 · body { nickname?, avatar_url? } |
 | POST | /me/avatar | 프로필 사진 업로드 (multipart) |
 | POST | /me/goal/preview | AI 신체정보로 추천 목표 계산(저장X) · body { height_cm, weight_kg, target_weight_kg } → { target_kcal, macro_carb/protein/fat_pct, macro_g } |
-| PUT | /me/goal | 목표 확정/수정 · body { target_kcal, macro_carb_pct, macro_protein_pct, macro_fat_pct } |
+| PUT | /me/goal | 목표 확정/수정 · body { target_kcal, macro_carb_pct, macro_protein_pct, macro_fat_pct(각 ≤100, 합계 100) } |
 | PATCH | /me/body | 신체정보 수정 · body { height_cm?, weight_kg?, target_weight_kg? } |
 | POST | /me/onboarding/complete | 온보딩 종료 → is_onboarded=true |
-| DELETE | /me | 회원 탈퇴 → deleted_at 기록, 30일 후 연관 데이터 hard delete |
+| DELETE | /me | 회원 탈퇴 → soft delete(`deleted_at` 기록), 30일 후 연관 데이터 hard delete (단, 레시피는 콘텐츠 보존·업로더 정보만 NULL 처리) |
 
 ## 3. 식사 기록 · 분석
 ENT: MEAL_ENTRY · MEAL_FOOD_ITEM · FOOD

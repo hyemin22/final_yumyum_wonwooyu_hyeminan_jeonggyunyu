@@ -1,4 +1,4 @@
--- 냠냠 DDL (ERD v6.4 기반)
+-- 냠냠 DDL (ERD v6.5 기반)
 -- PK: BIGINT AUTO_INCREMENT, 문자셋 utf8mb4
 --
 -- v6 → v6.1
@@ -23,6 +23,11 @@
 --  ~ meal_food_item: ON DELETE CASCADE 추가
 --  ~ recipe 자식 테이블: ON DELETE CASCADE 추가
 --  ~ chat_message: ON DELETE CASCADE 추가
+--
+-- v6.4 → v6.5
+--  ~ auth_identity, meal_entry, story, chat_session, daily/weekly/monthly_summary,
+--    insight: user_id FK에 ON DELETE CASCADE 추가 (탈퇴 30일 후 하드 삭제 배치 대비 —
+--    account_deletion_decisions.md 결정2 정책과 정합. 운영 데이터 적재 전 정정)
 
 CREATE DATABASE IF NOT EXISTS nyamnyam
     CHARACTER SET utf8mb4
@@ -58,7 +63,7 @@ CREATE TABLE auth_identity (
     email         VARCHAR(255) NULL,
     password_hash VARCHAR(255) NULL,               -- 이메일 로그인용
     updated_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    CONSTRAINT fk_auth_user     FOREIGN KEY (user_id) REFERENCES users(id),
+    CONSTRAINT fk_auth_user     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     CONSTRAINT uk_provider_uid  UNIQUE (provider, provider_uid),
     CONSTRAINT uk_email_login   UNIQUE (provider, email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -89,7 +94,7 @@ CREATE TABLE meal_entry (
     protein_g  FLOAT        NULL,
     fat_g      FLOAT        NULL,
     created_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_meal_user FOREIGN KEY (user_id) REFERENCES users(id),
+    CONSTRAINT fk_meal_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     INDEX idx_meal_user_eaten (user_id, eaten_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -220,7 +225,7 @@ CREATE TABLE story (
     status       VARCHAR(20)   NOT NULL DEFAULT 'rendering', -- rendering, done, failed
     rendered_url VARCHAR(2000) NULL,
     created_at   TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_story_user FOREIGN KEY (user_id) REFERENCES users(id),
+    CONSTRAINT fk_story_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     INDEX idx_story_user (user_id, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -230,7 +235,7 @@ CREATE TABLE chat_session (
     user_id    BIGINT    NOT NULL,
     recipe_id  BIGINT    NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_chatsession_user   FOREIGN KEY (user_id)   REFERENCES users(id),
+    CONSTRAINT fk_chatsession_user   FOREIGN KEY (user_id)   REFERENCES users(id) ON DELETE CASCADE,
     CONSTRAINT fk_chatsession_recipe FOREIGN KEY (recipe_id) REFERENCES recipe(id),
     CONSTRAINT uk_chatsession_user_recipe UNIQUE (user_id, recipe_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -256,7 +261,7 @@ CREATE TABLE daily_summary (
     protein_g     FLOAT  NOT NULL DEFAULT 0,
     fat_g         FLOAT  NOT NULL DEFAULT 0,
     balance_score INT    NULL,
-    CONSTRAINT fk_daily_user    FOREIGN KEY (user_id) REFERENCES users(id),
+    CONSTRAINT fk_daily_user    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     CONSTRAINT uk_daily_user_day UNIQUE (user_id, day)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -270,7 +275,7 @@ CREATE TABLE weekly_summary (
     protein_g     FLOAT  NOT NULL DEFAULT 0,
     fat_g         FLOAT  NOT NULL DEFAULT 0,
     balance_score INT    NULL,
-    CONSTRAINT fk_weekly_user     FOREIGN KEY (user_id) REFERENCES users(id),
+    CONSTRAINT fk_weekly_user     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     CONSTRAINT uk_weekly_user_week UNIQUE (user_id, week_start)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -285,7 +290,7 @@ CREATE TABLE monthly_summary (
     protein_g     FLOAT  NOT NULL DEFAULT 0,
     fat_g         FLOAT  NOT NULL DEFAULT 0,
     balance_score INT    NULL,
-    CONSTRAINT fk_monthly_user    FOREIGN KEY (user_id) REFERENCES users(id),
+    CONSTRAINT fk_monthly_user    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     CONSTRAINT uk_monthly_user_ym UNIQUE (user_id, year, month)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -296,5 +301,5 @@ CREATE TABLE insight (
     content    TEXT        NULL,
     updated_at TIMESTAMP   NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (user_id, scope),
-    CONSTRAINT fk_insight_user FOREIGN KEY (user_id) REFERENCES users(id)
+    CONSTRAINT fk_insight_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -79,7 +79,7 @@ class AuthServiceTest {
 
         when(kakaoClient.getUserInfo("auth-code", "http://localhost:3000/callback")).thenReturn(kakaoUser);
         when(authIdentityMapper.findByProviderAndProviderUid("kakao", "12345")).thenReturn(existing);
-        when(userMapper.findById(1L)).thenReturn(user);
+        when(userMapper.findByIdIncludingDeleted(1L)).thenReturn(user);
         when(jwtProvider.createAccessToken(1L)).thenReturn("access-token");
         when(jwtProvider.createRefreshToken(1L)).thenReturn("refresh-token");
         when(jwtProvider.getRefreshExpiryMs()).thenReturn(604800000L);
@@ -88,6 +88,43 @@ class AuthServiceTest {
 
         assertThat(result.isOnboarded()).isTrue();
         verify(userMapper, never()).insert(any());
+        verify(userMapper, never()).restore(any());
+    }
+
+    @Test
+    void kakaoLogin_탈퇴유예기간_재로그인시_계정복구() {
+        KakaoUserInfo kakaoUser = kakaoUserInfo(12345L, "kakao@example.com");
+        AuthIdentity existing = authIdentity(1L, "12345", "kakao");
+        User softDeleted = user(1L, true, LocalDateTime.now().minusDays(3));
+
+        when(kakaoClient.getUserInfo("auth-code", "http://localhost:3000/callback")).thenReturn(kakaoUser);
+        when(authIdentityMapper.findByProviderAndProviderUid("kakao", "12345")).thenReturn(existing);
+        when(userMapper.findByIdIncludingDeleted(1L)).thenReturn(softDeleted);
+        when(jwtProvider.createAccessToken(1L)).thenReturn("access-token");
+        when(jwtProvider.createRefreshToken(1L)).thenReturn("refresh-token");
+        when(jwtProvider.getRefreshExpiryMs()).thenReturn(604800000L);
+
+        AuthTokenResponse result = authService.kakaoLogin(kakaoRequest("auth-code", "http://localhost:3000/callback"));
+
+        assertThat(result.getAccess()).isEqualTo("access-token");
+        verify(userMapper).restore(1L);
+    }
+
+    @Test
+    void kakaoLogin_탈퇴30일초과_복구거부() {
+        KakaoUserInfo kakaoUser = kakaoUserInfo(12345L, "kakao@example.com");
+        AuthIdentity existing = authIdentity(1L, "12345", "kakao");
+        User expired = user(1L, true, LocalDateTime.now().minusDays(31));
+
+        when(kakaoClient.getUserInfo("auth-code", "http://localhost:3000/callback")).thenReturn(kakaoUser);
+        when(authIdentityMapper.findByProviderAndProviderUid("kakao", "12345")).thenReturn(existing);
+        when(userMapper.findByIdIncludingDeleted(1L)).thenReturn(expired);
+
+        assertThatThrownBy(() -> authService.kakaoLogin(kakaoRequest("auth-code", "http://localhost:3000/callback")))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.USER_NOT_FOUND);
+        verify(userMapper, never()).restore(any());
     }
 
     @Test
@@ -118,7 +155,7 @@ class AuthServiceTest {
         when(kakaoRegistrationHelper.register(any(), eq("12345"), eq("kakao@example.com")))
                 .thenThrow(new org.springframework.dao.DataIntegrityViolationException("uk_provider_uid"));
         when(kakaoRegistrationHelper.findExistingIdentity("kakao", "12345")).thenReturn(existing);
-        when(userMapper.findById(1L)).thenReturn(user);
+        when(userMapper.findByIdIncludingDeleted(1L)).thenReturn(user);
         when(jwtProvider.createAccessToken(1L)).thenReturn("access-token");
         when(jwtProvider.createRefreshToken(1L)).thenReturn("refresh-token");
         when(jwtProvider.getRefreshExpiryMs()).thenReturn(604800000L);
@@ -182,7 +219,7 @@ class AuthServiceTest {
 
         when(authIdentityMapper.findByProviderAndEmail("email", "test@example.com")).thenReturn(identity);
         when(passwordEncoder.matches("password", "hashed")).thenReturn(true);
-        when(userMapper.findById(1L)).thenReturn(user);
+        when(userMapper.findByIdIncludingDeleted(1L)).thenReturn(user);
         when(jwtProvider.createAccessToken(1L)).thenReturn("access-token");
         when(jwtProvider.createRefreshToken(1L)).thenReturn("refresh-token");
         when(jwtProvider.getRefreshExpiryMs()).thenReturn(604800000L);
@@ -191,6 +228,41 @@ class AuthServiceTest {
 
         assertThat(result.getAccess()).isEqualTo("access-token");
         assertThat(result.isOnboarded()).isTrue();
+        verify(userMapper, never()).restore(any());
+    }
+
+    @Test
+    void emailLogin_탈퇴유예기간_재로그인시_계정복구() {
+        AuthIdentity identity = authIdentity(1L, "hashed");
+        User softDeleted = user(1L, true, LocalDateTime.now().minusDays(10));
+
+        when(authIdentityMapper.findByProviderAndEmail("email", "test@example.com")).thenReturn(identity);
+        when(passwordEncoder.matches("password", "hashed")).thenReturn(true);
+        when(userMapper.findByIdIncludingDeleted(1L)).thenReturn(softDeleted);
+        when(jwtProvider.createAccessToken(1L)).thenReturn("access-token");
+        when(jwtProvider.createRefreshToken(1L)).thenReturn("refresh-token");
+        when(jwtProvider.getRefreshExpiryMs()).thenReturn(604800000L);
+
+        AuthTokenResponse result = authService.emailLogin(loginRequest("test@example.com", "password"));
+
+        assertThat(result.getAccess()).isEqualTo("access-token");
+        verify(userMapper).restore(1L);
+    }
+
+    @Test
+    void emailLogin_탈퇴30일초과_복구거부() {
+        AuthIdentity identity = authIdentity(1L, "hashed");
+        User expired = user(1L, true, LocalDateTime.now().minusDays(31));
+
+        when(authIdentityMapper.findByProviderAndEmail("email", "test@example.com")).thenReturn(identity);
+        when(passwordEncoder.matches("password", "hashed")).thenReturn(true);
+        when(userMapper.findByIdIncludingDeleted(1L)).thenReturn(expired);
+
+        assertThatThrownBy(() -> authService.emailLogin(loginRequest("test@example.com", "password")))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.USER_NOT_FOUND);
+        verify(userMapper, never()).restore(any());
     }
 
     @Test
@@ -354,6 +426,12 @@ class AuthServiceTest {
         User u = new User();
         u.setId(id);
         u.setIsOnboarded(onboarded);
+        return u;
+    }
+
+    private User user(Long id, boolean onboarded, LocalDateTime deletedAt) {
+        User u = user(id, onboarded);
+        u.setDeletedAt(deletedAt);
         return u;
     }
 

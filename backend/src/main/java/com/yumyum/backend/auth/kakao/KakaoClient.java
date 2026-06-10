@@ -39,11 +39,16 @@ public class KakaoClient {
     public KakaoUserInfo getUserInfo(String code, String redirectUri) {
         String accessToken = exchangeCodeForToken(code, redirectUri);
         try {
-            return restClient.get()
+            KakaoUserInfo userInfo = restClient.get()
                     .uri(userInfoUrl)
                     .header("Authorization", "Bearer " + accessToken)
                     .retrieve()
                     .body(KakaoUserInfo.class);
+
+            if (userInfo == null || userInfo.getId() == null) {
+                throw new BusinessException(ErrorCode.INVALID_TOKEN);
+            }
+            return userInfo;
         } catch (RestClientException e) {
             throw new BusinessException(ErrorCode.INVALID_TOKEN);
         }
