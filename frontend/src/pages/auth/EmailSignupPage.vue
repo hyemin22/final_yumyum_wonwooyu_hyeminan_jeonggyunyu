@@ -2,17 +2,20 @@
 /**
  * 이메일 가입 STEP1 — 프로토타입: AuthV3 / WebSignupStep1V1
  * 라우트: /auth/signup
- * 다음: /auth/onboard (미구현, 임시 /home)
  */
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { authService } from '@/services/auth'
+import { useAuthStore } from '@/stores/auth'
 import { Button, Input } from '@/design-system'
 
 const router = useRouter()
+const auth = useAuthStore()
 const email = ref('')
 const password = ref('')
 const passwordConfirm = ref('')
 const submitting = ref(false)
+const emailError = ref<string>()
 const formError = ref<string>()
 
 const passwordError = computed(() => {
@@ -35,14 +38,21 @@ const canSubmit = computed(
 
 async function onSubmit() {
   if (!canSubmit.value || submitting.value) return
+  emailError.value = undefined
   formError.value = undefined
   submitting.value = true
   try {
-    // TODO(auth): POST /auth/signup. 이메일 중복(409) 처리.
-    await new Promise((r) => setTimeout(r, 250))
-    router.push('/home')
-  } catch {
-    formError.value = '가입에 실패했습니다. 잠시 후 다시 시도해주세요.'
+    const data = await authService.postEmailSignup({
+      email: email.value,
+      password: password.value,
+      agree_terms: true,
+    })
+    auth.login(data)
+    router.push(data.is_onboarded ? '/home' : '/onboard')
+  } catch (e: unknown) {
+    const status = (e as { response?: { status?: number } })?.response?.status
+    if (status === 409) emailError.value = '이미 사용 중인 이메일입니다.'
+    else formError.value = '가입에 실패했습니다. 잠시 후 다시 시도해주세요.'
   } finally {
     submitting.value = false
   }
@@ -76,7 +86,7 @@ async function onSubmit() {
         inputmode="email"
         placeholder="your@email.com"
         size="lg"
-        :error="formError"
+        :error="emailError"
       />
       <Input
         v-model="password"
@@ -95,6 +105,7 @@ async function onSubmit() {
         size="lg"
         :error="passwordConfirmError"
       />
+      <p v-if="formError" class="text-sm text-red-500">{{ formError }}</p>
       <Button
         type="submit"
         size="lg"
