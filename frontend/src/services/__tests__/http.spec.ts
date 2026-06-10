@@ -194,6 +194,47 @@ describe('응답 인터셉터 — 401 refresh', () => {
     expect(refreshCalls.count).toBe(1)
   })
 
+  it('refresh 실패 정리가 끝나기 전 도착한 401은 추가 refresh 없이 실패를 공유하고 logout·라우팅은 1회만 발생한다', async () => {
+    const auth = useAuthStore()
+    const logoutSpy = vi.spyOn(auth, 'logout')
+    auth.login({ access: 'old-access', refresh: 'ref-dead', is_onboarded: true })
+    useProtectedEndpoint('/p1', 'never-issued')
+    const p2Hits = { count: 0 }
+    server.use(
+      mswHttp.get(`${BASE}/p2`, () => {
+        p2Hits.count += 1
+        return HttpResponse.json({ code: 'TOKEN_EXPIRED', detail: '토큰 만료' }, { status: 401 })
+      }),
+    )
+    const refreshCalls = useRefreshEndpoint('failure')
+
+    // intro 라우팅을 보류시켜 "refresh 실패 후 정리(logout·라우팅) 미완" 구간을 결정적으로 연다
+    let releasePush!: () => void
+    vi.mocked(router.push).mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          releasePush = resolve
+        }),
+    )
+
+    const p1 = rejectionOf(http.get('/p1'))
+    // push 호출 = refresh는 이미 실패했고 정리가 진행 중(미완)인 시점
+    await vi.waitFor(() => expect(vi.mocked(router.push)).toHaveBeenCalledTimes(1))
+
+    const p2 = rejectionOf(http.get('/p2'))
+    await vi.waitFor(() => expect(p2Hits.count).toBe(1))
+    await new Promise((resolve) => setTimeout(resolve, 20)) // p2 401이 인터셉터에 합류할 시간
+    releasePush()
+
+    const [e1, e2] = await Promise.all([p1, p2])
+    expect(e1.status).toBe(401)
+    expect(e2.status).toBe(401)
+    expect(refreshCalls.count).toBe(1) // 실패한 refresh를 재시작하지 않음
+    expect(logoutSpy).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(router.push)).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(router.push)).toHaveBeenCalledWith({ name: 'intro' })
+  })
+
   it('보호 auth 엔드포인트(/auth/logout) 401은 refresh 성공 후 1회 재시도한다', async () => {
     const auth = useAuthStore()
     auth.login({ access: 'expired-access', refresh: 'ref-1', is_onboarded: true })

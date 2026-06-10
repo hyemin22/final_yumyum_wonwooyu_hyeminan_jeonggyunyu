@@ -140,9 +140,17 @@ async function doRefresh(): Promise<string> {
 
 function refreshAccessToken(): Promise<string> {
   if (!refreshInFlight) {
-    refreshInFlight = doRefresh().finally(() => {
-      refreshInFlight = null
-    })
+    refreshInFlight = doRefresh()
+      .catch(async (err: unknown) => {
+        // 실패 정리(logout·intro 라우팅)를 공유 promise 안에서 끝낸 뒤 in-flight를 해제한다 —
+        // 정리 전에 도착한 401이 잔존 refreshToken으로 같은 실패 refresh를 재시작(스톰)하지 못하게
+        // 막고, logout·intro 라우팅이 실패 1회당 1번만 일어나도록 보장한다.
+        await logoutToIntro()
+        throw err
+      })
+      .finally(() => {
+        refreshInFlight = null
+      })
   }
   return refreshInFlight
 }
@@ -175,8 +183,7 @@ http.interceptors.response.use(
       try {
         await refreshAccessToken()
       } catch {
-        // refresh 실패·refreshToken 부재 → 세션 종료
-        await logoutToIntro()
+        // 세션 정리(logout·intro 라우팅)는 refreshAccessToken 공유 promise 내부에서 1회 수행됨
         throw apiError
       }
       config._retried = true
