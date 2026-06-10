@@ -48,6 +48,7 @@
 | ⚪ | [B4-6 Storybook 검토](#b4-6-storybook-임계-초과) | L4 | — |
 | ⚪ | [B5-5 env untyped](#b5-5-env-untyped--누락-가드) | L5 | 즉시~가능 |
 | ⚪ | [B7-3 types/ 빈 골격](#b7-3-types-빈-골격) | L7 | 첫 타입 export |
+| ⚪ | [D1-1 refresh 응답 계약 미명문화](#d1-1-refresh-응답-계약-미명문화) | — | 백엔드 협의 완료 시 |
 
 ---
 
@@ -334,6 +335,13 @@
 - **반영할 것**: 로컬 interface 를 **export 하는 순간이 곧 옮길 신호** — [B3-1 feature-slice](#b3-1-feature-slice-전환) 결정에 따라 `features/<domain>/types.ts` 로(또는 cursor 페이지네이션·ASYNC status 처럼 전 도메인 공통 계약만 `shared/`). 그 전까진 로컬 유지가 옳다(억지 공유 금지).
 - **트리거**: 첫 타입 export(두 번째 소비자) 시점.
 - **출처**: L7.
+
+#### D1-1 refresh 응답 계약 미명문화
+
+> **상태: ⏳ 백엔드 협의 대기** — `http.ts` 인터셉터는 refresh 시 새 `{ access, refresh }` 쌍을 받아 토큰을 교체(회전)하도록 구현돼 있다. 그러나 `/auth/token/refresh` 응답이 `{ access, refresh, is_onboarded }`를 반환한다는 계약은 백엔드와 아직 미협의 상태로, `docs/API.md`에서 제외했다.
+
+- **반영할 것**: 백엔드 확인 후 `docs/API.md` 26번째 줄을 `→ { access, refresh, is_onboarded } (회전 — 기존 refresh는 소비되고 새 토큰 쌍 발급)`으로 복원.
+- **트리거**: 백엔드 협의 완료 시.
 
 ### L8 — 구현 디테일 · 품질
 
