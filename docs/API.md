@@ -88,7 +88,7 @@ ENT: RECIPE · RECIPE_INGREDIENT/STEP/CHAPTER · TAG
 | PUT | /recipes/{recipeId}/ingredients | OWNER 재료 일괄 교체 · 배열 순서로 order_idx 자동 부여 |
 | PUT | /recipes/{recipeId}/steps | OWNER 조리 단계 일괄 교체 · 배열 순서로 order_idx 자동 부여 |
 | POST | /recipes/{recipeId}/publish | OWNER 검토 완료 후 공개 · review→live (영상 가져오기 기능에서 구현) |
-| DELETE | /recipes/{recipeId} | OWNER 레시피 삭제 |
+| DELETE | /recipes/{recipeId} | OWNER 레시피 하드 삭제 · 모든 상태 가능 · 동일 URL 재등록 허용 |
 | GET | /tags | 공개 레시피 기준 인기 태그 · ?limit=8 (기본 8, 최대 15) |
 
 ## 6. 요리 추천

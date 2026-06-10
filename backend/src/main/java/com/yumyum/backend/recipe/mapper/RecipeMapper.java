@@ -94,4 +94,7 @@ public interface RecipeMapper {
     void insertRecipeSteps(
             @Param("recipeId") Long recipeId,
             @Param("items") List<RecipeStepReplaceRow> items);
+
+    // 레시피를 삭제하며 FK cascade로 연결 데이터를 함께 제거한다.
+    void deleteRecipe(Long recipeId);
 }

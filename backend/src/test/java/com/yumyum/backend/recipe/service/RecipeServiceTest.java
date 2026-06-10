@@ -861,6 +861,63 @@ class RecipeServiceTest {
                 .deleteRecipeSteps(anyLong());
     }
 
+    // OWNER는 레시피 상태와 관계없이 하드 삭제할 수 있다.
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "processing", "review", "live", "failed"
+    })
+    @DisplayName("OWNER 모든 상태 레시피 삭제 성공")
+    void deleteRecipe_owner_deletesAllStatuses(String status) {
+        when(recipeMapper.findRecipeDetail(1L))
+                .thenReturn(detail(1L, 3L, status));
+
+        recipeService.deleteRecipe(1L, 3L);
+
+        verify(recipeMapper).deleteRecipe(1L);
+    }
+
+    // 비OWNER는 레시피 존재 여부를 알 수 없도록 404로 처리한다.
+    @Test
+    @DisplayName("비OWNER 레시피 삭제 → RECIPE_NOT_FOUND")
+    void deleteRecipe_nonOwner_throwsRecipeNotFound() {
+        when(recipeMapper.findRecipeDetail(1L))
+                .thenReturn(detail(1L, 3L, "live"));
+
+        assertRecipeNotFound(() ->
+                recipeService.deleteRecipe(1L, 9L));
+
+        verify(recipeMapper, never())
+                .deleteRecipe(anyLong());
+    }
+
+    // 존재하지 않는 레시피는 공통 레시피 없음 예외로 처리한다.
+    @Test
+    @DisplayName("존재하지 않는 레시피 삭제 → RECIPE_NOT_FOUND")
+    void deleteRecipe_notFound_throwsRecipeNotFound() {
+        when(recipeMapper.findRecipeDetail(99L))
+                .thenReturn(null);
+
+        assertRecipeNotFound(() ->
+                recipeService.deleteRecipe(99L, 3L));
+
+        verify(recipeMapper, never())
+                .deleteRecipe(anyLong());
+    }
+
+    // 인증 사용자 ID가 없으면 삭제를 허용하지 않는다.
+    @Test
+    @DisplayName("인증 사용자 없는 레시피 삭제 → RECIPE_NOT_FOUND")
+    void deleteRecipe_nullUser_throwsRecipeNotFound() {
+        when(recipeMapper.findRecipeDetail(1L))
+                .thenReturn(detail(1L, 3L, "review"));
+
+        assertRecipeNotFound(() ->
+                recipeService.deleteRecipe(1L, null));
+
+        verify(recipeMapper, never())
+                .deleteRecipe(anyLong());
+    }
+
     private RecipeListItem recipe(Long id, String title) {
         RecipeListItem recipe = new RecipeListItem();
         recipe.setId(id);

@@ -14,6 +14,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -125,6 +126,15 @@ public class RecipeController {
             @Valid @RequestBody RecipeStepReplaceRequest request) {
         recipeService.replaceRecipeSteps(
                 recipeId, userId, request);
+        return ResponseEntity.noContent().build();
+    }
+
+    // OWNER가 레시피와 모든 연관 데이터를 삭제한다.
+    @DeleteMapping("/{recipeId}")
+    public ResponseEntity<Void> deleteRecipe(
+            @PathVariable Long recipeId,
+            @AuthenticationPrincipal Long userId) {
+        recipeService.deleteRecipe(recipeId, userId);
         return ResponseEntity.noContent().build();
     }
 }

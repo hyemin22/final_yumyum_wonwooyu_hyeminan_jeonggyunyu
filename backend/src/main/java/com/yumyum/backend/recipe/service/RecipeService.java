@@ -244,6 +244,19 @@ public class RecipeService {
         }
     }
 
+    // OWNER 여부를 확인한 뒤 레시피를 하드 삭제한다.
+    @Transactional
+    public void deleteRecipe(Long recipeId, Long userId) {
+        RecipeDetail recipe = recipeMapper.findRecipeDetail(recipeId);
+        if (recipe == null
+                || userId == null
+                || !userId.equals(recipe.getUploaderUserId())) {
+            throw new BusinessException(ErrorCode.RECIPE_NOT_FOUND);
+        }
+
+        recipeMapper.deleteRecipe(recipeId);
+    }
+
     // 재료의 공백과 실수값을 검증하고 배열 순서로 표시 순번을 부여한다.
     private List<RecipeIngredientReplaceRow> normalizeIngredients(
             List<RecipeIngredientItemRequest> items) {

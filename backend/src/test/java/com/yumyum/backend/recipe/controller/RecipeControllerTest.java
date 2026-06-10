@@ -38,6 +38,7 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(RecipeController.class)
@@ -639,6 +640,46 @@ class RecipeControllerTest {
                         .content("""
                                 {"items": []}
                                 """))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code")
+                        .value("RECIPE_NOT_FOUND"));
+    }
+
+    // 인증된 OWNER의 삭제 요청을 서비스에 전달하고 204를 반환한다.
+    @Test
+    @DisplayName("레시피 삭제 성공 → 204")
+    void deleteRecipe_success_returns204() throws Exception {
+        mockMvc.perform(delete("/recipes/1")
+                        .header("Authorization", BEARER))
+                .andExpect(status().isNoContent())
+                .andExpect(content().string(""));
+
+        verify(recipeService).deleteRecipe(1L, USER_ID);
+    }
+
+    // 인증 없이 삭제 API를 호출하면 서비스 실행 전에 401을 반환한다.
+    @Test
+    @DisplayName("레시피 삭제 인증 없음 → 401")
+    void deleteRecipe_unauthenticated_returns401()
+            throws Exception {
+        mockMvc.perform(delete("/recipes/1"))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(recipeService);
+    }
+
+    // 서비스의 소유권 및 존재 검증 실패를 404로 반환한다.
+    @Test
+    @DisplayName("레시피 삭제 권한 없음 → 404 RECIPE_NOT_FOUND")
+    void deleteRecipe_notEditable_returns404()
+            throws Exception {
+        doThrow(new BusinessException(
+                ErrorCode.RECIPE_NOT_FOUND))
+                .when(recipeService)
+                .deleteRecipe(1L, USER_ID);
+
+        mockMvc.perform(delete("/recipes/1")
+                        .header("Authorization", BEARER))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code")
                         .value("RECIPE_NOT_FOUND"));

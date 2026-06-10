@@ -530,3 +530,27 @@ Content-Type: application/json
 | `items[].text` | string | 예 | 공백 제거 후 1~1000자 |
 
 프론트는 사용자가 정렬한 단계 배열을 그대로 전송하며 `order_idx`를 보내지 않는다.
+
+## 12. 레시피 삭제
+
+```http
+DELETE /recipes/{recipeId}
+Authorization: Bearer {accessToken}
+```
+
+- 로그인한 OWNER만 삭제 가능
+- `processing`, `review`, `live`, `failed` 모든 상태에서 삭제 가능
+- 비OWNER 또는 존재하지 않는 레시피: `404 RECIPE_NOT_FOUND`
+- 성공 응답: `204 No Content`
+- 레시피 행을 실제로 제거하는 하드 삭제
+- 삭제한 영상의 `source_url`은 유니크 제약에서 사라지므로 나중에 다시 등록 가능
+
+레시피 삭제 시 FK의 `ON DELETE CASCADE`에 따라 다음 연결 데이터도 함께 삭제된다.
+
+- 재료 `recipe_ingredient`
+- 조리 단계 `recipe_step`
+- 영상 챕터 `recipe_chapter`
+- 태그 연결 `recipe_tag`
+- 사용자 저장 연결 `saved_recipe`
+
+공용 태그인 `tag` 행 자체는 삭제하지 않는다.

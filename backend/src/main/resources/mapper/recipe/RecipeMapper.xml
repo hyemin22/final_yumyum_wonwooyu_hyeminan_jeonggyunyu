@@ -478,4 +478,10 @@
         </foreach>
     </insert>
 
+    <!-- 레시피를 삭제하며 FK cascade로 연결 데이터를 함께 제거한다 -->
+    <delete id="deleteRecipe">
+        DELETE FROM recipe
+        WHERE id = #{recipeId}
+    </delete>
+
 </mapper>
