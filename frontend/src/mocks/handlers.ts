@@ -91,8 +91,9 @@ export const handlers = [
     return HttpResponse.json({ ...currentUser })
   }),
 
+  // 실서버(ResponseEntity<Void>)와 동일하게 204 No Content
   http.post(`${BASE}/me/onboarding/complete`, () => {
     currentUser.is_onboarded = true
-    return HttpResponse.json({ ...currentUser })
+    return new HttpResponse(null, { status: 204 })
   }),
 ]

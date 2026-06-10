@@ -37,13 +37,21 @@ const hasUserEdited = ref(false)
 const previewLoading = ref(false)
 const previewError = ref<string>()
 const macroError = computed(() => {
-  const sum = Number(carbPct.value) + Number(proteinPct.value) + Number(fatPct.value)
-  return sum !== 100 ? '탄단지 비율의 합이 100이어야 합니다.' : undefined
+  const carb = Number(carbPct.value)
+  const protein = Number(proteinPct.value)
+  const fat = Number(fatPct.value)
+  if ([carb, protein, fat].some((p) => !(p > 0 && p <= 100)))
+    return '각 비율은 1~100 사이여야 합니다.'
+  if (carb + protein + fat !== 100) return '탄단지 비율의 합이 100이어야 합니다.'
+  return undefined
 })
 
 // 신체 필드가 모두 valid 될 때 preview 자동 요청 (300ms 디바운스)
 const bodyValid = computed(
-  () => heightCm.value !== '' && weightKg.value !== '' && targetWeightKg.value !== '',
+  () =>
+    Number(heightCm.value) > 0 &&
+    Number(weightKg.value) > 0 &&
+    Number(targetWeightKg.value) > 0,
 )
 
 let previewTimer: ReturnType<typeof setTimeout> | null = null
@@ -95,7 +103,7 @@ const canSubmit = computed(() => {
     n.length >= 2 &&
     n.length <= 16 &&
     bodyValid.value &&
-    targetKcal.value !== '' &&
+    Number(targetKcal.value) > 0 &&
     !macroError.value &&
     !submitting.value
   )

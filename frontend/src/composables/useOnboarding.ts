@@ -28,15 +28,15 @@ export function useOnboarding() {
       target_weight_kg: payload.target_weight_kg,
     })
 
-    await meService.putGoal({
+    const data = await meService.putGoal({
       target_kcal: payload.target_kcal,
       macro_carb_pct: payload.macro_carb_pct,
       macro_protein_pct: payload.macro_protein_pct,
       macro_fat_pct: payload.macro_fat_pct,
     })
+    me._applyMePublic(data)
 
-    const completed = await meService.postOnboardingComplete()
-    me._applyMePublic(completed)
+    await me.completeOnboarding()
     auth.setOnboarded(true)
   }
 
@@ -64,8 +64,7 @@ export function useOnboarding() {
     const data = await meService.putGoal(body)
     me._applyMePublic(data)
 
-    const completed = await meService.postOnboardingComplete()
-    me._applyMePublic(completed)
+    await me.completeOnboarding()
     auth.setOnboarded(true)
   }
 

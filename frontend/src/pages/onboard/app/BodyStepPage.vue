@@ -25,9 +25,9 @@ const formError = ref<string>()
 
 const canSubmit = computed(
   () =>
-    heightCm.value !== '' &&
-    weightKg.value !== '' &&
-    targetWeightKg.value !== '' &&
+    Number(heightCm.value) > 0 &&
+    Number(weightKg.value) > 0 &&
+    Number(targetWeightKg.value) > 0 &&
     !submitting.value,
 )
 

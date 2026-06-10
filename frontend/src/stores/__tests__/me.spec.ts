@@ -101,9 +101,7 @@ describe('meStore', () => {
 
   it('completeOnboarding()이 POST /me/onboarding/complete를 호출하고 isOnboarded를 true로 설정한다', async () => {
     server.use(
-      http.post(`${BASE}/me/onboarding/complete`, () =>
-        HttpResponse.json({ ...mockMe, is_onboarded: true }),
-      ),
+      http.post(`${BASE}/me/onboarding/complete`, () => new HttpResponse(null, { status: 204 })),
     )
 
     const store = useMeStore()

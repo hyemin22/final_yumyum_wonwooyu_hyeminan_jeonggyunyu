@@ -35,8 +35,13 @@ onMounted(() => {
 })
 
 const macroError = computed(() => {
-  const sum = Number(carbPct.value) + Number(proteinPct.value) + Number(fatPct.value)
-  return sum !== 100 ? '탄단지 비율의 합이 100이어야 합니다.' : undefined
+  const carb = Number(carbPct.value)
+  const protein = Number(proteinPct.value)
+  const fat = Number(fatPct.value)
+  if ([carb, protein, fat].some((p) => !(p > 0 && p <= 100)))
+    return '각 비율은 1~100 사이여야 합니다.'
+  if (carb + protein + fat !== 100) return '탄단지 비율의 합이 100이어야 합니다.'
+  return undefined
 })
 
 const submitting = ref(false)
@@ -44,7 +49,7 @@ const formError = ref<string>()
 
 const canSubmit = computed(
   () =>
-    targetKcal.value !== '' &&
+    Number(targetKcal.value) > 0 &&
     !macroError.value &&
     !submitting.value,
 )

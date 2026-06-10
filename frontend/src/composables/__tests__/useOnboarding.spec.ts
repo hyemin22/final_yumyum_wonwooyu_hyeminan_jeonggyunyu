@@ -44,7 +44,7 @@ describe('useOnboarding — web submitAll()', () => {
       }),
       http.post(`${BASE}/me/onboarding/complete`, () => {
         callOrder.push('POST /me/onboarding/complete')
-        return HttpResponse.json({ ...mockMe, is_onboarded: true })
+        return new HttpResponse(null, { status: 204 })
       }),
     )
 
@@ -93,7 +93,7 @@ describe('useOnboarding — web submitAll()', () => {
       }),
       http.post(`${BASE}/me/onboarding/complete`, () => {
         callOrder.push('POST /me/onboarding/complete')
-        return HttpResponse.json({ ...mockMe, is_onboarded: true })
+        return new HttpResponse(null, { status: 204 })
       }),
     )
 
@@ -164,7 +164,7 @@ describe('useOnboarding — app per-step', () => {
       }),
       http.post(`${BASE}/me/onboarding/complete`, () => {
         calls.push('POST /me/onboarding/complete')
-        return HttpResponse.json({ ...mockMe, is_onboarded: true })
+        return new HttpResponse(null, { status: 204 })
       }),
     )
 

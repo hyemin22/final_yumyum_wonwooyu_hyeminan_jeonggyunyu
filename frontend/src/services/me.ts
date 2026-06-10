@@ -13,6 +13,7 @@ export const meService = {
 
   putGoal: (body: PutGoalBody) => http.put<Me>('/me/goal', body).then((r) => r.data),
 
+  // 백엔드가 204 No Content를 반환 — body 없음
   postOnboardingComplete: () =>
-    http.post<Me>('/me/onboarding/complete').then((r) => r.data),
+    http.post('/me/onboarding/complete').then(() => undefined),
 }

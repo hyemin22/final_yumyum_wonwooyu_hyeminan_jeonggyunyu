@@ -67,8 +67,8 @@ export const useMeStore = defineStore('me', () => {
   }
 
   async function completeOnboarding() {
-    const data = await meService.postOnboardingComplete()
-    _applyMe(data)
+    await meService.postOnboardingComplete()
+    isOnboarded.value = true
   }
 
   function $reset() {

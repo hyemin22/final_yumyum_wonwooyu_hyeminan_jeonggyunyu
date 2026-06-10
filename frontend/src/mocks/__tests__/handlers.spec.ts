@@ -61,7 +61,7 @@ describe('POST /me/onboarding/complete', () => {
 
   it('complete 호출 후 GET /me의 is_onboarded가 true가 된다', async () => {
     const completeRes = await req('POST', '/me/onboarding/complete')
-    expect(completeRes.status).toBe(200)
+    expect(completeRes.status).toBe(204)
 
     const meRes = await req('GET', '/me')
     const data = await meRes.json()
