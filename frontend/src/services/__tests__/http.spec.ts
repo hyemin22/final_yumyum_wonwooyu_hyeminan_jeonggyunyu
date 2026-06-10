@@ -1,0 +1,192 @@
+/**
+ * 응답 인터셉터(에러 정규화·401 refresh single-flight) 테스트.
+ * vitest.setup.ts의 global MSW 서버를 사용하고, 시나리오별 핸들러는 server.use()로 오버라이드한다.
+ * router는 실제 내비게이션 대신 push 스파이로 대체(인터셉터가 lazy import하므로 vi.mock이 가로챔).
+ */
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { setActivePinia, createPinia } from 'pinia'
+import { http as mswHttp, HttpResponse, delay } from 'msw'
+import { server } from '@/mocks/server'
+import { http, ApiError, isApiError } from '@/services/http'
+import { useAuthStore } from '@/stores/auth'
+import router from '@/router'
+
+vi.mock('@/router', () => ({
+  default: { push: vi.fn<(to: { name: string }) => Promise<void>>().mockResolvedValue(undefined) },
+}))
+
+const BASE = 'http://localhost:3000'
+
+/** 유효 토큰일 때만 200을 주는 보호 엔드포인트 등록 */
+function useProtectedEndpoint(path: string, validToken: string) {
+  server.use(
+    mswHttp.get(`${BASE}${path}`, ({ request }) => {
+      if (request.headers.get('Authorization') === `Bearer ${validToken}`) {
+        return HttpResponse.json({ ok: true })
+      }
+      return HttpResponse.json({ code: 'TOKEN_EXPIRED', detail: '토큰 만료' }, { status: 401 })
+    }),
+  )
+}
+
+/** refresh 핸들러를 오버라이드하고 호출 횟수 카운터를 반환 */
+function useRefreshEndpoint(result: 'success' | 'failure') {
+  const calls = { count: 0 }
+  server.use(
+    mswHttp.post(`${BASE}/auth/token/refresh`, async () => {
+      calls.count += 1
+      await delay(50) // 동시 401이 모두 도착한 뒤 resolve되도록 — single-flight 검증 결정성 확보
+      if (result === 'failure') {
+        return HttpResponse.json({ code: 'INVALID_REFRESH', detail: 'refresh 만료' }, { status: 401 })
+      }
+      return HttpResponse.json({ access: 'new-access' })
+    }),
+  )
+  return calls
+}
+
+async function rejectionOf(promise: Promise<unknown>): Promise<ApiError> {
+  const err: unknown = await promise.then(
+    () => {
+      throw new Error('reject가 기대됐지만 resolve됨')
+    },
+    (e: unknown) => e,
+  )
+  if (!isApiError(err)) throw new Error('ApiError가 아닌 값으로 reject됨')
+  return err
+}
+
+describe('요청 인터셉터', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.clearAllMocks()
+  })
+
+  it('store의 accessToken을 Bearer 헤더로 주입한다', async () => {
+    const auth = useAuthStore()
+    auth.login({ access: 'tok-x', refresh: 'ref-x', is_onboarded: true })
+    server.use(
+      mswHttp.get(`${BASE}/echo-auth`, ({ request }) =>
+        HttpResponse.json({ auth: request.headers.get('Authorization') }),
+      ),
+    )
+
+    const res = await http.get<{ auth: string | null }>('/echo-auth')
+
+    expect(res.data.auth).toBe('Bearer tok-x')
+  })
+})
+
+describe('응답 인터셉터 — 에러 정규화', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.clearAllMocks()
+  })
+
+  it('5xx 응답을 ProblemDetail 기반 ApiError로 정규화한다', async () => {
+    server.use(
+      mswHttp.get(`${BASE}/boom`, () =>
+        HttpResponse.json({ code: 'INTERNAL_ERROR', detail: '서버 오류' }, { status: 500 }),
+      ),
+    )
+
+    const err = await rejectionOf(http.get('/boom'))
+
+    expect(err.status).toBe(500)
+    expect(err.code).toBe('INTERNAL_ERROR')
+    expect(err.detail).toBe('서버 오류')
+    expect(err.isNetworkError).toBe(false)
+    // 기존 화면 호환용(deprecated) response 필드 — 각 화면 전환 완료 시 제거
+    expect(err.response?.status).toBe(500)
+  })
+
+  it('네트워크 에러를 status null·isNetworkError true로 정규화한다', async () => {
+    server.use(mswHttp.get(`${BASE}/down`, () => HttpResponse.error()))
+
+    const err = await rejectionOf(http.get('/down'))
+
+    expect(err.status).toBeNull()
+    expect(err.isNetworkError).toBe(true)
+  })
+})
+
+describe('응답 인터셉터 — 401 refresh', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.clearAllMocks()
+  })
+
+  it('401 → refresh 성공 → 원요청 재시도가 정상 응답을 반환한다', async () => {
+    const auth = useAuthStore()
+    auth.login({ access: 'old-access', refresh: 'ref-1', is_onboarded: true })
+    useProtectedEndpoint('/protected', 'new-access')
+    const refreshCalls = useRefreshEndpoint('success')
+
+    const res = await http.get<{ ok: boolean }>('/protected')
+
+    expect(res.data).toEqual({ ok: true })
+    expect(auth.accessToken).toBe('new-access')
+    expect(refreshCalls.count).toBe(1)
+    expect(vi.mocked(router.push)).not.toHaveBeenCalled()
+  })
+
+  it('401 → refresh 실패 → logout 후 intro 이동·정규화 에러 reject', async () => {
+    const auth = useAuthStore()
+    auth.login({ access: 'old-access', refresh: 'ref-dead', is_onboarded: true })
+    useProtectedEndpoint('/protected', 'never-issued')
+    useRefreshEndpoint('failure')
+
+    const err = await rejectionOf(http.get('/protected'))
+
+    expect(err.status).toBe(401)
+    expect(auth.accessToken).toBeNull()
+    expect(auth.refreshToken).toBeNull()
+    expect(vi.mocked(router.push)).toHaveBeenCalledWith({ name: 'intro' })
+  })
+
+  it('refreshToken이 없으면 refresh 시도 없이 logout 후 intro로 이동한다', async () => {
+    const auth = useAuthStore()
+    auth.setTokens('old-access') // refresh 없음
+    useProtectedEndpoint('/protected', 'never-issued')
+    const refreshCalls = useRefreshEndpoint('success')
+
+    const err = await rejectionOf(http.get('/protected'))
+
+    expect(err.status).toBe(401)
+    expect(refreshCalls.count).toBe(0)
+    expect(auth.accessToken).toBeNull()
+    expect(vi.mocked(router.push)).toHaveBeenCalledWith({ name: 'intro' })
+  })
+
+  it('동시 401 2건에 refresh 요청은 정확히 1회만 발생한다 (single-flight)', async () => {
+    const auth = useAuthStore()
+    auth.login({ access: 'old-access', refresh: 'ref-1', is_onboarded: true })
+    useProtectedEndpoint('/p1', 'new-access')
+    useProtectedEndpoint('/p2', 'new-access')
+    const refreshCalls = useRefreshEndpoint('success')
+
+    const [r1, r2] = await Promise.all([
+      http.get<{ ok: boolean }>('/p1'),
+      http.get<{ ok: boolean }>('/p2'),
+    ])
+
+    expect(r1.data).toEqual({ ok: true })
+    expect(r2.data).toEqual({ ok: true })
+    expect(refreshCalls.count).toBe(1)
+  })
+
+  it('재시도 후에도 401이면 추가 refresh 없이 정규화 에러로 종료한다', async () => {
+    const auth = useAuthStore()
+    auth.login({ access: 'old-access', refresh: 'ref-1', is_onboarded: true })
+    useProtectedEndpoint('/always-401', 'never-issued')
+    const refreshCalls = useRefreshEndpoint('success')
+
+    const err = await rejectionOf(http.get('/always-401'))
+
+    expect(err.status).toBe(401)
+    expect(refreshCalls.count).toBe(1)
+    // refresh 자체는 성공했으므로 세션은 유지 — logout/리다이렉트 없음
+    expect(auth.accessToken).toBe('new-access')
+    expect(vi.mocked(router.push)).not.toHaveBeenCalled()
+  })
+})
