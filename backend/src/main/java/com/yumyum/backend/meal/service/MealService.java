@@ -51,7 +51,13 @@ public class MealService {
         entry.setSlotLabel(slotLabel);
         entry.setPhotoUrl(photoKey);
         entry.setStatus("uploaded");
-        mealEntryMapper.insert(entry);
+        try {
+            mealEntryMapper.insert(entry);
+        } catch (RuntimeException e) {
+            // INSERT 실패 시 이미 업로드된 S3 객체가 고아로 남지 않도록 정리
+            photoStorage.delete(photoKey);
+            throw e;
+        }
 
         mealEntryMapper.updateStatus(entry.getId(), "analyzing");
 

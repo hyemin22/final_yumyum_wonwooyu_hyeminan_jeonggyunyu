@@ -88,6 +88,20 @@ class MealServiceTest {
         verify(mealAnalysisService).analyze(10L);
     }
 
+    @Test
+    @DisplayName("끼니 등록 — DB 저장 실패 시 업로드된 S3 사진 정리 후 예외 전파")
+    void registerMeal_DB저장실패_S3사진정리() {
+        MultipartFile photo = mock(MultipartFile.class);
+        when(photoStorage.store(eq(photo), anyString())).thenReturn("meals/1/abc.jpg");
+        doThrow(new RuntimeException("DB 오류")).when(mealEntryMapper).insert(any());
+
+        assertThatThrownBy(() -> mealService.registerMeal(1L, photo, "lunch", null, LocalDateTime.now()))
+                .isInstanceOf(RuntimeException.class);
+
+        verify(photoStorage).delete("meals/1/abc.jpg");
+        verify(mealAnalysisService, never()).analyze(any());
+    }
+
     // ─── getMeal ──────────────────────────────────────────────────────────
 
     @Test
