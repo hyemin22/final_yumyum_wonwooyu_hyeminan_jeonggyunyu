@@ -22,7 +22,7 @@
 - **prototype label**: STEP 1 식사+사진(1장)
 - **app component**: `CaptureV1`
 - **web component**: `CaptureWebV1`
-- **vue file**: `frontend/src/pages/capture/CaptureStep1Page.vue` ✅
+- **vue file**: `frontend/src/features/capture/pages/CaptureStep1Page.vue` ✅
 - **route**: `/capture`
 - **transitions**:
   - → [capture2](#capture2) — 사진 슬롯 탭 (앱)

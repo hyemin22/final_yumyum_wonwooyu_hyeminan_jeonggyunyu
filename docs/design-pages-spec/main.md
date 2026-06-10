@@ -16,7 +16,7 @@
 - **prototype label**: 홈 · 대시보드 (F5)
 - **app component**: `AppF5`
 - **web component**: `WebF5`
-- **vue file**: `frontend/src/pages/home/HomePage.vue` ✅
+- **vue file**: `frontend/src/features/home/pages/HomePage.vue` ✅
 - **route**: `/home`
 - **transitions**:
   - → [fabPicker](#fabPicker) — 하단 accent FAB 탭 (앱)
