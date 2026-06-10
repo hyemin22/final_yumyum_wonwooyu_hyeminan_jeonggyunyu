@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.yumyum.backend.recipe.mapper.RecipeMapper">
+
+    <!-- 공개 레시피 목록을 필터, 정렬, 커서 조건에 따라 조회한다 -->
+    <select id="findPublicRecipes"
+            parameterType="com.yumyum.backend.recipe.query.RecipeListQuery"
+            resultType="com.yumyum.backend.recipe.query.RecipeListItem">
+        SELECT r.id,
+               r.title,
+               r.thumbnail_url AS thumbnailUrl,
+               r.source,
+               r.duration_sec AS durationSec,
+               r.cook_minutes AS cookMinutes,
+               r.difficulty,
+               r.kcal,
+               r.save_count AS saveCount,
+               r.created_at AS createdAt
+        FROM recipe r
+        WHERE r.status = 'live'
+
+        <!-- 선택한 태그를 모두 보유한 레시피만 조회한다 -->
+        <if test="tags != null and !tags.isEmpty()">
+            AND r.id IN (
+                SELECT rt.recipe_id
+                FROM recipe_tag rt
+                JOIN tag t ON t.id = rt.tag_id
+                WHERE t.name IN
+                <foreach collection="tags" item="tag"
+                         open="(" separator="," close=")">
+                    #{tag}
+                </foreach>
+                GROUP BY rt.recipe_id
+                HAVING COUNT(DISTINCT t.name) = #{tags.size}
+            )
+        </if>
+
+        <!-- 선택한 난이도 중 하나와 일치하는 레시피를 조회한다 -->
+        <if test="difficulties != null and !difficulties.isEmpty()">
+            AND r.difficulty IN
+            <foreach collection="difficulties" item="difficulty"
+                     open="(" separator="," close=")">
+                #{difficulty}
+            </foreach>
+        </if>
+
+        <!-- 설정한 최대 조리시간 이하의 레시피만 조회한다 -->
+        <if test="maxMinutes != null">
+            AND r.cook_minutes IS NOT NULL
+            AND r.cook_minutes &lt;= #{maxMinutes}
+        </if>
+
+        <!-- 최신순 복합 커서를 적용한다 -->
+        <if test="cursor != null and sort == 'latest'">
+            AND (
+                r.created_at &lt; #{cursor.createdAt}
+                OR (
+                    r.created_at = #{cursor.createdAt}
+                    AND r.id &lt; #{cursor.id}
+                )
+            )
+        </if>
+
+        <!-- 저장 많은 순 복합 커서를 적용한다 -->
+        <if test="cursor != null and sort == 'popular'">
+            AND (
+                r.save_count &lt; #{cursor.saveCount}
+                OR (
+                    r.save_count = #{cursor.saveCount}
+                    AND r.id &lt; #{cursor.id}
+                )
+            )
+        </if>
+
+        <!-- 조리시간이 존재하는 구간의 커서를 적용한다 -->
+        <if test="cursor != null
+                  and sort == 'shortest'
+                  and cursor.cookMinutes != null">
+            AND (
+                (
+                    r.cook_minutes IS NOT NULL
+                    AND (
+                        r.cook_minutes &gt; #{cursor.cookMinutes}
+                        OR (
+                            r.cook_minutes = #{cursor.cookMinutes}
+                            AND r.id &lt; #{cursor.id}
+                        )
+                    )
+                )
+                OR r.cook_minutes IS NULL
+            )
+        </if>
+
+        <!-- 조리시간이 없는 마지막 구간의 커서를 적용한다 -->
+        <if test="cursor != null
+                  and sort == 'shortest'
+                  and cursor.cookMinutes == null">
+            AND r.cook_minutes IS NULL
+            AND r.id &lt; #{cursor.id}
+        </if>
+
+        <choose>
+            <when test="sort == 'popular'">
+                ORDER BY r.save_count DESC, r.id DESC
+            </when>
+            <when test="sort == 'shortest'">
+                ORDER BY r.cook_minutes IS NULL ASC,
+                         r.cook_minutes ASC,
+                         r.id DESC
+            </when>
+            <otherwise>
+                ORDER BY r.created_at DESC, r.id DESC
+            </otherwise>
+        </choose>
+
+        LIMIT #{limit}
+    </select>
+
+    <!-- 현재 페이지에 포함된 레시피의 태그를 한 번에 조회한다 -->
+    <select id="findTagsByRecipeIds"
+            resultType="com.yumyum.backend.recipe.query.RecipeTagRow">
+        SELECT rt.recipe_id AS recipeId,
+               t.name AS tagName
+        FROM recipe_tag rt
+        JOIN tag t ON t.id = rt.tag_id
+        WHERE rt.recipe_id IN
+        <foreach collection="recipeIds" item="recipeId"
+                 open="(" separator="," close=")">
+            #{recipeId}
+        </foreach>
+        ORDER BY rt.recipe_id, t.id
+    </select>
+
+</mapper>

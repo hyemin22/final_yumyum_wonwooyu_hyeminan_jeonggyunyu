@@ -1,0 +1,203 @@
+package com.yumyum.backend.recipe.service;
+
+import com.yumyum.backend.common.exception.BusinessException;
+import com.yumyum.backend.common.exception.ErrorCode;
+import com.yumyum.backend.recipe.dto.RecipeListItemResponse;
+import com.yumyum.backend.recipe.dto.RecipeListResponse;
+import com.yumyum.backend.recipe.mapper.RecipeMapper;
+import com.yumyum.backend.recipe.query.RecipeListItem;
+import com.yumyum.backend.recipe.query.RecipeListQuery;
+import com.yumyum.backend.recipe.query.RecipeTagRow;
+import com.yumyum.backend.recipe.support.RecipeCursor;
+import com.yumyum.backend.recipe.support.RecipeCursorCodec;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class RecipeService {
+
+    private static final int DEFAULT_LIMIT = 24;
+    private static final int MAX_LIMIT = 60;
+
+    private static final Set<String> ALLOWED_SORTS =
+            Set.of("latest", "popular", "shortest");
+
+    private static final Set<String> ALLOWED_DIFFICULTIES =
+            Set.of("easy", "medium", "hard");
+
+    private static final Set<Integer> ALLOWED_MAX_MINUTES =
+            Set.of(15, 30, 60);
+
+    private final RecipeMapper recipeMapper;
+    private final RecipeCursorCodec recipeCursorCodec;
+
+    // 공개 레시피를 필터·정렬 조건에 따라 조회하고 다음 페이지 커서를 생성한다
+    public RecipeListResponse getRecipes(
+            List<String> tags,
+            List<String> difficulties,
+            Integer maxMinutes,
+            String sort,
+            String encodedCursor,
+            Integer requestedLimit) {
+
+        String normalizedSort = normalizeSort(sort);
+        int limit = validateLimit(requestedLimit);
+        List<String> normalizedTags = normalizeValues(tags);
+        List<String> normalizedDifficulties = normalizeValues(difficulties);
+
+        validateDifficulties(normalizedDifficulties);
+        validateMaxMinutes(maxMinutes);
+
+        RecipeCursor cursor = recipeCursorCodec.decode(encodedCursor);
+        validateCursor(cursor, normalizedSort);
+
+        RecipeListQuery query = new RecipeListQuery(
+                normalizedTags,
+                normalizedDifficulties,
+                maxMinutes,
+                normalizedSort,
+                cursor,
+                limit + 1
+        );
+
+        List<RecipeListItem> queriedRecipes =
+                new ArrayList<>(recipeMapper.findPublicRecipes(query));
+
+        boolean hasNext = queriedRecipes.size() > limit;
+        if (hasNext) {
+            queriedRecipes.remove(queriedRecipes.size() - 1);
+        }
+
+        Map<Long, List<String>> tagsByRecipeId = findTagsByRecipeId(queriedRecipes);
+
+        List<RecipeListItemResponse> items = queriedRecipes.stream()
+                .map(recipe -> new RecipeListItemResponse(
+                        recipe,
+                        tagsByRecipeId.getOrDefault(recipe.getId(), List.of())))
+                .toList();
+
+        String nextCursor = hasNext && !queriedRecipes.isEmpty()
+                ? recipeCursorCodec.encode(
+                        createCursor(normalizedSort,
+                                queriedRecipes.get(queriedRecipes.size() - 1)))
+                : null;
+
+        return new RecipeListResponse(items, nextCursor);
+    }
+
+    // 정렬값이 없으면 최신순을 적용하고 지원하지 않는 값은 거부한다
+    private String normalizeSort(String sort) {
+        String normalized = sort == null || sort.isBlank()
+                ? "latest"
+                : sort.trim().toLowerCase();
+
+        if (!ALLOWED_SORTS.contains(normalized)) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+        return normalized;
+    }
+
+    // 페이지 크기가 허용 범위인지 검증하고 값이 없으면 기본 크기를 적용한다
+    private int validateLimit(Integer requestedLimit) {
+        int limit = requestedLimit == null ? DEFAULT_LIMIT : requestedLimit;
+        if (limit < 1 || limit > MAX_LIMIT) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+        return limit;
+    }
+
+    // 쉼표 구분과 반복 파라미터를 모두 지원하도록 값을 분리하고 중복을 제거한다
+    private List<String> normalizeValues(List<String> values) {
+        if (values == null || values.isEmpty()) {
+            return List.of();
+        }
+
+        LinkedHashSet<String> normalized = values.stream()
+                .filter(value -> value != null && !value.isBlank())
+                .flatMap(value -> List.of(value.split(",")).stream())
+                .map(String::trim)
+                .filter(value -> !value.isBlank())
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+
+        return List.copyOf(normalized);
+    }
+
+    // 난이도 필터가 easy, medium, hard 중 하나로만 구성되었는지 검증한다
+    private void validateDifficulties(List<String> difficulties) {
+        if (!ALLOWED_DIFFICULTIES.containsAll(difficulties)) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+    }
+
+    // 조리시간 필터가 화면에서 제공하는 15분, 30분, 60분 조건인지 검증한다
+    private void validateMaxMinutes(Integer maxMinutes) {
+        if (maxMinutes != null && !ALLOWED_MAX_MINUTES.contains(maxMinutes)) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+    }
+
+    // 전달받은 커서가 현재 정렬 방식에 필요한 값과 일치하는지 검증한다
+    private void validateCursor(RecipeCursor cursor, String sort) {
+        if (cursor == null) {
+            return;
+        }
+        if (cursor.getId() == null || !sort.equals(cursor.getSort())) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+
+        boolean valid = switch (sort) {
+            case "latest" -> cursor.getCreatedAt() != null;
+            case "popular" -> cursor.getSaveCount() != null;
+            case "shortest" -> true;
+            default -> false;
+        };
+
+        if (!valid) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+    }
+
+    // 조회된 레시피들의 태그를 한 번에 조회해 레시피 ID별 목록으로 묶는다
+    private Map<Long, List<String>> findTagsByRecipeId(List<RecipeListItem> recipes) {
+        if (recipes.isEmpty()) {
+            return Map.of();
+        }
+
+        List<Long> recipeIds = recipes.stream()
+                .map(RecipeListItem::getId)
+                .toList();
+
+        return recipeMapper.findTagsByRecipeIds(recipeIds).stream()
+                .collect(Collectors.groupingBy(
+                        RecipeTagRow::getRecipeId,
+                        Collectors.mapping(
+                                RecipeTagRow::getTagName,
+                                Collectors.toList())));
+    }
+
+    // 마지막 레시피의 정렬 기준값으로 다음 페이지 조회용 커서를 만든다
+    private RecipeCursor createCursor(String sort, RecipeListItem recipe) {
+        RecipeCursor cursor = new RecipeCursor();
+        cursor.setSort(sort);
+        cursor.setId(recipe.getId());
+
+        switch (sort) {
+            case "latest" -> cursor.setCreatedAt(recipe.getCreatedAt());
+            case "popular" -> cursor.setSaveCount(recipe.getSaveCount());
+            case "shortest" -> cursor.setCookMinutes(recipe.getCookMinutes());
+            default -> throw new IllegalStateException("지원하지 않는 레시피 정렬 방식입니다");
+        }
+
+        return cursor;
+    }
+}
