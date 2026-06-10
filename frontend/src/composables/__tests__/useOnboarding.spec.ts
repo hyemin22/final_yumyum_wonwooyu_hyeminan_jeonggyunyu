@@ -109,7 +109,7 @@ describe('useOnboarding — web submitAll()', () => {
         macro_protein_pct: 25,
         macro_fat_pct: 25,
       }),
-    ).rejects.toThrow('Request failed with status code 422')
+    ).rejects.toThrow('키는 100~230 사이여야 합니다.')
 
     expect(callOrder).toEqual(['PATCH /me', 'PATCH /me/body'])
   })
