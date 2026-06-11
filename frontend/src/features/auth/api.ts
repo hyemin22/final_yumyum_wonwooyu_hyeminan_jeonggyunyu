@@ -7,7 +7,14 @@ export interface EmailSignupBody {
   agree_terms: boolean
 }
 
+export interface KakaoLoginBody {
+  code: string
+  redirect_uri: string
+}
+
 export const authService = {
   postEmailSignup: (body: EmailSignupBody) =>
     http.post<AuthResponse>('/auth/email/signup', body).then((r) => r.data),
+  postKakaoLogin: (body: KakaoLoginBody) =>
+    http.post<AuthResponse>('/auth/kakao', body).then((r) => r.data),
 }
