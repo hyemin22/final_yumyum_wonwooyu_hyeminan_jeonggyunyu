@@ -59,20 +59,28 @@ public class MealService {
             throw e;
         }
 
-        mealEntryMapper.updateStatus(entry.getId(), "analyzing");
-
         // analyze()는 별도 트랜잭션에서 findById로 이 row를 조회하므로,
-        // 이 메서드의 INSERT가 커밋된 후에 실행되어야 row를 찾을 수 있음
+        // 이 메서드의 INSERT가 커밋된 후에 실행되어야 row를 찾을 수 있음.
+        // updateStatus() 실패 등으로 이 트랜잭션이 롤백되면 업로드된 S3 사진도 함께 정리
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
                     mealAnalysisService.analyze(entry.getId());
                 }
+
+                @Override
+                public void afterCompletion(int status) {
+                    if (status != TransactionSynchronization.STATUS_COMMITTED) {
+                        photoStorage.delete(photoKey);
+                    }
+                }
             });
         } else {
             mealAnalysisService.analyze(entry.getId());
         }
+
+        mealEntryMapper.updateStatus(entry.getId(), "analyzing");
 
         return new MealCreateResponse(entry.getId(), "analyzing");
     }
@@ -107,9 +115,25 @@ public class MealService {
     }
 
     public void deleteMeal(Long userId, Long mealId) {
-        findOwnedMeal(userId, mealId);
+        MealEntry entry = findOwnedMeal(userId, mealId);
         mealFoodItemMapper.deleteByMealEntryId(mealId);
         mealEntryMapper.delete(mealId);
+
+        String photoKey = entry.getPhotoUrl();
+        if (photoKey == null) {
+            return;
+        }
+        // DB 삭제가 롤백되면 사진은 남겨야 하므로 커밋 이후에 S3에서 삭제
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    photoStorage.delete(photoKey);
+                }
+            });
+        } else {
+            photoStorage.delete(photoKey);
+        }
     }
 
     public MealFoodItemResponse addItem(Long userId, Long mealId, AddMealItemRequest request) {
@@ -162,13 +186,13 @@ public class MealService {
         recalculateTotals(entry);
     }
 
-    // food 영양성분은 100g(ml) 기준: 기준값 × (grams ÷ 100)
+    // food 영양성분은 100g(ml) 기준: 기준값 × (grams ÷ 100). 영양 정보가 없는 음식은 null 유지
     private void applyFoodNutrition(MealFoodItem item, Food food, Float grams) {
         float ratio = grams / 100f;
-        item.setKcal(Math.round(food.getKcal() * ratio));
-        item.setCarbG(food.getCarbG() * ratio);
-        item.setProteinG(food.getProteinG() * ratio);
-        item.setFatG(food.getFatG() * ratio);
+        item.setKcal(food.getKcal() != null ? Math.round(food.getKcal() * ratio) : null);
+        item.setCarbG(food.getCarbG() != null ? food.getCarbG() * ratio : null);
+        item.setProteinG(food.getProteinG() != null ? food.getProteinG() * ratio : null);
+        item.setFatG(food.getFatG() != null ? food.getFatG() * ratio : null);
     }
 
     // food_id 없는 항목의 grams 변경 시, 기존 영양소 값을 grams 비율만큼 스케일링

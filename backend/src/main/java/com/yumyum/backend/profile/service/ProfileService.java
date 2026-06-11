@@ -16,6 +16,8 @@ import com.yumyum.backend.profile.dto.UpdateProfileRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 @Service
@@ -71,10 +73,36 @@ public class ProfileService {
 
     public AvatarResponse uploadAvatar(Long userId, MultipartFile photo) {
         User user = findActiveUser(userId);
-        String key = photoStorage.store(photo, "avatars/" + userId);
-        user.setAvatarUrl(key);
-        userMapper.updateProfile(user);
-        return new AvatarResponse(photoStorage.toUrl(key));
+        String oldAvatarKey = user.getAvatarUrl();
+        String newKey = photoStorage.store(photo, "avatars/" + userId);
+        user.setAvatarUrl(newKey);
+        try {
+            userMapper.updateProfile(user);
+        } catch (RuntimeException e) {
+            // DB 저장 실패 시 이미 업로드된 S3 객체가 고아로 남지 않도록 정리
+            photoStorage.delete(newKey);
+            throw e;
+        }
+
+        boolean hasOldAvatar = oldAvatarKey != null && oldAvatarKey.startsWith("avatars/");
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCompletion(int status) {
+                    if (status != TransactionSynchronization.STATUS_COMMITTED) {
+                        // 트랜잭션 롤백 시 새로 업로드한 사진 정리
+                        photoStorage.delete(newKey);
+                    } else if (hasOldAvatar) {
+                        // 커밋 후 교체된 기존 사진 정리
+                        photoStorage.delete(oldAvatarKey);
+                    }
+                }
+            });
+        } else if (hasOldAvatar) {
+            photoStorage.delete(oldAvatarKey);
+        }
+
+        return new AvatarResponse(photoStorage.toUrl(newKey));
     }
 
     public void completeOnboarding(Long userId) {

@@ -170,6 +170,18 @@ class MealServiceTest {
         verify(mealEntryMapper).delete(1L);
     }
 
+    @Test
+    @DisplayName("끼니 삭제 — 사진이 있으면 S3에서도 삭제")
+    void deleteMeal_사진삭제() {
+        MealEntry entry = mealEntry(1L, 1L, "done");
+        entry.setPhotoUrl("meals/1/abc.jpg");
+        when(mealEntryMapper.findById(1L)).thenReturn(entry);
+
+        mealService.deleteMeal(1L, 1L);
+
+        verify(photoStorage).delete("meals/1/abc.jpg");
+    }
+
     // ─── addItem ──────────────────────────────────────────────────────────
 
     @Test
@@ -190,6 +202,28 @@ class MealServiceTest {
         assertThat(res.getKcal()).isEqualTo(400);
         assertThat(res.getIsAiEstimated()).isFalse();
         verify(mealEntryMapper).updateFields(any());
+    }
+
+    @Test
+    @DisplayName("음식 항목 추가 — 영양 정보가 NULL인 음식은 해당 필드 null로 저장")
+    void addItem_food영양정보NULL() {
+        when(mealEntryMapper.findById(1L)).thenReturn(mealEntry(1L, 1L, "done"));
+        Food food = new Food();
+        food.setId(5L);
+        food.setName("정보없는음식");
+        when(foodMapper.findById(5L)).thenReturn(food);
+        when(mealFoodItemMapper.findByMealEntryId(1L)).thenReturn(List.of());
+
+        AddMealItemRequest req = new AddMealItemRequest();
+        req.setFoodId(5L);
+        req.setGrams(100f);
+
+        MealFoodItemResponse res = mealService.addItem(1L, 1L, req);
+
+        assertThat(res.getKcal()).isNull();
+        assertThat(res.getCarbG()).isNull();
+        assertThat(res.getProteinG()).isNull();
+        assertThat(res.getFatG()).isNull();
     }
 
     @Test
