@@ -2,24 +2,31 @@
 
 기반: `docs/prototype/f5-standalone.html` · 페이지별 상세는 `docs/design-pages-spec/` 참조.
 
-**진척: 5 / 51**
+**범례**
+
+- `[x]` = UI 구현 완료(데이터는 mock이어도 무방). 배선 상태는 별도 표기.
+- `배선 ✅` = `shared/services/http` 경유 실 API 호출 코드로 전환됨(네트워크는 MSW 모킹 포함) · `배선 ☐` = 로컬 mock(setTimeout 등) 단계.
+- 페이지 PR 시 [_followup.md 우선순위 인덱스](design-pages-spec/_followup.md#우선순위-인덱스)에서 트리거 걸린 횡단 작업(http 배선·zod·폴링 등)을 확인한다.
+- 작업 순서는 [flowchart.md](flowchart.md)의 흐름 단위로 묶어 진행(수직 슬라이스). 흐름의 마지막 페이지 PR에서 해당 spec QA TODO에 cross-page 항목(상태 전달·뒤로가기·실패 시 중단)을 채워 흐름 QA를 수행한다.
+
+**진척: 7 / 51**
 
 ---
 
-## AUTH · 진입 (3 / 8)
+## AUTH · 진입 (5 / 8)
 
-- [x] [진입 시작 화면](design-pages-spec/auth.md#auth) — `auth/IntroPage.vue` · `/`
-- [x] [이메일 로그인](design-pages-spec/auth.md#authLogin) — `auth/EmailLoginPage.vue` · `/auth/login`
+- [x] [진입 시작 화면](design-pages-spec/auth.md#auth) — `auth/IntroPage.vue` · `/` · 배선 ☐
+- [x] [이메일 로그인](design-pages-spec/auth.md#authLogin) — `auth/EmailLoginPage.vue` · `/auth/login` · 배선 ☐
 - [ ] [└ 비밀번호 찾기 (이메일)](design-pages-spec/auth.md#authForgot1) — _planned_
 - [ ] [└ 비밀번호 재설정](design-pages-spec/auth.md#authForgot2) — _planned_
-- [x] [이메일 가입 STEP1](design-pages-spec/auth.md#authSignup) — `auth/EmailSignupPage.vue` · `/auth/signup`
-- [ ] [개인정보 STEP1 (닉네임)](design-pages-spec/auth.md#onboard) — _planned_
-- [ ] [└ 앱 STEP 2 (신체정보) 📱](design-pages-spec/auth.md#onboard2) — _planned_
-- [ ] [└ 앱 STEP 3 (목표) 📱](design-pages-spec/auth.md#onboard3) — _planned_
+- [x] [이메일 가입 STEP1](design-pages-spec/auth.md#authSignup) — `auth/EmailSignupPage.vue` · `/auth/signup` · 배선 ✅
+- [ ] [개인정보 STEP1 (닉네임)](design-pages-spec/auth.md#onboard) — `onboard/app/ProfileStepPage.vue` · `/onboard/profile` (웹 `onboard/OnboardWebPage.vue` · `/onboard`) · 배선 ✅ · ⚠ 웹 에러 경로 테스트 1건 실패(`OnboardWebPage.spec.ts`)
+- [x] [└ 앱 STEP 2 (신체정보) 📱](design-pages-spec/auth.md#onboard2) — `onboard/app/BodyStepPage.vue` · `/onboard/body` · 배선 ✅
+- [x] [└ 앱 STEP 3 (목표) 📱](design-pages-spec/auth.md#onboard3) — `onboard/app/GoalStepPage.vue` · `/onboard/goal` · 배선 ✅
 
 ## MAIN (1 / 9)
 
-- [x] [홈 · 대시보드](design-pages-spec/main.md#home) — `home/HomePage.vue` · `/home`
+- [x] [홈 · 대시보드](design-pages-spec/main.md#home) — `home/HomePage.vue` · `/home` · 배선 ☐
 - [ ] [└ FAB 탭 시 선택 시트 📱](design-pages-spec/main.md#fabPicker) — _planned_
 - [ ] [레시피](design-pages-spec/main.md#feed) — _planned_
 - [ ] [└ 검색 (앱+웹)](design-pages-spec/main.md#feedSearch) — _planned_
@@ -31,7 +38,7 @@
 
 ## 기록 플로우 (1 / 6)
 
-- [x] [STEP 1 식사+사진(1장)](design-pages-spec/capture.md#capture1) — `capture/CaptureStep1Page.vue` · `/capture`
+- [x] [STEP 1 식사+사진(1장)](design-pages-spec/capture.md#capture1) — `capture/CaptureStep1Page.vue` · `/capture` · 배선 ☐
 - [ ] [STEP 2 갤러리 (앱·1장) 📱](design-pages-spec/capture.md#capture2) — _planned_
 - [ ] [STEP 3 하단 스낵바](design-pages-spec/capture.md#capture3) — _planned_
 - [ ] [사진 분석 결과](design-pages-spec/capture.md#photoAnalysis) — _planned_
