@@ -2,10 +2,11 @@
 /**
  * 진입(시작 화면) — 프로토타입: AuthV2 / WebV5
  * 라우트: /
- * 다음: /auth/login, /auth/signup, /home (카카오/이메일로 계속)
+ * 다음: /auth/login, /auth/signup, kauth.kakao.com → /auth/kakao/callback (카카오로 계속)
  */
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { redirectToKakaoAuthorize } from '@/features/auth/kakao'
 import { Button } from '@/shared/design-system'
 
 const router = useRouter()
@@ -14,11 +15,6 @@ const todayBadge = computed(() => {
   const s = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(new Date())
   return `TODAY · ${s.toUpperCase()}`
 })
-
-function onKakao() {
-  // TODO(auth): 카카오 SDK 연결. 일단 mock으로 홈 진입.
-  router.push('/home')
-}
 </script>
 
 <template>
@@ -47,7 +43,7 @@ function onKakao() {
     </section>
 
     <section class="flex w-full max-w-sm flex-col gap-3">
-      <Button size="lg" variant="primary" @click="onKakao">K · 카카오로 계속</Button>
+      <Button size="lg" variant="primary" @click="redirectToKakaoAuthorize()">K · 카카오로 계속</Button>
       <Button size="lg" variant="secondary" @click="router.push('/auth/login')">
         이메일로 로그인
       </Button>

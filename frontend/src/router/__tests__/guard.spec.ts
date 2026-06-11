@@ -15,6 +15,11 @@ function makeRouter() {
       { path: '/home', name: 'home', component: { template: '<div/>' } },
       { path: '/onboard', name: 'onboard', component: { template: '<div/>' } },
       { path: '/onboard/profile', name: 'onboard-profile', component: { template: '<div/>' } },
+      {
+        path: '/auth/kakao/callback',
+        name: 'auth-kakao-callback',
+        component: { template: '<div/>' },
+      },
     ],
   })
   applyAuthGuard(router)
@@ -30,6 +35,12 @@ describe('라우터 가드', () => {
     const router = makeRouter()
     await router.push('/home')
     expect(router.currentRoute.value.path).toBe('/')
+  })
+
+  it('토큰 없어도 카카오 콜백 라우트는 공개로 통과한다', async () => {
+    const router = makeRouter()
+    await router.push('/auth/kakao/callback?code=abc')
+    expect(router.currentRoute.value.path).toBe('/auth/kakao/callback')
   })
 
   it('토큰 있고 is_onboarded=false면 /home 진입 시 /onboard로 redirect한다', async () => {

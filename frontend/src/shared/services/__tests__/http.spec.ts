@@ -79,6 +79,25 @@ describe('요청 인터셉터', () => {
 
     expect(res.data.auth).toBe('Bearer tok-x')
   })
+
+  it('공개 auth 경로에는 잔존 토큰이 있어도 Authorization을 주입하지 않는다', async () => {
+    // JwtAuthFilter가 만료 Bearer를 permitAll 판정 전에 401로 끊으므로,
+    // 만료 토큰이 남은 상태의 재로그인(카카오·이메일)이 막히지 않아야 한다
+    const auth = useAuthStore()
+    auth.login({ access: 'expired-tok', refresh: 'ref-x', is_onboarded: true })
+    server.use(
+      mswHttp.post(`${BASE}/auth/kakao`, ({ request }) =>
+        HttpResponse.json({ auth: request.headers.get('Authorization') }),
+      ),
+    )
+
+    const res = await http.post<{ auth: string | null }>('/auth/kakao', {
+      code: 'c',
+      redirect_uri: 'r',
+    })
+
+    expect(res.data.auth).toBeNull()
+  })
 })
 
 describe('응답 인터셉터 — 에러 정규화', () => {

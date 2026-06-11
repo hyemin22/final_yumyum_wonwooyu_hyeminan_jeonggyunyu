@@ -22,14 +22,17 @@
 - **prototype label**: 진입 (시작 화면)
 - **app component**: `AuthV2`
 - **web component**: `WebV5`
-- **vue file**: `frontend/src/features/auth/pages/IntroPage.vue` ✅
-- **route**: `/`
+- **vue file**: `frontend/src/features/auth/pages/IntroPage.vue` ✅ · 콜백 `frontend/src/features/auth/pages/KakaoCallbackPage.vue` ✅
+- **route**: `/` (콜백 `/auth/kakao/callback`)
 - **transitions**:
   - → [authLogin](#authLogin) — 이메일 로그인 텍스트 링크
   - → [authSignup](#authSignup) — 이메일 가입 텍스트 링크
-  - → [home](main.md#home) — 카카오/이메일로 계속 (로그인 성공)
-- **behavior**: 첫 진입: 카카오 로그인 CTA(primary), 이메일 로그인/가입 텍스트 링크. 인증 토큰 보유 시 `/home` 으로 리다이렉트.
-- **QA TODO**: (페이지 PR 에서 채움 — 토큰 만료 처리, 카카오 오류 상태, 로딩 인디케이터)
+  - → [home](main.md#home) — 카카오로 계속: kauth.kakao.com authorize → `/auth/kakao/callback` → `/home` (온보딩 미완료면 [onboard](#onboard))
+- **behavior**: 첫 진입: 카카오 로그인 CTA(primary), 이메일 로그인/가입 텍스트 링크. 인증 토큰 보유 시 `/home` 으로 리다이렉트. 카카오 CTA → kauth authorize redirect(`features/auth/kakao.ts`, state 발급), 콜백에서 state 대조(login CSRF 방어) 후 `POST /auth/kakao { code, redirect_uri }` → 토큰 저장 → `is_onboarded` 분기.
+- **QA TODO**:
+  - 카카오 오류 상태 ✅ — 동의 취소(`?error=access_denied`)·code 없는 직접 진입·state 불일치(외부 주입 URL)·백엔드 4xx/5xx 각각 에러 UI. "다시 시도"=authorize 재시작(code는 1회용이라 재전송 금지), "처음으로"=`/` 복귀
+  - 로딩 인디케이터 ✅ — 콜백 페이지가 code 교환 중 표시
+  - 토큰 만료 처리 — http 인터셉터(refresh 회전)·guard 전담, 이 화면 범위 밖
 
 ---
 
