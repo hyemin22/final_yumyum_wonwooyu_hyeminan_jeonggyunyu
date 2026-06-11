@@ -1,7 +1,11 @@
 package com.yumyum.backend.recipe.mapper;
 
+import com.yumyum.backend.recipe.query.SavedRecipeListItem;
+import com.yumyum.backend.recipe.query.SavedRecipeListQuery;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+
+import java.util.List;
 
 @Mapper
 public interface SavedRecipeMapper {
@@ -24,4 +28,8 @@ public interface SavedRecipeMapper {
 
     // 레시피 저장 수를 0 미만으로 내리지 않고 원자적으로 1 감소시킨다.
     int decrementRecipeSaveCount(Long recipeId);
+
+    // 사용자가 저장한 공개 레시피를 정렬·커서 조건에 따라 조회한다.
+    List<SavedRecipeListItem> findSavedRecipes(
+            SavedRecipeListQuery query);
 }
