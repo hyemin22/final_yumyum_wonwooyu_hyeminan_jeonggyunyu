@@ -17,6 +17,7 @@ import com.yumyum.backend.meal.mapper.FoodMapper;
 import com.yumyum.backend.meal.mapper.MealEntryMapper;
 import com.yumyum.backend.meal.mapper.MealFoodItemMapper;
 import com.yumyum.backend.common.storage.PhotoStorage;
+import com.yumyum.backend.common.storage.PhotoValidator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -41,9 +42,11 @@ public class MealService {
     private final MealFoodItemMapper mealFoodItemMapper;
     private final FoodMapper foodMapper;
     private final PhotoStorage photoStorage;
+    private final PhotoValidator photoValidator;
     private final MealAnalysisService mealAnalysisService;
 
     public MealCreateResponse registerMeal(Long userId, MultipartFile photo, String slot, String slotLabel, LocalDateTime eatenAt) {
+        photoValidator.validate(photo);
         String photoKey = photoStorage.store(photo, "meals/" + userId);
 
         MealEntry entry = new MealEntry();

@@ -6,6 +6,7 @@ import com.yumyum.backend.auth.mapper.UserMapper;
 import com.yumyum.backend.common.exception.BusinessException;
 import com.yumyum.backend.common.exception.ErrorCode;
 import com.yumyum.backend.common.storage.PhotoStorage;
+import com.yumyum.backend.common.storage.PhotoValidator;
 import com.yumyum.backend.profile.dto.AvatarResponse;
 import com.yumyum.backend.profile.dto.GoalPreviewRequest;
 import com.yumyum.backend.profile.dto.GoalPreviewResponse;
@@ -28,6 +29,7 @@ public class ProfileService {
     private final UserMapper userMapper;
     private final RefreshTokenMapper refreshTokenMapper;
     private final PhotoStorage photoStorage;
+    private final PhotoValidator photoValidator;
 
     @Transactional(readOnly = true)
     public ProfileResponse getProfile(Long userId) {
@@ -72,6 +74,7 @@ public class ProfileService {
     }
 
     public AvatarResponse uploadAvatar(Long userId, MultipartFile photo) {
+        photoValidator.validate(photo);
         User user = findActiveUser(userId);
         String oldAvatarKey = user.getAvatarUrl();
         String newKey = photoStorage.store(photo, "avatars/" + userId);

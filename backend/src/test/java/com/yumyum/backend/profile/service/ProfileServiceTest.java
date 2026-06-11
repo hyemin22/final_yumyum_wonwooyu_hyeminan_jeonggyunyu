@@ -6,6 +6,7 @@ import com.yumyum.backend.auth.mapper.UserMapper;
 import com.yumyum.backend.common.exception.BusinessException;
 import com.yumyum.backend.common.exception.ErrorCode;
 import com.yumyum.backend.common.storage.PhotoStorage;
+import com.yumyum.backend.common.storage.PhotoValidator;
 import com.yumyum.backend.profile.dto.*;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -25,6 +26,7 @@ class ProfileServiceTest {
     @Mock UserMapper userMapper;
     @Mock RefreshTokenMapper refreshTokenMapper;
     @Mock PhotoStorage photoStorage;
+    @Mock PhotoValidator photoValidator;
     @InjectMocks ProfileService profileService;
 
     private User activeUser(long id) {

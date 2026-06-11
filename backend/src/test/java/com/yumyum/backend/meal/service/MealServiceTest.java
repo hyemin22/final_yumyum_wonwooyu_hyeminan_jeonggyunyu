@@ -10,6 +10,7 @@ import com.yumyum.backend.meal.mapper.FoodMapper;
 import com.yumyum.backend.meal.mapper.MealEntryMapper;
 import com.yumyum.backend.meal.mapper.MealFoodItemMapper;
 import com.yumyum.backend.common.storage.PhotoStorage;
+import com.yumyum.backend.common.storage.PhotoValidator;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,6 +33,7 @@ class MealServiceTest {
     @Mock MealFoodItemMapper mealFoodItemMapper;
     @Mock FoodMapper foodMapper;
     @Mock PhotoStorage photoStorage;
+    @Mock PhotoValidator photoValidator;
     @Mock MealAnalysisService mealAnalysisService;
     @InjectMocks MealService mealService;
 
