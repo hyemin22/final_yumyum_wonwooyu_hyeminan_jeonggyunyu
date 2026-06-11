@@ -33,8 +33,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -353,13 +355,13 @@ public class RecipeService {
         return normalized;
     }
 
-    // 태그의 앞뒤 공백과 중복을 제거하고 이름 길이를 검증한다.
+    // 태그의 앞뒤 공백과 대소문자 중복을 제거하고 이름 길이를 검증한다.
     private List<String> normalizeTags(List<String> tags) {
         if (tags == null) {
             return null;
         }
 
-        LinkedHashSet<String> normalized = new LinkedHashSet<>();
+        Map<String, String> normalized = new LinkedHashMap<>();
         for (String tag : tags) {
             if (tag == null) {
                 throw new BusinessException(ErrorCode.INVALID_INPUT);
@@ -369,9 +371,11 @@ public class RecipeService {
             if (name.isEmpty() || name.length() > 50) {
                 throw new BusinessException(ErrorCode.INVALID_INPUT);
             }
-            normalized.add(name);
+
+            String comparisonKey = name.toLowerCase(Locale.ROOT);
+            normalized.putIfAbsent(comparisonKey, name);
         }
-        return List.copyOf(normalized);
+        return List.copyOf(normalized.values());
     }
 
     // 영양 수정 요청에 필드가 존재하고 모든 실수 값이 유한한지 검증한다.

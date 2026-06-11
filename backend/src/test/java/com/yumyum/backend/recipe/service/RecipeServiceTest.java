@@ -588,6 +588,30 @@ class RecipeServiceTest {
                 1L, List.of(10L, 11L));
     }
 
+    // 태그 대소문자를 구분하지 않고 중복을 제거하며 첫 번째 입력 표기를 유지한다.
+    @Test
+    @DisplayName("태그 대소문자 중복 정리 후 첫 입력 표기 유지")
+    void updateRecipeMeta_duplicateTagsIgnoreCase_keepsFirstValue() {
+        when(recipeMapper.findRecipeDetail(1L))
+                .thenReturn(detail(1L, 3L, "live"));
+        when(tagMapper.findTagIdsByNames(
+                List.of("Vegan", "한식")))
+                .thenReturn(List.of(10L, 11L));
+
+        RecipeMetaUpdateRequest request = metaRequest(
+                null,
+                List.of(" Vegan ", "vegan", "VEGAN", "한식"));
+
+        recipeService.updateRecipeMeta(1L, 3L, request);
+
+        verify(tagMapper).insertIgnoreTags(
+                List.of("Vegan", "한식"));
+        verify(tagMapper).findTagIdsByNames(
+                List.of("Vegan", "한식"));
+        verify(recipeMapper).insertRecipeTags(
+                1L, List.of(10L, 11L));
+    }
+
     // 빈 태그 목록은 기존 태그 연결만 제거하고 새 태그를 생성하지 않는다.
     @Test
     @DisplayName("레시피 태그 전체 제거")
