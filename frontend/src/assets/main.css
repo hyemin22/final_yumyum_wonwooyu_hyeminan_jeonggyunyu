@@ -1,2 +1,4 @@
 @import 'tailwindcss';
-@import '../design-system/tokens.css';
+/* tokens.css는 반드시 tailwindcss 뒤에 — import 순서가 곧 캐스케이드 우선순위라
+   우리 토큰이 Tailwind 기본값을 덮어쓰도록 의도된 배치다. 순서 변경 금지. */
+@import '../shared/design-system/tokens.css';

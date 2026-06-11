@@ -9,8 +9,10 @@
   "compilerOptions": {
     // Vitest runs in a different environment than the application code.
     // Adjust lib and types accordingly.
+    // pinia-plugin-persistedstate: 이 프로젝트는 spec 파일만 include해 main.ts(플러그인 import)가
+    // 프로그램 밖이므로, `persist` 옵션의 pinia 모듈 증강을 types로 직접 로드한다.
     "lib": [],
-    "types": ["node", "jsdom"],
+    "types": ["node", "jsdom", "pinia-plugin-persistedstate"],
 
     // `vue-tsc --build` produces a .tsbuildinfo file for incremental type-checking.
     // Specified here to keep it out of the root directory.

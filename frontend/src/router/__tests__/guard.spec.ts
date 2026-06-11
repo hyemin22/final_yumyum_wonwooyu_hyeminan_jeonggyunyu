@@ -1,0 +1,112 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { setActivePinia, createPinia } from 'pinia'
+import { createRouter, createWebHistory } from 'vue-router'
+import { useAuthStore } from '@/features/auth/store'
+import { useMeStore } from '@/features/me/store'
+import { ApiError } from '@/shared/services/http'
+import { applyAuthGuard } from '../guard'
+
+// 경량 라우터 픽스처
+function makeRouter() {
+  const router = createRouter({
+    history: createWebHistory(),
+    routes: [
+      { path: '/', name: 'intro', component: { template: '<div/>' } },
+      { path: '/home', name: 'home', component: { template: '<div/>' } },
+      { path: '/onboard', name: 'onboard', component: { template: '<div/>' } },
+      { path: '/onboard/profile', name: 'onboard-profile', component: { template: '<div/>' } },
+    ],
+  })
+  applyAuthGuard(router)
+  return router
+}
+
+describe('라우터 가드', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  it('토큰 없으면 /home 진입 시 /로 redirect한다', async () => {
+    const router = makeRouter()
+    await router.push('/home')
+    expect(router.currentRoute.value.path).toBe('/')
+  })
+
+  it('토큰 있고 is_onboarded=false면 /home 진입 시 /onboard로 redirect한다', async () => {
+    const auth = useAuthStore()
+    auth.login({ access: 'tok', refresh: 'ref', is_onboarded: false })
+
+    const router = makeRouter()
+    await router.push('/home')
+    expect(router.currentRoute.value.path).toMatch(/^\/onboard/)
+  })
+
+  it('토큰 있고 is_onboarded=true면 /onboard 진입 시 /home으로 redirect한다', async () => {
+    const auth = useAuthStore()
+    auth.login({ access: 'tok', refresh: 'ref', is_onboarded: true })
+
+    const router = makeRouter()
+    await router.push('/onboard')
+    expect(router.currentRoute.value.path).toBe('/home')
+  })
+
+  it('me 미수화 상태에서 hydrate()를 await한 후 분기한다', async () => {
+    const auth = useAuthStore()
+    auth.login({ access: 'tok', refresh: 'ref', is_onboarded: false })
+
+    const me = useMeStore()
+    let hydrateCalled = false
+    vi.spyOn(me, 'hydrate').mockImplementation(async () => {
+      hydrateCalled = true
+      me.$patch({ isOnboarded: false })
+    })
+
+    const router = makeRouter()
+    await router.push('/home')
+    expect(hydrateCalled).toBe(true)
+  })
+
+  it('hydrate가 401 ApiError로 실패하면 logout 후 /로 redirect한다', async () => {
+    const auth = useAuthStore()
+    auth.login({ access: 'tok', refresh: 'ref', is_onboarded: true })
+
+    const me = useMeStore()
+    vi.spyOn(me, 'hydrate').mockRejectedValue(
+      new ApiError({
+        message: '토큰 만료',
+        status: 401,
+        code: 'TOKEN_EXPIRED',
+        detail: '토큰 만료',
+        isNetworkError: false,
+      }),
+    )
+
+    const router = makeRouter()
+    await router.push('/home')
+
+    expect(router.currentRoute.value.path).toBe('/')
+    expect(auth.accessToken).toBeNull()
+  })
+
+  it('hydrate가 네트워크/5xx ApiError로 실패하면 내비게이션을 허용한다', async () => {
+    const auth = useAuthStore()
+    auth.login({ access: 'tok', refresh: 'ref', is_onboarded: true })
+
+    const me = useMeStore()
+    vi.spyOn(me, 'hydrate').mockRejectedValue(
+      new ApiError({
+        message: 'Network Error',
+        status: null,
+        code: null,
+        detail: null,
+        isNetworkError: true,
+      }),
+    )
+
+    const router = makeRouter()
+    await router.push('/home')
+
+    expect(router.currentRoute.value.path).toBe('/home')
+    expect(auth.accessToken).toBe('tok')
+  })
+})
