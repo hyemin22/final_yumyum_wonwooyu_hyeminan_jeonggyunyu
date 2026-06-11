@@ -149,7 +149,7 @@ CREATE TABLE recipe (
     cook_minutes     INT           NULL,
     difficulty       VARCHAR(20)   NULL,            -- easy, medium, hard
     save_count       INT           NOT NULL DEFAULT 0,
-    status           VARCHAR(20)   NOT NULL,        -- processing, live, failed
+    status           VARCHAR(20)   NOT NULL,        -- processing, review, live, failed
     created_at       TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at       TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_recipe_user       FOREIGN KEY (uploader_user_id) REFERENCES users(id) ON DELETE SET NULL,

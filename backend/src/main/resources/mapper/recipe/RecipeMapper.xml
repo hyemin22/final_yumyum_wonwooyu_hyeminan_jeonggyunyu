@@ -1,0 +1,487 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.yumyum.backend.recipe.mapper.RecipeMapper">
+
+    <sql id="searchFilters">
+        AND r.title LIKE CONCAT('%', #{keyword}, '%') ESCAPE '\\'
+
+        <!-- 선택한 태그를 모두 포함하는 레시피만 조회한다 -->
+        <if test="tags != null and !tags.isEmpty()">
+            AND r.id IN (
+                SELECT selected_rt.recipe_id
+                FROM recipe_tag selected_rt
+                JOIN tag selected_t ON selected_t.id = selected_rt.tag_id
+                WHERE selected_t.name IN
+                <foreach collection="tags" item="tag"
+                         open="(" separator="," close=")">
+                    #{tag}
+                </foreach>
+                GROUP BY selected_rt.recipe_id
+                HAVING COUNT(DISTINCT selected_t.name) = #{tags.size}
+            )
+        </if>
+
+        <!-- 선택한 난이도 중 하나와 일치하는 레시피를 조회한다 -->
+        <if test="difficulties != null and !difficulties.isEmpty()">
+            AND r.difficulty IN
+            <foreach collection="difficulties" item="difficulty"
+                     open="(" separator="," close=")">
+                #{difficulty}
+            </foreach>
+        </if>
+
+        <!-- 설정한 최대 조리시간 이하의 레시피만 조회한다 -->
+        <if test="maxMinutes != null">
+            AND r.cook_minutes IS NOT NULL
+            AND r.cook_minutes &lt;= #{maxMinutes}
+        </if>
+    </sql>
+
+    <!-- 공개 레시피 목록을 필터, 정렬, 커서 조건에 따라 조회한다 -->
+    <select id="findPublicRecipes"
+            parameterType="com.yumyum.backend.recipe.query.RecipeListQuery"
+            resultType="com.yumyum.backend.recipe.query.RecipeListItem">
+        SELECT r.id,
+               r.title,
+               r.thumbnail_url AS thumbnailUrl,
+               r.source,
+               r.duration_sec AS durationSec,
+               r.cook_minutes AS cookMinutes,
+               r.difficulty,
+               r.kcal,
+               r.save_count AS saveCount,
+               r.created_at AS createdAt
+        FROM recipe r
+        WHERE r.status = 'live'
+
+        <!-- 선택한 태그를 모두 보유한 레시피만 조회한다 -->
+        <if test="tags != null and !tags.isEmpty()">
+            AND r.id IN (
+                SELECT rt.recipe_id
+                FROM recipe_tag rt
+                JOIN tag t ON t.id = rt.tag_id
+                WHERE t.name IN
+                <foreach collection="tags" item="tag"
+                         open="(" separator="," close=")">
+                    #{tag}
+                </foreach>
+                GROUP BY rt.recipe_id
+                HAVING COUNT(DISTINCT t.name) = #{tags.size}
+            )
+        </if>
+
+        <!-- 선택한 난이도 중 하나와 일치하는 레시피를 조회한다 -->
+        <if test="difficulties != null and !difficulties.isEmpty()">
+            AND r.difficulty IN
+            <foreach collection="difficulties" item="difficulty"
+                     open="(" separator="," close=")">
+                #{difficulty}
+            </foreach>
+        </if>
+
+        <!-- 설정한 최대 조리시간 이하의 레시피만 조회한다 -->
+        <if test="maxMinutes != null">
+            AND r.cook_minutes IS NOT NULL
+            AND r.cook_minutes &lt;= #{maxMinutes}
+        </if>
+
+        <!-- 최신순 복합 커서를 적용한다 -->
+        <if test="cursor != null and sort == 'latest'">
+            AND (
+                r.created_at &lt; #{cursor.createdAt}
+                OR (
+                    r.created_at = #{cursor.createdAt}
+                    AND r.id &lt; #{cursor.id}
+                )
+            )
+        </if>
+
+        <!-- 저장 많은 순 복합 커서를 적용한다 -->
+        <if test="cursor != null and sort == 'popular'">
+            AND (
+                r.save_count &lt; #{cursor.saveCount}
+                OR (
+                    r.save_count = #{cursor.saveCount}
+                    AND r.id &lt; #{cursor.id}
+                )
+            )
+        </if>
+
+        <!-- 조리시간이 존재하는 구간의 커서를 적용한다 -->
+        <if test="cursor != null
+                  and sort == 'shortest'
+                  and cursor.cookMinutes != null">
+            AND (
+                (
+                    r.cook_minutes IS NOT NULL
+                    AND (
+                        r.cook_minutes &gt; #{cursor.cookMinutes}
+                        OR (
+                            r.cook_minutes = #{cursor.cookMinutes}
+                            AND r.id &lt; #{cursor.id}
+                        )
+                    )
+                )
+                OR r.cook_minutes IS NULL
+            )
+        </if>
+
+        <!-- 조리시간이 없는 마지막 구간의 커서를 적용한다 -->
+        <if test="cursor != null
+                  and sort == 'shortest'
+                  and cursor.cookMinutes == null">
+            AND r.cook_minutes IS NULL
+            AND r.id &lt; #{cursor.id}
+        </if>
+
+        <choose>
+            <when test="sort == 'popular'">
+                ORDER BY r.save_count DESC, r.id DESC
+            </when>
+            <when test="sort == 'shortest'">
+                ORDER BY r.cook_minutes IS NULL ASC,
+                         r.cook_minutes ASC,
+                         r.id DESC
+            </when>
+            <otherwise>
+                ORDER BY r.created_at DESC, r.id DESC
+            </otherwise>
+        </choose>
+
+        LIMIT #{limit}
+    </select>
+
+    <!-- 제목과 필터 조건에 맞는 공개 레시피 목록을 조회한다 -->
+    <select id="searchPublicRecipes"
+            parameterType="com.yumyum.backend.recipe.query.RecipeSearchQuery"
+            resultType="com.yumyum.backend.recipe.query.RecipeListItem">
+        SELECT r.id,
+               r.title,
+               r.thumbnail_url AS thumbnailUrl,
+               r.source,
+               r.duration_sec AS durationSec,
+               r.cook_minutes AS cookMinutes,
+               r.difficulty,
+               r.kcal,
+               r.save_count AS saveCount,
+               r.created_at AS createdAt
+        FROM recipe r
+        WHERE r.status = 'live'
+
+        <include refid="searchFilters"/>
+
+        <if test="cursor != null and sort == 'latest'">
+            AND (
+                r.created_at &lt; #{cursor.createdAt}
+                OR (
+                    r.created_at = #{cursor.createdAt}
+                    AND r.id &lt; #{cursor.id}
+                )
+            )
+        </if>
+
+        <if test="cursor != null and sort == 'popular'">
+            AND (
+                r.save_count &lt; #{cursor.saveCount}
+                OR (
+                    r.save_count = #{cursor.saveCount}
+                    AND r.id &lt; #{cursor.id}
+                )
+            )
+        </if>
+
+        <if test="cursor != null
+                  and sort == 'shortest'
+                  and cursor.cookMinutes != null">
+            AND (
+                (
+                    r.cook_minutes IS NOT NULL
+                    AND (
+                        r.cook_minutes &gt; #{cursor.cookMinutes}
+                        OR (
+                            r.cook_minutes = #{cursor.cookMinutes}
+                            AND r.id &lt; #{cursor.id}
+                        )
+                    )
+                )
+                OR r.cook_minutes IS NULL
+            )
+        </if>
+
+        <if test="cursor != null
+                  and sort == 'shortest'
+                  and cursor.cookMinutes == null">
+            AND r.cook_minutes IS NULL
+            AND r.id &lt; #{cursor.id}
+        </if>
+
+        <choose>
+            <when test="sort == 'popular'">
+                ORDER BY r.save_count DESC, r.id DESC
+            </when>
+            <when test="sort == 'shortest'">
+                ORDER BY r.cook_minutes IS NULL ASC,
+                         r.cook_minutes ASC,
+                         r.id DESC
+            </when>
+            <otherwise>
+                ORDER BY r.created_at DESC, r.id DESC
+            </otherwise>
+        </choose>
+
+        LIMIT #{limit}
+    </select>
+
+    <!-- 커서와 페이지 크기를 제외한 검색 결과 전체 개수를 조회한다 -->
+    <select id="countPublicRecipes"
+            parameterType="com.yumyum.backend.recipe.query.RecipeSearchQuery"
+            resultType="long">
+        SELECT COUNT(*)
+        FROM recipe r
+        WHERE r.status = 'live'
+        <include refid="searchFilters"/>
+    </select>
+
+    <!-- 검색 결과에 함께 포함된 미선택 태그를 사용 횟수순으로 조회한다 -->
+    <select id="findRelatedTags"
+            parameterType="com.yumyum.backend.recipe.query.RecipeSearchQuery"
+            resultType="com.yumyum.backend.recipe.query.TagCount">
+        SELECT t.id,
+               t.name,
+               COUNT(DISTINCT r.id) AS recipeCount
+        FROM recipe r
+        JOIN recipe_tag rt ON rt.recipe_id = r.id
+        JOIN tag t ON t.id = rt.tag_id
+        WHERE r.status = 'live'
+
+        <include refid="searchFilters"/>
+
+        <if test="tags != null and !tags.isEmpty()">
+            AND t.name NOT IN
+            <foreach collection="tags" item="tag"
+                     open="(" separator="," close=")">
+                #{tag}
+            </foreach>
+        </if>
+
+        GROUP BY t.id, t.name
+        ORDER BY recipeCount DESC, t.name ASC
+        LIMIT 8
+    </select>
+
+    <!-- 입력 문구를 포함하는 실제 공개 레시피 제목을 자동완성 후보로 조회한다 -->
+    <select id="findTitleSuggestions"
+            resultType="com.yumyum.backend.recipe.query.RecipeSuggestion">
+        SELECT r.title AS keyword,
+               COUNT(*) AS matchCount
+        FROM recipe r
+        WHERE r.status = 'live'
+          AND r.title LIKE CONCAT('%', #{keyword}, '%') ESCAPE '\\'
+        GROUP BY r.title
+        ORDER BY matchCount DESC, r.title ASC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 현재 페이지에 포함된 레시피의 태그를 한 번에 조회한다 -->
+    <select id="findTagsByRecipeIds"
+            resultType="com.yumyum.backend.recipe.query.RecipeTagRow">
+        SELECT rt.recipe_id AS recipeId,
+               t.name AS tagName
+        FROM recipe_tag rt
+        JOIN tag t ON t.id = rt.tag_id
+        WHERE rt.recipe_id IN
+        <foreach collection="recipeIds" item="recipeId"
+                 open="(" separator="," close=")">
+            #{recipeId}
+        </foreach>
+        ORDER BY rt.recipe_id, t.id
+    </select>
+
+    <!-- 레시피 상세 정보와 삭제되지 않은 업로더 정보를 조회한다 -->
+    <select id="findRecipeDetail"
+            resultType="com.yumyum.backend.recipe.query.RecipeDetail">
+        SELECT r.id,
+               r.uploader_user_id AS uploaderUserId,
+               r.title,
+               r.source,
+               r.source_url AS sourceUrl,
+               r.duration_sec AS durationSec,
+               r.thumbnail_url AS thumbnailUrl,
+               r.kcal,
+               r.carb_g AS carbG,
+               r.protein_g AS proteinG,
+               r.fat_g AS fatG,
+               r.cook_minutes AS cookMinutes,
+               r.difficulty,
+               r.save_count AS saveCount,
+               r.status,
+               r.created_at AS createdAt,
+               r.updated_at AS updatedAt,
+               u.id AS uploaderId,
+               u.nickname AS uploaderNickname,
+               u.avatar_url AS uploaderAvatarUrl
+        FROM recipe r
+        LEFT JOIN users u
+               ON u.id = r.uploader_user_id
+              AND u.deleted_at IS NULL
+        WHERE r.id = #{recipeId}
+    </select>
+
+    <!-- 레시피에 연결된 태그 이름을 조회한다 -->
+    <select id="findTagNamesByRecipeId" resultType="string">
+        SELECT t.name
+        FROM recipe_tag rt
+        JOIN tag t ON t.id = rt.tag_id
+        WHERE rt.recipe_id = #{recipeId}
+        ORDER BY t.id
+    </select>
+
+    <!-- 레시피 재료를 표시 순서대로 조회한다 -->
+    <select id="findIngredientsByRecipeId"
+            resultType="com.yumyum.backend.recipe.query.RecipeIngredient">
+        SELECT id,
+               name,
+               amount,
+               unit,
+               order_idx AS orderIdx
+        FROM recipe_ingredient
+        WHERE recipe_id = #{recipeId}
+        ORDER BY order_idx ASC, id ASC
+    </select>
+
+    <!-- 레시피 조리 단계를 표시 순서대로 조회한다 -->
+    <select id="findStepsByRecipeId"
+            resultType="com.yumyum.backend.recipe.query.RecipeStep">
+        SELECT id,
+               order_idx AS orderIdx,
+               text
+        FROM recipe_step
+        WHERE recipe_id = #{recipeId}
+        ORDER BY order_idx ASC, id ASC
+    </select>
+
+    <!-- 레시피 영상 챕터를 재생 순서대로 조회한다 -->
+    <select id="findChaptersByRecipeId"
+            resultType="com.yumyum.backend.recipe.query.RecipeChapter">
+        SELECT id,
+               order_idx AS orderIdx,
+               start_sec AS startSec,
+               end_sec AS endSec,
+               title,
+               thumbnail_url AS thumbnailUrl
+        FROM recipe_chapter
+        WHERE recipe_id = #{recipeId}
+        ORDER BY order_idx ASC, id ASC
+    </select>
+
+    <!-- 사용자가 해당 레시피를 저장했는지 확인한다 -->
+    <select id="existsSavedRecipe" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1
+            FROM saved_recipe
+            WHERE user_id = #{userId}
+              AND recipe_id = #{recipeId}
+        )
+    </select>
+
+    <!-- 레시피 제목을 수정한다 -->
+    <update id="updateRecipeTitle">
+        UPDATE recipe
+        SET title = #{title}
+        WHERE id = #{recipeId}
+    </update>
+
+    <!-- 레시피 전체 분량의 예상 영양성분 중 전달된 값을 수정한다 -->
+    <update id="updateRecipeNutrition">
+        UPDATE recipe
+        <set>
+            <if test="request.kcal != null">
+                kcal = #{request.kcal},
+            </if>
+            <if test="request.carbG != null">
+                carb_g = #{request.carbG},
+            </if>
+            <if test="request.proteinG != null">
+                protein_g = #{request.proteinG},
+            </if>
+            <if test="request.fatG != null">
+                fat_g = #{request.fatG},
+            </if>
+        </set>
+        WHERE id = #{recipeId}
+    </update>
+
+    <!-- 레시피에 연결된 기존 태그를 모두 제거한다 -->
+    <delete id="deleteRecipeTags">
+        DELETE FROM recipe_tag
+        WHERE recipe_id = #{recipeId}
+    </delete>
+
+    <!-- 레시피와 태그의 연결을 일괄 생성한다 -->
+    <insert id="insertRecipeTags">
+        INSERT INTO recipe_tag (recipe_id, tag_id)
+        VALUES
+        <foreach collection="tagIds" item="tagId" separator=",">
+            (#{recipeId}, #{tagId})
+        </foreach>
+    </insert>
+
+    <!-- 레시피의 기존 재료를 모두 제거한다 -->
+    <delete id="deleteRecipeIngredients">
+        DELETE FROM recipe_ingredient
+        WHERE recipe_id = #{recipeId}
+    </delete>
+
+    <!-- 레시피 재료를 표시 순서와 함께 일괄 생성한다 -->
+    <insert id="insertRecipeIngredients">
+        INSERT INTO recipe_ingredient (
+            recipe_id,
+            name,
+            amount,
+            unit,
+            order_idx
+        )
+        VALUES
+        <foreach collection="items" item="item" separator=",">
+            (
+                #{recipeId},
+                #{item.name},
+                #{item.amount},
+                #{item.unit},
+                #{item.orderIdx}
+            )
+        </foreach>
+    </insert>
+
+    <!-- 레시피의 기존 조리 단계를 모두 제거한다 -->
+    <delete id="deleteRecipeSteps">
+        DELETE FROM recipe_step
+        WHERE recipe_id = #{recipeId}
+    </delete>
+
+    <!-- 레시피 조리 단계를 표시 순서와 함께 일괄 생성한다 -->
+    <insert id="insertRecipeSteps">
+        INSERT INTO recipe_step (
+            recipe_id,
+            order_idx,
+            text
+        )
+        VALUES
+        <foreach collection="items" item="item" separator=",">
+            (
+                #{recipeId},
+                #{item.orderIdx},
+                #{item.text}
+            )
+        </foreach>
+    </insert>
+
+    <!-- 레시피를 삭제하며 FK cascade로 연결 데이터를 함께 제거한다 -->
+    <delete id="deleteRecipe">
+        DELETE FROM recipe
+        WHERE id = #{recipeId}
+    </delete>
+
+</mapper>

@@ -33,6 +33,12 @@ class GlobalExceptionHandlerTest {
     @MockitoBean
     private com.yumyum.backend.profile.service.ProfileService profileService;
 
+    @MockitoBean
+    private com.yumyum.backend.recipe.service.RecipeService recipeService;
+
+    @MockitoBean
+    private com.yumyum.backend.recipe.service.TagService tagService;
+
     @TestConfiguration
     static class FakeControllerConfig {
         @Bean
