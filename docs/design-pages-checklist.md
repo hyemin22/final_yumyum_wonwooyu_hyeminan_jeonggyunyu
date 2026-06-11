@@ -15,7 +15,7 @@
 
 ## AUTH · 진입 (5 / 8)
 
-- [x] [진입 시작 화면](design-pages-spec/auth.md#auth) — `auth/IntroPage.vue` · `/` · 배선 ☐
+- [x] [진입 시작 화면](design-pages-spec/auth.md#auth) — `auth/IntroPage.vue` · `/` (콜백 `auth/KakaoCallbackPage.vue` · `/auth/kakao/callback`) · 배선 ✅
 - [x] [이메일 로그인](design-pages-spec/auth.md#authLogin) — `auth/EmailLoginPage.vue` · `/auth/login` · 배선 ☐
 - [ ] [└ 비밀번호 찾기 (이메일)](design-pages-spec/auth.md#authForgot1) — _planned_
 - [ ] [└ 비밀번호 재설정](design-pages-spec/auth.md#authForgot2) — _planned_

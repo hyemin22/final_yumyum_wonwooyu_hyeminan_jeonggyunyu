@@ -20,6 +20,11 @@ const router = createRouter({
       component: () => import('@/features/auth/pages/EmailSignupPage.vue'),
     },
     {
+      path: '/auth/kakao/callback',
+      name: 'auth-kakao-callback',
+      component: () => import('@/features/auth/pages/KakaoCallbackPage.vue'),
+    },
+    {
       path: '/onboard',
       name: 'onboard',
       component: () => import('@/features/onboard/pages/OnboardEntryPage.vue'),

@@ -91,6 +91,9 @@ async function getAccessToken(): Promise<string | null> {
 }
 
 http.interceptors.request.use(async (config) => {
+  // 공개 auth 경로는 Authorization 미주입 — 백엔드 JwtAuthFilter가 만료/위조 Bearer를
+  // permitAll 판정 전에 401로 끊으므로, 잔존 만료 토큰이 로그인·가입 자체를 막는 것을 방지
+  if (PUBLIC_AUTH_PATHS.has(config.url?.split('?')[0] ?? '')) return config
   const token = await getAccessToken()
   if (token) config.headers.Authorization = `Bearer ${token}`
   return config
@@ -106,8 +109,8 @@ interface RetriableConfig extends InternalAxiosRequestConfig {
 
 /**
  * 백엔드 SecurityConfig의 permitAll 목록과 동기 — 이 경로들의 401은 자격 증명 실패이지
- * 세션 만료가 아니므로 refresh 대상에서 제외한다. /auth/logout 등 보호 auth 엔드포인트는
- * 일반 엔드포인트와 동일하게 refresh → 1회 재시도 대상이다.
+ * 세션 만료가 아니므로 refresh 대상에서 제외하고, 요청 시 Authorization도 주입하지 않는다.
+ * /auth/logout 등 보호 auth 엔드포인트는 일반 엔드포인트와 동일하게 refresh → 1회 재시도 대상이다.
  */
 const PUBLIC_AUTH_PATHS = new Set([
   '/auth/email/signup',

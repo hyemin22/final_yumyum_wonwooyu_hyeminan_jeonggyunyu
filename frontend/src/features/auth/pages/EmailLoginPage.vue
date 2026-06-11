@@ -6,6 +6,7 @@
  */
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { redirectToKakaoAuthorize } from '@/features/auth/kakao'
 import { Button, Input } from '@/shared/design-system'
 
 const router = useRouter()
@@ -100,7 +101,7 @@ async function onSubmit() {
         <div class="h-px flex-1 bg-[var(--color-border)]" />
       </div>
 
-      <Button size="lg" variant="secondary" @click="$router.push('/home')">
+      <Button size="lg" variant="secondary" @click="redirectToKakaoAuthorize()">
         K · 카카오로 계속
       </Button>
     </form>
