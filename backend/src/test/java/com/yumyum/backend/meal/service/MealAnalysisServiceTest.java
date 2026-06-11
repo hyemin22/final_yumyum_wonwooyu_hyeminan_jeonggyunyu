@@ -27,6 +27,7 @@ class MealAnalysisServiceTest {
     @Mock MealFoodItemMapper mealFoodItemMapper;
     @Mock MealAnalyzer mealAnalyzer;
     @Mock PhotoStorage photoStorage;
+    @Mock MealAnalysisStatusHelper mealAnalysisStatusHelper;
     @InjectMocks MealAnalysisService mealAnalysisService;
 
     private MealEntry mealEntry(long id, String photoKey) {
@@ -78,7 +79,7 @@ class MealAnalysisServiceTest {
         assertThatThrownBy(() -> mealAnalysisService.analyze(1L))
                 .isInstanceOf(IllegalStateException.class);
 
-        verify(mealEntryMapper).updateStatus(1L, "failed");
+        verify(mealAnalysisStatusHelper).markFailed(1L);
         verify(mealEntryMapper, never()).updateAnalysisResult(any());
     }
 }

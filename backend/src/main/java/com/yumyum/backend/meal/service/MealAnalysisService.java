@@ -12,7 +12,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
@@ -24,6 +23,7 @@ public class MealAnalysisService {
     private final MealFoodItemMapper mealFoodItemMapper;
     private final MealAnalyzer mealAnalyzer;
     private final PhotoStorage photoStorage;
+    private final MealAnalysisStatusHelper mealAnalysisStatusHelper;
 
     @Async
     @Transactional
@@ -48,15 +48,10 @@ public class MealAnalysisService {
             mealEntryMapper.updateAnalysisResult(entry);
         } catch (Exception e) {
             log.error("끼니 분석 실패: mealEntryId={}", mealEntryId, e);
-            markFailed(mealEntryId);
+            mealAnalysisStatusHelper.markFailed(mealEntryId);
             // 위에서 삽입한 음식 항목은 이 트랜잭션 롤백과 함께 취소됨
             throw new IllegalStateException("끼니 분석 실패: mealEntryId=" + mealEntryId, e);
         }
-    }
-
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void markFailed(Long mealEntryId) {
-        mealEntryMapper.updateStatus(mealEntryId, "failed");
     }
 
     private MealFoodItem toAiEstimatedItem(Long mealEntryId, EstimatedFoodItem estimated) {
