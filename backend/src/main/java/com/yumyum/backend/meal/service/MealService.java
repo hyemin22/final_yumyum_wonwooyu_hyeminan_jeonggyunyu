@@ -18,6 +18,7 @@ import com.yumyum.backend.meal.mapper.MealEntryMapper;
 import com.yumyum.backend.meal.mapper.MealFoodItemMapper;
 import com.yumyum.backend.common.storage.PhotoStorage;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -30,6 +31,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -123,16 +125,28 @@ public class MealService {
         if (photoKey == null) {
             return;
         }
-        // DB 삭제가 롤백되면 사진은 남겨야 하므로 커밋 이후에 S3에서 삭제
+        // DB 삭제가 롤백되면 사진은 남겨야 하므로 커밋된 경우에만 S3에서 삭제.
+        // 이미 DB 삭제는 끝난 뒤이므로, S3 삭제 실패가 API 응답을 500으로 만들지 않도록 로그만 남김
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
-                public void afterCommit() {
-                    photoStorage.delete(photoKey);
+                public void afterCompletion(int status) {
+                    if (status != TransactionSynchronization.STATUS_COMMITTED) {
+                        return;
+                    }
+                    deletePhotoQuietly(photoKey);
                 }
             });
         } else {
+            deletePhotoQuietly(photoKey);
+        }
+    }
+
+    private void deletePhotoQuietly(String photoKey) {
+        try {
             photoStorage.delete(photoKey);
+        } catch (RuntimeException e) {
+            log.error("끼니 삭제 후 S3 사진 삭제 실패 (정리 필요): photoKey={}", photoKey, e);
         }
     }
 

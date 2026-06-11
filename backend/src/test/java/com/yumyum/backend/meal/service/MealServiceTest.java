@@ -182,6 +182,19 @@ class MealServiceTest {
         verify(photoStorage).delete("meals/1/abc.jpg");
     }
 
+    @Test
+    @DisplayName("끼니 삭제 — S3 사진 삭제 실패해도 DB 삭제는 유지되고 예외가 전파되지 않음")
+    void deleteMeal_사진삭제실패해도_예외전파안됨() {
+        MealEntry entry = mealEntry(1L, 1L, "done");
+        entry.setPhotoUrl("meals/1/abc.jpg");
+        when(mealEntryMapper.findById(1L)).thenReturn(entry);
+        doThrow(new RuntimeException("S3 오류")).when(photoStorage).delete("meals/1/abc.jpg");
+
+        assertThatCode(() -> mealService.deleteMeal(1L, 1L)).doesNotThrowAnyException();
+
+        verify(mealEntryMapper).delete(1L);
+    }
+
     // ─── addItem ──────────────────────────────────────────────────────────
 
     @Test
