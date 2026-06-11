@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.yumyum.backend.recipe.mapper.SavedRecipeMapper">
+
+    <!-- 공개 레시피의 저장 수를 변경 트랜잭션 동안 잠금 조회한다 -->
+    <select id="findLiveRecipeSaveCountForUpdate"
+            resultType="java.lang.Integer">
+        SELECT save_count
+        FROM recipe
+        WHERE id = #{recipeId}
+          AND status = 'live'
+        FOR UPDATE
+    </select>
+
+    <!-- 중복 키인 경우 저장 관계를 추가하지 않고 영향 행 수 0을 반환한다 -->
+    <insert id="insertSavedRecipe">
+        INSERT IGNORE INTO saved_recipe (
+            user_id,
+            recipe_id
+        )
+        VALUES (
+            #{userId},
+            #{recipeId}
+        )
+    </insert>
+
+    <!-- 사용자와 레시피의 저장 관계를 삭제한다 -->
+    <delete id="deleteSavedRecipe">
+        DELETE FROM saved_recipe
+        WHERE user_id = #{userId}
+          AND recipe_id = #{recipeId}
+    </delete>
+
+    <!-- 레시피 저장 수를 원자적으로 1 증가시킨다 -->
+    <update id="incrementRecipeSaveCount">
+        UPDATE recipe
+        SET save_count = save_count + 1
+        WHERE id = #{recipeId}
+    </update>
+
+    <!-- 레시피 저장 수를 0 미만으로 내리지 않고 원자적으로 1 감소시킨다 -->
+    <update id="decrementRecipeSaveCount">
+        UPDATE recipe
+        SET save_count = save_count - 1
+        WHERE id = #{recipeId}
+          AND save_count > 0
+    </update>
+
+</mapper>
