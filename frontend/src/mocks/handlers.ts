@@ -1,5 +1,5 @@
 /**
- * MSW handlers for /me/* onboarding endpoints.
+ * MSW handlers for /me/* onboarding + /auth/token/refresh endpoints.
  *
  * Goal preview formula (to document for backend alignment):
  *   BMR (Mifflin-St Jeor female/avg): 10 * weight_kg + 6.25 * height_cm - 5 * 30
@@ -10,7 +10,7 @@
  *   macro_g: carb = target_kcal * 0.50 / 4, protein = / 4, fat = / 9
  */
 import { http, HttpResponse } from 'msw'
-import { currentUser, resetDb } from './db'
+import { currentUser } from './db'
 import type { DbUser } from './db'
 
 const BASE = import.meta.env.VITE_API_BASE_URL
@@ -48,6 +48,15 @@ function calcPreview(height_cm: number, weight_kg: number, target_weight_kg: num
 }
 
 export const handlers = [
+  // 기본은 refresh 성공(회전 — 새 access·refresh 쌍 반환). 실패 등 변형은 테스트에서 server.use()로 오버라이드
+  http.post(`${BASE}/auth/token/refresh`, async ({ request }) => {
+    const body = (await request.json()) as { refresh?: string }
+    if (typeof body?.refresh !== 'string' || body.refresh.length === 0) {
+      return problemDetail('INVALID_REFRESH', 'refresh 토큰이 유효하지 않습니다.', 401)
+    }
+    return HttpResponse.json({ access: 'refreshed-access-token', refresh: 'rotated-refresh-token' })
+  }),
+
   http.get(`${BASE}/me`, () => {
     return HttpResponse.json({ ...currentUser })
   }),

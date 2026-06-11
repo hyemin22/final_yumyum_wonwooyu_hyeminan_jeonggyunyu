@@ -74,19 +74,22 @@ ENT: DAILY / WEEKLY / MONTHLY_SUMMARY
 ## 5. 레시피 탐색 · 상세
 ENT: RECIPE · RECIPE_INGREDIENT/STEP/CHAPTER · TAG
 좋아요·댓글 없음, 저장(북마크)만. 업로더 본인은 OWNER 인가로 편집/삭제. 분류는 TAG로만 처리(별도 category 없음).
+목록·검색·공개 상세는 비로그인 조회 허용. 상세 연동 규격은 `API_RECIPE_SPEC.md` 참고.
 
 | METHOD | PATH | 설명 · 쿼리 |
 |---|---|---|
-| GET | /recipes | 레시피 목록(피드) · ?tag=&cursor=&limit= |
-| GET | /recipes/search | 키워드+태그 검색 · ?q=김치&tags=한식,고단백&cursor=&limit= (매칭건수 포함) |
-| GET | /recipes/{recipeId} | 상세 (메타·영양·재료·조리단계) |
-| GET | /recipes/{recipeId}/chapters | 영상 챕터 (start_sec·end_sec·썸네일) |
-| PATCH | /recipes/{recipeId} | OWNER 메타 수정 · body { title?, tags? } |
-| PATCH | /recipes/{recipeId}/nutrition | OWNER 칼로리·영양성분 편집 |
-| PUT | /recipes/{recipeId}/ingredients | OWNER 재료 일괄 편집 · order_idx |
-| PUT | /recipes/{recipeId}/steps | OWNER 조리 단계 일괄 편집 · order_idx |
-| DELETE | /recipes/{recipeId} | OWNER 레시피 삭제 |
-| GET | /tags | 태그 목록 (필터 칩) |
+| GET | /recipes | 레시피 목록(피드) · ?tags=&difficulties=&max_minutes=&sort=latest\|popular\|shortest&cursor=&limit= |
+| GET | /recipes/search | 제목 키워드+필터 검색 · ?q=김치&tags=한식,고단백&difficulties=&max_minutes=&sort=&cursor=&limit= (매칭건수·관련태그 포함) |
+| GET | /recipes/search/suggestions | 공개 레시피 제목 자동완성 · ?q=김치&limit=5 (동일 제목 공개 레시피 수 포함) |
+| GET | /recipes/{recipeId} | 상세 (메타·전체 분량 영양·재료·조리단계) · live 공개, 그 외 OWNER |
+| GET | /recipes/{recipeId}/chapters | 영상 챕터 (start_sec·end_sec·썸네일) · 상세과 동일한 공개 범위 |
+| PATCH | /recipes/{recipeId} | OWNER 메타 수정 · body { title?, tags? } · processing/review/live |
+| PATCH | /recipes/{recipeId}/nutrition | OWNER 전체 분량 칼로리·영양성분 편집 · processing/review/live |
+| PUT | /recipes/{recipeId}/ingredients | OWNER 재료 일괄 교체 · 배열 순서로 order_idx 자동 부여 |
+| PUT | /recipes/{recipeId}/steps | OWNER 조리 단계 일괄 교체 · 배열 순서로 order_idx 자동 부여 |
+| POST | /recipes/{recipeId}/publish | OWNER 검토 완료 후 공개 · review→live (영상 가져오기 기능에서 구현) |
+| DELETE | /recipes/{recipeId} | OWNER 레시피 하드 삭제 · 모든 상태 가능 · 동일 URL 재등록 허용 |
+| GET | /tags | 공개 레시피 기준 인기 태그 · ?limit=8 (기본 8, 최대 15) |
 
 ## 6. 요리 추천
 ENT: RECIPE + 식단 분석
@@ -113,10 +116,10 @@ ENT: RECIPE(uploader_user_id) + INGREDIENT/STEP
 | METHOD | PATH | 설명 · 요청 본문 |
 |---|---|---|
 | POST | /my-recipes/import | ASYNC 링크 등록 → { recipe_id, status:"processing" } 즉시반환 · body { source:"youtube|instagram", source_url } |
-| GET | /my-recipes/{recipeId}/status | ASYNC 등록 상태 폴링 → { status: processing/live/failed, stage? } |
-| GET | /me/recipes?cursor=&limit= | 내 영상 목록 (live·processing·저장수) |
+| GET | /my-recipes/{recipeId}/status | ASYNC 등록 상태 폴링 → { status: processing/review/live/failed, stage? } |
+| GET | /me/recipes?cursor=&limit= | 내 영상 목록 (processing·review·live·failed·저장수) |
 
-> status(processing/live/failed)는 RECIPE.status에 영속. `stage`(download/transcript/ai/nutrition/publish)는 **DB 미저장 휘발성 진행률** — 워커가 캐시에 기록, 진행 표시용. `ai_extract`는 항상 수행되므로 요청 파라미터에서 제외.
+> status(processing/review/live/failed)는 RECIPE.status에 영속. 분석 완료 후 review에서 업로더 검토·수정을 거쳐 publish 시 live로 전환. `stage`(download/transcript/ai/nutrition/publish)는 **DB 미저장 휘발성 진행률** — 워커가 캐시에 기록, 진행 표시용. `ai_extract`는 항상 수행되므로 요청 파라미터에서 제외.
 
 ## 9. 츄츄츄 챗봇
 ENT: CHAT_SESSION · CHAT_MESSAGE

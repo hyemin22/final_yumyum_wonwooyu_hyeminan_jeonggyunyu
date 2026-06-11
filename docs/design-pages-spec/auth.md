@@ -22,7 +22,7 @@
 - **prototype label**: 진입 (시작 화면)
 - **app component**: `AuthV2`
 - **web component**: `WebV5`
-- **vue file**: `frontend/src/pages/auth/IntroPage.vue` ✅
+- **vue file**: `frontend/src/features/auth/pages/IntroPage.vue` ✅
 - **route**: `/`
 - **transitions**:
   - → [authLogin](#authLogin) — 이메일 로그인 텍스트 링크
@@ -39,7 +39,7 @@
 - **prototype label**: 이메일 로그인
 - **app component**: `AuthV1`
 - **web component**: `WebV5`
-- **vue file**: `frontend/src/pages/auth/EmailLoginPage.vue` ✅
+- **vue file**: `frontend/src/features/auth/pages/EmailLoginPage.vue` ✅
 - **route**: `/auth/login`
 - **transitions**:
   - → [home](main.md#home) — 로그인 성공
@@ -81,7 +81,7 @@
 - **prototype label**: 이메일 가입 STEP1
 - **app component**: `AuthV3`
 - **web component**: `WebSignupStep1V1`
-- **vue file**: `frontend/src/pages/auth/EmailSignupPage.vue` ✅
+- **vue file**: `frontend/src/features/auth/pages/EmailSignupPage.vue` ✅
 - **route**: `/auth/signup`
 - **transitions**:
   - → [onboard](#onboard) — 다음 (이메일 중복 사전 체크 후)
@@ -96,8 +96,8 @@
 - **prototype label**: 개인정보 STEP1 (닉네임)
 - **app component**: `Onboard1`
 - **web component**: `WebOnboardV1`
-- **vue file**: _planned_
-- **route**: _planned_
+- **vue file**: 앱 `frontend/src/features/onboard/pages/app/ProfileStepPage.vue` · 웹 `frontend/src/features/onboard/pages/OnboardWebPage.vue` (`/onboard` 진입 분기: `OnboardEntryPage.vue`) ✅
+- **route**: `/onboard` (진입·웹) · `/onboard/profile` (앱)
 - **behavior**: 닉네임 Input → 다음 Button. 앱에선 STEP2/STEP3가 이어지고, 웹에선 곧장 홈으로.
 - **QA TODO**: (페이지 PR 에서 채움)
 
@@ -109,8 +109,8 @@
 - **prototype label**: └ 앱 STEP 2 (신체정보)
 - **app component**: `Onboard2`
 - **web component**: _(앱 전용)_
-- **vue file**: _planned_
-- **route**: _planned_
+- **vue file**: `frontend/src/features/onboard/pages/app/BodyStepPage.vue` ✅
+- **route**: `/onboard/body`
 - **behavior**: 키·체중·생년 입력. 단위 토글(cm/kg). 웹에는 없음(웹은 가입 후 홈에서 설정으로 유도).
 - **QA TODO**: (페이지 PR 에서 채움)
 
@@ -122,7 +122,7 @@
 - **prototype label**: └ 앱 STEP 3 (목표)
 - **app component**: `Onboard3`
 - **web component**: _(앱 전용)_
-- **vue file**: _planned_
-- **route**: _planned_
+- **vue file**: `frontend/src/features/onboard/pages/app/GoalStepPage.vue` ✅
+- **route**: `/onboard/goal`
 - **behavior**: 목표 칼로리 슬라이더 + 활동량 칩. 완료 시 토큰 발급 후 `/home`.
 - **QA TODO**: (페이지 PR 에서 채움)

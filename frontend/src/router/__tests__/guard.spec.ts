@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { createRouter, createWebHistory } from 'vue-router'
-import { useAuthStore } from '../../stores/auth'
-import { useMeStore } from '../../stores/me'
+import { useAuthStore } from '@/features/auth/store'
+import { useMeStore } from '@/features/me/store'
+import { ApiError } from '@/shared/services/http'
 import { applyAuthGuard } from '../guard'
 
 // 경량 라우터 픽스처
@@ -63,5 +64,49 @@ describe('라우터 가드', () => {
     const router = makeRouter()
     await router.push('/home')
     expect(hydrateCalled).toBe(true)
+  })
+
+  it('hydrate가 401 ApiError로 실패하면 logout 후 /로 redirect한다', async () => {
+    const auth = useAuthStore()
+    auth.login({ access: 'tok', refresh: 'ref', is_onboarded: true })
+
+    const me = useMeStore()
+    vi.spyOn(me, 'hydrate').mockRejectedValue(
+      new ApiError({
+        message: '토큰 만료',
+        status: 401,
+        code: 'TOKEN_EXPIRED',
+        detail: '토큰 만료',
+        isNetworkError: false,
+      }),
+    )
+
+    const router = makeRouter()
+    await router.push('/home')
+
+    expect(router.currentRoute.value.path).toBe('/')
+    expect(auth.accessToken).toBeNull()
+  })
+
+  it('hydrate가 네트워크/5xx ApiError로 실패하면 내비게이션을 허용한다', async () => {
+    const auth = useAuthStore()
+    auth.login({ access: 'tok', refresh: 'ref', is_onboarded: true })
+
+    const me = useMeStore()
+    vi.spyOn(me, 'hydrate').mockRejectedValue(
+      new ApiError({
+        message: 'Network Error',
+        status: null,
+        code: null,
+        detail: null,
+        isNetworkError: true,
+      }),
+    )
+
+    const router = makeRouter()
+    await router.push('/home')
+
+    expect(router.currentRoute.value.path).toBe('/home')
+    expect(auth.accessToken).toBe('tok')
   })
 })
