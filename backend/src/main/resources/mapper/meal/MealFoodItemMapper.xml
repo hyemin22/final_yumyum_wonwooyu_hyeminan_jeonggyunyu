@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.yumyum.backend.meal.mapper.MealFoodItemMapper">
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO meal_food_item (meal_entry_id, food_id, name, grams, kcal, carb_g, protein_g, fat_g, is_ai_estimated)
+        VALUES (#{mealEntryId}, #{foodId}, #{name}, #{grams}, #{kcal}, #{carbG}, #{proteinG}, #{fatG}, #{isAiEstimated})
+    </insert>
+
+    <select id="findById" resultType="com.yumyum.backend.meal.domain.MealFoodItem">
+        SELECT id, meal_entry_id, food_id, name, grams, kcal, carb_g, protein_g, fat_g, is_ai_estimated
+        FROM meal_food_item
+        WHERE id = #{id}
+    </select>
+
+    <select id="findByMealEntryId" resultType="com.yumyum.backend.meal.domain.MealFoodItem">
+        SELECT id, meal_entry_id, food_id, name, grams, kcal, carb_g, protein_g, fat_g, is_ai_estimated
+        FROM meal_food_item
+        WHERE meal_entry_id = #{mealEntryId}
+        ORDER BY id
+    </select>
+
+    <update id="update">
+        UPDATE meal_food_item
+        SET name      = #{name},
+            grams     = #{grams},
+            kcal      = #{kcal},
+            carb_g    = #{carbG},
+            protein_g = #{proteinG},
+            fat_g     = #{fatG}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM meal_food_item WHERE id = #{id}
+    </delete>
+
+    <delete id="deleteByMealEntryId">
+        DELETE FROM meal_food_item WHERE meal_entry_id = #{mealEntryId}
+    </delete>
+
+</mapper>

@@ -5,6 +5,8 @@ import com.yumyum.backend.auth.mapper.RefreshTokenMapper;
 import com.yumyum.backend.auth.mapper.UserMapper;
 import com.yumyum.backend.common.exception.BusinessException;
 import com.yumyum.backend.common.exception.ErrorCode;
+import com.yumyum.backend.common.storage.PhotoStorage;
+import com.yumyum.backend.common.storage.PhotoValidator;
 import com.yumyum.backend.profile.dto.*;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -12,6 +14,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.web.multipart.MultipartFile;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -22,6 +25,8 @@ class ProfileServiceTest {
 
     @Mock UserMapper userMapper;
     @Mock RefreshTokenMapper refreshTokenMapper;
+    @Mock PhotoStorage photoStorage;
+    @Mock PhotoValidator photoValidator;
     @InjectMocks ProfileService profileService;
 
     private User activeUser(long id) {
@@ -107,6 +112,57 @@ class ProfileServiceTest {
         profileService.updateGoal(1L, req);
 
         verify(userMapper).updateGoal(any());
+    }
+
+    // ─── uploadAvatar ─────────────────────────────────────────────────────
+
+    @Test
+    @DisplayName("아바타 업로드 — 기존 아바타 없으면 새 사진만 저장")
+    void uploadAvatar_기존아바타없음() {
+        User user = activeUser(1L);
+        when(userMapper.findById(1L)).thenReturn(user);
+        MultipartFile photo = mock(MultipartFile.class);
+        when(photoValidator.validate(photo)).thenReturn("JPEG");
+        when(photoStorage.store(eq(photo), eq("avatars/1"), eq("JPEG"))).thenReturn("avatars/1/new.jpg");
+        when(photoStorage.toUrl("avatars/1/new.jpg")).thenReturn("https://s3.example.com/avatars/1/new.jpg");
+
+        AvatarResponse res = profileService.uploadAvatar(1L, photo);
+
+        assertThat(res.getUrl()).isEqualTo("https://s3.example.com/avatars/1/new.jpg");
+        verify(userMapper).updateProfile(user);
+        verify(photoStorage, never()).delete(any());
+    }
+
+    @Test
+    @DisplayName("아바타 업로드 — 기존 S3 아바타 교체 시 기존 사진 삭제")
+    void uploadAvatar_기존아바타교체() {
+        User user = activeUser(1L);
+        user.setAvatarUrl("avatars/1/old.jpg");
+        when(userMapper.findById(1L)).thenReturn(user);
+        MultipartFile photo = mock(MultipartFile.class);
+        when(photoValidator.validate(photo)).thenReturn("JPEG");
+        when(photoStorage.store(eq(photo), eq("avatars/1"), eq("JPEG"))).thenReturn("avatars/1/new.jpg");
+        when(photoStorage.toUrl("avatars/1/new.jpg")).thenReturn("https://s3.example.com/avatars/1/new.jpg");
+
+        profileService.uploadAvatar(1L, photo);
+
+        verify(photoStorage).delete("avatars/1/old.jpg");
+    }
+
+    @Test
+    @DisplayName("아바타 업로드 — DB 저장 실패 시 새로 업로드한 사진 정리 후 예외 전파")
+    void uploadAvatar_DB저장실패_S3사진정리() {
+        User user = activeUser(1L);
+        when(userMapper.findById(1L)).thenReturn(user);
+        MultipartFile photo = mock(MultipartFile.class);
+        when(photoValidator.validate(photo)).thenReturn("JPEG");
+        when(photoStorage.store(eq(photo), eq("avatars/1"), eq("JPEG"))).thenReturn("avatars/1/new.jpg");
+        doThrow(new RuntimeException("DB 오류")).when(userMapper).updateProfile(user);
+
+        assertThatThrownBy(() -> profileService.uploadAvatar(1L, photo))
+                .isInstanceOf(RuntimeException.class);
+
+        verify(photoStorage).delete("avatars/1/new.jpg");
     }
 
     // ─── previewGoal ──────────────────────────────────────────────────────

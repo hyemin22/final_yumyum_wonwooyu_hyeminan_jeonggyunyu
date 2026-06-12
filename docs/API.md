@@ -4,7 +4,7 @@
 
 ## 규약 (공통)
 
-- **페이지네이션**: 목록/피드는 **cursor 방식**으로 통일 — `?cursor=&limit=`. 응답에 `next_cursor`(없으면 마지막 페이지). 오프셋(`page`) 방식은 사용하지 않음.
+- **페이지네이션**: 목록/피드는 **cursor 방식**으로 통일 — `?cursor=&limit=`. 응답에 `next_cursor`(없으면 마지막 페이지). 오프셋(`page`) 방식은 사용하지 않음. `limit`은 1~100 범위(기본 20), 범위 밖이면 400.
 - **ASYNC 패턴**: `POST`가 즉시 `{ id, status }`를 반환하고 백그라운드 처리 → 클라가 `.../status`를 폴링(권장 1.5~2초). status는 작업의 **영속 상태**이며 DB에 저장됨. 세부 진행단계(예: import의 download/transcript/…)는 **DB에 저장하지 않는 휘발성 진행률 표시값**으로, status 엔드포인트가 캐시에서 읽어 내려줄 뿐임.
 - **음식 DB**: `/foods/search`의 음식 데이터는 **외부 연동(식품의약품안전처 식품영양성분DB)을 자체 `food` 테이블에 적재**한 것을 조회. 식약처 API 실시간 호출 아님.
 
@@ -50,7 +50,7 @@ AI 분석 원본(추정치·raw 응답)은 S3 보관. MEAL_FOOD_ITEM은 유저�
 | GET | /meals?date=YYYY-MM-DD | 하루치 끼니 목록(분석상태 포함) |
 | GET | /meals/{mealId} | 분석 결과 상세 (kcal·탄단지·음식별 items) |
 | GET | /meals/{mealId}/status | ASYNC 분석 진행 상태 폴링 uploaded→analyzing→done/failed |
-| PATCH | /meals/{mealId} | 끼니·총량 직접 수정 · body { slot?, slot_label?, kcal?, carb_g?, protein_g?, fat_g? } |
+| PATCH | /meals/{mealId} | 끼니 슬롯 정보 수정 · body { slot?, slot_label? } (kcal·탄단지 등 총량은 항상 음식 항목 합계로 자동 산출되며 직접 수정 불가) |
 | DELETE | /meals/{mealId} | 기록 삭제 |
 | POST | /meals/{mealId}/items | 음식 항목 추가 · body { food_id?, name, grams } (food_id 있으면 food 기준 자동 영양 계산) |
 | PATCH | /meals/{mealId}/items/{foodItemId} | 음식별 그램 수정 → food 기준 영양 자동 재계산 · body { grams? } |

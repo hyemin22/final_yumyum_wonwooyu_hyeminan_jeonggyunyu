@@ -31,6 +31,12 @@ class GlobalExceptionHandlerTest {
     private com.yumyum.backend.auth.service.AuthService authService;
 
     @MockitoBean
+    private com.yumyum.backend.meal.service.MealService mealService;
+
+    @MockitoBean
+    private com.yumyum.backend.meal.service.FoodService foodService;
+
+    @MockitoBean
     private com.yumyum.backend.profile.service.ProfileService profileService;
 
     @MockitoBean
