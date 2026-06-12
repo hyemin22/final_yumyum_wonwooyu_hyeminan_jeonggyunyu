@@ -20,8 +20,16 @@ class PhotoValidatorTest {
 
     @Test
     @DisplayName("정상 JPEG 이미지는 통과")
-    void validate_정상이미지() throws IOException {
-        MockMultipartFile photo = new MockMultipartFile("photo", "meal.jpg", "image/jpeg", pngBytes());
+    void validate_정상JPEG이미지() throws IOException {
+        MockMultipartFile photo = new MockMultipartFile("photo", "meal.jpg", "image/jpeg", jpegBytes());
+
+        assertThatCode(() -> validator.validate(photo)).doesNotThrowAnyException();
+    }
+
+    @Test
+    @DisplayName("정상 PNG 이미지는 통과")
+    void validate_정상PNG이미지() throws IOException {
+        MockMultipartFile photo = new MockMultipartFile("photo", "meal.png", "image/png", pngBytes());
 
         assertThatCode(() -> validator.validate(photo)).doesNotThrowAnyException();
     }
@@ -60,6 +68,17 @@ class PhotoValidatorTest {
     }
 
     @Test
+    @DisplayName("선언한 Content-Type과 실제 이미지 포맷이 다르면 거부")
+    void validate_포맷불일치_거부() throws IOException {
+        MockMultipartFile photo = new MockMultipartFile("photo", "meal.jpg", "image/jpeg", pngBytes());
+
+        assertThatThrownBy(() -> validator.validate(photo))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.INVALID_INPUT);
+    }
+
+    @Test
     @DisplayName("크기 제한 초과 시 거부")
     void validate_크기초과_거부() {
         MockMultipartFile photo = new MockMultipartFile("photo", "huge.jpg", "image/jpeg", new byte[(int) (10L * 1024 * 1024 + 1)]);
@@ -74,6 +93,13 @@ class PhotoValidatorTest {
         BufferedImage image = new BufferedImage(2, 2, BufferedImage.TYPE_INT_RGB);
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         ImageIO.write(image, "png", out);
+        return out.toByteArray();
+    }
+
+    private byte[] jpegBytes() throws IOException {
+        BufferedImage image = new BufferedImage(2, 2, BufferedImage.TYPE_INT_RGB);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ImageIO.write(image, "jpg", out);
         return out.toByteArray();
     }
 }
