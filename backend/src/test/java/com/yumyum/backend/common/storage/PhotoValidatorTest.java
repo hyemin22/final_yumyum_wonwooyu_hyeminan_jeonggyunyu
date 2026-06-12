@@ -10,8 +10,9 @@ import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.util.Arrays;
 
-import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class PhotoValidatorTest {
@@ -19,19 +20,19 @@ class PhotoValidatorTest {
     private final PhotoValidator validator = new PhotoValidator();
 
     @Test
-    @DisplayName("정상 JPEG 이미지는 통과")
+    @DisplayName("정상 JPEG 이미지는 통과하고 실제 포맷을 반환")
     void validate_정상JPEG이미지() throws IOException {
         MockMultipartFile photo = new MockMultipartFile("photo", "meal.jpg", "image/jpeg", jpegBytes());
 
-        assertThatCode(() -> validator.validate(photo)).doesNotThrowAnyException();
+        assertThat(validator.validate(photo)).isEqualTo("JPEG");
     }
 
     @Test
-    @DisplayName("정상 PNG 이미지는 통과")
+    @DisplayName("정상 PNG 이미지는 통과하고 실제 포맷을 반환")
     void validate_정상PNG이미지() throws IOException {
         MockMultipartFile photo = new MockMultipartFile("photo", "meal.png", "image/png", pngBytes());
 
-        assertThatCode(() -> validator.validate(photo)).doesNotThrowAnyException();
+        assertThat(validator.validate(photo)).isEqualTo("PNG");
     }
 
     @Test
@@ -71,6 +72,19 @@ class PhotoValidatorTest {
     @DisplayName("선언한 Content-Type과 실제 이미지 포맷이 다르면 거부")
     void validate_포맷불일치_거부() throws IOException {
         MockMultipartFile photo = new MockMultipartFile("photo", "meal.jpg", "image/jpeg", pngBytes());
+
+        assertThatThrownBy(() -> validator.validate(photo))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.INVALID_INPUT);
+    }
+
+    @Test
+    @DisplayName("헤더는 정상이지만 본문이 잘린 이미지는 거부")
+    void validate_손상된이미지_거부() throws IOException {
+        byte[] full = pngBytes();
+        byte[] truncated = Arrays.copyOf(full, full.length / 2);
+        MockMultipartFile photo = new MockMultipartFile("photo", "meal.png", "image/png", truncated);
 
         assertThatThrownBy(() -> validator.validate(photo))
                 .isInstanceOf(BusinessException.class)

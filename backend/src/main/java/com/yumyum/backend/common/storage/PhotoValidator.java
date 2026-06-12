@@ -22,8 +22,9 @@ public class PhotoValidator {
     );
     private static final long MAX_SIZE_BYTES = 10L * 1024 * 1024;
 
-    // 클라이언트가 보낸 Content-Type·파일명은 신뢰하지 않고, 실제 디코딩된 이미지 포맷이 선언한 Content-Type과 일치하는지 확인한다
-    public void validate(MultipartFile photo) {
+    // 클라이언트가 보낸 Content-Type·파일명은 신뢰하지 않고, 실제 디코딩된 이미지 포맷이 선언한 Content-Type과 일치하는지 확인한다.
+    // 검증된 실제 포맷("JPEG"/"PNG")을 반환해 저장 단계가 이를 기준으로 키 확장자를 정하도록 한다.
+    public String validate(MultipartFile photo) {
         if (photo == null || photo.isEmpty()) {
             throw new BusinessException(ErrorCode.INVALID_INPUT);
         }
@@ -43,10 +44,15 @@ public class PhotoValidator {
             if (!readers.hasNext()) {
                 throw new BusinessException(ErrorCode.INVALID_INPUT);
             }
-            String actualFormat = readers.next().getFormatName().toUpperCase();
+            ImageReader reader = readers.next();
+            String actualFormat = reader.getFormatName().toUpperCase();
             if (!expectedFormat.equals(actualFormat)) {
                 throw new BusinessException(ErrorCode.INVALID_INPUT);
             }
+            // 헤더만으로는 본문이 잘린 파일을 걸러내지 못하므로 실제 디코딩까지 수행한다
+            reader.setInput(iis);
+            reader.read(0);
+            return actualFormat;
         } catch (IOException e) {
             throw new BusinessException(ErrorCode.INVALID_INPUT);
         }

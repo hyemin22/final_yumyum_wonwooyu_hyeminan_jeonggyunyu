@@ -75,7 +75,8 @@ class MealServiceTest {
     @DisplayName("끼니 등록 — 사진 저장 후 분석 시작, status=analyzing 즉시 반환")
     void registerMeal_성공() {
         MultipartFile photo = mock(MultipartFile.class);
-        when(photoStorage.store(eq(photo), anyString())).thenReturn("meals/1/abc.jpg");
+        when(photoValidator.validate(photo)).thenReturn("JPEG");
+        when(photoStorage.store(eq(photo), anyString(), eq("JPEG"))).thenReturn("meals/1/abc.jpg");
         doAnswer(invocation -> {
             MealEntry entry = invocation.getArgument(0);
             entry.setId(10L);
@@ -94,7 +95,8 @@ class MealServiceTest {
     @DisplayName("끼니 등록 — DB 저장 실패 시 업로드된 S3 사진 정리 후 예외 전파")
     void registerMeal_DB저장실패_S3사진정리() {
         MultipartFile photo = mock(MultipartFile.class);
-        when(photoStorage.store(eq(photo), anyString())).thenReturn("meals/1/abc.jpg");
+        when(photoValidator.validate(photo)).thenReturn("JPEG");
+        when(photoStorage.store(eq(photo), anyString(), eq("JPEG"))).thenReturn("meals/1/abc.jpg");
         doThrow(new RuntimeException("DB 오류")).when(mealEntryMapper).insert(any());
 
         assertThatThrownBy(() -> mealService.registerMeal(1L, photo, "lunch", null, LocalDateTime.now()))

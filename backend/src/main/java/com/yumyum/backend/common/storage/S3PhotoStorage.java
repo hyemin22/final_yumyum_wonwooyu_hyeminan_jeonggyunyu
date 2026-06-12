@@ -13,11 +13,17 @@ import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequ
 
 import java.io.IOException;
 import java.time.Duration;
+import java.util.Map;
 import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
 public class S3PhotoStorage implements PhotoStorage {
+
+    private static final Map<String, String> FORMAT_TO_EXTENSION = Map.of(
+            "JPEG", ".jpg",
+            "PNG", ".png"
+    );
 
     private final S3Client s3Client;
     private final S3Presigner s3Presigner;
@@ -29,8 +35,8 @@ public class S3PhotoStorage implements PhotoStorage {
     private long presignedUrlExpiryMinutes;
 
     @Override
-    public String store(MultipartFile photo, String keyPrefix) {
-        String key = keyPrefix + "/" + UUID.randomUUID() + extension(photo);
+    public String store(MultipartFile photo, String keyPrefix, String format) {
+        String key = keyPrefix + "/" + UUID.randomUUID() + extension(format);
         try {
             s3Client.putObject(
                     PutObjectRequest.builder()
@@ -60,11 +66,7 @@ public class S3PhotoStorage implements PhotoStorage {
         return presigned.url().toString();
     }
 
-    private String extension(MultipartFile file) {
-        String name = file.getOriginalFilename();
-        if (name != null && name.contains(".")) {
-            return name.substring(name.lastIndexOf('.'));
-        }
-        return ".jpg";
+    private String extension(String format) {
+        return FORMAT_TO_EXTENSION.getOrDefault(format, ".jpg");
     }
 }

@@ -122,7 +122,8 @@ class ProfileServiceTest {
         User user = activeUser(1L);
         when(userMapper.findById(1L)).thenReturn(user);
         MultipartFile photo = mock(MultipartFile.class);
-        when(photoStorage.store(eq(photo), eq("avatars/1"))).thenReturn("avatars/1/new.jpg");
+        when(photoValidator.validate(photo)).thenReturn("JPEG");
+        when(photoStorage.store(eq(photo), eq("avatars/1"), eq("JPEG"))).thenReturn("avatars/1/new.jpg");
         when(photoStorage.toUrl("avatars/1/new.jpg")).thenReturn("https://s3.example.com/avatars/1/new.jpg");
 
         AvatarResponse res = profileService.uploadAvatar(1L, photo);
@@ -139,7 +140,8 @@ class ProfileServiceTest {
         user.setAvatarUrl("avatars/1/old.jpg");
         when(userMapper.findById(1L)).thenReturn(user);
         MultipartFile photo = mock(MultipartFile.class);
-        when(photoStorage.store(eq(photo), eq("avatars/1"))).thenReturn("avatars/1/new.jpg");
+        when(photoValidator.validate(photo)).thenReturn("JPEG");
+        when(photoStorage.store(eq(photo), eq("avatars/1"), eq("JPEG"))).thenReturn("avatars/1/new.jpg");
         when(photoStorage.toUrl("avatars/1/new.jpg")).thenReturn("https://s3.example.com/avatars/1/new.jpg");
 
         profileService.uploadAvatar(1L, photo);
@@ -153,7 +155,8 @@ class ProfileServiceTest {
         User user = activeUser(1L);
         when(userMapper.findById(1L)).thenReturn(user);
         MultipartFile photo = mock(MultipartFile.class);
-        when(photoStorage.store(eq(photo), eq("avatars/1"))).thenReturn("avatars/1/new.jpg");
+        when(photoValidator.validate(photo)).thenReturn("JPEG");
+        when(photoStorage.store(eq(photo), eq("avatars/1"), eq("JPEG"))).thenReturn("avatars/1/new.jpg");
         doThrow(new RuntimeException("DB 오류")).when(userMapper).updateProfile(user);
 
         assertThatThrownBy(() -> profileService.uploadAvatar(1L, photo))

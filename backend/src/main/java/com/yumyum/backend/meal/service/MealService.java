@@ -46,8 +46,8 @@ public class MealService {
     private final MealAnalysisService mealAnalysisService;
 
     public MealCreateResponse registerMeal(Long userId, MultipartFile photo, String slot, String slotLabel, LocalDateTime eatenAt) {
-        photoValidator.validate(photo);
-        String photoKey = photoStorage.store(photo, "meals/" + userId);
+        String format = photoValidator.validate(photo);
+        String photoKey = photoStorage.store(photo, "meals/" + userId, format);
 
         MealEntry entry = new MealEntry();
         entry.setUserId(userId);

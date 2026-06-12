@@ -76,10 +76,10 @@ public class ProfileService {
     }
 
     public AvatarResponse uploadAvatar(Long userId, MultipartFile photo) {
-        photoValidator.validate(photo);
+        String format = photoValidator.validate(photo);
         User user = findActiveUser(userId);
         String oldAvatarKey = user.getAvatarUrl();
-        String newKey = photoStorage.store(photo, "avatars/" + userId);
+        String newKey = photoStorage.store(photo, "avatars/" + userId, format);
         user.setAvatarUrl(newKey);
         try {
             userMapper.updateProfile(user);
