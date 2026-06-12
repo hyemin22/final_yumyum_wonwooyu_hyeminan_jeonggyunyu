@@ -29,7 +29,7 @@
 | 🟡 | [B8-3 aria-live 부재](#b8-3-aria-live-0-동적-알림-무고지) | L8 | 폼·로딩 화면 |
 | 🟡 | [B1-4 전역 errorHandler 부재](#b1-4-전역-errorhandler-부재) | L1 | 모니터링 연동 |
 | 🟡 | [B1-5 App.vue 전역 호스트 자리](#b1-5-appvue-전역-단일-호스트-자리) | L1 | 첫 토스트/모달 |
-| ⚪ | [B2-2 scrollBehavior 미정의](#b2-2-scrollbehavior-미정의) | L2 | 목록/피드 화면 |
+| ⚪ | [B2-2 scrollBehavior 미정의](#b2-2-scrollbehavior-미정의) | L2 | 정의 ✅ (레시피 흐름 PR) — 비동기 목록 스크롤 복원 잔여(KeepAlive) |
 | ⚪ | [B2-3 화면 분류 기준](#b2-3-화면-51-route-vs-서브상태-분류-기준) | L2 | IA 확장 시 |
 | ⚪ | [B4-1 usage-doc 부재](#b4-1-usage-doc-부재) | L4 | 신규 기여자 |
 | ⚪ | [B4-3 emoji 아이콘 placeholder](#b4-3-emoji-아이콘-placeholder) | L4 | 아이콘셋 도입 |
@@ -70,7 +70,7 @@
 
 ### 코드 잔여 (Codex 리뷰 외)
 
-- `npm run dev` 에서 콘솔 warning 3건: `Vue Router warn: No match for "/feed" "/recommend" "/mypage"` — TabBar `RouterLink` 가 미정의 라우트를 가리킴. 후속 카테고리 PR(MAIN feed/recommend, 마이) 진행 시 자연 해소.
+- `npm run dev` 에서 콘솔 warning 2건: `Vue Router warn: No match for "/recommend" "/mypage"` — TabBar `RouterLink` 가 미정의 라우트를 가리킴. 후속 카테고리 PR(MAIN recommend, 마이) 진행 시 자연 해소. (~~`/feed`~~ 레시피 흐름 PR에서 해소)
 
 ---
 
@@ -98,9 +98,11 @@
 
 #### B2-2 scrollBehavior 미정의
 
-- **근거**: `scrollBehavior` 가 없어 라우트 전환·뒤로가기 시 스크롤 복원이 일어나지 않는다. 짧은 화면에선 무해하나 긴 목록/피드에서 체감된다.
-- **반영할 것**: `scrollBehavior` 정의(뒤로가기 시 `savedPosition` 복원, 신규 진입은 top).
-- **트리거**: 스크롤 긴 목록/피드 화면 등장 시.
+> **상태: 부분 해소 (레시피 흐름 PR, 2026-06-12)** — `scrollBehavior`(뒤로가기 `savedPosition`, 신규 진입 top) 정의 완료. FeedPage 는 window 스크롤 레이아웃으로 설계(내부 `overflow-y-auto` 컨테이너면 savedPosition 이 무력화됨).
+
+- **근거(잔여)**: feed 처럼 마운트 시 목록을 재조회하는 화면은 savedPosition 적용 시점에 페이지 높이가 부족해 브라우저가 0으로 클램프 — 실 E2E 에서 스크롤 미복원 확인. 필터·검색어 등 상태 복원은 라우트 query 로 해결됨.
+- **반영할 것**: `<RouterView v-slot>` + `<KeepAlive>`(B1-5 참조)로 feed 인스턴스를 보존하거나, scrollBehavior 에서 데이터 로드 완료를 기다리는 Promise 반환.
+- **트리거**: feed 스크롤 복원 UX 불만 제기 시.
 - **출처**: L2.
 
 #### B2-3 화면 51 route vs 서브상태 분류 기준

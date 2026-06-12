@@ -153,7 +153,7 @@ function macroPct(v: number, g: number) {
       </div>
       <nav class="flex gap-5 text-[length:var(--font-size-label)] font-semibold">
         <RouterLink to="/home" class="text-[color:var(--color-brand-deep)]">홈</RouterLink>
-        <a class="text-[color:var(--color-text-soft)] hover:text-[color:var(--color-text)]">레시피</a>
+        <RouterLink to="/feed" class="text-[color:var(--color-text-soft)] hover:text-[color:var(--color-text)]">레시피</RouterLink>
         <a class="text-[color:var(--color-text-soft)] hover:text-[color:var(--color-text)]">추천</a>
       </nav>
       <div

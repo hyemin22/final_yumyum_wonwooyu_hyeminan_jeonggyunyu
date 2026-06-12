@@ -1,0 +1,250 @@
+<script setup lang="ts">
+/**
+ * 레시피 검색 (FeedSearchV1 / WebSearchV1) — 라우트: /feed/search
+ *
+ * 명세(main.md#feedSearch): 제목 검색 + 디바운스 300ms 자동완성(최대 5개, match_count 표시) +
+ * 관련 태그·인기 태그 + feed와 동일 필터·정렬 동시 적용. 검색어는 라우트 query `q`가 진실 소스.
+ * 백엔드가 blank q를 400 처리하므로 빈 입력은 suggestions 호출을 억제한다.
+ */
+import { onMounted, ref, watch, computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useDebounceFn, useIntersectionObserver } from '@vueuse/core'
+import { Button, Input } from '@/shared/design-system'
+import { recipeService, type RecipeSuggestion, type TagCount } from '../api'
+import { filtersFromQuery, queryFromFilters, withSelectedTags } from '../filterQuery'
+import { useRecipeList } from '../composables/useRecipeList'
+import RecipeCard from '../components/RecipeCard.vue'
+import RecipeFilterBar, { type RecipeFilterState } from '../components/RecipeFilterBar.vue'
+
+const route = useRoute()
+const router = useRouter()
+
+const filters = computed(() => filtersFromQuery(route.query))
+const submittedQ = computed(() => (typeof route.query.q === 'string' ? route.query.q : ''))
+
+const qInput = ref(submittedQ.value)
+
+// ── 자동완성 ──────────────────────────────────────────────────────────────────
+const suggestions = ref<RecipeSuggestion[]>([])
+let suggestSeq = 0
+
+async function fetchSuggestions(raw: string) {
+  const q = raw.trim()
+  // blank·입력이 이미 바뀐 디바운스 잔여 호출은 무시(백엔드 blank q = 400).
+  // 방금 제출된 검색어와 같으면 재제안 불필요(제출 직후 드롭다운 재출현 방지)
+  if (!q || q !== qInput.value.trim() || q === submittedQ.value) return
+  const mySeq = ++suggestSeq
+  try {
+    const res = await recipeService.getSuggestions(q)
+    if (mySeq === suggestSeq && q === qInput.value.trim()) suggestions.value = res.items
+  } catch {
+    // 자동완성 실패는 조용히 무시 — 검색 자체는 가능
+  }
+}
+
+const debouncedSuggest = useDebounceFn(fetchSuggestions, 300)
+
+watch(qInput, (value) => {
+  if (!value.trim()) {
+    suggestSeq++ // 응답 대기 중인 제안 폐기
+    suggestions.value = []
+    return
+  }
+  debouncedSuggest(value)
+})
+
+// ── 검색 결과 ─────────────────────────────────────────────────────────────────
+const matchCount = ref<number | null>(null)
+const relatedTags = ref<TagCount[]>([])
+
+const { items, nextCursor, loading, error, initialized, reload, loadMore } = useRecipeList(
+  async (cursor) => {
+    const res = await recipeService.searchRecipes(submittedQ.value, {
+      tags: filters.value.tags,
+      difficulties: filters.value.difficulties,
+      maxMinutes: filters.value.maxMinutes ?? undefined,
+      sort: filters.value.sort,
+      cursor,
+    })
+    if (!cursor) {
+      matchCount.value = res.match_count
+      relatedTags.value = res.related_tags
+    }
+    return res
+  },
+)
+
+// ── 인기 태그(검색 전 초기 화면) ───────────────────────────────────────────────
+const popularTags = ref<TagCount[]>([])
+
+onMounted(() => {
+  recipeService
+    .getTags()
+    .then((res) => {
+      popularTags.value = res.items
+    })
+    .catch(() => {})
+  if (submittedQ.value) reload()
+})
+
+watch(
+  () => route.query,
+  () => {
+    // 다른 라우트로 떠나는 중의 query 변화는 무시(언마운트 직전 불필요 요청 방지)
+    if (route.name !== 'feed-search') return
+    qInput.value = submittedQ.value
+    if (submittedQ.value) reload()
+  },
+)
+
+function submitSearch(keyword: string) {
+  const q = keyword.trim()
+  if (!q) return
+  suggestSeq++
+  suggestions.value = []
+  qInput.value = q
+  router.replace({ query: { ...queryFromFilters(filters.value), q } })
+}
+
+function onFiltersChange(next: RecipeFilterState) {
+  const query = queryFromFilters(next)
+  if (submittedQ.value) query.q = submittedQ.value
+  router.replace({ query })
+}
+
+// related_tags는 선택 태그를 제외하고 내려옴 — 선택 태그를 병합해 해제 가능하게 유지
+const filterTagOptions = computed(() =>
+  withSelectedTags(
+    relatedTags.value.length ? relatedTags.value : popularTags.value,
+    filters.value.tags,
+  ),
+)
+
+const sentinel = ref<HTMLElement | null>(null)
+useIntersectionObserver(sentinel, (entries) => {
+  if (entries.some((e) => e.isIntersecting)) loadMore()
+})
+</script>
+
+<template>
+  <div class="flex min-h-dvh flex-col bg-[var(--color-bg)]">
+    <header
+      class="sticky top-0 z-10 border-b border-[var(--color-border)] bg-[var(--color-bg-surface)] px-5 py-3"
+    >
+      <form class="flex items-center gap-2" @submit.prevent="submitSearch(qInput)">
+        <button
+          type="button"
+          aria-label="뒤로 가기"
+          class="grid size-9 shrink-0 place-items-center rounded-full text-[color:var(--color-text-soft)]"
+          @click="router.back()"
+        >
+          <span aria-hidden="true">←</span>
+        </button>
+        <div class="relative flex-1">
+          <Input
+            v-model="qInput"
+            type="search"
+            placeholder="레시피 제목 검색"
+            autocomplete="off"
+            aria-label="레시피 제목 검색"
+          />
+          <ul
+            v-if="suggestions.length"
+            class="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg-surface)] shadow-[var(--shadow-md)]"
+          >
+            <li v-for="s in suggestions" :key="s.keyword">
+              <button
+                type="button"
+                class="flex w-full items-baseline justify-between gap-2 px-3 py-2 text-left text-[length:var(--font-size-label)] text-[color:var(--color-text)] hover:bg-[var(--color-bg-muted)]"
+                @click="submitSearch(s.keyword)"
+              >
+                <span class="line-clamp-1">{{ s.keyword }}</span>
+                <span class="shrink-0 text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">
+                  {{ s.match_count }}개
+                </span>
+              </button>
+            </li>
+          </ul>
+        </div>
+        <Button type="submit" size="sm">검색</Button>
+      </form>
+    </header>
+
+    <main class="w-full flex-1 px-5 pt-4 pb-12 md:mx-auto md:max-w-screen-xl md:px-8">
+      <!-- 검색 전: 인기 태그로 피드 탐색 유도 -->
+      <section v-if="!submittedQ" class="flex flex-col gap-3">
+        <h2 class="text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-soft)]">
+          인기 태그
+        </h2>
+        <div class="flex flex-wrap gap-1.5">
+          <button
+            v-for="tag in popularTags"
+            :key="tag.id"
+            type="button"
+            class="rounded-full border border-[var(--color-border)] bg-[var(--color-bg-surface)] px-3 py-1 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]"
+            @click="router.push({ path: '/feed', query: { tags: tag.name } })"
+          >
+            #{{ tag.name }} <span class="text-[color:var(--color-text-muted)]">{{ tag.recipe_count }}</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 검색 후 -->
+      <template v-else>
+        <RecipeFilterBar
+          :model-value="filters"
+          :tag-options="filterTagOptions"
+          @update:model-value="onFiltersChange"
+        />
+
+        <div aria-live="polite">
+          <p
+            v-if="matchCount !== null && !error"
+            class="mt-3 text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]"
+          >
+            ‘{{ submittedQ }}’ 검색 결과 <strong>{{ matchCount }}</strong>건
+          </p>
+          <p
+            v-if="error && !items.length"
+            class="mt-10 text-center text-[length:var(--font-size-body)] text-[color:var(--color-text-soft)]"
+          >
+            검색에 실패했습니다.
+          </p>
+        </div>
+
+        <div v-if="error && !items.length" class="mt-3 flex justify-center">
+          <Button variant="secondary" size="sm" @click="reload()">다시 시도</Button>
+        </div>
+
+        <div
+          v-if="initialized && !loading && !error && !items.length"
+          class="mt-10 flex flex-col items-center gap-3"
+        >
+          <p class="text-[length:var(--font-size-body)] text-[color:var(--color-text-soft)]">
+            ‘{{ submittedQ }}’에 맞는 레시피가 없어요.
+          </p>
+          <!-- 명세상 빈 결과 → 추천 영상 유도. recommend 페이지 구현 전까지 피드 복귀로 대체 -->
+          <Button variant="secondary" size="sm" @click="router.push('/feed')">피드로 돌아가기</Button>
+        </div>
+
+        <div v-if="items.length" class="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+          <RecipeCard
+            v-for="recipe in items"
+            :key="recipe.id"
+            :recipe="recipe"
+            @click="router.push(`/recipes/${recipe.id}`)"
+          />
+        </div>
+
+        <div v-if="nextCursor" ref="sentinel" class="h-px" aria-hidden="true" />
+        <p
+          v-if="loading"
+          aria-live="polite"
+          class="py-4 text-center text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
+        >
+          불러오는 중…
+        </p>
+      </template>
+    </main>
+  </div>
+</template>
