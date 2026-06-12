@@ -15,12 +15,14 @@ import com.yumyum.backend.profile.dto.ProfileResponse;
 import com.yumyum.backend.profile.dto.UpdateBodyRequest;
 import com.yumyum.backend.profile.dto.UpdateProfileRequest;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -94,18 +96,27 @@ public class ProfileService {
                 public void afterCompletion(int status) {
                     if (status != TransactionSynchronization.STATUS_COMMITTED) {
                         // 트랜잭션 롤백 시 새로 업로드한 사진 정리
-                        photoStorage.delete(newKey);
+                        deletePhotoQuietly(newKey);
                     } else if (hasOldAvatar) {
                         // 커밋 후 교체된 기존 사진 정리
-                        photoStorage.delete(oldAvatarKey);
+                        deletePhotoQuietly(oldAvatarKey);
                     }
                 }
             });
         } else if (hasOldAvatar) {
-            photoStorage.delete(oldAvatarKey);
+            deletePhotoQuietly(oldAvatarKey);
         }
 
         return new AvatarResponse(photoStorage.toUrl(newKey));
+    }
+
+    // 트랜잭션 완료 후 S3 정리 단계이므로, 삭제 실패가 API 응답을 500으로 만들지 않도록 로그만 남김
+    private void deletePhotoQuietly(String photoKey) {
+        try {
+            photoStorage.delete(photoKey);
+        } catch (RuntimeException e) {
+            log.error("아바타 교체 후 S3 사진 삭제 실패 (정리 필요): photoKey={}", photoKey, e);
+        }
     }
 
     public void completeOnboarding(Long userId) {
