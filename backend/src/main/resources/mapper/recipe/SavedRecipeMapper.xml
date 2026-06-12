@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.yumyum.backend.recipe.mapper.SavedRecipeMapper">
+
+    <!-- 공개 레시피의 저장 수를 변경 트랜잭션 동안 잠금 조회한다 -->
+    <select id="findLiveRecipeSaveCountForUpdate"
+            resultType="java.lang.Integer">
+        SELECT save_count
+        FROM recipe
+        WHERE id = #{recipeId}
+          AND status = 'live'
+        FOR UPDATE
+    </select>
+
+    <!-- 중복 키인 경우 저장 관계를 추가하지 않고 영향 행 수 0을 반환한다 -->
+    <insert id="insertSavedRecipe">
+        INSERT IGNORE INTO saved_recipe (
+            user_id,
+            recipe_id
+        )
+        VALUES (
+            #{userId},
+            #{recipeId}
+        )
+    </insert>
+
+    <!-- 사용자와 레시피의 저장 관계를 삭제한다 -->
+    <delete id="deleteSavedRecipe">
+        DELETE FROM saved_recipe
+        WHERE user_id = #{userId}
+          AND recipe_id = #{recipeId}
+    </delete>
+
+    <!-- 레시피 저장 수를 원자적으로 1 증가시킨다 -->
+    <update id="incrementRecipeSaveCount">
+        UPDATE recipe
+        SET save_count = save_count + 1
+        WHERE id = #{recipeId}
+    </update>
+
+    <!-- 레시피 저장 수를 0 미만으로 내리지 않고 원자적으로 1 감소시킨다 -->
+    <update id="decrementRecipeSaveCount">
+        UPDATE recipe
+        SET save_count = save_count - 1
+        WHERE id = #{recipeId}
+          AND save_count > 0
+    </update>
+
+    <!-- 사용자가 저장한 공개 레시피를 정렬·커서 조건에 따라 조회한다 -->
+    <select id="findSavedRecipes"
+            parameterType="com.yumyum.backend.recipe.query.SavedRecipeListQuery"
+            resultType="com.yumyum.backend.recipe.query.SavedRecipeListItem">
+        SELECT r.id,
+               r.title,
+               r.thumbnail_url AS thumbnailUrl,
+               r.source,
+               r.duration_sec AS durationSec,
+               r.cook_minutes AS cookMinutes,
+               r.difficulty,
+               r.kcal,
+               r.save_count AS saveCount,
+               r.created_at AS createdAt,
+               sr.saved_at AS savedAt
+        FROM saved_recipe sr
+        JOIN recipe r ON r.id = sr.recipe_id
+        WHERE sr.user_id = #{userId}
+          AND r.status = 'live'
+
+        <if test="cursor != null and sort == 'recent'">
+            AND (
+                sr.saved_at &lt; #{cursor.savedAt}
+                OR (
+                    sr.saved_at = #{cursor.savedAt}
+                    AND r.id &lt; #{cursor.recipeId}
+                )
+            )
+        </if>
+
+        <if test="cursor != null and sort == 'popular'">
+            AND (
+                r.save_count &lt; #{cursor.saveCount}
+                OR (
+                    r.save_count = #{cursor.saveCount}
+                    AND r.id &lt; #{cursor.recipeId}
+                )
+            )
+        </if>
+
+        <if test="cursor != null
+                  and sort == 'shortest'
+                  and cursor.cookMinutes != null">
+            AND (
+                (
+                    r.cook_minutes IS NOT NULL
+                    AND (
+                        r.cook_minutes &gt; #{cursor.cookMinutes}
+                        OR (
+                            r.cook_minutes = #{cursor.cookMinutes}
+                            AND r.id &lt; #{cursor.recipeId}
+                        )
+                    )
+                )
+                OR r.cook_minutes IS NULL
+            )
+        </if>
+
+        <if test="cursor != null
+                  and sort == 'shortest'
+                  and cursor.cookMinutes == null">
+            AND r.cook_minutes IS NULL
+            AND r.id &lt; #{cursor.recipeId}
+        </if>
+
+        <choose>
+            <when test="sort == 'popular'">
+                ORDER BY r.save_count DESC, r.id DESC
+            </when>
+            <when test="sort == 'shortest'">
+                ORDER BY r.cook_minutes IS NULL ASC,
+                         r.cook_minutes ASC,
+                         r.id DESC
+            </when>
+            <otherwise>
+                ORDER BY sr.saved_at DESC, r.id DESC
+            </otherwise>
+        </choose>
+
+        LIMIT #{limit}
+    </select>
+
+</mapper>
