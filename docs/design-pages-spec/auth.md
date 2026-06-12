@@ -47,8 +47,11 @@
 - **transitions**:
   - → [home](main.md#home) — 로그인 성공
   - → [authForgot1](#authForgot1) — 비밀번호 찾기 링크
-- **behavior**: email·password Input → 로그인 Button. 빈 값/형식 오류 → 인라인 에러. 401 → "이메일 또는 비밀번호가 맞지 않습니다".
-- **QA TODO**: (페이지 PR 에서 채움 — 빈 값 에러 메시지, 네트워크 오류, 로딩 상태)
+- **behavior**: email·password Input → 로그인 Button. 빈 값이면 버튼 비활성(제출 차단). `POST /auth/email/login` → 토큰 저장 → `is_onboarded` 분기(`/home` 또는 `/onboard`). 401 → "이메일 또는 비밀번호가 맞지 않습니다".
+- **QA TODO**:
+  - 빈 값 에러 ✅ — email·password 중 하나라도 비면 버튼 비활성로 제출 차단(인라인 에러 대신 비활성 처리, 가입 STEP1과 동일 패턴)
+  - 네트워크 오류 ✅ — 응답 미수신·5xx 시 "로그인에 실패했습니다. 잠시 후 다시 시도해주세요." 인라인 표시, 화면 잔류
+  - 로딩 상태 ✅ — 제출 중 Button loading + submitting 가드로 중복 제출 차단
 
 ---
 
