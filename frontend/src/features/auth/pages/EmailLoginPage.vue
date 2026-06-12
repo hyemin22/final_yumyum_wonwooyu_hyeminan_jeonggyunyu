@@ -2,14 +2,18 @@
 /**
  * 이메일 로그인 — 프로토타입: AuthV1 / WebV5
  * 라우트: /auth/login
- * 다음: /home (성공) / /auth/forgot (mock 미구현) / /auth/signup
+ * 다음: /home (성공, 온보딩 미완료 시 /onboard) / /auth/forgot (mock 미구현) / /auth/signup
  */
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { authService } from '@/features/auth/api'
 import { redirectToKakaoAuthorize } from '@/features/auth/kakao'
+import { useAuthStore } from '@/features/auth/store'
 import { Button, Input } from '@/shared/design-system'
+import { isApiError } from '@/shared/services/http'
 
 const router = useRouter()
+const auth = useAuthStore()
 const email = ref('')
 const password = ref('')
 const submitting = ref(false)
@@ -22,11 +26,16 @@ async function onSubmit() {
   formError.value = undefined
   submitting.value = true
   try {
-    // TODO(auth): POST /auth/login 연결.
-    await new Promise((r) => setTimeout(r, 250))
-    router.push('/home')
-  } catch {
-    formError.value = '이메일 또는 비밀번호가 맞지 않습니다.'
+    const data = await authService.postEmailLogin({
+      email: email.value,
+      password: password.value,
+    })
+    auth.login(data)
+    router.push(data.is_onboarded ? '/home' : '/onboard')
+  } catch (e: unknown) {
+    if (isApiError(e) && e.status === 401)
+      formError.value = '이메일 또는 비밀번호가 맞지 않습니다.'
+    else formError.value = '로그인에 실패했습니다. 잠시 후 다시 시도해주세요.'
   } finally {
     submitting.value = false
   }

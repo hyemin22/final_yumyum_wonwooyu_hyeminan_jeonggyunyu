@@ -101,13 +101,14 @@ ENT: RECIPE + 식단 분석
 
 ## 7. 레시피 저장(북마크)
 ENT: SAVED_RECIPE
-상세 페이지에서만 저장 토글. save_count 원자적 증감(`save_count = save_count ± 1`).
+로그인이 필요하며 `live` 레시피만 저장 가능. 중복 저장과 미저장 취소는 성공 처리하되 `save_count`는 변경하지 않는다. 저장 관계와 `save_count` 변경은 하나의 트랜잭션으로 처리한다.
+저장 목록의 `recent`는 사용자가 저장한 시각(`saved_recipe.saved_at`) 기준이다. 공개 레시피 목록의 `latest`는 레시피 생성 시각(`recipe.created_at`) 기준이므로 의미가 달라 별도 정렬값을 사용한다.
 
 | METHOD | PATH | 설명 |
 |---|---|---|
-| POST | /recipes/{recipeId}/save | 저장 (SAVED_RECIPE 생성 · save_count++) |
-| DELETE | /recipes/{recipeId}/save | 저장 취소 (save_count--) |
-| GET | /me/saved?cursor=&limit= | 저장한 레시피 목록 (정렬·검색) |
+| POST | /recipes/{recipeId}/save | 저장 · 중복 저장 멱등 처리 → { is_saved:true, save_count } |
+| DELETE | /recipes/{recipeId}/save | 저장 취소 · 미저장 취소 멱등 처리 → { is_saved:false, save_count } |
+| GET | /me/saved?sort=&cursor=&limit= | 저장한 live 레시피 목록 · sort=recent(저장 시각)\|popular(저장 수)\|shortest(조리시간), 기본 recent |
 
 ## 8. 내 영상 가져오기(Import)
 ENT: RECIPE(uploader_user_id) + INGREDIENT/STEP

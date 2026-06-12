@@ -555,3 +555,126 @@ Authorization: Bearer {accessToken}
 - 사용자 저장 연결 `saved_recipe`
 
 공용 태그인 `tag` 행 자체는 삭제하지 않는다.
+
+## 13. 레시피 저장 및 저장 취소
+
+두 API 모두 로그인이 필요하며 `status=live`인 레시피만 대상으로 한다.
+
+- 본인이 업로드한 레시피도 저장 가능
+- 존재하지 않거나 `live`가 아닌 레시피: `404 RECIPE_NOT_FOUND`
+- 성공 응답: `200 OK`
+- 저장 관계와 `save_count` 변경은 하나의 트랜잭션으로 처리
+
+### 레시피 저장
+
+```http
+POST /recipes/{recipeId}/save
+Authorization: Bearer {accessToken}
+```
+
+```json
+{
+  "is_saved": true,
+  "save_count": 143
+}
+```
+
+이미 저장한 레시피를 다시 저장해도 성공으로 처리한다.
+
+- 저장 관계를 중복 생성하지 않음
+- `save_count`를 증가시키지 않음
+- 현재 저장 상태와 저장 수를 동일한 응답 형식으로 반환
+
+### 레시피 저장 취소
+
+```http
+DELETE /recipes/{recipeId}/save
+Authorization: Bearer {accessToken}
+```
+
+```json
+{
+  "is_saved": false,
+  "save_count": 142
+}
+```
+
+저장하지 않은 레시피의 저장을 취소해도 성공으로 처리한다.
+
+- 삭제할 저장 관계가 없으면 `save_count`를 감소시키지 않음
+- `save_count`는 0 미만으로 감소하지 않음
+- 현재 저장 상태와 저장 수를 동일한 응답 형식으로 반환
+
+### 응답 필드
+
+| 필드 | 타입 | nullable | 설명 |
+|---|---|---|---|
+| `is_saved` | boolean | 아니요 | 요청 처리 후 현재 사용자의 저장 상태 |
+| `save_count` | number | 아니요 | 요청 처리 후 레시피의 전체 저장 수 |
+
+## 14. 저장한 레시피 목록
+
+```http
+GET /me/saved?sort=recent&cursor=&limit=24
+Authorization: Bearer {accessToken}
+```
+
+로그인 사용자가 저장한 `live` 레시피만 조회한다. 다른 사용자의 저장 목록은 포함하지 않는다.
+
+### 정렬
+
+| API 값 | 화면 문구 | 정렬 기준 |
+|---|---|---|
+| `recent` | 최근 저장순 | 사용자가 저장한 시각 내림차순 |
+| `popular` | 저장 많은 순 | 현재 저장 수 내림차순 |
+| `shortest` | 조리시간 짧은 순 | 조리시간 오름차순, 미등록 레시피는 마지막 |
+
+기본값은 `recent`다. 정렬을 변경하면 기존 `cursor`를 버리고 첫 페이지부터 요청한다.
+
+### 쿼리 파라미터
+
+| 이름 | 타입 | 필수 | 기본값 | 설명 |
+|---|---|---|---|---|
+| `sort` | enum | 아니요 | `recent` | `recent`, `popular`, `shortest` |
+| `cursor` | string | 아니요 | 없음 | 이전 응답의 `next_cursor` |
+| `limit` | integer | 아니요 | `24` | 1~60 |
+
+### 성공 응답
+
+```json
+{
+  "items": [
+    {
+      "id": 10,
+      "title": "고단백 김치볶음밥",
+      "thumbnail_url": "https://example.com/thumbnail.jpg",
+      "source": "youtube",
+      "duration_sec": 420,
+      "cook_minutes": 15,
+      "difficulty": "easy",
+      "kcal": 520,
+      "save_count": 127,
+      "tags": ["한식", "고단백"],
+      "created_at": "2026-06-10T10:30:00"
+    }
+  ],
+  "next_cursor": "eyJzb3J0IjoicmVjZW50In0"
+}
+```
+
+항목은 공개 레시피 목록과 같은 카드 필드를 사용한다. 저장 시각인 `saved_at`은 응답에 포함하지 않는다.
+
+### 페이지네이션
+
+- 응답의 `next_cursor`를 다음 요청의 `cursor`로 그대로 전달
+- `next_cursor=null`이면 마지막 페이지
+- 정렬값이 바뀌면 기존 커서 폐기
+- 커서는 정렬 기준값과 레시피 ID를 포함하는 불투명 문자열
+- 커서를 프론트에서 해석하거나 수정하지 않음
+
+### 프론트 처리 기준
+
+- `items=[]`: 저장한 레시피가 없는 빈 상태 표시
+- `401 UNAUTHORIZED`: 로그인 화면으로 이동
+- `400 INVALID_INPUT`: 정렬·커서를 초기화하고 첫 페이지 재요청
+- 저장 취소 성공: 해당 카드를 즉시 제거하거나 목록을 다시 조회
