@@ -11,6 +11,7 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.Arrays;
+import java.util.zip.CRC32;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -93,6 +94,17 @@ class PhotoValidatorTest {
     }
 
     @Test
+    @DisplayName("파일 크기는 작아도 해상도가 과도하면 디코딩 전에 거부")
+    void validate_해상도초과_거부() {
+        MockMultipartFile photo = new MockMultipartFile("photo", "huge.png", "image/png", oversizedPngBytes());
+
+        assertThatThrownBy(() -> validator.validate(photo))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.INVALID_INPUT);
+    }
+
+    @Test
     @DisplayName("크기 제한 초과 시 거부")
     void validate_크기초과_거부() {
         MockMultipartFile photo = new MockMultipartFile("photo", "huge.jpg", "image/jpeg", new byte[(int) (10L * 1024 * 1024 + 1)]);
@@ -115,5 +127,37 @@ class PhotoValidatorTest {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         ImageIO.write(image, "jpg", out);
         return out.toByteArray();
+    }
+
+    // PNG 시그니처 + IHDR 청크만으로 구성된 파일. width*height가 30,000,000을 넘도록 선언해
+    // 픽셀 수 제한이 본문 디코딩(reader.read) 전에 헤더만으로 동작하는지 확인한다.
+    private byte[] oversizedPngBytes() {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        out.writeBytes(new byte[]{(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A});
+
+        ByteArrayOutputStream ihdr = new ByteArrayOutputStream();
+        ihdr.writeBytes("IHDR".getBytes());
+        ihdr.writeBytes(intToBytes(10000)); // width
+        ihdr.writeBytes(intToBytes(10000)); // height
+        ihdr.writeBytes(new byte[]{8, 2, 0, 0, 0}); // bit depth, color type, compression, filter, interlace
+
+        byte[] ihdrBytes = ihdr.toByteArray();
+        CRC32 crc = new CRC32();
+        crc.update(ihdrBytes);
+
+        out.writeBytes(intToBytes(13)); // chunk data length (width/height/...)
+        out.writeBytes(ihdrBytes);
+        out.writeBytes(intToBytes((int) crc.getValue()));
+
+        return out.toByteArray();
+    }
+
+    private byte[] intToBytes(int value) {
+        return new byte[]{
+                (byte) (value >>> 24),
+                (byte) (value >>> 16),
+                (byte) (value >>> 8),
+                (byte) value
+        };
     }
 }
