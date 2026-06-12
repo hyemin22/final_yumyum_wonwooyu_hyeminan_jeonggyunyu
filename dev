@@ -41,6 +41,7 @@ cmd_help() {
   printf "  ${C_BLD}./dev logs [svc]${C_NC}       로그 follow (svc: db|backend|frontend)\n"
   printf "  ${C_BLD}./dev restart [svc]${C_NC}    단일 서비스 재시작 (svc 없으면 backend)\n"
   printf "  ${C_BLD}./dev reset${C_NC}            DB 볼륨 삭제 + 스키마 재초기화 (확인 필요)\n"
+  printf "  ${C_BLD}./dev seed${C_NC}             dev 레시피 시드 주입 (멱등, up 시 자동 실행)\n"
   printf "  ${C_BLD}./dev doctor${C_NC}           환경 사전 점검 (docker/node/java/.env)\n"
   printf "\n"
   printf "  ${C_DIM}포트: MySQL 3306 / Spring Boot 8080 / Vue 5173 (충돌 시 자동 탐색)${C_NC}\n"
@@ -401,8 +402,9 @@ cmd_up() {
   # 2. stale PID 정리
   read_pid_file "$VITE_PID_FILE" >/dev/null
 
-  # 3. 이미 실행 중 감지
+  # 3. 이미 실행 중 감지 — 시드만 멱등 주입하고 종료 (기존 기동 환경도 시드 누락 방지)
   if compose_running && vite_running; then
+    cmd_seed || log_warn "시드 주입 실패 — 나중에 ./dev seed 로 재시도하세요."
     log_info "이미 실행 중입니다. 로그를 보려면: ./dev logs"
     return 0
   fi
@@ -428,6 +430,9 @@ cmd_up() {
     return 1
   fi
   log_info "DB + backend 준비 완료."
+
+  # 7-1. dev 시드 주입 (멱등 — 신규 볼륨은 initdb 02-seed와 중복 실행돼도 무해, 실패해도 기동 계속)
+  cmd_seed || log_warn "시드 주입 실패 — 나중에 ./dev seed 로 재시도하세요."
 
   # 8. Vue dev server
   start_vite || return 1
@@ -578,6 +583,38 @@ cmd_reset() {
   log_info "볼륨 삭제 완료. 다음 'up' 시 스키마가 재적용됩니다."
 }
 
+# ── seed ──────────────────────────────────────────────────────────────────────
+# dev 레시피 시드(db/seed-dev.sql)를 멱등 주입.
+# initdb(02-seed-dev.sql)는 볼륨 최초 생성 시에만 실행되므로,
+# 기존 볼륨 보유자를 위해 up 시에도 자동 호출된다.
+cmd_seed() {
+  require_docker || return 1
+  load_env
+
+  local seed_file="$SCRIPT_DIR/db/seed-dev.sql"
+  if [[ ! -f "$seed_file" ]]; then
+    log_err "시드 파일이 없습니다: $seed_file"
+    return 1
+  fi
+
+  local state
+  state=$(compose_run ps --format '{{.State}}' db 2>/dev/null | head -1)
+  if [[ "$state" != "running" ]]; then
+    log_err "db 컨테이너가 실행 중이지 않습니다. 먼저: ./dev up"
+    return 1
+  fi
+
+  log_info "dev 레시피 시드 주입 중 (멱등)..."
+  if compose_run exec -T -e MYSQL_PWD="${MYSQL_ROOT_PASSWORD:-}" db \
+       mysql -uroot "${MYSQL_DATABASE:-nyamnyam}" < "$seed_file"; then
+    log_info "시드 주입 완료."
+  else
+    log_err "시드 주입 실패. db 로그 확인: ./dev logs db"
+    log_warn "볼륨 스키마가 낡았을 수 있습니다(드리프트). 해결: ./dev reset 후 ./dev up"
+    return 1
+  fi
+}
+
 # ── doctor ────────────────────────────────────────────────────────────────────
 cmd_doctor() {
   local ok=1
@@ -660,11 +697,12 @@ main() {
     logs)     cmd_logs "$@" ;;
     restart)  cmd_restart "$@" ;;
     reset)    cmd_reset ;;
+    seed)     cmd_seed ;;
     doctor)   cmd_doctor ;;
     help|-h|--help) cmd_help ;;
     *)
       log_err "알 수 없는 명령: $cmd"
-      log_dim "사용법: ./dev [up|down|status|logs|restart|reset|doctor]"
+      log_dim "사용법: ./dev [up|down|status|logs|restart|reset|seed|doctor]"
       exit 2
       ;;
   esac
