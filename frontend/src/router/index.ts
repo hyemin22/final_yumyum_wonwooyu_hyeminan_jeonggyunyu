@@ -74,6 +74,11 @@ const router = createRouter({
       component: () => import('@/features/recipe/pages/RecipeDetailPage.vue'),
       props: true,
     },
+    {
+      path: '/me/saved',
+      name: 'me-saved',
+      component: () => import('@/features/me/pages/SavedRecipesPage.vue'),
+    },
   ],
 })
 
