@@ -151,10 +151,17 @@
 - **prototype label**: 저장한 레시피
 - **app component**: `SavedV1`
 - **web component**: `WebV8`
-- **vue file**: _planned_
-- **route**: _planned_
-- **behavior**: 저장 목록. 빈 상태 → "레시피 탐색" CTA.
-- **QA TODO**: (페이지 PR 에서 채움)
+- **vue file**: `frontend/src/features/me/pages/SavedRecipesPage.vue` ✅
+- **route**: `/me/saved`
+- **transitions**:
+  - → [detail](main.md#detail) — 카드 탭
+  - → [feed](main.md#feed) — 빈 상태 "레시피 탐색" CTA
+- **behavior**: 저장 목록(GET `/me/saved`, 피드와 동일한 카드 그리드 `grid-cols-2 → md:3 → lg:4`). 정렬 3종 — 최근 저장순(`recent`, 기본)/저장 많은 순(`popular`)/조리시간 짧은 순(`shortest`). **정렬 상태는 라우트 query `?sort=`가 단일 진실 소스**(기본값 recent는 생략, feed의 B2-3 가이드 동일) → 뒤로가기·새로고침 복원. cursor 무한 스크롤(`useRecipeList` 재사용). 빈 상태 → "레시피 탐색" CTA(`/feed`). 필터는 미지원(백엔드 스펙 §14 — 정렬만).
+- **QA TODO**:
+  - 목록 로딩/빈/에러 상태 ✅ — `aria-live="polite"` 영역, 에러 시 "다시 시도", 빈 목록 시 "레시피 탐색" CTA
+  - 무한 스크롤 ✅ — IntersectionObserver 센티널 + next_cursor (`useRecipeList`의 single-flight·stale 응답 폐기 가드 동일)
+  - 상세에서 저장 해제 → back 복귀 시 목록 갱신 — KeepAlive 없음 → 재마운트 시 1페이지부터 재조회로 충족(별도 동기화 코드 없음)
+  - ⚠ 앱 내 진입 동선 부재 — 마이 허브(mypage) 미구현으로 직접 URL 진입만 가능. TabBar 마이 탭(`/mypage` 죽은 링크) 연결은 mypage PR에서 해소
 
 ---
 

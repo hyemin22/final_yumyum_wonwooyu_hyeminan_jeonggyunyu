@@ -9,7 +9,7 @@
 - 페이지 PR 시 [_followup.md 우선순위 인덱스](design-pages-spec/_followup.md#우선순위-인덱스)에서 트리거 걸린 횡단 작업(http 배선·zod·폴링 등)을 확인한다.
 - 작업 순서는 [flowchart.md](flowchart.md)의 흐름 단위로 묶어 진행(수직 슬라이스). 흐름의 마지막 페이지 PR에서 해당 spec QA TODO에 cross-page 항목(상태 전달·뒤로가기·실패 시 중단)을 채워 흐름 QA를 수행한다.
 
-**진척: 12 / 51**
+**진척: 13 / 51**
 
 ---
 
@@ -45,7 +45,7 @@
 - [ ] [└ 분석 결과 수정](design-pages-spec/capture.md#photoAnalysisEdit) — _planned_
 - [ ] [└└ 음식 추가 (검색)](design-pages-spec/capture.md#foodAdd) — _planned_
 
-## 마이 (0 / 24)
+## 마이 (1 / 24)
 
 - [ ] [월간 통계](design-pages-spec/my.md#mypage) — _planned_
 - [ ] [└ 설정](design-pages-spec/my.md#settings) — _planned_
@@ -57,7 +57,7 @@
 - [ ] [└└ 설정 · 이용약관](design-pages-spec/my.md#setTerms) — _planned_
 - [ ] [└└ 설정 · 개인정보 처리방침](design-pages-spec/my.md#setPrivacy) — _planned_
 - [ ] [내 사진](design-pages-spec/my.md#photos) — _planned_
-- [ ] [저장한 레시피](design-pages-spec/my.md#saved) — _planned_
+- [x] [저장한 레시피](design-pages-spec/my.md#saved) — `me/pages/SavedRecipesPage.vue` · `/me/saved` · 배선 ✅ (마이 허브 미구현 — 진입은 직접 URL뿐)
 - [ ] [내 영상](design-pages-spec/my.md#myVideos) — _planned_
 - [ ] [└ 내 영상 상세 (레시피)](design-pages-spec/my.md#myVideoDetail) — _planned_
 - [ ] [└└ 내 영상 · 따라 만들기](design-pages-spec/my.md#myVideoDetailChapter) — _planned_
