@@ -146,6 +146,22 @@ class ChatMessageControllerTest {
         verifyNoInteractions(chatService);
     }
 
+    // 너무 긴 질문은 AI 호출 전에 거부된다.
+    @Test
+    @DisplayName("메시지 전송 — content 2000자 초과 → 400 INVALID_INPUT")
+    void sendMessage_tooLongContent() throws Exception {
+        String tooLong = "가".repeat(2001);
+
+        mockMvc.perform(post("/chat/sessions/5/messages")
+                        .header("Authorization", BEARER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\": \"" + tooLong + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+
+        verifyNoInteractions(chatService);
+    }
+
     // 인증 없이 호출하면 서비스 실행 전에 401을 반환한다.
     @Test
     @DisplayName("메시지 전송 인증 없음 → 401")

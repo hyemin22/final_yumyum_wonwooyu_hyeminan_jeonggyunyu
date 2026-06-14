@@ -1,6 +1,7 @@
 package com.yumyum.backend.chat.dto;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -11,5 +12,6 @@ import lombok.Setter;
 public class SendMessageRequest {
 
     @NotBlank
+    @Size(max = 2000)
     private String content;
 }
