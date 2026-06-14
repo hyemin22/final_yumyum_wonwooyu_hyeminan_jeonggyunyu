@@ -33,7 +33,10 @@ public enum ErrorCode {
     RECIPE_URL_DUPLICATE(HttpStatus.CONFLICT, "이미 등록된 레시피 URL입니다"),
 
     // 500
-    INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버 오류가 발생했습니다");
+    INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버 오류가 발생했습니다"),
+
+    // 502
+    AI_RESPONSE_FAILED(HttpStatus.BAD_GATEWAY, "AI 응답 생성에 실패했습니다");
 
     private final HttpStatus status;
     private final String message;
