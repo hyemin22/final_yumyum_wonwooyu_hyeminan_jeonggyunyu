@@ -23,16 +23,9 @@ public class GmsChatAnswerer implements ChatAnswerer {
     private final RestClient restClient;
     private final String model;
 
-    public GmsChatAnswerer(
-            RestClient.Builder restClientBuilder,
-            @Value("${gms.base-url}") String baseUrl,
-            @Value("${gms.api-key}") String apiKey,
-            @Value("${gms.model}") String model) {
+    public GmsChatAnswerer(RestClient gmsRestClient, @Value("${gms.model}") String model) {
+        this.restClient = gmsRestClient;
         this.model = model;
-        this.restClient = restClientBuilder
-                .baseUrl(baseUrl)
-                .defaultHeader("Authorization", "Bearer " + apiKey)
-                .build();
     }
 
     @Override

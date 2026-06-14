@@ -28,9 +28,11 @@ class GmsChatAnswererTest {
 
     @BeforeEach
     void setUp() {
-        RestClient.Builder builder = RestClient.builder();
+        RestClient.Builder builder = RestClient.builder()
+                .baseUrl(BASE_URL)
+                .defaultHeader("Authorization", "Bearer test-key");
         server = MockRestServiceServer.bindTo(builder).build();
-        answerer = new GmsChatAnswerer(builder, BASE_URL, "test-key", "gpt-4o-mini");
+        answerer = new GmsChatAnswerer(builder.build(), "gpt-4o-mini");
     }
 
     // 레시피 컨텍스트로 GMS에 system+history 메시지를 전달하고 응답 content를 반환한다.
