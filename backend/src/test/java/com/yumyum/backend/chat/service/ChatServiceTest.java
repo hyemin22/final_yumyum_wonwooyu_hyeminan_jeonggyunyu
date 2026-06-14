@@ -26,6 +26,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -43,6 +44,7 @@ class ChatServiceTest {
     @Mock ChatMessageCursorCodec chatMessageCursorCodec;
     @Mock RecipeService recipeService;
     @Mock ChatAnswerer chatAnswerer;
+    @Mock ChatSessionFinder chatSessionFinder;
     @InjectMocks ChatService chatService;
 
     // 기존 세션이 있으면 새로 만들지 않고 그대로 반환한다.
@@ -73,6 +75,22 @@ class ChatServiceTest {
         verify(chatSessionMapper).insert(captor.capture());
         assertThat(captor.getValue().getUserId()).isEqualTo(3L);
         assertThat(captor.getValue().getRecipeId()).isEqualTo(1L);
+    }
+
+    // 동시 요청으로 먼저 생성된 세션이 있으면 INSERT 충돌 시 재조회로 그 세션을 반환한다.
+    @Test
+    @DisplayName("세션 get-or-create — 동시 생성 충돌 → 재조회한 기존 세션 반환")
+    void getOrCreateSession_concurrentCreate() {
+        when(recipeService.getRecipeDetail(1L, 3L)).thenReturn(recipeDetail());
+        when(chatSessionMapper.findByUserAndRecipe(3L, 1L)).thenReturn(null);
+        doThrow(new DataIntegrityViolationException("duplicate"))
+                .when(chatSessionMapper).insert(any());
+        when(chatSessionFinder.findByUserAndRecipe(3L, 1L))
+                .thenReturn(session(5L, 3L, 1L));
+
+        ChatSessionResponse result = chatService.getOrCreateSession(3L, 1L);
+
+        assertThat(result.getId()).isEqualTo(5L);
     }
 
     // 존재하지 않는 레시피에 대한 세션 생성은 레시피 조회 단계에서 막힌다.

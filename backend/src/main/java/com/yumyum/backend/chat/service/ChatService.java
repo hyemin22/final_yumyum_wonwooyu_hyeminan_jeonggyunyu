@@ -19,6 +19,7 @@ import com.yumyum.backend.recipe.dto.RecipeIngredientResponse;
 import com.yumyum.backend.recipe.dto.RecipeStepResponse;
 import com.yumyum.backend.recipe.service.RecipeService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,6 +41,7 @@ public class ChatService {
     private final ChatMessageCursorCodec chatMessageCursorCodec;
     private final RecipeService recipeService;
     private final ChatAnswerer chatAnswerer;
+    private final ChatSessionFinder chatSessionFinder;
 
     // 사용자-레시피 채팅 세션을 조회하고 없으면 새로 생성한다.
     @Transactional
@@ -51,7 +53,13 @@ public class ChatService {
             session = new ChatSession();
             session.setUserId(userId);
             session.setRecipeId(recipeId);
-            chatSessionMapper.insert(session);
+            try {
+                chatSessionMapper.insert(session);
+            } catch (DataIntegrityViolationException e) {
+                // REQUIRES_NEW로 재조회 — 외부 트랜잭션 스냅샷(REPEATABLE READ) 우회
+                session = chatSessionFinder.findByUserAndRecipe(userId, recipeId);
+                if (session == null) throw new BusinessException(ErrorCode.INTERNAL_ERROR);
+            }
         }
 
         return new ChatSessionResponse(session);
