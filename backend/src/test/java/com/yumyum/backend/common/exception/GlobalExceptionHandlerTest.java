@@ -48,6 +48,9 @@ class GlobalExceptionHandlerTest {
     @MockitoBean
     private com.yumyum.backend.recipe.service.SavedRecipeService savedRecipeService;
 
+    @MockitoBean
+    private com.yumyum.backend.chat.service.ChatService chatService;
+
     @TestConfiguration
     static class FakeControllerConfig {
         @Bean
