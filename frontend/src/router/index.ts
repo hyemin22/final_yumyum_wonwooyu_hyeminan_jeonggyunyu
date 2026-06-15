@@ -59,6 +59,13 @@ const router = createRouter({
       component: () => import('@/features/capture/pages/CaptureStep1Page.vue'),
     },
     {
+      // #3(기록 ②)이 실제 분석 결과 페이지로 교체할 placeholder — 스낵바 "확인" 탭 대상.
+      path: '/meals/:id',
+      name: 'meal-result',
+      component: () => import('@/features/capture/pages/MealResultPage.vue'),
+      props: true,
+    },
+    {
       path: '/feed',
       name: 'feed',
       component: () => import('@/features/recipe/pages/FeedPage.vue'),

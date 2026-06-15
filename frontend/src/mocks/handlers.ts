@@ -10,7 +10,7 @@
  *   macro_g: carb = target_kcal * 0.50 / 4, protein = / 4, fat = / 9
  */
 import { http, HttpResponse } from 'msw'
-import { currentUser } from './db'
+import { currentUser, createMeal, getMealRecord, tickMealStatus } from './db'
 import type { DbUser } from './db'
 
 const BASE = import.meta.env.VITE_API_BASE_URL
@@ -94,8 +94,7 @@ export const handlers = [
     const body = (await request.json()) as Partial<DbUser>
     if (body.target_kcal !== undefined) currentUser.target_kcal = body.target_kcal
     if (body.macro_carb_pct !== undefined) currentUser.macro_carb_pct = body.macro_carb_pct
-    if (body.macro_protein_pct !== undefined)
-      currentUser.macro_protein_pct = body.macro_protein_pct
+    if (body.macro_protein_pct !== undefined) currentUser.macro_protein_pct = body.macro_protein_pct
     if (body.macro_fat_pct !== undefined) currentUser.macro_fat_pct = body.macro_fat_pct
     return HttpResponse.json({ ...currentUser })
   }),
@@ -104,5 +103,65 @@ export const handlers = [
   http.post(`${BASE}/me/onboarding/complete`, () => {
     currentUser.is_onboarded = true
     return new HttpResponse(null, { status: 204 })
+  }),
+
+  // ── capture ASYNC 흐름 — 실서버는 ResponseEntity.ok = 200(202 아님) ──────────
+  http.post(`${BASE}/meals`, async ({ request }) => {
+    let slot = 'lunch'
+    let eatenAt = '2026-06-10T12:30:00'
+    let slotLabel: string | null = null
+    try {
+      const form = await request.formData()
+      const photo = form.get('photo')
+      const s = form.get('slot')
+      const e = form.get('eaten_at')
+      if (!photo || typeof s !== 'string' || typeof e !== 'string') {
+        return problemDetail('INVALID_INPUT', '필수 항목(photo·slot·eaten_at)이 누락됐습니다.')
+      }
+      slot = s
+      eatenAt = e
+      const sl = form.get('slot_label')
+      slotLabel = typeof sl === 'string' ? sl : null
+    } catch {
+      // jsdom File ↔ undici multipart 파서 비호환 — 테스트 환경에선 본문 검증을 생략한다.
+    }
+    const meal = createMeal(slot, slotLabel, eatenAt)
+    return HttpResponse.json({ meal_id: meal.id, status: meal.status })
+  }),
+
+  http.get(`${BASE}/meals/:mealId/status`, ({ params }) => {
+    const status = tickMealStatus(Number(params.mealId))
+    if (status === null) return problemDetail('NOT_FOUND', '끼니를 찾을 수 없습니다.', 404)
+    return HttpResponse.json({ status })
+  }),
+
+  http.get(`${BASE}/meals/:mealId`, ({ params }) => {
+    const meal = getMealRecord(Number(params.mealId))
+    if (!meal) return problemDetail('NOT_FOUND', '끼니를 찾을 수 없습니다.', 404)
+    return HttpResponse.json({
+      id: meal.id,
+      slot: meal.slot,
+      slot_label: meal.slot_label,
+      photo_url: 'https://example.test/meal.jpg',
+      status: meal.status,
+      eaten_at: meal.eaten_at,
+      kcal: 520,
+      carb_g: 60,
+      protein_g: 30,
+      fat_g: 18,
+      items: [
+        {
+          id: 1,
+          food_id: null,
+          name: '현미밥',
+          grams: 210,
+          kcal: 310,
+          carb_g: 68,
+          protein_g: 6,
+          fat_g: 2,
+          is_ai_estimated: true,
+        },
+      ],
+    })
   }),
 ]
