@@ -8,8 +8,11 @@ import com.yumyum.backend.meal.dto.MealSummaryResponse;
 import com.yumyum.backend.meal.service.MealService;
 import com.yumyum.backend.story.domain.Story;
 import com.yumyum.backend.story.dto.PhotoSourceResponse;
+import com.yumyum.backend.story.dto.StoryCreateRequest;
+import com.yumyum.backend.story.dto.StoryCreateResponse;
 import com.yumyum.backend.story.dto.StoryListResponse;
 import com.yumyum.backend.story.dto.StoryResponse;
+import com.yumyum.backend.story.dto.StoryStatusResponse;
 import com.yumyum.backend.story.mapper.StoryMapper;
 import com.yumyum.backend.story.support.StoryCursor;
 import com.yumyum.backend.story.support.StoryCursorCodec;
@@ -36,6 +39,7 @@ class StoryServiceTest {
     @Mock StoryCursorCodec storyCursorCodec;
     @Mock MealService mealService;
     @Mock PhotoStorage photoStorage;
+    @Mock StoryRenderService storyRenderService;
     @InjectMocks StoryService storyService;
 
     // 사진이 있는 끼니만 스토리 소재로 반환한다.
@@ -152,6 +156,100 @@ class StoryServiceTest {
         assertStoryNotFound(() -> storyService.deleteStory(3L, 1L));
 
         verify(storyMapper, never()).delete(any());
+    }
+
+    // 끼니 사진으로 스토리 렌더를 시작하고 rendering 상태를 즉시 반환한다.
+    @Test
+    @DisplayName("스토리 생성 — 렌더 시작 후 rendering 반환")
+    void createStory_success() {
+        LocalDate date = LocalDate.of(2026, 6, 14);
+        when(mealService.getMeals(3L, date)).thenReturn(List.of(
+                mealSummary(1L, "breakfast", "https://photo/1.jpg"),
+                mealSummary(2L, "lunch", "https://photo/2.jpg")));
+        doAnswer(inv -> {
+            inv.getArgument(0, Story.class).setId(10L);
+            return null;
+        }).when(storyMapper).insert(any(Story.class));
+
+        StoryCreateResponse result = storyService.createStory(3L, createRequest("today", List.of(1L, 2L), date));
+
+        assertThat(result.getStoryId()).isEqualTo(10L);
+        assertThat(result.getStatus()).isEqualTo("rendering");
+
+        ArgumentCaptor<Story> storyCaptor = ArgumentCaptor.forClass(Story.class);
+        verify(storyMapper).insert(storyCaptor.capture());
+        assertThat(storyCaptor.getValue().getUserId()).isEqualTo(3L);
+        assertThat(storyCaptor.getValue().getKind()).isEqualTo("today");
+        assertThat(storyCaptor.getValue().getStatus()).isEqualTo("rendering");
+
+        verify(storyRenderService).render(10L, List.of("https://photo/1.jpg", "https://photo/2.jpg"));
+    }
+
+    // today/weekly 외의 kind는 거부한다.
+    @Test
+    @DisplayName("스토리 생성 — 잘못된 kind → INVALID_INPUT")
+    void createStory_invalidKind() {
+        assertInvalidInput(() -> storyService.createStory(3L,
+                createRequest("monthly", List.of(1L), LocalDate.of(2026, 6, 14))));
+
+        verifyNoInteractions(mealService, storyMapper, storyRenderService);
+    }
+
+    // 해당 날짜의 본인 소유 사진이 아닌 photo_id는 거부한다.
+    @Test
+    @DisplayName("스토리 생성 — 소재에 없는 사진 → INVALID_INPUT")
+    void createStory_photoNotFound() {
+        LocalDate date = LocalDate.of(2026, 6, 14);
+        when(mealService.getMeals(3L, date)).thenReturn(List.of(
+                mealSummary(1L, "breakfast", "https://photo/1.jpg")));
+
+        assertInvalidInput(() -> storyService.createStory(3L,
+                createRequest("today", List.of(1L, 99L), date)));
+
+        verify(storyMapper, never()).insert(any());
+        verifyNoInteractions(storyRenderService);
+    }
+
+    // done이면 rendered_url을 presigned URL로 함께 반환한다.
+    @Test
+    @DisplayName("스토리 상태 조회 — done이면 rendered_url 포함")
+    void getStoryStatus_done() {
+        when(storyMapper.findById(1L)).thenReturn(story(1L, "done", "stories/1.png"));
+        when(photoStorage.toUrl("stories/1.png")).thenReturn("https://cdn/stories/1.png");
+
+        StoryStatusResponse result = storyService.getStoryStatus(3L, 1L);
+
+        assertThat(result.getStatus()).isEqualTo("done");
+        assertThat(result.getRenderedUrl()).isEqualTo("https://cdn/stories/1.png");
+    }
+
+    // 렌더 중이면 rendered_url 없이 상태만 반환한다.
+    @Test
+    @DisplayName("스토리 상태 조회 — rendering이면 rendered_url 없음")
+    void getStoryStatus_rendering() {
+        when(storyMapper.findById(1L)).thenReturn(story(1L, "rendering", null));
+
+        StoryStatusResponse result = storyService.getStoryStatus(3L, 1L);
+
+        assertThat(result.getStatus()).isEqualTo("rendering");
+        assertThat(result.getRenderedUrl()).isNull();
+    }
+
+    // 존재하지 않는 스토리 상태 조회는 거부된다.
+    @Test
+    @DisplayName("스토리 상태 조회 — 스토리 없음 → STORY_NOT_FOUND")
+    void getStoryStatus_notFound() {
+        when(storyMapper.findById(1L)).thenReturn(null);
+
+        assertStoryNotFound(() -> storyService.getStoryStatus(3L, 1L));
+    }
+
+    private StoryCreateRequest createRequest(String kind, List<Long> photoIds, LocalDate date) {
+        StoryCreateRequest request = new StoryCreateRequest();
+        request.setKind(kind);
+        request.setPhotoIds(photoIds);
+        request.setDate(date);
+        return request;
     }
 
     private MealSummaryResponse mealSummary(Long id, String slot, String photoUrl) {

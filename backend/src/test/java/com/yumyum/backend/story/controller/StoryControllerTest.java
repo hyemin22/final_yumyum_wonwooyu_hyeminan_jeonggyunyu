@@ -7,7 +7,9 @@ import com.yumyum.backend.common.exception.GlobalExceptionHandler;
 import com.yumyum.backend.config.SecurityConfig;
 import com.yumyum.backend.story.domain.Story;
 import com.yumyum.backend.story.dto.PhotoSourceResponse;
+import com.yumyum.backend.story.dto.StoryCreateResponse;
 import com.yumyum.backend.story.dto.StoryResponse;
+import com.yumyum.backend.story.dto.StoryStatusResponse;
 import com.yumyum.backend.story.service.StoryService;
 import io.jsonwebtoken.Claims;
 import org.junit.jupiter.api.BeforeEach;
@@ -16,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -23,9 +26,12 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -77,6 +83,53 @@ class StoryControllerTest {
                 .andExpect(status().isUnauthorized());
 
         verifyNoInteractions(storyService);
+    }
+
+    // 끼니 사진들로 스토리 렌더를 시작하면 story_id와 rendering 상태를 반환한다.
+    @Test
+    @DisplayName("스토리 생성 성공 → 200")
+    void createStory_success() throws Exception {
+        when(storyService.createStory(eq(USER_ID), any()))
+                .thenReturn(new StoryCreateResponse(10L, "rendering"));
+
+        mockMvc.perform(post("/stories")
+                        .header("Authorization", BEARER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"kind": "today", "photo_ids": [1, 2], "date": "2026-06-14"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.story_id").value(10))
+                .andExpect(jsonPath("$.status").value("rendering"));
+    }
+
+    // photo_ids가 비어 있으면 요청 검증에서 400을 반환한다.
+    @Test
+    @DisplayName("스토리 생성 — photo_ids 비어있음 → 400")
+    void createStory_validationFails() throws Exception {
+        mockMvc.perform(post("/stories")
+                        .header("Authorization", BEARER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"kind": "today", "photo_ids": [], "date": "2026-06-14"}
+                                """))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(storyService);
+    }
+
+    // 스토리 렌더 진행 상태를 폴링용으로 조회한다.
+    @Test
+    @DisplayName("스토리 상태 조회 성공 → 200")
+    void getStoryStatus_success() throws Exception {
+        when(storyService.getStoryStatus(USER_ID, 1L))
+                .thenReturn(new StoryStatusResponse("done", "https://cdn/stories/1.png"));
+
+        mockMvc.perform(get("/stories/1/status")
+                        .header("Authorization", BEARER))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("done"))
+                .andExpect(jsonPath("$.rendered_url").value("https://cdn/stories/1.png"));
     }
 
     // 본인 소유 스토리 단건을 snake_case 응답으로 조회한다.
