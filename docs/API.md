@@ -145,3 +145,5 @@ ENT: STORY · STORY_MEAL
 | DELETE | /stories/{storyId} | 스토리 삭제 |
 
 > 사진은 이미 업로드·분석 완료된 끼니에서 고른다(새 업로드 없음). `photo_ids`(=meal_entry_id)는 **해당 날짜·본인 소유·status=done** 끼니여야 하며, 아니면 400. 합계는 선택 끼니 영양을 합산해 저장(불변 스냅샷). 공유는 클라이언트가 합성한 이미지를 직접 처리(Web Share/네이티브 공유 시트).
+>
+> **프론트 합성(클라 담당)**: `photos`를 `order_idx` 순으로 세로 3×1 스택 + 좌상단 날짜·우상단 로고·하단 총kcal·탄단지바를 오버레이해 9:16 PNG를 만든다. `total_kcal`·`carb/protein/fat_g`는 서버가 합산해 내려준 값을 그대로 쓴다. ⚠️ `photo_url`은 presigned S3 URL(cross-origin)이라 웹 canvas로 그린 뒤 `toBlob()`/공유 시 taint로 SecurityError가 나므로 **S3 버킷 CORS 허용 + `<img crossorigin="anonymous">`** 필요(네이티브 앱은 무관).
