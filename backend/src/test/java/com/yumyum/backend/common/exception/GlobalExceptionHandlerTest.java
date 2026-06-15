@@ -51,9 +51,6 @@ class GlobalExceptionHandlerTest {
     @MockitoBean
     private com.yumyum.backend.chat.service.ChatService chatService;
 
-    @MockitoBean
-    private com.yumyum.backend.story.service.StoryService storyService;
-
     @TestConfiguration
     static class FakeControllerConfig {
         @Bean
