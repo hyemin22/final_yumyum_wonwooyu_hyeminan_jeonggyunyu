@@ -3,7 +3,11 @@ package com.yumyum.backend.statistics.service;
 import com.yumyum.backend.common.exception.BusinessException;
 import com.yumyum.backend.common.exception.ErrorCode;
 import com.yumyum.backend.statistics.dto.DailySummaryResponse;
+import com.yumyum.backend.statistics.dto.MealTimeItemResponse;
+import com.yumyum.backend.statistics.dto.MealTimesResponse;
 import com.yumyum.backend.statistics.dto.MonthlySummaryResponse;
+import com.yumyum.backend.statistics.dto.TopFoodItemResponse;
+import com.yumyum.backend.statistics.dto.TopFoodsResponse;
 import com.yumyum.backend.statistics.dto.WeeklySummaryResponse;
 import com.yumyum.backend.statistics.support.BalanceScoreCalculator;
 import org.junit.jupiter.api.DisplayName;
@@ -21,6 +25,8 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -241,6 +247,88 @@ class StatisticsQueryServiceIntegrationTest {
                 .isEqualTo(ErrorCode.INVALID_INPUT);
     }
 
+    // 음식 순위 결과에 조회 순서대로 1부터 순위를 부여한다.
+    @Test
+    @DisplayName("음식 순위 조회 → 순위를 1부터 부여")
+    void getTopFoods_assignsRanks() {
+        insertFood(1L, "닭가슴살");
+        insertFood(2L, "현미밥");
+        insertMealItem(1L, 1L);
+        insertMealItem(2L, 1L);
+        insertMealItem(2L, 2L);
+
+        TopFoodsResponse result =
+                queryService.getTopFoods(1L, 2026, 6);
+
+        assertThat(result.getItems())
+                .extracting(
+                        TopFoodItemResponse::getRank,
+                        TopFoodItemResponse::getFoodId,
+                        TopFoodItemResponse::getName,
+                        TopFoodItemResponse::getMealCount)
+                .containsExactly(
+                        tuple(1, 1L, "닭가슴살", 2),
+                        tuple(2, 2L, "현미밥", 1));
+    }
+
+    // 연결된 음식 항목이 없는 사용자는 빈 음식 순위 목록을 반환한다.
+    @Test
+    @DisplayName("음식 순위 없음 → 빈 목록")
+    void getTopFoods_noFoodItems_returnsEmptyList() {
+        TopFoodsResponse result =
+                queryService.getTopFoods(2L, 2026, 6);
+
+        assertThat(result.getItems()).isEmpty();
+    }
+
+    // 식사 시간은 아침·점심·저녁 순서를 고정하고 빈 유형을 보정한다.
+    @Test
+    @DisplayName("식사 시간 조회 → 세 식사 유형과 빈값 보정")
+    void getMealTimes_fillsMissingSlots() {
+        MealTimesResponse result =
+                queryService.getMealTimes(2L, 2026, 6);
+
+        assertThat(result.getItems())
+                .extracting(
+                        MealTimeItemResponse::getSlot,
+                        MealTimeItemResponse::getMealCount)
+                .containsExactly(
+                        tuple("breakfast", 0),
+                        tuple("lunch", 1),
+                        tuple("dinner", 0));
+        assertThat(result.getItems().get(0).getAverageTime())
+                .isNull();
+        assertThat(result.getItems().get(1).getAverageTime())
+                .isEqualTo(LocalTime.of(12, 30));
+        assertThat(result.getItems().get(2).getAverageTime())
+                .isNull();
+    }
+
+    // 저녁의 자정 전후 평균 분을 24시간 형식의 시각으로 변환한다.
+    @Test
+    @DisplayName("저녁 평균 시간 → 24시간 형식으로 변환")
+    void getMealTimes_adjustedDinner_returnsMidnight() {
+        insertMeal(
+                20L,
+                LocalDateTime.of(2026, 6, 10, 23, 0),
+                "dinner",
+                "done");
+        insertMeal(
+                21L,
+                LocalDateTime.of(2026, 6, 11, 1, 0),
+                "dinner",
+                "done");
+
+        MealTimesResponse result =
+                queryService.getMealTimes(1L, 2026, 6);
+
+        MealTimeItemResponse dinner = result.getItems().get(2);
+        assertThat(dinner.getSlot()).isEqualTo("dinner");
+        assertThat(dinner.getAverageTime())
+                .isEqualTo(LocalTime.MIDNIGHT);
+        assertThat(dinner.getMealCount()).isEqualTo(2);
+    }
+
     // 6개월 추이 검증용 일간 통계를 저장한다.
     private void insertDailySummary(
             LocalDate day,
@@ -266,5 +354,35 @@ class StatisticsQueryServiceIntegrationTest {
                         + "protein_g, fat_g, balance_score) "
                         + "VALUES (1, ?, ?, ?, 100, 50, 20, ?)",
                 year, month, kcal, balanceScore);
+    }
+
+    // 음식 순위 서비스 테스트에 사용할 음식 마스터를 저장한다.
+    private void insertFood(Long id, String name) {
+        jdbcTemplate.update(
+                "INSERT INTO food (id, food_code, name) "
+                        + "VALUES (?, ?, ?)",
+                id, "FOOD-" + id, name);
+    }
+
+    // 음식 순위 서비스 테스트에 사용할 음식 항목을 저장한다.
+    private void insertMealItem(Long mealEntryId, Long foodId) {
+        jdbcTemplate.update(
+                "INSERT INTO meal_food_item "
+                        + "(meal_entry_id, food_id, name) "
+                        + "VALUES (?, ?, '테스트 음식')",
+                mealEntryId, foodId);
+    }
+
+    // 식사 시간 서비스 테스트에 사용할 식사 기록을 저장한다.
+    private void insertMeal(
+            Long id,
+            LocalDateTime eatenAt,
+            String slot,
+            String status) {
+        jdbcTemplate.update(
+                "INSERT INTO meal_entry "
+                        + "(id, user_id, eaten_at, slot, status) "
+                        + "VALUES (?, 1, ?, ?, ?)",
+                id, eatenAt, slot, status);
     }
 }

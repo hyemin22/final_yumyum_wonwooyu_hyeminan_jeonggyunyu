@@ -3,7 +3,9 @@ package com.yumyum.backend.statistics.mapper;
 import com.yumyum.backend.statistics.domain.DailySummary;
 import com.yumyum.backend.statistics.domain.MonthlySummary;
 import com.yumyum.backend.statistics.domain.WeeklySummary;
+import com.yumyum.backend.statistics.query.MealTimeAggregate;
 import com.yumyum.backend.statistics.query.NutritionAggregate;
+import com.yumyum.backend.statistics.query.TopFoodAggregate;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mybatis.spring.boot.test.autoconfigure.MybatisTest;
@@ -18,6 +20,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.tuple;
@@ -258,6 +261,118 @@ class StatisticsMapperTest {
                         tuple(2026, 1));
     }
 
+    // 완료 식사의 동일 음식은 한 끼당 한 번만 음식 순위 횟수에 포함한다.
+    @Test
+    @DisplayName("음식 순위 → 완료 식사의 음식별 섭취 횟수 집계")
+    void findTopFoods_countsDistinctMeals() {
+        insertFood(1L, "닭가슴살");
+        insertFood(2L, "현미밥");
+        insertMealItem(1L, 1L);
+        insertMealItem(1L, 1L);
+        insertMealItem(2L, 1L);
+        insertMealItem(2L, 2L);
+
+        List<TopFoodAggregate> result =
+                statisticsMapper.findTopFoods(
+                        1L,
+                        LocalDateTime.of(2026, 6, 1, 0, 0),
+                        LocalDateTime.of(2026, 7, 1, 0, 0));
+
+        assertThat(result)
+                .extracting(
+                        TopFoodAggregate::getFoodId,
+                        TopFoodAggregate::getName,
+                        TopFoodAggregate::getMealCount)
+                .containsExactly(
+                        tuple(1L, "닭가슴살", 2),
+                        tuple(2L, "현미밥", 1));
+    }
+
+    // 음식 DB에 연결되지 않은 항목은 음식 순위 집계에서 제외한다.
+    @Test
+    @DisplayName("음식 순위 → food_id 없는 음식 제외")
+    void findTopFoods_excludesItemsWithoutFoodId() {
+        insertMealItemWithoutFoodId(1L, "AI 음식");
+
+        List<TopFoodAggregate> result =
+                statisticsMapper.findTopFoods(
+                        1L,
+                        LocalDateTime.of(2026, 6, 1, 0, 0),
+                        LocalDateTime.of(2026, 7, 1, 0, 0));
+
+        assertThat(result).isEmpty();
+    }
+
+    // 음식 순위는 상위 다섯 개만 횟수와 이름 순서로 반환한다.
+    @Test
+    @DisplayName("음식 순위 → 상위 5개와 동률 이름순 정렬")
+    void findTopFoods_limitsFiveAndSortsTiesByName() {
+        for (long id = 1; id <= 6; id++) {
+            insertFood(id, "음식" + (char) ('A' + id - 1));
+            insertMealItem(1L, id);
+        }
+
+        List<TopFoodAggregate> result =
+                statisticsMapper.findTopFoods(
+                        1L,
+                        LocalDateTime.of(2026, 6, 1, 0, 0),
+                        LocalDateTime.of(2026, 7, 1, 0, 0));
+
+        assertThat(result)
+                .extracting(TopFoodAggregate::getName)
+                .containsExactly(
+                        "음식A", "음식B", "음식C", "음식D", "음식E");
+    }
+
+    // 식사 시간은 완료된 아침·점심·저녁만 포함하고 다른 슬롯은 제외한다.
+    @Test
+    @DisplayName("식사 시간 → snack/custom/failed 제외")
+    void aggregateMealTimes_usesDoneMainSlotsOnly() {
+        List<MealTimeAggregate> result =
+                statisticsMapper.aggregateMealTimes(
+                        1L,
+                        LocalDateTime.of(2026, 6, 1, 0, 0),
+                        LocalDateTime.of(2026, 7, 1, 0, 0));
+
+        assertThat(result)
+                .extracting(
+                        MealTimeAggregate::getSlot,
+                        MealTimeAggregate::getMealCount)
+                .containsExactlyInAnyOrder(
+                        tuple("breakfast", 2),
+                        tuple("lunch", 1));
+    }
+
+    // 저녁의 자정 이후 기록은 다음 날 시간대로 환산해 평균을 계산한다.
+    @Test
+    @DisplayName("저녁 평균 시간 → 새벽 시간을 다음 날로 환산")
+    void aggregateMealTimes_adjustsEarlyDinnerTime() {
+        insertMeal(
+                20L,
+                LocalDateTime.of(2026, 6, 10, 23, 0),
+                "dinner",
+                "done");
+        insertMeal(
+                21L,
+                LocalDateTime.of(2026, 6, 11, 1, 0),
+                "dinner",
+                "done");
+
+        MealTimeAggregate dinner =
+                statisticsMapper.aggregateMealTimes(
+                                1L,
+                                LocalDateTime.of(2026, 6, 1, 0, 0),
+                                LocalDateTime.of(2026, 7, 1, 0, 0))
+                        .stream()
+                        .filter(item ->
+                                item.getSlot().equals("dinner"))
+                        .findFirst()
+                        .orElseThrow();
+
+        assertThat(dinner.getAverageMinute()).isEqualTo(1440);
+        assertThat(dinner.getMealCount()).isEqualTo(2);
+    }
+
     // Mapper 테스트에 사용할 일간 통계 객체를 구성한다.
     private DailySummary dailySummary(
             LocalDate day,
@@ -293,5 +408,46 @@ class StatisticsMapperTest {
         summary.setFatG(20);
         summary.setBalanceScore(balanceScore);
         return summary;
+    }
+
+    // 음식 순위 테스트에 사용할 음식 마스터를 저장한다.
+    private void insertFood(Long id, String name) {
+        jdbcTemplate.update(
+                "INSERT INTO food (id, food_code, name) "
+                        + "VALUES (?, ?, ?)",
+                id, "FOOD-" + id, name);
+    }
+
+    // 음식 순위 테스트에 사용할 DB 연결 음식 항목을 저장한다.
+    private void insertMealItem(Long mealEntryId, Long foodId) {
+        jdbcTemplate.update(
+                "INSERT INTO meal_food_item "
+                        + "(meal_entry_id, food_id, name) "
+                        + "VALUES (?, ?, '테스트 음식')",
+                mealEntryId, foodId);
+    }
+
+    // 음식 DB에 연결되지 않은 AI 음식 항목을 저장한다.
+    private void insertMealItemWithoutFoodId(
+            Long mealEntryId,
+            String name) {
+        jdbcTemplate.update(
+                "INSERT INTO meal_food_item "
+                        + "(meal_entry_id, food_id, name, is_ai_estimated) "
+                        + "VALUES (?, NULL, ?, TRUE)",
+                mealEntryId, name);
+    }
+
+    // 식사 시간 테스트에 사용할 식사 기록을 저장한다.
+    private void insertMeal(
+            Long id,
+            LocalDateTime eatenAt,
+            String slot,
+            String status) {
+        jdbcTemplate.update(
+                "INSERT INTO meal_entry "
+                        + "(id, user_id, eaten_at, slot, status) "
+                        + "VALUES (?, 1, ?, ?, ?)",
+                id, eatenAt, slot, status);
     }
 }

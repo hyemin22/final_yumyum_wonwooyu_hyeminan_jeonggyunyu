@@ -244,4 +244,47 @@
         ORDER BY year, month
     </select>
 
+    <!-- 요청 기간에 가장 자주 먹은 음식 다섯 개를 조회한다 -->
+    <select id="findTopFoods"
+            resultType="com.yumyum.backend.statistics.query.TopFoodAggregate">
+        SELECT f.id AS foodId,
+               f.name AS name,
+               COUNT(DISTINCT mfi.meal_entry_id) AS mealCount
+        FROM meal_food_item mfi
+        JOIN meal_entry me
+          ON me.id = mfi.meal_entry_id
+        JOIN food f
+          ON f.id = mfi.food_id
+        WHERE me.user_id = #{userId}
+          AND me.status = 'done'
+          AND me.eaten_at &gt;= #{start}
+          AND me.eaten_at &lt; #{end}
+        GROUP BY f.id, f.name
+        ORDER BY mealCount DESC,
+                 f.name ASC
+        LIMIT 5
+    </select>
+
+    <!-- 요청 기간의 아침·점심·저녁 평균 식사 시각을 조회한다 -->
+    <select id="aggregateMealTimes"
+            resultType="com.yumyum.backend.statistics.query.MealTimeAggregate">
+        SELECT slot,
+               ROUND(AVG(
+                   CASE
+                       WHEN slot = 'dinner'
+                        AND TIME(eaten_at) &lt; '05:00:00'
+                       THEN TIME_TO_SEC(TIME(eaten_at)) + 86400
+                       ELSE TIME_TO_SEC(TIME(eaten_at))
+                   END
+               ) / 60) AS averageMinute,
+               COUNT(*) AS mealCount
+        FROM meal_entry
+        WHERE user_id = #{userId}
+          AND status = 'done'
+          AND eaten_at &gt;= #{start}
+          AND eaten_at &lt; #{end}
+          AND slot IN ('breakfast', 'lunch', 'dinner')
+        GROUP BY slot
+    </select>
+
 </mapper>

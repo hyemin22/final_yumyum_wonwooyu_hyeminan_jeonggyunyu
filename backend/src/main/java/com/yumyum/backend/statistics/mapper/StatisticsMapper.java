@@ -3,7 +3,9 @@ package com.yumyum.backend.statistics.mapper;
 import com.yumyum.backend.statistics.domain.DailySummary;
 import com.yumyum.backend.statistics.domain.MonthlySummary;
 import com.yumyum.backend.statistics.domain.WeeklySummary;
+import com.yumyum.backend.statistics.query.MealTimeAggregate;
 import com.yumyum.backend.statistics.query.NutritionAggregate;
+import com.yumyum.backend.statistics.query.TopFoodAggregate;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -84,4 +86,16 @@ public interface StatisticsMapper {
             @Param("userId") Long userId,
             @Param("startPeriod") int startPeriod,
             @Param("endPeriod") int endPeriod);
+
+    // 요청 기간에 가장 자주 먹은 음식 다섯 개를 조회한다.
+    List<TopFoodAggregate> findTopFoods(
+            @Param("userId") Long userId,
+            @Param("start") LocalDateTime start,
+            @Param("end") LocalDateTime end);
+
+    // 요청 기간의 아침·점심·저녁 평균 식사 시각을 조회한다.
+    List<MealTimeAggregate> aggregateMealTimes(
+            @Param("userId") Long userId,
+            @Param("start") LocalDateTime start,
+            @Param("end") LocalDateTime end);
 }
