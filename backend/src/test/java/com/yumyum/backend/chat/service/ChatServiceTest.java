@@ -23,6 +23,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -30,10 +31,12 @@ import org.springframework.dao.DataIntegrityViolationException;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.function.Supplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -45,6 +48,8 @@ class ChatServiceTest {
     @Mock RecipeService recipeService;
     @Mock ChatAnswerer chatAnswerer;
     @Mock ChatSessionFinder chatSessionFinder;
+    @Mock ChatMessageWriter chatMessageWriter;
+    @Mock ChatTurnGuard chatTurnGuard;
     @InjectMocks ChatService chatService;
 
     // 기존 세션이 있으면 새로 만들지 않고 그대로 반환한다.
@@ -201,7 +206,24 @@ class ChatServiceTest {
         verify(chatMessageMapper).findBySession(5L, 10L, 21);
     }
 
-    // 존재하지 않는 세션에는 메시지를 보낼 수 없다.
+    // 필드가 비어 있는(또는 0 이하) 커서는 정상 디코딩되어도 거부한다. (첫 페이지 반복 조회 방지)
+    @Test
+    @DisplayName("대화 내역 조회 — 커서 messageId 없음/0 이하 → INVALID_INPUT")
+    void getMessages_invalidCursor() {
+        when(chatSessionMapper.findById(5L)).thenReturn(session(5L, 3L, 1L));
+        ChatMessageCursor emptyCursor = new ChatMessageCursor(); // messageId == null
+        ChatMessageCursor zeroCursor = new ChatMessageCursor();
+        zeroCursor.setMessageId(0L);
+        when(chatMessageCursorCodec.decode("empty")).thenReturn(emptyCursor);
+        when(chatMessageCursorCodec.decode("zero")).thenReturn(zeroCursor);
+
+        assertInvalidInput(() -> chatService.getMessages(3L, 5L, "empty", 20));
+        assertInvalidInput(() -> chatService.getMessages(3L, 5L, "zero", 20));
+
+        verifyNoInteractions(chatMessageMapper);
+    }
+
+    // 존재하지 않는 세션에는 메시지를 보낼 수 없다. (락 진입 전에 막힌다)
     @Test
     @DisplayName("메시지 전송 — 세션 없음 → CHAT_SESSION_NOT_FOUND")
     void sendMessage_sessionNotFound() {
@@ -209,31 +231,35 @@ class ChatServiceTest {
 
         assertChatSessionNotFound(() -> chatService.sendMessage(3L, 5L, sendRequest("질문")));
 
-        verifyNoInteractions(chatMessageMapper, chatAnswerer);
+        verifyNoInteractions(chatTurnGuard, chatMessageWriter, chatAnswerer);
     }
 
     // 사용자 메시지를 저장하고, 레시피·이력 컨텍스트로 AI 응답을 생성해 함께 저장한다.
+    // GMS 호출은 트랜잭션 밖에서 수행하므로, 저장은 ChatMessageWriter를 통해 질문→답변 순으로 이뤄진다.
     @Test
-    @DisplayName("메시지 전송 성공 — 사용자 질문과 AI 응답을 모두 저장한다")
+    @DisplayName("메시지 전송 성공 — 사용자 질문과 AI 응답을 순서대로 저장한다")
     void sendMessage_success() {
         when(chatSessionMapper.findById(5L)).thenReturn(session(5L, 3L, 1L));
+        when(chatTurnGuard.runExclusively(eq(5L), any()))
+                .thenAnswer(invocation -> ((Supplier<?>) invocation.getArgument(1)).get());
         when(recipeService.getRecipeDetail(1L, 3L)).thenReturn(recipeDetail());
         when(chatMessageMapper.findRecentBySession(5L, 20))
                 .thenReturn(List.of(message(100L, "user", "재료가 뭐야?")));
         when(chatAnswerer.answer(any())).thenReturn("AI 응답");
+        when(chatMessageWriter.save(5L, "user", "재료가 뭐야?"))
+                .thenReturn(message(101L, "user", "재료가 뭐야?"));
+        when(chatMessageWriter.save(5L, "assistant", "AI 응답"))
+                .thenReturn(message(102L, "assistant", "AI 응답"));
 
         ChatMessageResponse result = chatService.sendMessage(3L, 5L, sendRequest("재료가 뭐야?"));
 
         assertThat(result.getRole()).isEqualTo("assistant");
         assertThat(result.getContent()).isEqualTo("AI 응답");
 
-        ArgumentCaptor<ChatMessage> messageCaptor = ArgumentCaptor.forClass(ChatMessage.class);
-        verify(chatMessageMapper, times(2)).insert(messageCaptor.capture());
-        List<ChatMessage> inserted = messageCaptor.getAllValues();
-        assertThat(inserted.get(0).getRole()).isEqualTo("user");
-        assertThat(inserted.get(0).getContent()).isEqualTo("재료가 뭐야?");
-        assertThat(inserted.get(1).getRole()).isEqualTo("assistant");
-        assertThat(inserted.get(1).getContent()).isEqualTo("AI 응답");
+        // 질문을 먼저 저장하고, AI 답변을 나중에 저장한다 (각각 독립 트랜잭션)
+        InOrder inOrder = inOrder(chatMessageWriter);
+        inOrder.verify(chatMessageWriter).save(5L, "user", "재료가 뭐야?");
+        inOrder.verify(chatMessageWriter).save(5L, "assistant", "AI 응답");
 
         ArgumentCaptor<ChatContext> contextCaptor = ArgumentCaptor.forClass(ChatContext.class);
         verify(chatAnswerer).answer(contextCaptor.capture());
@@ -242,6 +268,22 @@ class ChatServiceTest {
         assertThat(context.getIngredients()).containsExactly("김치 200.0g");
         assertThat(context.getSteps()).containsExactly("김치를 볶는다");
         assertThat(context.getQuestion()).isEqualTo("재료가 뭐야?");
+    }
+
+    // 같은 세션이 처리 중이면(락 거부) 저장·AI 호출 없이 CHAT_IN_PROGRESS로 거부된다.
+    @Test
+    @DisplayName("메시지 전송 — 같은 세션 처리 중 → CHAT_IN_PROGRESS")
+    void sendMessage_inProgress() {
+        when(chatSessionMapper.findById(5L)).thenReturn(session(5L, 3L, 1L));
+        when(chatTurnGuard.runExclusively(eq(5L), any()))
+                .thenThrow(new BusinessException(ErrorCode.CHAT_IN_PROGRESS));
+
+        assertThatThrownBy(() -> chatService.sendMessage(3L, 5L, sendRequest("질문")))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.CHAT_IN_PROGRESS);
+
+        verifyNoInteractions(chatMessageWriter, chatAnswerer);
     }
 
     private ChatSession session(Long id, Long userId, Long recipeId) {

@@ -81,6 +81,36 @@ class GmsChatAnswererTest {
                 .isEqualTo(ErrorCode.AI_RESPONSE_FAILED);
     }
 
+    // content가 null이면 DB NOT NULL 제약(500) 전에 AI_RESPONSE_FAILED(502)로 변환한다.
+    @Test
+    @DisplayName("answer — content가 null이면 AI_RESPONSE_FAILED 예외를 던진다")
+    void answer_nullContent_throwsAiResponseFailed() {
+        server.expect(requestTo(BASE_URL + "/chat/completions"))
+                .andRespond(withSuccess("""
+                        {"choices": [{"message": {"role": "assistant", "content": null}}]}
+                        """, MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> answerer.answer(context()))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.AI_RESPONSE_FAILED);
+    }
+
+    // content가 공백뿐이면 유효한 답변이 아니므로 AI_RESPONSE_FAILED로 변환한다.
+    @Test
+    @DisplayName("answer — content가 공백이면 AI_RESPONSE_FAILED 예외를 던진다")
+    void answer_blankContent_throwsAiResponseFailed() {
+        server.expect(requestTo(BASE_URL + "/chat/completions"))
+                .andRespond(withSuccess("""
+                        {"choices": [{"message": {"role": "assistant", "content": "   "}}]}
+                        """, MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> answerer.answer(context()))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.AI_RESPONSE_FAILED);
+    }
+
     private ChatContext context() {
         ChatMessage userMessage = new ChatMessage();
         userMessage.setRole("user");

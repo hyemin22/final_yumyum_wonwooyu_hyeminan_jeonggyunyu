@@ -21,6 +21,7 @@ import com.yumyum.backend.recipe.service.RecipeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
@@ -42,6 +43,8 @@ public class ChatService {
     private final RecipeService recipeService;
     private final ChatAnswerer chatAnswerer;
     private final ChatSessionFinder chatSessionFinder;
+    private final ChatMessageWriter chatMessageWriter;
+    private final ChatTurnGuard chatTurnGuard;
 
     // 사용자-레시피 채팅 세션을 조회하고 없으면 새로 생성한다.
     @Transactional
@@ -74,10 +77,11 @@ public class ChatService {
         ChatSession session = findOwnedSession(userId, sessionId);
         int limit = validateLimit(requestedLimit);
         ChatMessageCursor cursor = chatMessageCursorCodec.decode(encodedCursor);
+        Long cursorMessageId = resolveCursorMessageId(cursor);
 
         List<ChatMessage> messages = new ArrayList<>(chatMessageMapper.findBySession(
                 session.getId(),
-                cursor == null ? null : cursor.getMessageId(),
+                cursorMessageId,
                 limit + 1));
 
         boolean hasNext = messages.size() > limit;
@@ -98,28 +102,28 @@ public class ChatService {
     }
 
     // 사용자 질문을 저장하고 AI 응답을 생성해 함께 저장한 뒤 응답 메시지를 반환한다.
-    @Transactional
+    // 느린 GMS 호출이 DB 커넥션을 점유하지 않도록 트랜잭션 밖에서 호출하고(NOT_SUPPORTED),
+    // 질문/답변 저장은 ChatMessageWriter의 짧은 독립 트랜잭션으로 분리한다.
+    // 같은 세션의 답변 생성을 직렬화해(처리 중이면 409) 질문·답변 저장 순서가 뒤섞이지 않게 한다.
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public ChatMessageResponse sendMessage(
             Long userId,
             Long sessionId,
             SendMessageRequest request) {
         ChatSession session = findOwnedSession(userId, sessionId);
+        return chatTurnGuard.runExclusively(
+                session.getId(),
+                () -> generateAnswer(session, request.getContent()));
+    }
 
-        ChatMessage userMessage = new ChatMessage();
-        userMessage.setSessionId(session.getId());
-        userMessage.setRole("user");
-        userMessage.setContent(request.getContent());
-        chatMessageMapper.insert(userMessage);
+    // 한 턴을 처리한다: 질문 저장 → (트랜잭션 밖) AI 답변 생성 → 답변 저장.
+    private ChatMessageResponse generateAnswer(ChatSession session, String question) {
+        chatMessageWriter.save(session.getId(), "user", question);
 
         ChatContext context = buildContext(session);
         String answer = chatAnswerer.answer(context);
 
-        ChatMessage assistantMessage = new ChatMessage();
-        assistantMessage.setSessionId(session.getId());
-        assistantMessage.setRole("assistant");
-        assistantMessage.setContent(answer);
-        chatMessageMapper.insert(assistantMessage);
-
+        ChatMessage assistantMessage = chatMessageWriter.save(session.getId(), "assistant", answer);
         return new ChatMessageResponse(assistantMessage);
     }
 
@@ -170,6 +174,19 @@ public class ChatService {
             throw new BusinessException(ErrorCode.INVALID_INPUT);
         }
         return limit;
+    }
+
+    // 디코딩된 커서의 messageId가 유효한 양수인지 검증한다.
+    // (필드가 빈 커서는 정상 디코딩되지만 messageId가 없어, 검증 없이 쓰면 첫 페이지가 반복 조회됨)
+    private Long resolveCursorMessageId(ChatMessageCursor cursor) {
+        if (cursor == null) {
+            return null;
+        }
+        Long messageId = cursor.getMessageId();
+        if (messageId == null || messageId <= 0) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+        return messageId;
     }
 
     // 마지막 메시지 ID로 다음 페이지 커서를 만든다.

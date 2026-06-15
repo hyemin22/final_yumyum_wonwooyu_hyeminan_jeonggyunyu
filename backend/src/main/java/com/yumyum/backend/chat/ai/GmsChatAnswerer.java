@@ -72,13 +72,20 @@ public class GmsChatAnswerer implements ChatAnswerer {
         if (response == null) {
             throw new BusinessException(ErrorCode.AI_RESPONSE_FAILED);
         }
+        Object content;
         try {
             List<Map<String, Object>> choices = (List<Map<String, Object>>) response.get("choices");
             Map<String, Object> message = (Map<String, Object>) choices.get(0).get("message");
-            return (String) message.get("content");
+            content = message.get("content");
         } catch (RuntimeException e) {
             log.error("GMS 응답 파싱 실패: {}", response, e);
             throw new BusinessException(ErrorCode.AI_RESPONSE_FAILED);
         }
+        // content가 없거나(null) 빈 문자열이면, NOT NULL DB 제약으로 500이 나기 전에 502로 처리한다
+        if (!(content instanceof String text) || text.isBlank()) {
+            log.error("GMS 응답에 유효한 content가 없습니다: {}", response);
+            throw new BusinessException(ErrorCode.AI_RESPONSE_FAILED);
+        }
+        return text;
     }
 }

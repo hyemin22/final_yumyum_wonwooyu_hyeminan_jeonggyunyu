@@ -132,6 +132,9 @@ ENT: CHAT_SESSION · CHAT_MESSAGE
 | GET | /chat/sessions/{sessionId}/messages?cursor=&limit= | 대화 내역 (role·content·시각) |
 | POST | /chat/sessions/{sessionId}/messages | AI 질문 전송 → assistant 응답(스트리밍 가능) · body { content } |
 
+> 메시지 전송은 **세션 단위로 직렬화** — 같은 세션의 답변이 생성 중이면 새 요청은 대기 없이 **409(CHAT_IN_PROGRESS)**. (동시 전송 시 질문·답변 저장 순서가 뒤섞이는 것 방지)
+> 느린 AI 호출은 트랜잭션 밖에서 수행하고, 질문·답변 저장은 각각 짧은 독립 트랜잭션. 따라서 AI 응답 실패(502) 시에도 직전 질문은 보존된다.
+
 ## 10. 스토리(인스타용 이미지)
 ENT: STORY
 오늘 식단 사진(최대3장) 또는 주간 리포트 → 서버 렌더 720×1280 PNG 1장. ASYNC 렌더.
