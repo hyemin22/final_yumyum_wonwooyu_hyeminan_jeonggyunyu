@@ -3,6 +3,7 @@ package com.yumyum.backend.recipe.mapper;
 import com.yumyum.backend.recipe.query.RecipeListItem;
 import com.yumyum.backend.recipe.query.RecipeListQuery;
 import com.yumyum.backend.recipe.query.RecipeSearchQuery;
+import com.yumyum.backend.recipe.support.RecipeCursor;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mybatis.spring.boot.test.autoconfigure.MybatisTest;
@@ -15,6 +16,7 @@ import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -93,5 +95,131 @@ class RecipeMapperTest {
                 .extracting(RecipeListItem::getId)
                 .containsExactly(3L);
         assertThat(count).isEqualTo(1L);
+    }
+
+    // 선택한 난이도 중 하나와 일치하는 공개 레시피를 조회한다.
+    @Test
+    @DisplayName("복수 난이도 필터 → 선택한 난이도 중 하나와 일치하는 레시피 조회")
+    void findPublicRecipes_multipleDifficulties_returnsMatchingRecipes() {
+        RecipeListQuery query = new RecipeListQuery(
+                null, List.of("easy", "hard"), null,
+                "latest", null, 20);
+
+        List<RecipeListItem> result = recipeMapper.findPublicRecipes(query);
+
+        assertThat(result)
+                .extracting(RecipeListItem::getId)
+                .containsExactly(8L, 7L, 5L, 3L, 1L);
+    }
+
+    // 최대 조리시간 이하이며 조리시간이 존재하는 공개 레시피를 조회한다.
+    @Test
+    @DisplayName("최대 조리시간 필터 → 기준 시간 이하 레시피만 조회")
+    void findPublicRecipes_maxMinutes_returnsRecipesWithinLimit() {
+        RecipeListQuery query = new RecipeListQuery(
+                null, null, 30,
+                "latest", null, 20);
+
+        List<RecipeListItem> result = recipeMapper.findPublicRecipes(query);
+
+        assertThat(result)
+                .extracting(RecipeListItem::getId)
+                .containsExactly(7L, 3L, 2L, 1L);
+    }
+
+    // 생성일과 ID로 구성된 최신순 복합 커서 이후 레시피를 조회한다.
+    @Test
+    @DisplayName("최신순 복합 커서 → 동일 생성일의 다음 ID부터 조회")
+    void findPublicRecipes_latestCursor_returnsNextRecipes() {
+        RecipeCursor cursor = latestCursor(
+                5L, LocalDateTime.of(2026, 6, 3, 0, 0));
+
+        RecipeListQuery query = new RecipeListQuery(
+                null, null, null,
+                "latest", cursor, 20);
+
+        List<RecipeListItem> result = recipeMapper.findPublicRecipes(query);
+
+        assertThat(result)
+                .extracting(RecipeListItem::getId)
+                .containsExactly(3L, 2L, 1L);
+    }
+
+    // 저장 수와 ID로 구성된 인기순 복합 커서 이후 레시피를 조회한다.
+    @Test
+    @DisplayName("저장 많은 순 복합 커서 → 동일 저장 수의 다음 ID부터 조회")
+    void findPublicRecipes_popularCursor_returnsNextRecipes() {
+        RecipeCursor cursor = popularCursor(6L, 20);
+
+        RecipeListQuery query = new RecipeListQuery(
+                null, null, null,
+                "popular", cursor, 20);
+
+        List<RecipeListItem> result = recipeMapper.findPublicRecipes(query);
+
+        assertThat(result)
+                .extracting(RecipeListItem::getId)
+                .containsExactly(3L, 2L, 8L, 1L, 5L);
+    }
+
+    // 조리시간과 ID로 구성된 조리시간순 복합 커서 이후 레시피를 조회한다.
+    @Test
+    @DisplayName("조리시간순 복합 커서 → 긴 조리시간과 null 구간까지 조회")
+    void findPublicRecipes_shortestCursor_returnsNextRecipes() {
+        RecipeCursor cursor = shortestCursor(3L, 30);
+
+        RecipeListQuery query = new RecipeListQuery(
+                null, null, null,
+                "shortest", cursor, 20);
+
+        List<RecipeListItem> result = recipeMapper.findPublicRecipes(query);
+
+        assertThat(result)
+                .extracting(RecipeListItem::getId)
+                .containsExactly(2L, 5L, 8L, 6L);
+    }
+
+    // 조리시간이 없는 구간에서는 ID 커서 이후의 null 항목만 조회한다.
+    @Test
+    @DisplayName("조리시간 null 구간 커서 → 다음 null 레시피만 조회")
+    void findPublicRecipes_shortestNullCursor_returnsNextNullRecipes() {
+        RecipeCursor cursor = shortestCursor(8L, null);
+
+        RecipeListQuery query = new RecipeListQuery(
+                null, null, null,
+                "shortest", cursor, 20);
+
+        List<RecipeListItem> result = recipeMapper.findPublicRecipes(query);
+
+        assertThat(result)
+                .extracting(RecipeListItem::getId)
+                .containsExactly(6L);
+    }
+
+    // 최신순 테스트에 사용할 생성일·ID 복합 커서를 생성한다.
+    private RecipeCursor latestCursor(Long id, LocalDateTime createdAt) {
+        RecipeCursor cursor = new RecipeCursor();
+        cursor.setSort("latest");
+        cursor.setId(id);
+        cursor.setCreatedAt(createdAt);
+        return cursor;
+    }
+
+    // 인기순 테스트에 사용할 저장 수·ID 복합 커서를 생성한다.
+    private RecipeCursor popularCursor(Long id, Integer saveCount) {
+        RecipeCursor cursor = new RecipeCursor();
+        cursor.setSort("popular");
+        cursor.setId(id);
+        cursor.setSaveCount(saveCount);
+        return cursor;
+    }
+
+    // 조리시간순 테스트에 사용할 조리시간·ID 복합 커서를 생성한다.
+    private RecipeCursor shortestCursor(Long id, Integer cookMinutes) {
+        RecipeCursor cursor = new RecipeCursor();
+        cursor.setSort("shortest");
+        cursor.setId(id);
+        cursor.setCookMinutes(cookMinutes);
+        return cursor;
     }
 }
