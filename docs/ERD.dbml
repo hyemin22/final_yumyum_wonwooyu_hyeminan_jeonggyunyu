@@ -185,9 +185,21 @@ Table STORY {
   id ulid [pk]
   user_id ulid
   kind "enum(today,weekly)"
-  status "enum(rendering,done,failed)"
-  rendered_url string [note: 'nullable - 완료 시 최종 PNG 1장']
+  story_date date [note: '스토리 대상 날짜']
+  total_kcal int [note: '선택 끼니 합계 스냅샷(생성 시점 고정, 불변)']
+  carb_g float
+  protein_g float
+  fat_g float
   created_at timestamp
+}
+
+Table STORY_MEAL {
+  story_id ulid
+  meal_entry_id ulid
+  order_idx int [note: '세로 스택 표시 순서']
+  indexes {
+    (story_id, meal_entry_id) [pk]
+  }
 }
 
 Table CHAT_SESSION {
@@ -271,6 +283,8 @@ Ref: MEAL_ENTRY.user_id > USER.id [delete: cascade]
 Ref: RECIPE.uploader_user_id > USER.id [delete: set null]
 Ref: SAVED_RECIPE.user_id > USER.id [delete: cascade]
 Ref: STORY.user_id > USER.id [delete: cascade]
+Ref: STORY_MEAL.story_id > STORY.id [delete: cascade]
+Ref: STORY_MEAL.meal_entry_id > MEAL_ENTRY.id [delete: cascade]
 Ref: CHAT_SESSION.user_id > USER.id [delete: cascade]
 Ref: DAILY_SUMMARY.user_id > USER.id [delete: cascade]
 Ref: WEEKLY_SUMMARY.user_id > USER.id [delete: cascade]

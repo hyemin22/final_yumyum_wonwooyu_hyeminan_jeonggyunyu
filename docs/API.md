@@ -133,15 +133,15 @@ ENT: CHAT_SESSION · CHAT_MESSAGE
 | POST | /chat/sessions/{sessionId}/messages | AI 질문 전송 → assistant 응답(스트리밍 가능) · body { content } |
 
 ## 10. 스토리(인스타용 이미지)
-ENT: STORY
-오늘 식단 사진(최대3장) 또는 주간 리포트 → 서버 렌더 720×1280 PNG 1장. ASYNC 렌더.
+ENT: STORY · STORY_MEAL
+하루치 **분석완료(done)** 끼니 사진(최대 3장)을 세로 3×1로 쌓은 9:16 카드. **이미지 합성은 클라이언트가 담당**하고, 백엔드는 선택 끼니와 합계 데이터만 제공·저장한다(서버 렌더 없음). 합계(kcal·탄단지)는 생성 시점 **스냅샷으로 고정**(불변).
 
 | METHOD | PATH | 설명 · 요청 본문 |
 |---|---|---|
-| GET | /stories/photo-sources?date= | 스토리에 넣을 오늘 식단 사진 목록(끼니별) |
-| POST | /stories | ASYNC 스토리 렌더 → { story_id, status:"rendering" } 즉시반환 · body { kind:"today|weekly", photo_ids:[≤3], date } |
-| GET | /stories/{storyId}/status | ASYNC 렌더 상태 폴링 → { status: rendering/done/failed, rendered_url? } (done일 때 url 포함) |
-| GET | /me/stories?cursor=&limit= | 스토리 라이브러리 (날짜순) |
-| GET | /stories/{storyId} | 스토리 단건 (편집/다운로드용) |
+| GET | /stories/photo-sources?date= | 그날 **분석완료·사진 있는** 끼니 목록(끼니별 사진+kcal·탄단지) — 스토리 소재 |
+| POST | /stories | 스토리 생성(동기) → { story_id, date, total_kcal, carb_g, protein_g, fat_g, photos:[{meal_entry_id, photo_url, order_idx}] } 즉시반환 · body { kind:"today\|weekly", photo_ids:[≤3], date } |
+| GET | /me/stories?cursor=&limit= | 스토리 라이브러리 (최신순) |
+| GET | /stories/{storyId} | 스토리 단건 (재렌더·공유용 — photos + 합계) |
 | DELETE | /stories/{storyId} | 스토리 삭제 |
-| POST | /stories/{storyId}/share | 공유 페이로드 생성(인스타/카톡 딥링크) · body { target:"instagram|kakao" } |
+
+> 사진은 이미 업로드·분석 완료된 끼니에서 고른다(새 업로드 없음). `photo_ids`(=meal_entry_id)는 **해당 날짜·본인 소유·status=done** 끼니여야 하며, 아니면 400. 합계는 선택 끼니 영양을 합산해 저장(불변 스냅샷). 공유는 클라이언트가 합성한 이미지를 직접 처리(Web Share/네이티브 공유 시트).
