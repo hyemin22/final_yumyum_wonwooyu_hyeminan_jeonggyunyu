@@ -65,6 +65,7 @@
 - focus trap, initial focus(첫 focusable 요소), return focus(닫을 때 트리거 요소로) 미구현
 - visible close button(`aria-label="닫기"`) 없음 — backdrop·ESC 만으로 접근성 부족
 - `Teleport to="body"` → 정적 `<div id="overlays"></div>` 로 변경(SSR/stacking 안정)
+- **이슈 #3 추가 소비처**: `capture/components/FoodAddSheet.vue` 가 BottomSheet 의 두 번째 소비처가 됨. 동일 부채 상속(focus trap·return focus·visible 닫기 미구현).
 - **출처**: https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/
 
 ### 코드 잔여 (Codex 리뷰 외)
