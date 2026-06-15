@@ -57,19 +57,31 @@ AI 분석 원본(추정치·raw 응답)은 S3 보관. MEAL_FOOD_ITEM은 유저�
 | DELETE | /meals/{mealId}/items/{foodItemId} | 음식 항목 삭제 |
 | GET | /foods/search?q=&cursor=&limit= | 음식 DB 검색 (식약처 적재 food 테이블 · 음식명/브랜드 · 기준량당 kcal·탄단지) |
 
-> 재계산: `food.kcal·탄단지`는 100g(ml) 기준. 항목 영양 = 기준값 × (grams ÷ 100). food_id 없는 항목(AI 추출)은 스냅샷 값 유지.
+> 영양 재계산: `food.kcal·탄단지`는 100g(ml) 기준이다. 항목 영양은 기준값 × (grams ÷ 100)으로 계산한다.
+> 음식 항목 추가·수정·삭제와 식사 삭제는 기존 요청의 DB 트랜잭션 안에서 일간·주간·월간 통계를 즉시 재집계한다.
+> AI 분석 완료로 식사가 `done` 상태가 될 때도 해당 식사 날짜의 통계를 재집계한다.
+> 별도의 식사 확정 API는 없다. 프론트의 완료 버튼은 편집 모드 종료 용도이며 각 변경 요청은 성공 즉시 저장된다.
+> MVP에서는 `Asia/Seoul` 기준 오늘 날짜의 식사만 등록·수정·삭제할 수 있다. 과거·미래 날짜 변경은 `409 MEAL_DATE_NOT_ALLOWED`를 반환한다.
 
 ## 4. 통계 · 대시보드
-ENT: DAILY / WEEKLY / MONTHLY_SUMMARY
-홈 대시보드는 /meals + /summaries/daily + /summaries/weekly 클라이언트 조립. balance_score 산정식 TBD.
+ENT: DAILY_SUMMARY · WEEKLY_SUMMARY · MONTHLY_SUMMARY
+
+모든 통계 API는 로그인이 필요하며 `status=done`인 식사만 집계한다.
+시간대와 날짜 경계는 `Asia/Seoul`을 기준으로 한다.
+상세 응답 계약과 프론트 연동 방법은 `API_STATISTICS_SPEC.md`를 참고한다.
+
+기록이 없는 날짜는 API 응답에서 영양값을 0으로 채우고 `balance_score`는 `null`로 반환한다.
+월평균은 해당 월의 전체 날짜 수가 아니라 실제 기록일 수(`recorded_days`)로 나눈다.
 
 | METHOD | PATH | 설명 |
 |---|---|---|
-| GET | /summaries/daily?date= | 일간 합계 (kcal_total·탄단지·balance_score) |
-| GET | /summaries/weekly?week_start= | 주간 합계(월요일 시작) · 요일별 막대 |
-| GET | /summaries/monthly?year=&month= | 월간 통계 (평균 메트릭·영양소 비율) |
-| GET | /stats/top-foods?period=month | 가장 많이 먹은 음식 순위 (food_id 기준 집계, 미매칭은 name) |
-| GET | /stats/meal-times?period=month | 식사 시간대 분포 |
+| GET | /summaries/daily?date=YYYY-MM-DD | 일간 영양 합계·영양소 비율·균형 점수 |
+| GET | /summaries/weekly?week_start=YYYY-MM-DD | 월요일부터 일요일까지의 주간 합계·일별 통계 |
+| GET | /summaries/monthly?year=&month= | 월간 합계·일평균·전체 달력·요청 월 포함 6개월 추이 |
+| GET | /stats/top-foods?year=&month= | 지정 월에 가장 자주 먹은 음식 상위 5개 |
+| GET | /stats/meal-times?year=&month= | 지정 월의 아침·점심·저녁 평균 식사 시각 |
+
+> 균형 점수: 일간 점수는 목표 열량 40점, 탄수화물·단백질·지방 목표 비율 각 20점으로 계산한다. 목표가 완전하게 설정되지 않았다면 `null`이다. 주·월 점수는 기록된 일간 점수의 평균이다.
 
 ## 5. 레시피 탐색 · 상세
 ENT: RECIPE · RECIPE_INGREDIENT/STEP/CHAPTER · TAG
