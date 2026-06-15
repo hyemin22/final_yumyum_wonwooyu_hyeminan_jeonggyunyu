@@ -224,9 +224,14 @@ export function searchFoodsDb(
   const matched = foodsDb.filter(
     (f) => f.name.toLowerCase().includes(lq) || (f.brand?.toLowerCase().includes(lq) ?? false),
   )
-  const fromIdx = cursor
-    ? matched.findIndex((f) => f.id === Number(cursor)) + 1
-    : 0
+  let fromIdx = 0
+  if (cursor) {
+    const idx = matched.findIndex((f) => f.id === Number(cursor))
+    // cursor가 현재 결과셋에 없으면 past-the-end로 처리(빈 결과 반환)
+    // 실 서버도 stale cursor에 대해 빈 페이지를 반환하는 동작을 모사
+    if (idx === -1) return { items: [], next_cursor: null }
+    fromIdx = idx + 1
+  }
   const page = matched.slice(fromIdx, fromIdx + limit)
   const hasMore = fromIdx + limit < matched.length
   const last = page[page.length - 1]

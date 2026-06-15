@@ -29,20 +29,35 @@ const q = ref('')
 const sentinel = ref<HTMLElement | null>(null)
 const adding = ref(false)
 
-const { items: foods, nextCursor, loading, reload, loadMore } = useCursorList<Food>(
+const { items: foods, nextCursor, loading, reload, loadMore, clearList } = useCursorList<Food>(
   (cursor) => captureApi.searchFoods(q.value, cursor),
 )
 
-/** 300ms 디바운스 검색 — 빈 문자열은 호출하지 않는다 */
+/** 300ms 디바운스 검색 — 빈 문자열은 호출하지 않는다(재확인 guard) */
 const debouncedSearch = useDebounceFn(() => {
   if (!q.value.trim()) return
   reload()
 }, 300)
 
 watch(q, (value) => {
-  if (!value.trim()) return
+  if (!value.trim()) {
+    // 빈 쿼리: stale 결과를 즉시 제거하고 API 호출을 막는다
+    clearList()
+    return
+  }
   debouncedSearch()
 })
+
+// 시트가 재오픈될 때 이전 검색 상태를 초기화한다
+watch(
+  () => props.open,
+  (val) => {
+    if (val) {
+      q.value = ''
+      clearList()
+    }
+  },
+)
 
 // sentinel IntersectionObserver — 4번째 인라인 사용 (헬퍼 추출은 #3 범위 밖)
 useIntersectionObserver(sentinel, (entries) => {

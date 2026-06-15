@@ -59,5 +59,15 @@ export function useCursorList<T>(fetcher: Fetcher<T>) {
     return run(false)
   }
 
-  return { items, nextCursor, loading, error, initialized, reload, loadMore }
+  /** API 호출 없이 목록 상태를 즉시 비운다. 진행 중인 요청은 seq 증가로 폐기된다. */
+  function clearList() {
+    ++seq
+    items.value = []
+    nextCursor.value = null
+    loading.value = false
+    error.value = false
+    initialized.value = false
+  }
+
+  return { items, nextCursor, loading, error, initialized, reload, loadMore, clearList }
 }

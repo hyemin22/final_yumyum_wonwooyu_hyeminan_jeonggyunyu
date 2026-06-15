@@ -173,6 +173,8 @@ export const handlers = [
   }),
 
   // ── items CRUD ─────────────────────────────────────────────────────────────
+  // 소유권(403) 검증: MSW db에 user_id 없어 생략. 실 서버 403은 클라이언트
+  // catch-all(rollback + 오류 메시지)로 처리되므로 행동은 보장된다.
   http.post(`${BASE}/meals/:mealId/items`, async ({ params, request }) => {
     const mealId = Number(params.mealId)
     if (!getMealRecord(mealId)) return problemDetail('NOT_FOUND', '끼니를 찾을 수 없습니다.', 404)
