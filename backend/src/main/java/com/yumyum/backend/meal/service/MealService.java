@@ -18,6 +18,7 @@ import com.yumyum.backend.meal.mapper.MealEntryMapper;
 import com.yumyum.backend.meal.mapper.MealFoodItemMapper;
 import com.yumyum.backend.common.storage.PhotoStorage;
 import com.yumyum.backend.common.storage.PhotoValidator;
+import com.yumyum.backend.statistics.service.SummaryAggregationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -28,6 +29,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
@@ -38,14 +40,20 @@ import java.util.function.Function;
 @Transactional
 public class MealService {
 
+    private static final ZoneId SEOUL_ZONE =
+            ZoneId.of("Asia/Seoul");
+
     private final MealEntryMapper mealEntryMapper;
     private final MealFoodItemMapper mealFoodItemMapper;
     private final FoodMapper foodMapper;
     private final PhotoStorage photoStorage;
     private final PhotoValidator photoValidator;
     private final MealAnalysisService mealAnalysisService;
+    private final SummaryAggregationService summaryAggregationService;
 
     public MealCreateResponse registerMeal(Long userId, MultipartFile photo, String slot, String slotLabel, LocalDateTime eatenAt) {
+        validateCurrentDate(eatenAt);
+
         String format = photoValidator.validate(photo);
         String photoKey = photoStorage.store(photo, "meals/" + userId, format);
 
@@ -112,6 +120,8 @@ public class MealService {
 
     public MealDetailResponse updateMeal(Long userId, Long mealId, UpdateMealRequest request) {
         MealEntry entry = findOwnedMeal(userId, mealId);
+        validateCurrentDate(entry.getEatenAt());
+
         if (request.getSlot() != null) entry.setSlot(request.getSlot());
         if (request.getSlotLabel() != null) entry.setSlotLabel(request.getSlotLabel());
         mealEntryMapper.updateFields(entry);
@@ -121,8 +131,14 @@ public class MealService {
 
     public void deleteMeal(Long userId, Long mealId) {
         MealEntry entry = findOwnedMeal(userId, mealId);
+        validateCurrentDate(entry.getEatenAt());
+
+        Long deletedUserId = entry.getUserId();
+        LocalDate deletedDate = entry.getEatenAt().toLocalDate();
         mealFoodItemMapper.deleteByMealEntryId(mealId);
         mealEntryMapper.delete(mealId);
+        summaryAggregationService.recalculateForDate(
+                deletedUserId, deletedDate);
 
         String photoKey = entry.getPhotoUrl();
         if (photoKey == null) {
@@ -155,6 +171,7 @@ public class MealService {
 
     public MealFoodItemResponse addItem(Long userId, Long mealId, AddMealItemRequest request) {
         MealEntry entry = findOwnedMeal(userId, mealId);
+        validateCurrentDate(entry.getEatenAt());
 
         MealFoodItem item = new MealFoodItem();
         item.setMealEntryId(mealId);
@@ -172,11 +189,14 @@ public class MealService {
 
         mealFoodItemMapper.insert(item);
         recalculateTotals(entry);
+        recalculateStatistics(entry);
         return new MealFoodItemResponse(item);
     }
 
     public MealFoodItemResponse updateItem(Long userId, Long mealId, Long itemId, UpdateMealItemRequest request) {
         MealEntry entry = findOwnedMeal(userId, mealId);
+        validateCurrentDate(entry.getEatenAt());
+
         MealFoodItem item = findOwnedItem(mealId, itemId);
 
         if (request.getGrams() != null) {
@@ -192,15 +212,19 @@ public class MealService {
 
         mealFoodItemMapper.update(item);
         recalculateTotals(entry);
+        recalculateStatistics(entry);
         return new MealFoodItemResponse(item);
     }
 
     public void deleteItem(Long userId, Long mealId, Long itemId) {
         MealEntry entry = findOwnedMeal(userId, mealId);
+        validateCurrentDate(entry.getEatenAt());
+
         findOwnedItem(mealId, itemId);
 
         mealFoodItemMapper.delete(itemId);
         recalculateTotals(entry);
+        recalculateStatistics(entry);
     }
 
     // food 영양성분은 100g(ml) 기준: 기준값 × (grams ÷ 100). 영양 정보가 없는 음식은 null 유지
@@ -227,6 +251,22 @@ public class MealService {
         entry.setProteinG(sumNullable(items, MealFoodItem::getProteinG));
         entry.setFatG(sumNullable(items, MealFoodItem::getFatG));
         mealEntryMapper.updateFields(entry);
+    }
+
+    // 식사 변경 날짜의 일간·주간·월간 통계를 다시 계산한다.
+    private void recalculateStatistics(MealEntry entry) {
+        summaryAggregationService.recalculateForDate(
+                entry.getUserId(),
+                entry.getEatenAt().toLocalDate());
+    }
+
+    // 사용자 요청으로 오늘이 아닌 식사를 등록하거나 변경하지 못하도록 검사한다.
+    private void validateCurrentDate(LocalDateTime eatenAt) {
+        LocalDate today = LocalDate.now(SEOUL_ZONE);
+        if (!eatenAt.toLocalDate().equals(today)) {
+            throw new BusinessException(
+                    ErrorCode.MEAL_DATE_NOT_ALLOWED);
+        }
     }
 
     private float sumNullable(List<MealFoodItem> items, Function<MealFoodItem, ? extends Number> extractor) {

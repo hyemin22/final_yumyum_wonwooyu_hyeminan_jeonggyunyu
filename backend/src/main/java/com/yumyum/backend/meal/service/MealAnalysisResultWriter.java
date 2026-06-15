@@ -6,6 +6,7 @@ import com.yumyum.backend.meal.domain.MealEntry;
 import com.yumyum.backend.meal.domain.MealFoodItem;
 import com.yumyum.backend.meal.mapper.MealEntryMapper;
 import com.yumyum.backend.meal.mapper.MealFoodItemMapper;
+import com.yumyum.backend.statistics.service.SummaryAggregationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +21,7 @@ public class MealAnalysisResultWriter {
 
     private final MealEntryMapper mealEntryMapper;
     private final MealFoodItemMapper mealFoodItemMapper;
+    private final SummaryAggregationService summaryAggregationService;
 
     @Transactional
     public void saveResult(Long mealEntryId, MealAnalysisResult result) {
@@ -38,6 +40,9 @@ public class MealAnalysisResultWriter {
         entry.setProteinG(result.getProteinG());
         entry.setFatG(result.getFatG());
         mealEntryMapper.updateAnalysisResult(entry);
+        summaryAggregationService.recalculateForDate(
+                entry.getUserId(),
+                entry.getEatenAt().toLocalDate());
     }
 
     @Transactional
