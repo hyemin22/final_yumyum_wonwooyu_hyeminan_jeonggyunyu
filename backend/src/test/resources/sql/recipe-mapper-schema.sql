@@ -1,3 +1,6 @@
+-- db/schema.sql의 recipe, tag, recipe_tag 테이블을 테스트에 필요한 범위로 발췌했다.
+-- 운영 스키마 변경 시 이 테스트 스키마도 함께 동기화한다.
+
 DROP TABLE IF EXISTS recipe_tag;
 DROP TABLE IF EXISTS tag;
 DROP TABLE IF EXISTS recipe;

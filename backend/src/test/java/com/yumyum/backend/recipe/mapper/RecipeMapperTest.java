@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @MybatisTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Testcontainers
+@Testcontainers(disabledWithoutDocker = true)
 @Sql(scripts = {
         "classpath:sql/recipe-mapper-schema.sql",
         "classpath:sql/recipe-mapper-data.sql"
