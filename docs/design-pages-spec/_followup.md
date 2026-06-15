@@ -7,7 +7,7 @@
 >
 > B 항목 형식은 **근거 → 반영할 것 → 트리거(언제) → 출처(L#)** 다. A 와 겹치는 항목은 중복 서술 없이 역참조한다.
 > 본문 항목 헤딩의 코드(`B5-2` 등)는 검색·링크용 안정 키다.
-> **해소된 항목은 문서에서 제거한다** — 해소 경위는 git 히스토리 참조. 마지막 정리: 2026-06-11.
+> **해소된 항목은 문서에서 제거한다** — 해소 경위는 git 히스토리 참조. 마지막 정리: 2026-06-15.
 
 ---
 
@@ -18,18 +18,17 @@
 | 우선 | 항목 | 출처 | 트리거(언제) |
 |---|---|---|---|
 | 🔴 | [B5-1 XSS 방어선](#b5-1-xss-방어선) | L5 | 외부콘텐츠·사용자 입력 렌더 화면 (lint ✅, sanitize·CSP 잔여) |
-| 🔴 | [B6-1 ASYNC 폴링 컴포저블](#b6-1-async-폴링-컴포저블) | L6 | capture·레시피 import 구현 |
 | 🔴 | [Item 4 모바일·웹 동거 분리](#item-4--모바일웹-동거-분리-homepage-외-후속-페이지-패턴) | A | 숨긴 레이아웃에 API 호출 들어갈 때 |
 | 🟡 | [B3-1 feature-slice 전환](#b3-1-feature-slice-전환) | L3 | 구조 전환 ✅ (MR4) — 배럴·경계 lint 잔여 |
 | 🟡 | [B6-3 dead catch](#b6-3-도달-불가-catch-잔재) | L6 | 로그인 http 전환 시 (잔여 1곳) |
-| 🟡 | [B7-1 zod 경계 검증](#b7-1-zod-경계-검증) | L7 | capture/home 첫 http 소비자 |
-| 🟡 | [B7-2 3겹 변환 매퍼](#b7-2-3겹-변환-매퍼) | L7 | capture/home 첫 http 소비자 |
+| 🟡 | [B7-1 zod 경계 검증](#b7-1-zod-경계-검증) | L7 | capture ✅ — home·레시피 import 잔여 |
+| 🟡 | [B7-2 3겹 변환 매퍼](#b7-2-3겹-변환-매퍼) | L7 | capture ✅ — home·레시피 잔여 |
 | 🟡 | [B4-2 shadow·ring raw rgba](#b4-2-shadowring-raw-rgba-미참조) | L4 | 다크/리브랜딩 도입 |
 | 🟡 | [B4-4 다크 테마 자리만 예약](#b4-4-다크-테마-미구현) | L4 | 다크 도입 |
 | 🟡 | [B8-3 aria-live 부재](#b8-3-aria-live-0-동적-알림-무고지) | L8 | 폼·로딩 화면 |
 | 🟡 | [B1-4 전역 errorHandler 부재](#b1-4-전역-errorhandler-부재) | L1 | 모니터링 연동 |
-| 🟡 | [B1-5 App.vue 전역 호스트 자리](#b1-5-appvue-전역-단일-호스트-자리) | L1 | 첫 토스트/모달 |
-| ⚪ | [B2-2 scrollBehavior 미정의](#b2-2-scrollbehavior-미정의) | L2 | 목록/피드 화면 |
+| 🟡 | [B1-5 App.vue 전역 호스트 자리](#b1-5-appvue-전역-단일-호스트-자리) | L1 | 분석 스낵바 ✅ — 모달·ErrorBoundary 잔여 |
+| ⚪ | [B2-2 scrollBehavior 미정의](#b2-2-scrollbehavior-미정의) | L2 | 정의 ✅ (레시피 흐름 PR) — 비동기 목록 스크롤 복원 잔여(KeepAlive) |
 | ⚪ | [B2-3 화면 분류 기준](#b2-3-화면-51-route-vs-서브상태-분류-기준) | L2 | IA 확장 시 |
 | ⚪ | [B4-1 usage-doc 부재](#b4-1-usage-doc-부재) | L4 | 신규 기여자 |
 | ⚪ | [B4-3 emoji 아이콘 placeholder](#b4-3-emoji-아이콘-placeholder) | L4 | 아이콘셋 도입 |
@@ -66,11 +65,12 @@
 - focus trap, initial focus(첫 focusable 요소), return focus(닫을 때 트리거 요소로) 미구현
 - visible close button(`aria-label="닫기"`) 없음 — backdrop·ESC 만으로 접근성 부족
 - `Teleport to="body"` → 정적 `<div id="overlays"></div>` 로 변경(SSR/stacking 안정)
+- **이슈 #3 추가 소비처**: `capture/components/FoodAddSheet.vue` 가 BottomSheet 의 두 번째 소비처가 됨. 동일 부채 상속(focus trap·return focus·visible 닫기 미구현).
 - **출처**: https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/
 
 ### 코드 잔여 (Codex 리뷰 외)
 
-- `npm run dev` 에서 콘솔 warning 3건: `Vue Router warn: No match for "/feed" "/recommend" "/mypage"` — TabBar `RouterLink` 가 미정의 라우트를 가리킴. 후속 카테고리 PR(MAIN feed/recommend, 마이) 진행 시 자연 해소.
+- `npm run dev` 에서 콘솔 warning 2건: `Vue Router warn: No match for "/recommend" "/mypage"` — TabBar `RouterLink` 가 미정의 라우트를 가리킴. 후속 카테고리 PR(MAIN recommend, 마이) 진행 시 자연 해소. (~~`/feed`~~ 레시피 흐름 PR에서 해소)
 
 ---
 
@@ -89,6 +89,8 @@
 
 #### B1-5 App.vue 전역 단일 호스트 자리
 
+> **상태: 부분 해소** — 첫 전역 단일 호스트로 `GlobalAnalysisSnackbar`(capture3 분석 스낵바)를 `App.vue` 직속에 배치(패턴 확립). **잔여 = 모달 호스트·ErrorBoundary·전역 키 리스너.**
+
 - **근거**: `App.vue` 가 `RouterView` 단독이라 전역 단일 인스턴스 UI(토스트 컨테이너·모달 호스트·ErrorBoundary·전역 키 리스너)를 둘 곳이 없다. 이 자리가 없으면 라우트마다 중복하거나 `layouts/`(현재 빈 골격)가 떠맡게 된다.
 - **반영할 것**: "전 화면 공통 + 단일 인스턴스"인 것만 App.vue 직속(토스트·모달 호스트). "화면군별로 다른" 셸은 `layouts/`·라우트 `meta` 로 분기. 페이지 전환/탭 보존이 필요하면 `<RouterView v-slot>` 슬롯에 `<Transition>`/`<KeepAlive>` 삽입.
 - **트리거**: 첫 토스트/모달이 필요한 시점.
@@ -98,9 +100,11 @@
 
 #### B2-2 scrollBehavior 미정의
 
-- **근거**: `scrollBehavior` 가 없어 라우트 전환·뒤로가기 시 스크롤 복원이 일어나지 않는다. 짧은 화면에선 무해하나 긴 목록/피드에서 체감된다.
-- **반영할 것**: `scrollBehavior` 정의(뒤로가기 시 `savedPosition` 복원, 신규 진입은 top).
-- **트리거**: 스크롤 긴 목록/피드 화면 등장 시.
+> **상태: 부분 해소 (레시피 흐름 PR, 2026-06-12)** — `scrollBehavior`(뒤로가기 `savedPosition`, 신규 진입 top) 정의 완료. FeedPage 는 window 스크롤 레이아웃으로 설계(내부 `overflow-y-auto` 컨테이너면 savedPosition 이 무력화됨).
+
+- **근거(잔여)**: feed 처럼 마운트 시 목록을 재조회하는 화면은 savedPosition 적용 시점에 페이지 높이가 부족해 브라우저가 0으로 클램프 — 실 E2E 에서 스크롤 미복원 확인. 필터·검색어 등 상태 복원은 라우트 query 로 해결됨.
+- **반영할 것**: `<RouterView v-slot>` + `<KeepAlive>`(B1-5 참조)로 feed 인스턴스를 보존하거나, scrollBehavior 에서 데이터 로드 완료를 기다리는 Promise 반환.
+- **트리거**: feed 스크롤 복원 UX 불만 제기 시.
 - **출처**: L2.
 
 #### B2-3 화면 51 route vs 서브상태 분류 기준
@@ -180,13 +184,6 @@
 
 ### L6 — 도메인 기능 흐름
 
-#### B6-1 ASYNC 폴링 컴포저블
-
-- **근거**: capture STEP1 의 사진→AI 영양분석은 앱의 **핵심 가치**인데 `onSubmit` 이 `setTimeout`→`/home` 으로 대체돼 ASYNC 패턴이 전무하다. CLAUDE.md 규약은 `POST` 가 `{id,status}` 즉시 반환 → 클라가 `.../status` 1.5~2s 폴링을 요구. 폴링은 타이머·취소(언마운트)·실패·백오프·진행률이 얽혀 난도가 가장 높은데 맨 끝으로 밀려 가장 미검증인 흐름이 됐다(mock-first 함정).
-- **반영할 것**: 재사용 composable `useAsyncJob(postFn, statusFn)` 로 추상화 — capture 와 레시피 import 가 같은 패턴이라 타이머·취소·에러를 한 곳에서. 행복 경로보다 이 고위험 흐름을 우선 구현해 리스크를 앞당겨 소진.
-- **트리거**: capture·레시피 import 구현 시(가능하면 우선).
-- **출처**: L6.
-
 #### B6-3 도달 불가 catch 잔재
 
 > **상태: 거의 해소** — 에러 정규화 1곳(`shared/services/http.ts` 응답 인터셉터의 `ApiError`) 확보. signup(서버 409 처리)·온보드 3스텝(Profile/Body/Goal)은 http 전환으로 catch 가 살아남(완료). **잔여 = 로그인 1곳**.
@@ -202,12 +199,16 @@
 
 #### B7-1 zod 경계 검증
 
+> **상태: 부분 해소** — capture 경계(`features/capture/{types,api}.ts`)에 zod 도입(`z.infer` 타입 추론·`.parse`는 `api.ts` 한 곳, `SCHEMA_MISMATCH`→`ApiError` 정규화). `zod`(full) 채택. **잔여 = 레시피 import·home 등 다른 신뢰 못 할 경계.**
+
 - **근거**: TypeScript 타입은 빌드 시 지워져 실제 응답을 런타임에 검사하지 않는다. `API.md` 는 "자주 바뀜"이라 명시된 문서라, 명세가 바뀌거나 외부 데이터가 깨지면 잘못된 값이 타입의 거짓 안심을 업고 흘러 화면 깊은 곳에서 터진다. OpenAPI codegen 은 백엔드 Swagger 가 정확·안정해야 하는데 controller·DTO 미구현이라 현재 소스가 없다.
 - **반영할 것**: zod 스키마를 `features/<domain>/types.ts` 에 두고(`type X = z.infer<typeof Schema>` 로 타입 자동 추론 → 중복 `interface` 선언 해소), `.parse` 는 **도메인 경계 `api.ts` 한 곳**에서 호출. **신뢰 못 할 경계에만**(레시피 import·AI 응답·잦은 변경) — 내부 신뢰 데이터·hot path 엔 생략. `optional/nullable/nullish/default` 를 백엔드 실제 "없음" 규약(undefined/null/""/[])에 맞춰 정확히 선택. 모바일 우선이라 zod4(`zod/mini`) vs valibot 번들 저울질. [B5-1 XSS](#b5-1-xss-방어선)의 타입 측 짝.
 - **트리거**: 신뢰 못 할 경계의 첫 http 소비자(capture AI 응답·레시피 import — 즉 capture/home 첫 소비자) 시점. 현 소비자(auth·me)는 내부 신뢰 경계라 자체 기준("신뢰 못 할 경계에만")에 따라 의도적 생략.
 - **출처**: L7.
 
 #### B7-2 3겹 변환 매퍼
+
+> **상태: 부분 해소** — capture `api.ts`의 `toMeal(dto)`가 3겹(① 평면 `carb_g`→중첩 `nutrition`, ② `slot` enum→한글, ③ `eaten_at` ISO→`HH:MM`)을 한 함수에서 변환. 전역 camelize 미도입 유지. **잔여 = home/레시피 등 다른 도메인 매퍼.**
 
 - **근거**: 프론트 표현형과 백엔드 명세가 **세 축에서 동시에** 어긋난다 — ① 형태(중첩 `macros[]` ↔ 평면 `carb_g`), ② 의미(enum `breakfast` ↔ 한글 `'아침'`), ③ 표현(ISO8601 `eaten_at` ↔ `HH:MM`). 전역 응답 인터셉터 camelize 는 ①(평면→중첩)·②(의미)·③(날짜)를 못 풀고 키 이름만 바꿀 뿐이며, 의도 안 한 전역 변환은 디버깅을 흐린다.
 - **반영할 것**: 변환을 **도메인 api 모듈 한 곳**(`features/<domain>/api.ts` 의 `toMeal(dto)` 같은 매퍼)에서 명시적으로. 3겹을 한 함수가 책임지면 테스트도 그 함수에 집중(테스트 ROI 최고). `useHome`/`HomePage` 는 무수정. 전역 camelize 금지.

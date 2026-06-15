@@ -48,6 +48,9 @@ class GlobalExceptionHandlerTest {
     @MockitoBean
     private com.yumyum.backend.recipe.service.SavedRecipeService savedRecipeService;
 
+    @MockitoBean
+    private com.yumyum.backend.chat.service.ChatService chatService;
+
     @TestConfiguration
     static class FakeControllerConfig {
         @Bean
@@ -87,6 +90,8 @@ class GlobalExceptionHandlerTest {
     void unhandledException_returns500() throws Exception {
         mockMvc.perform(get("/test/unknown-exception"))
                 .andExpect(status().isInternalServerError())
-                .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"));
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
+                .andExpect(jsonPath("$.detail").value(ErrorCode.INTERNAL_ERROR.getMessage()));
     }
 }

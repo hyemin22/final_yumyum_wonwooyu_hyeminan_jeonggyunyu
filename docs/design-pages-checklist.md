@@ -1,6 +1,7 @@
 # 프론트 페이지 구현 체크리스트
 
 기반: `docs/prototype/f5-standalone.html` · 페이지별 상세는 `docs/design-pages-spec/` 참조.
+프로토타입 화면 캡처(ground truth)·UI 정합성은 [`design-pages-spec/_prototype-realign.md`](design-pages-spec/_prototype-realign.md) 참조.
 
 **범례**
 
@@ -9,7 +10,7 @@
 - 페이지 PR 시 [_followup.md 우선순위 인덱스](design-pages-spec/_followup.md#우선순위-인덱스)에서 트리거 걸린 횡단 작업(http 배선·zod·폴링 등)을 확인한다.
 - 작업 순서는 [flowchart.md](flowchart.md)의 흐름 단위로 묶어 진행(수직 슬라이스). 흐름의 마지막 페이지 PR에서 해당 spec QA TODO에 cross-page 항목(상태 전달·뒤로가기·실패 시 중단)을 채워 흐름 QA를 수행한다.
 
-**진척: 7 / 51**
+**진척: 18 / 51**
 
 ---
 
@@ -24,28 +25,28 @@
 - [x] [└ 앱 STEP 2 (신체정보) 📱](design-pages-spec/auth.md#onboard2) — `onboard/app/BodyStepPage.vue` · `/onboard/body` · 배선 ✅
 - [x] [└ 앱 STEP 3 (목표) 📱](design-pages-spec/auth.md#onboard3) — `onboard/app/GoalStepPage.vue` · `/onboard/goal` · 배선 ✅
 
-## MAIN (1 / 9)
+## MAIN (6 / 9)
 
 - [x] [홈 · 대시보드](design-pages-spec/main.md#home) — `home/HomePage.vue` · `/home` · 배선 ☐
 - [ ] [└ FAB 탭 시 선택 시트 📱](design-pages-spec/main.md#fabPicker) — _planned_
-- [ ] [레시피](design-pages-spec/main.md#feed) — _planned_
-- [ ] [└ 검색 (앱+웹)](design-pages-spec/main.md#feedSearch) — _planned_
+- [x] [레시피](design-pages-spec/main.md#feed) — `recipe/pages/FeedPage.vue` · `/feed` · 배선 ✅ · ⚠ 태그 필터는 백엔드 500 버그로 E2E 보류(spec QA 참조)
+- [x] [└ 검색 (앱+웹)](design-pages-spec/main.md#feedSearch) — `recipe/pages/FeedSearchPage.vue` · `/feed/search` · 배선 ✅
 - [ ] [요리 추천](design-pages-spec/main.md#recommend) — _planned_
-- [ ] [영상/레시피 상세](design-pages-spec/main.md#detail) — _planned_
-- [ ] [└ 따라 만들기 탭](design-pages-spec/main.md#detailChapter) — _planned_
-- [ ] [└ 영양 탭](design-pages-spec/main.md#detailNutrition) — _planned_
+- [x] [영상/레시피 상세](design-pages-spec/main.md#detail) — `recipe/pages/RecipeDetailPage.vue` · `/recipes/:id` · 배선 ✅ (챗봇 진입 제외 — chatbot 페이지 미구현)
+- [x] [└ 따라 만들기 탭](design-pages-spec/main.md#detailChapter) — `recipe/pages/detail/DetailChapterTab.vue` · 상세 내 탭 · 배선 ✅
+- [x] [└ 영양 탭](design-pages-spec/main.md#detailNutrition) — `recipe/pages/detail/DetailNutritionTab.vue` · 상세 내 탭 · 배선 ✅ (kcal·탄단지 표시만 — 스펙 드리프트 주석 참조)
 - [ ] [└ 츄츄츄 챗봇](design-pages-spec/main.md#chatbot) — _planned_
 
-## 기록 플로우 (1 / 6)
+## 기록 플로우 (5 / 6)
 
-- [x] [STEP 1 식사+사진(1장)](design-pages-spec/capture.md#capture1) — `capture/CaptureStep1Page.vue` · `/capture` · 배선 ☐
+- [x] [STEP 1 식사+사진(1장)](design-pages-spec/capture.md#capture1) — `capture/CaptureStep1Page.vue` · `/capture` · 배선 ✅
 - [ ] [STEP 2 갤러리 (앱·1장) 📱](design-pages-spec/capture.md#capture2) — _planned_
-- [ ] [STEP 3 하단 스낵바](design-pages-spec/capture.md#capture3) — _planned_
-- [ ] [사진 분석 결과](design-pages-spec/capture.md#photoAnalysis) — _planned_
-- [ ] [└ 분석 결과 수정](design-pages-spec/capture.md#photoAnalysisEdit) — _planned_
-- [ ] [└└ 음식 추가 (검색)](design-pages-spec/capture.md#foodAdd) — _planned_
+- [x] [STEP 3 하단 스낵바](design-pages-spec/capture.md#capture3) — `capture/components/GlobalAnalysisSnackbar.vue` · App.vue 전역 호스트 · 배선 ✅
+- [x] [사진 분석 결과](design-pages-spec/capture.md#photoAnalysis) — `capture/pages/MealResultPage.vue` · `/meals/:id` · 배선 ✅
+- [x] [└ 분석 결과 수정](design-pages-spec/capture.md#photoAnalysisEdit) — `capture/components/PhotoAnalysisEditV1.vue` · `/meals/:id` (편집 모드 토글) · 배선 ✅
+- [x] [└└ 음식 추가 (검색)](design-pages-spec/capture.md#foodAdd) — `capture/components/FoodAddSheet.vue` · BottomSheet · 배선 ✅
 
-## 마이 (0 / 24)
+## 마이 (1 / 24)
 
 - [ ] [월간 통계](design-pages-spec/my.md#mypage) — _planned_
 - [ ] [└ 설정](design-pages-spec/my.md#settings) — _planned_
@@ -57,7 +58,7 @@
 - [ ] [└└ 설정 · 이용약관](design-pages-spec/my.md#setTerms) — _planned_
 - [ ] [└└ 설정 · 개인정보 처리방침](design-pages-spec/my.md#setPrivacy) — _planned_
 - [ ] [내 사진](design-pages-spec/my.md#photos) — _planned_
-- [ ] [저장한 레시피](design-pages-spec/my.md#saved) — _planned_
+- [x] [저장한 레시피](design-pages-spec/my.md#saved) — `me/pages/SavedRecipesPage.vue` · `/me/saved` · 배선 ✅ (마이 허브 미구현 — 진입은 직접 URL뿐)
 - [ ] [내 영상](design-pages-spec/my.md#myVideos) — _planned_
 - [ ] [└ 내 영상 상세 (레시피)](design-pages-spec/my.md#myVideoDetail) — _planned_
 - [ ] [└└ 내 영상 · 따라 만들기](design-pages-spec/my.md#myVideoDetailChapter) — _planned_

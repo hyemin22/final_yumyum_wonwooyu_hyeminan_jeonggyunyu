@@ -3,6 +3,10 @@ import { applyAuthGuard } from './guard'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
+  // 뒤로가기 시 목록 스크롤 복원(B2-2) — 페이지는 window 스크롤 레이아웃이어야 동작
+  scrollBehavior(to, from, savedPosition) {
+    return savedPosition ?? { top: 0 }
+  },
   routes: [
     {
       path: '/',
@@ -53,6 +57,34 @@ const router = createRouter({
       path: '/capture',
       name: 'capture',
       component: () => import('@/features/capture/pages/CaptureStep1Page.vue'),
+    },
+    {
+      // #3(기록 ②)이 실제 분석 결과 페이지로 교체할 placeholder — 스낵바 "확인" 탭 대상.
+      path: '/meals/:id',
+      name: 'meal-result',
+      component: () => import('@/features/capture/pages/MealResultPage.vue'),
+      props: true,
+    },
+    {
+      path: '/feed',
+      name: 'feed',
+      component: () => import('@/features/recipe/pages/FeedPage.vue'),
+    },
+    {
+      path: '/feed/search',
+      name: 'feed-search',
+      component: () => import('@/features/recipe/pages/FeedSearchPage.vue'),
+    },
+    {
+      path: '/recipes/:id',
+      name: 'recipe-detail',
+      component: () => import('@/features/recipe/pages/RecipeDetailPage.vue'),
+      props: true,
+    },
+    {
+      path: '/me/saved',
+      name: 'me-saved',
+      component: () => import('@/features/me/pages/SavedRecipesPage.vue'),
     },
   ],
 })

@@ -10,7 +10,16 @@
  *   macro_g: carb = target_kcal * 0.50 / 4, protein = / 4, fat = / 9
  */
 import { http, HttpResponse } from 'msw'
-import { currentUser } from './db'
+import {
+  currentUser,
+  createMeal,
+  getMealRecord,
+  tickMealStatus,
+  addMealItem,
+  patchMealItem,
+  deleteMealItem,
+  searchFoodsDb,
+} from './db'
 import type { DbUser } from './db'
 
 const BASE = import.meta.env.VITE_API_BASE_URL
@@ -94,8 +103,7 @@ export const handlers = [
     const body = (await request.json()) as Partial<DbUser>
     if (body.target_kcal !== undefined) currentUser.target_kcal = body.target_kcal
     if (body.macro_carb_pct !== undefined) currentUser.macro_carb_pct = body.macro_carb_pct
-    if (body.macro_protein_pct !== undefined)
-      currentUser.macro_protein_pct = body.macro_protein_pct
+    if (body.macro_protein_pct !== undefined) currentUser.macro_protein_pct = body.macro_protein_pct
     if (body.macro_fat_pct !== undefined) currentUser.macro_fat_pct = body.macro_fat_pct
     return HttpResponse.json({ ...currentUser })
   }),
@@ -104,5 +112,123 @@ export const handlers = [
   http.post(`${BASE}/me/onboarding/complete`, () => {
     currentUser.is_onboarded = true
     return new HttpResponse(null, { status: 204 })
+  }),
+
+  // ── capture ASYNC 흐름 — 실서버는 ResponseEntity.ok = 200(202 아님) ──────────
+  http.post(`${BASE}/meals`, async ({ request }) => {
+    let slot = 'lunch'
+    let eatenAt = '2026-06-10T12:30:00'
+    let slotLabel: string | null = null
+    try {
+      const form = await request.formData()
+      const photo = form.get('photo')
+      const s = form.get('slot')
+      const e = form.get('eaten_at')
+      if (!photo || typeof s !== 'string' || typeof e !== 'string') {
+        return problemDetail('INVALID_INPUT', '필수 항목(photo·slot·eaten_at)이 누락됐습니다.')
+      }
+      slot = s
+      eatenAt = e
+      const sl = form.get('slot_label')
+      slotLabel = typeof sl === 'string' ? sl : null
+    } catch {
+      // jsdom File ↔ undici multipart 파서 비호환 — 테스트 환경에선 본문 검증을 생략한다.
+    }
+    const meal = createMeal(slot, slotLabel, eatenAt)
+    return HttpResponse.json({ meal_id: meal.id, status: meal.status })
+  }),
+
+  http.get(`${BASE}/meals/:mealId/status`, ({ params }) => {
+    const status = tickMealStatus(Number(params.mealId))
+    if (status === null) return problemDetail('NOT_FOUND', '끼니를 찾을 수 없습니다.', 404)
+    return HttpResponse.json({ status })
+  }),
+
+  http.get(`${BASE}/meals/:mealId`, ({ params }) => {
+    const meal = getMealRecord(Number(params.mealId))
+    if (!meal) return problemDetail('NOT_FOUND', '끼니를 찾을 수 없습니다.', 404)
+    return HttpResponse.json({
+      id: meal.id,
+      slot: meal.slot,
+      slot_label: meal.slot_label,
+      photo_url: 'https://example.test/meal.jpg',
+      status: meal.status,
+      eaten_at: meal.eaten_at,
+      kcal: meal.kcal,
+      carb_g: meal.carb_g,
+      protein_g: meal.protein_g,
+      fat_g: meal.fat_g,
+      items: meal.items.map((it) => ({
+        id: it.id,
+        food_id: it.food_id,
+        name: it.name,
+        grams: it.grams,
+        kcal: it.kcal,
+        carb_g: it.carb_g,
+        protein_g: it.protein_g,
+        fat_g: it.fat_g,
+        is_ai_estimated: it.is_ai_estimated,
+      })),
+    })
+  }),
+
+  // ── items CRUD ─────────────────────────────────────────────────────────────
+  // 소유권(403) 검증: MSW db에 user_id 없어 생략. 실 서버 403은 클라이언트
+  // catch-all(rollback + 오류 메시지)로 처리되므로 행동은 보장된다.
+  http.post(`${BASE}/meals/:mealId/items`, async ({ params, request }) => {
+    const mealId = Number(params.mealId)
+    if (!getMealRecord(mealId)) return problemDetail('NOT_FOUND', '끼니를 찾을 수 없습니다.', 404)
+    const body = (await request.json()) as { food_id?: number; name: string; grams: number }
+    const item = addMealItem(mealId, body)
+    if (!item) return problemDetail('NOT_FOUND', '끼니를 찾을 수 없습니다.', 404)
+    return HttpResponse.json(
+      {
+        id: item.id,
+        food_id: item.food_id,
+        name: item.name,
+        grams: item.grams,
+        kcal: item.kcal,
+        carb_g: item.carb_g,
+        protein_g: item.protein_g,
+        fat_g: item.fat_g,
+        is_ai_estimated: item.is_ai_estimated,
+      },
+      { status: 201 },
+    )
+  }),
+
+  http.patch(`${BASE}/meals/:mealId/items/:itemId`, async ({ params, request }) => {
+    const mealId = Number(params.mealId)
+    const itemId = Number(params.itemId)
+    const body = (await request.json()) as { grams: number }
+    const item = patchMealItem(mealId, itemId, body.grams)
+    if (!item) return problemDetail('NOT_FOUND', '항목을 찾을 수 없습니다.', 404)
+    return HttpResponse.json({
+      id: item.id,
+      food_id: item.food_id,
+      name: item.name,
+      grams: item.grams,
+      kcal: item.kcal,
+      carb_g: item.carb_g,
+      protein_g: item.protein_g,
+      fat_g: item.fat_g,
+      is_ai_estimated: item.is_ai_estimated,
+    })
+  }),
+
+  http.delete(`${BASE}/meals/:mealId/items/:itemId`, ({ params }) => {
+    const deleted = deleteMealItem(Number(params.mealId), Number(params.itemId))
+    if (!deleted) return problemDetail('NOT_FOUND', '항목을 찾을 수 없습니다.', 404)
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  // ── 음식 DB 검색 ─────────────────────────────────────────────────────────────
+  http.get(`${BASE}/foods/search`, ({ request }) => {
+    const url = new URL(request.url)
+    const q = url.searchParams.get('q') ?? ''
+    if (!q.trim()) return problemDetail('INVALID_Q', 'q는 필수이며 비어있으면 안 됩니다.', 400)
+    const cursor = url.searchParams.get('cursor')
+    const limit = Math.min(parseInt(url.searchParams.get('limit') ?? '20', 10), 50)
+    return HttpResponse.json(searchFoodsDb(q, cursor, limit))
   }),
 ]

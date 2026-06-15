@@ -130,7 +130,10 @@ ENT: CHAT_SESSION · CHAT_MESSAGE
 |---|---|---|
 | POST | /recipes/{recipeId}/chat | 세션 get-or-create (UK user+recipe) → session 반환 |
 | GET | /chat/sessions/{sessionId}/messages?cursor=&limit= | 대화 내역 (role·content·시각) |
-| POST | /chat/sessions/{sessionId}/messages | AI 질문 전송 → assistant 응답(스트리밍 가능) · body { content } |
+| POST | /chat/sessions/{sessionId}/messages | AI 질문 전송 → assistant 응답(단건 JSON) · body { content } |
+
+> 메시지 전송은 **세션 단위로 직렬화** — 같은 세션의 답변이 생성 중이면 새 요청은 대기 없이 **409(CHAT_IN_PROGRESS)**. (동시 전송 시 질문·답변 저장 순서가 뒤섞이는 것 방지)
+> 느린 AI 호출은 트랜잭션 밖에서 수행하고, **AI 응답이 성공한 경우에만** 질문·답변을 하나의 짧은 트랜잭션으로 함께 저장한다. 따라서 AI 응답 실패(502) 시에는 질문·답변이 모두 저장되지 않아, 재시도해도 질문이 중복 저장되지 않는다. (출력 토큰은 `gms.max-tokens`로 제한하며, 응답이 비었거나 저장 한도를 넘으면 502)
 
 ## 10. 스토리(인스타용 이미지)
 ENT: STORY
