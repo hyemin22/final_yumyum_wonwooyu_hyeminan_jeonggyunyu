@@ -29,6 +29,41 @@ const DEFAULT_USER: DbUser = {
 
 export let currentUser: DbUser = { ...DEFAULT_USER }
 
+// ── 끼니 음식 항목 ─────────────────────────────────────────────────────────────
+export interface DbItem {
+  id: number
+  food_id: number | null
+  name: string
+  grams: number
+  kcal: number | null
+  carb_g: number | null
+  protein_g: number | null
+  fat_g: number | null
+  is_ai_estimated: boolean
+}
+
+// ── 식약처 음식 DB (검색용 시드) ──────────────────────────────────────────────
+export interface DbFood {
+  id: number
+  name: string
+  brand: string | null
+  /** 100g(ml) 기준 영양값 */
+  kcal: number | null
+  carb_g: number | null
+  protein_g: number | null
+  fat_g: number | null
+}
+
+const foodsDb: DbFood[] = [
+  { id: 1, name: '닭가슴살', brand: null, kcal: 110, carb_g: 0, protein_g: 23, fat_g: 1 },
+  { id: 2, name: '현미밥', brand: null, kcal: 148, carb_g: 32, protein_g: 3, fat_g: 1 },
+  { id: 3, name: '고구마', brand: null, kcal: 128, carb_g: 30, protein_g: 1, fat_g: 0 },
+  { id: 4, name: '달걀', brand: null, kcal: 155, carb_g: 1, protein_g: 13, fat_g: 11 },
+  { id: 5, name: '바나나', brand: null, kcal: 89, carb_g: 23, protein_g: 1, fat_g: 0 },
+  { id: 6, name: '닭가슴살 슬라이스', brand: '하림', kcal: 105, carb_g: 1, protein_g: 22, fat_g: 1 },
+  { id: 7, name: '통밀빵', brand: null, kcal: 265, carb_g: 49, protein_g: 9, fat_g: 4 },
+]
+
 // ── 끼니 분석 상태머신 (capture ASYNC 흐름 — POST /meals → status 폴링) ──────────
 export interface DbMeal {
   id: number
@@ -38,14 +73,61 @@ export interface DbMeal {
   status: string
   /** analyzing 동안 남은 폴링 횟수 — 0이 되면 done으로 전이 */
   pollsLeft: number
+  items: DbItem[]
+  /** 항목 ID 시퀀스 (생성마다 증가) */
+  itemSeq: number
+  /** 항목 합계 영양 — 항목 변경 후 recalcMealTotals()로 갱신 */
+  kcal: number | null
+  carb_g: number | null
+  protein_g: number | null
+  fat_g: number | null
 }
 
 let mealSeq = 100
 let meals: Record<number, DbMeal> = {}
 
+/**
+ * 끼니 총량을 items 합계로 재계산한다(서버 권위 모사).
+ * 모든 항목의 특정 필드가 null이면 총량도 null.
+ */
+function recalcMealTotals(meal: DbMeal): void {
+  const fields = ['kcal', 'carb_g', 'protein_g', 'fat_g'] as const
+  for (const f of fields) {
+    const vals = meal.items.map((it) => it[f])
+    meal[f] = vals.every((v) => v === null)
+      ? null
+      : vals.reduce<number>((acc, v) => acc + (v ?? 0), 0)
+  }
+}
+
 export function createMeal(slot: string, slot_label: string | null, eaten_at: string): DbMeal {
   const id = ++mealSeq
-  const meal: DbMeal = { id, slot, slot_label, eaten_at, status: 'analyzing', pollsLeft: 1 }
+  const initialItem: DbItem = {
+    id: 1,
+    food_id: null,
+    name: '현미밥',
+    grams: 210,
+    kcal: 310,
+    carb_g: 68,
+    protein_g: 6,
+    fat_g: 2,
+    is_ai_estimated: true,
+  }
+  const meal: DbMeal = {
+    id,
+    slot,
+    slot_label,
+    eaten_at,
+    status: 'analyzing',
+    pollsLeft: 1,
+    items: [initialItem],
+    itemSeq: 1,
+    kcal: null,
+    carb_g: null,
+    protein_g: null,
+    fat_g: null,
+  }
+  recalcMealTotals(meal)
   meals[id] = meal
   return meal
 }
@@ -63,6 +145,97 @@ export function tickMealStatus(id: number): string | null {
     else meal.status = 'done'
   }
   return meal.status
+}
+
+// ── items CRUD ─────────────────────────────────────────────────────────────────
+
+/** 항목 추가 — food_id 있으면 food 기준 × (grams/100) 영양 계산, 없으면 null */
+export function addMealItem(
+  mealId: number,
+  body: { food_id?: number; name: string; grams: number },
+): DbItem | null {
+  const meal = meals[mealId]
+  if (!meal) return null
+  const food = body.food_id ? foodsDb.find((f) => f.id === body.food_id) : undefined
+  const r = body.grams / 100
+  const item: DbItem = {
+    id: ++meal.itemSeq,
+    food_id: body.food_id ?? null,
+    name: body.name,
+    grams: body.grams,
+    kcal: food?.kcal != null ? Math.round(food.kcal * r) : null,
+    carb_g: food?.carb_g != null ? Math.round(food.carb_g * r * 10) / 10 : null,
+    protein_g: food?.protein_g != null ? Math.round(food.protein_g * r * 10) / 10 : null,
+    fat_g: food?.fat_g != null ? Math.round(food.fat_g * r * 10) / 10 : null,
+    is_ai_estimated: false,
+  }
+  meal.items.push(item)
+  recalcMealTotals(meal)
+  return item
+}
+
+/**
+ * 그램 수정 → food_id 항목은 영양 재계산, AI 항목(food_id null)은 스냅샷 유지(API.md).
+ */
+export function patchMealItem(mealId: number, itemId: number, grams: number): DbItem | null {
+  const meal = meals[mealId]
+  if (!meal) return null
+  const item = meal.items.find((it) => it.id === itemId)
+  if (!item) return null
+  item.grams = grams
+  if (item.food_id !== null) {
+    const food = foodsDb.find((f) => f.id === item.food_id)
+    if (food) {
+      const r = grams / 100
+      item.kcal = food.kcal != null ? Math.round(food.kcal * r) : null
+      item.carb_g = food.carb_g != null ? Math.round(food.carb_g * r * 10) / 10 : null
+      item.protein_g = food.protein_g != null ? Math.round(food.protein_g * r * 10) / 10 : null
+      item.fat_g = food.fat_g != null ? Math.round(food.fat_g * r * 10) / 10 : null
+    }
+  }
+  // AI 항목: grams만 갱신, 영양 스냅샷 유지
+  recalcMealTotals(meal)
+  return item
+}
+
+/** 항목 삭제 → 끼니 총량 자동 갱신 */
+export function deleteMealItem(mealId: number, itemId: number): boolean {
+  const meal = meals[mealId]
+  if (!meal) return false
+  const idx = meal.items.findIndex((it) => it.id === itemId)
+  if (idx === -1) return false
+  meal.items.splice(idx, 1)
+  recalcMealTotals(meal)
+  return true
+}
+
+// ── 음식 DB 검색 ───────────────────────────────────────────────────────────────
+
+/**
+ * 음식명/브랜드 부분일치 검색 + cursor 페이지네이션.
+ * cursor는 마지막으로 받은 항목의 id(문자열).
+ */
+export function searchFoodsDb(
+  q: string,
+  cursor: string | null,
+  limit: number,
+): { items: DbFood[]; next_cursor: string | null } {
+  const lq = q.toLowerCase()
+  const matched = foodsDb.filter(
+    (f) => f.name.toLowerCase().includes(lq) || (f.brand?.toLowerCase().includes(lq) ?? false),
+  )
+  let fromIdx = 0
+  if (cursor) {
+    const idx = matched.findIndex((f) => f.id === Number(cursor))
+    // cursor가 현재 결과셋에 없으면 past-the-end로 처리(빈 결과 반환)
+    // 실 서버도 stale cursor에 대해 빈 페이지를 반환하는 동작을 모사
+    if (idx === -1) return { items: [], next_cursor: null }
+    fromIdx = idx + 1
+  }
+  const page = matched.slice(fromIdx, fromIdx + limit)
+  const hasMore = fromIdx + limit < matched.length
+  const last = page[page.length - 1]
+  return { items: page, next_cursor: hasMore && last ? String(last.id) : null }
 }
 
 export function resetDb() {

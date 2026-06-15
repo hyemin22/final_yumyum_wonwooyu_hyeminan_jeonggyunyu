@@ -4,12 +4,16 @@ import {
   MealCreateDtoSchema,
   MealStatusDtoSchema,
   MealDetailDtoSchema,
+  MealFoodItemDtoSchema,
+  FoodSearchResponseDtoSchema,
   type Meal,
   type MealDetailDto,
   type MealFoodItemDto,
   type MealItem,
   type MealSlot,
   type MealUploadPayload,
+  type Food,
+  type FoodDto,
 } from './types'
 
 const SLOT_KO: Record<MealSlot, string> = {
@@ -59,6 +63,15 @@ function toMealItem(dto: MealFoodItemDto): MealItem {
  * 3겹 변환 매퍼(B7-2) — ① 평면→중첩 nutrition, ② slot enum→한글, ③ eaten_at ISO→HH:MM.
  * 한 함수가 세 축을 모두 책임지므로 테스트도 여기에 집중한다.
  */
+export function toFood(dto: FoodDto): Food {
+  return {
+    id: dto.id,
+    name: dto.name,
+    brand: dto.brand,
+    nutrition: { kcal: dto.kcal, carbG: dto.carb_g, proteinG: dto.protein_g, fatG: dto.fat_g },
+  }
+}
+
 export function toMeal(dto: MealDetailDto): Meal {
   return {
     id: dto.id,
@@ -105,4 +118,34 @@ export const captureApi = {
 
   getMeal: (id: number): Promise<Meal> =>
     http.get(`/meals/${id}`).then((r) => toMeal(parseOrThrow(MealDetailDtoSchema, r.data))),
+
+  // ── items CRUD (POST/PATCH/DELETE /meals/{id}/items) ─────────────────────
+  /** 음식 항목 추가 — food_id 있으면 서버가 food 기준 영양 자동 계산 */
+  addItem: (
+    mealId: number,
+    body: { food_id?: number; name: string; grams: number },
+  ): Promise<MealItem> =>
+    http
+      .post(`/meals/${mealId}/items`, body)
+      .then((r) => toMealItem(parseOrThrow(MealFoodItemDtoSchema, r.data))),
+
+  /** 그램 수정 → 서버가 food 기준 영양 자동 재계산(AI 항목은 스냅샷 유지) */
+  patchItem: (mealId: number, itemId: number, body: { grams: number }): Promise<MealItem> =>
+    http
+      .patch(`/meals/${mealId}/items/${itemId}`, body)
+      .then((r) => toMealItem(parseOrThrow(MealFoodItemDtoSchema, r.data))),
+
+  /** 항목 삭제 — 끼니 총량은 서버가 항목 합계로 자동 갱신 */
+  deleteItem: (mealId: number, itemId: number): Promise<void> =>
+    http.delete(`/meals/${mealId}/items/${itemId}`).then(() => undefined),
+
+  // ── 음식 DB 검색 (GET /foods/search) ──────────────────────────────────────
+  /** 식약처 음식 DB 검색 — cursor 페이지네이션(useCursorList 계약) */
+  searchFoods: (q: string, cursor?: string): Promise<{ items: Food[]; next_cursor: string | null }> =>
+    http
+      .get('/foods/search', { params: { q, ...(cursor && { cursor }), limit: 20 } })
+      .then((r) => {
+        const dto = parseOrThrow(FoodSearchResponseDtoSchema, r.data)
+        return { items: dto.items.map(toFood), next_cursor: dto.next_cursor }
+      }),
 }
