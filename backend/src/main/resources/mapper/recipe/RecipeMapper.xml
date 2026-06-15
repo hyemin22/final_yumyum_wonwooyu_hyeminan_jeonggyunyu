@@ -9,6 +9,7 @@
 
         <!-- 선택한 태그를 모두 포함하는 레시피만 조회한다 -->
         <if test="tags != null and !tags.isEmpty()">
+            <bind name="tagCount" value="tags.size()"/>
             AND r.id IN (
                 SELECT selected_rt.recipe_id
                 FROM recipe_tag selected_rt
@@ -19,7 +20,7 @@
                     #{tag}
                 </foreach>
                 GROUP BY selected_rt.recipe_id
-                HAVING COUNT(DISTINCT selected_t.name) = #{tags.size}
+                HAVING COUNT(DISTINCT selected_t.name) = #{tagCount}
             )
         </if>
 
@@ -58,6 +59,7 @@
 
         <!-- 선택한 태그를 모두 보유한 레시피만 조회한다 -->
         <if test="tags != null and !tags.isEmpty()">
+            <bind name="tagCount" value="tags.size()"/>
             AND r.id IN (
                 SELECT rt.recipe_id
                 FROM recipe_tag rt
@@ -68,7 +70,7 @@
                     #{tag}
                 </foreach>
                 GROUP BY rt.recipe_id
-                HAVING COUNT(DISTINCT t.name) = #{tags.size}
+                HAVING COUNT(DISTINCT t.name) = #{tagCount}
             )
         </if>
 
