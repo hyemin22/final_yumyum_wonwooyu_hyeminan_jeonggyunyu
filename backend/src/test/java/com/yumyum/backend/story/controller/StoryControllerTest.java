@@ -5,11 +5,12 @@ import com.yumyum.backend.common.exception.BusinessException;
 import com.yumyum.backend.common.exception.ErrorCode;
 import com.yumyum.backend.common.exception.GlobalExceptionHandler;
 import com.yumyum.backend.config.SecurityConfig;
+import com.yumyum.backend.meal.domain.MealEntry;
+import com.yumyum.backend.meal.dto.MealSummaryResponse;
 import com.yumyum.backend.story.domain.Story;
 import com.yumyum.backend.story.dto.PhotoSourceResponse;
-import com.yumyum.backend.story.dto.StoryCreateResponse;
+import com.yumyum.backend.story.dto.StoryPhotoResponse;
 import com.yumyum.backend.story.dto.StoryResponse;
-import com.yumyum.backend.story.dto.StoryStatusResponse;
 import com.yumyum.backend.story.service.StoryService;
 import io.jsonwebtoken.Claims;
 import org.junit.jupiter.api.BeforeEach;
@@ -47,19 +48,15 @@ class StoryControllerTest {
     private static final long USER_ID = 3L;
     private static final String BEARER = "Bearer valid-token";
 
-    // 각 테스트에서 사용할 인증된 사용자 JWT 정보를 구성한다.
     @BeforeEach
     void stubJwt() {
         Claims claims = mock(Claims.class);
-        when(jwtProvider.getClaims("valid-token"))
-                .thenReturn(claims);
-        when(claims.get("type", String.class))
-                .thenReturn("access");
-        when(claims.getSubject())
-                .thenReturn(String.valueOf(USER_ID));
+        when(jwtProvider.getClaims("valid-token")).thenReturn(claims);
+        when(claims.get("type", String.class)).thenReturn("access");
+        when(claims.getSubject()).thenReturn(String.valueOf(USER_ID));
     }
 
-    // 지정한 날짜의 끼니 사진 목록을 조회한다.
+    // 그날 분석완료·사진 있는 끼니를 영양과 함께 조회한다.
     @Test
     @DisplayName("스토리 사진 소재 조회 성공 → 200")
     void getPhotoSources_success() throws Exception {
@@ -71,10 +68,10 @@ class StoryControllerTest {
                         .queryParam("date", "2026-06-14"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].meal_entry_id").value(1))
-                .andExpect(jsonPath("$[0].photo_url").value("https://photo/1.jpg"));
+                .andExpect(jsonPath("$[0].photo_url").value("https://photo/1.jpg"))
+                .andExpect(jsonPath("$[0].kcal").value(400));
     }
 
-    // 인증 없이 호출하면 서비스 실행 전에 401을 반환한다.
     @Test
     @DisplayName("스토리 사진 소재 조회 인증 없음 → 401")
     void getPhotoSources_unauthenticated() throws Exception {
@@ -85,12 +82,11 @@ class StoryControllerTest {
         verifyNoInteractions(storyService);
     }
 
-    // 끼니 사진들로 스토리 렌더를 시작하면 story_id와 rendering 상태를 반환한다.
+    // 끼니로 스토리를 생성하면 합계·photos 데이터를 반환한다.
     @Test
     @DisplayName("스토리 생성 성공 → 200")
     void createStory_success() throws Exception {
-        when(storyService.createStory(eq(USER_ID), any()))
-                .thenReturn(new StoryCreateResponse(10L, "rendering"));
+        when(storyService.createStory(eq(USER_ID), any())).thenReturn(storyResponse());
 
         mockMvc.perform(post("/stories")
                         .header("Authorization", BEARER)
@@ -99,11 +95,12 @@ class StoryControllerTest {
                                 {"kind": "today", "photo_ids": [1, 2], "date": "2026-06-14"}
                                 """))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.story_id").value(10))
-                .andExpect(jsonPath("$.status").value("rendering"));
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.total_kcal").value(640))
+                .andExpect(jsonPath("$.photos[0].photo_url").value("https://cdn/stories/1.png"))
+                .andExpect(jsonPath("$.photos[0].order_idx").value(0));
     }
 
-    // photo_ids가 비어 있으면 요청 검증에서 400을 반환한다.
     @Test
     @DisplayName("스토리 생성 — photo_ids 비어있음 → 400")
     void createStory_validationFails() throws Exception {
@@ -118,39 +115,21 @@ class StoryControllerTest {
         verifyNoInteractions(storyService);
     }
 
-    // 스토리 렌더 진행 상태를 폴링용으로 조회한다.
-    @Test
-    @DisplayName("스토리 상태 조회 성공 → 200")
-    void getStoryStatus_success() throws Exception {
-        when(storyService.getStoryStatus(USER_ID, 1L))
-                .thenReturn(new StoryStatusResponse("done", "https://cdn/stories/1.png"));
-
-        mockMvc.perform(get("/stories/1/status")
-                        .header("Authorization", BEARER))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("done"))
-                .andExpect(jsonPath("$.rendered_url").value("https://cdn/stories/1.png"));
-    }
-
-    // 본인 소유 스토리 단건을 snake_case 응답으로 조회한다.
     @Test
     @DisplayName("스토리 단건 조회 성공 → 200")
     void getStory_success() throws Exception {
-        when(storyService.getStory(USER_ID, 1L))
-                .thenReturn(new StoryResponse(story(), "https://cdn/stories/1.png"));
+        when(storyService.getStory(USER_ID, 1L)).thenReturn(storyResponse());
 
         mockMvc.perform(get("/stories/1")
                         .header("Authorization", BEARER))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(1))
-                .andExpect(jsonPath("$.kind").value("today"))
-                .andExpect(jsonPath("$.status").value("done"))
-                .andExpect(jsonPath("$.rendered_url").value("https://cdn/stories/1.png"));
+                .andExpect(jsonPath("$.total_kcal").value(640))
+                .andExpect(jsonPath("$.photos[0].photo_url").value("https://cdn/stories/1.png"));
     }
 
-    // 존재하지 않는 스토리는 공통 404 오류를 반환한다.
     @Test
-    @DisplayName("스토리 단건 조회 — 스토리 없음 → 404")
+    @DisplayName("스토리 단건 조회 — 없음 → 404")
     void getStory_notFound() throws Exception {
         when(storyService.getStory(USER_ID, 1L))
                 .thenThrow(new BusinessException(ErrorCode.STORY_NOT_FOUND));
@@ -161,7 +140,6 @@ class StoryControllerTest {
                 .andExpect(jsonPath("$.code").value("STORY_NOT_FOUND"));
     }
 
-    // 본인 소유 스토리를 삭제하면 204를 반환한다.
     @Test
     @DisplayName("스토리 삭제 성공 → 204")
     void deleteStory_success() throws Exception {
@@ -173,26 +151,29 @@ class StoryControllerTest {
     }
 
     private PhotoSourceResponse photoSource() {
-        return new PhotoSourceResponse(new com.yumyum.backend.meal.dto.MealSummaryResponse(
-                mealEntry(), "https://photo/1.jpg"));
-    }
-
-    private com.yumyum.backend.meal.domain.MealEntry mealEntry() {
-        com.yumyum.backend.meal.domain.MealEntry entry = new com.yumyum.backend.meal.domain.MealEntry();
+        MealEntry entry = new MealEntry();
         entry.setId(1L);
         entry.setSlot("breakfast");
+        entry.setStatus("done");
         entry.setEatenAt(LocalDateTime.of(2026, 6, 14, 8, 0));
-        return entry;
+        entry.setKcal(400);
+        entry.setCarbG(40f);
+        entry.setProteinG(20f);
+        entry.setFatG(10f);
+        return new PhotoSourceResponse(new MealSummaryResponse(entry, "https://photo/1.jpg"));
     }
 
-    private Story story() {
+    private StoryResponse storyResponse() {
         Story story = new Story();
         story.setId(1L);
         story.setUserId(USER_ID);
         story.setKind("today");
-        story.setStatus("done");
-        story.setRenderedUrl("stories/1.png");
+        story.setStoryDate(LocalDate.of(2026, 6, 14));
+        story.setTotalKcal(640);
+        story.setCarbG(72f);
+        story.setProteinG(38f);
+        story.setFatG(22f);
         story.setCreatedAt(LocalDateTime.of(2026, 6, 10, 12, 0));
-        return story;
+        return new StoryResponse(story, List.of(new StoryPhotoResponse(10L, "https://cdn/stories/1.png", 0)));
     }
 }

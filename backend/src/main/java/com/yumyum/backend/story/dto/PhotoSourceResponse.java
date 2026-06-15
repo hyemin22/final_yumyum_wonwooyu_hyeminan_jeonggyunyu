@@ -23,11 +23,26 @@ public class PhotoSourceResponse {
     @JsonProperty("eaten_at")
     private final LocalDateTime eatenAt;
 
+    private final Integer kcal;
+
+    @JsonProperty("carb_g")
+    private final Float carbG;
+
+    @JsonProperty("protein_g")
+    private final Float proteinG;
+
+    @JsonProperty("fat_g")
+    private final Float fatG;
+
     public PhotoSourceResponse(MealSummaryResponse meal) {
         this.mealEntryId = meal.getId();
         this.slot = meal.getSlot();
         this.slotLabel = meal.getSlotLabel();
         this.photoUrl = meal.getPhotoUrl();
         this.eatenAt = meal.getEatenAt();
+        this.kcal = meal.getKcal();
+        this.carbG = meal.getCarbG();
+        this.proteinG = meal.getProteinG();
+        this.fatG = meal.getFatG();
     }
 }

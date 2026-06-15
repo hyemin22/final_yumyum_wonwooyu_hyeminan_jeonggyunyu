@@ -5,18 +5,27 @@
 <mapper namespace="com.yumyum.backend.story.mapper.StoryMapper">
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO story (user_id, kind, status, rendered_url, created_at)
-        VALUES (#{userId}, #{kind}, #{status}, #{renderedUrl}, NOW())
+        INSERT INTO story (user_id, kind, story_date, total_kcal, carb_g, protein_g, fat_g, created_at)
+        VALUES (#{userId}, #{kind}, #{storyDate}, #{totalKcal}, #{carbG}, #{proteinG}, #{fatG}, NOW())
+    </insert>
+
+    <!-- 선택한 끼니를 표시 순서와 함께 일괄 등록 -->
+    <insert id="insertStoryMeals">
+        INSERT INTO story_meal (story_id, meal_entry_id, order_idx)
+        VALUES
+        <foreach collection="items" item="item" separator=",">
+            (#{storyId}, #{item.mealEntryId}, #{item.orderIdx})
+        </foreach>
     </insert>
 
     <select id="findById" resultType="com.yumyum.backend.story.domain.Story">
-        SELECT id, user_id, kind, status, rendered_url, created_at
+        SELECT id, user_id, kind, story_date, total_kcal, carb_g, protein_g, fat_g, created_at
         FROM story
         WHERE id = #{id}
     </select>
 
     <select id="findByUser" resultType="com.yumyum.backend.story.domain.Story">
-        SELECT id, user_id, kind, status, rendered_url, created_at
+        SELECT id, user_id, kind, story_date, total_kcal, carb_g, protein_g, fat_g, created_at
         FROM story
         WHERE user_id = #{userId}
         <if test="cursor != null">
@@ -26,12 +35,20 @@
         LIMIT #{limit}
     </select>
 
-    <update id="updateStatus">
-        UPDATE story
-        SET status       = #{status},
-            rendered_url = #{renderedUrl}
-        WHERE id = #{id}
-    </update>
+    <!-- 여러 스토리의 사진(끼니 photo_url)을 순서대로 한 번에 조회 — 목록 N+1 방지 -->
+    <select id="findPhotosByStoryIds" resultType="com.yumyum.backend.story.query.StoryPhotoRow">
+        SELECT sm.story_id      AS storyId,
+               sm.meal_entry_id AS mealEntryId,
+               m.photo_url      AS photoKey,
+               sm.order_idx     AS orderIdx
+        FROM story_meal sm
+        JOIN meal_entry m ON m.id = sm.meal_entry_id
+        WHERE sm.story_id IN
+        <foreach collection="storyIds" item="storyId" open="(" separator="," close=")">
+            #{storyId}
+        </foreach>
+        ORDER BY sm.story_id, sm.order_idx
+    </select>
 
     <delete id="delete">
         DELETE FROM story WHERE id = #{id}

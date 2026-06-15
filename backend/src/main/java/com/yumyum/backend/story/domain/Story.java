@@ -4,6 +4,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Getter
@@ -13,7 +14,10 @@ public class Story {
     private Long id;
     private Long userId;
     private String kind;
-    private String status;
-    private String renderedUrl;
+    private LocalDate storyDate;
+    private Integer totalKcal;   // 생성 시점 합계 스냅샷
+    private Float carbG;
+    private Float proteinG;
+    private Float fatG;
     private LocalDateTime createdAt;
 }

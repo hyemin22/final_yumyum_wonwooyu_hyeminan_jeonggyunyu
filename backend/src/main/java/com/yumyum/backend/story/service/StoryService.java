@@ -6,23 +6,24 @@ import com.yumyum.backend.common.storage.PhotoStorage;
 import com.yumyum.backend.meal.dto.MealSummaryResponse;
 import com.yumyum.backend.meal.service.MealService;
 import com.yumyum.backend.story.domain.Story;
+import com.yumyum.backend.story.domain.StoryMeal;
 import com.yumyum.backend.story.dto.PhotoSourceResponse;
 import com.yumyum.backend.story.dto.StoryCreateRequest;
-import com.yumyum.backend.story.dto.StoryCreateResponse;
 import com.yumyum.backend.story.dto.StoryListResponse;
+import com.yumyum.backend.story.dto.StoryPhotoResponse;
 import com.yumyum.backend.story.dto.StoryResponse;
-import com.yumyum.backend.story.dto.StoryStatusResponse;
 import com.yumyum.backend.story.mapper.StoryMapper;
+import com.yumyum.backend.story.query.StoryPhotoRow;
 import com.yumyum.backend.story.support.StoryCursor;
 import com.yumyum.backend.story.support.StoryCursorCodec;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -39,67 +40,58 @@ public class StoryService {
     private final StoryCursorCodec storyCursorCodec;
     private final MealService mealService;
     private final PhotoStorage photoStorage;
-    private final StoryRenderService storyRenderService;
 
-    // 지정한 날짜의 끼니 사진들로 스토리 렌더를 시작하고, 렌더 상태를 즉시 반환한다.
+    // 지정한 날짜에 분석완료(done)·사진 있는 끼니를 스토리 소재로 조회한다.
+    public List<PhotoSourceResponse> getPhotoSources(Long userId, LocalDate date) {
+        return mealService.getMeals(userId, date).stream()
+                .filter(StoryService::isUsableSource)
+                .map(PhotoSourceResponse::new)
+                .toList();
+    }
+
+    // 선택한 끼니로 스토리를 생성한다.
+    // 합계(kcal·탄단지)는 생성 시점 스냅샷으로 고정하고, story + story_meal 저장을 단일 트랜잭션으로 처리한다.
     @Transactional
-    public StoryCreateResponse createStory(Long userId, StoryCreateRequest request) {
+    public StoryResponse createStory(Long userId, StoryCreateRequest request) {
         validateKind(request.getKind());
-        List<String> photoUrls = resolvePhotoUrls(userId, request.getDate(), request.getPhotoIds());
+        List<MealSummaryResponse> meals = resolveSelectedMeals(userId, request.getDate(), request.getPhotoIds());
 
         Story story = new Story();
         story.setUserId(userId);
         story.setKind(request.getKind());
-        story.setStatus("rendering");
+        story.setStoryDate(request.getDate());
+        applyNutritionSnapshot(story, meals);
         storyMapper.insert(story);
 
-        // INSERT 커밋 후 비동기 렌더 시작 — 커밋 전에 시작하면 별도 트랜잭션에서 이 행을 못 찾음
-        Long storyId = story.getId();
-        if (TransactionSynchronizationManager.isSynchronizationActive()) {
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override
-                public void afterCommit() {
-                    storyRenderService.render(storyId, photoUrls);
-                }
-            });
-        } else {
-            storyRenderService.render(storyId, photoUrls);
+        List<StoryMeal> items = new ArrayList<>();
+        List<StoryPhotoResponse> photos = new ArrayList<>();
+        for (int i = 0; i < meals.size(); i++) {
+            MealSummaryResponse meal = meals.get(i);
+            items.add(new StoryMeal(meal.getId(), i));
+            // getMeals가 이미 presigned URL을 내려주므로 그대로 사용
+            photos.add(new StoryPhotoResponse(meal.getId(), meal.getPhotoUrl(), i));
         }
+        storyMapper.insertStoryMeals(story.getId(), items);
 
-        return new StoryCreateResponse(storyId, "rendering");
-    }
-
-    // 본인 소유 스토리의 렌더 상태를 폴링용으로 조회한다. (done일 때 rendered_url 포함)
-    public StoryStatusResponse getStoryStatus(Long userId, Long storyId) {
-        Story story = findOwnedStory(userId, storyId);
-        return new StoryStatusResponse(story.getStatus(), resolveRenderedUrl(story));
-    }
-
-    // 지정한 날짜에 사진이 있는 끼니 목록을 스토리 소재로 조회한다.
-    public List<PhotoSourceResponse> getPhotoSources(Long userId, LocalDate date) {
-        return mealService.getMeals(userId, date).stream()
-                .filter(meal -> meal.getPhotoUrl() != null)
-                .map(PhotoSourceResponse::new)
-                .toList();
+        return new StoryResponse(story, photos);
     }
 
     // 로그인 사용자의 스토리 목록을 최신순으로 페이지네이션 조회한다.
     public StoryListResponse getMyStories(Long userId, String encodedCursor, Integer requestedLimit) {
         int limit = validateLimit(requestedLimit);
-        StoryCursor cursor = storyCursorCodec.decode(encodedCursor);
+        Long cursorId = resolveCursorStoryId(storyCursorCodec.decode(encodedCursor));
 
-        List<Story> stories = new ArrayList<>(storyMapper.findByUser(
-                userId,
-                cursor == null ? null : cursor.getStoryId(),
-                limit + 1));
-
+        List<Story> stories = new ArrayList<>(storyMapper.findByUser(userId, cursorId, limit + 1));
         boolean hasNext = stories.size() > limit;
         if (hasNext) {
             stories.remove(stories.size() - 1);
         }
 
+        Map<Long, List<StoryPhotoResponse>> photosByStory = loadPhotos(
+                stories.stream().map(Story::getId).toList());
+
         List<StoryResponse> items = stories.stream()
-                .map(story -> new StoryResponse(story, resolveRenderedUrl(story)))
+                .map(story -> new StoryResponse(story, photosByStory.getOrDefault(story.getId(), List.of())))
                 .toList();
 
         String nextCursor = hasNext
@@ -112,14 +104,78 @@ public class StoryService {
     // 본인 소유 스토리 단건을 조회한다.
     public StoryResponse getStory(Long userId, Long storyId) {
         Story story = findOwnedStory(userId, storyId);
-        return new StoryResponse(story, resolveRenderedUrl(story));
+        List<StoryPhotoResponse> photos = loadPhotos(List.of(story.getId()))
+                .getOrDefault(story.getId(), List.of());
+        return new StoryResponse(story, photos);
     }
 
-    // 본인 소유 스토리를 삭제한다.
+    // 본인 소유 스토리를 삭제한다. (story_meal은 FK CASCADE로 함께 제거 — S3 정리 불필요)
     @Transactional
     public void deleteStory(Long userId, Long storyId) {
         Story story = findOwnedStory(userId, storyId);
         storyMapper.delete(story.getId());
+    }
+
+    // ---- helpers ----
+
+    private static boolean isUsableSource(MealSummaryResponse meal) {
+        return meal.getPhotoUrl() != null && "done".equals(meal.getStatus());
+    }
+
+    // 선택 끼니의 영양을 합산해 스토리에 스냅샷으로 박는다. (분석완료 끼니지만 값 누락은 0으로 방어)
+    private void applyNutritionSnapshot(Story story, List<MealSummaryResponse> meals) {
+        int kcal = 0;
+        double carb = 0;
+        double protein = 0;
+        double fat = 0;
+        for (MealSummaryResponse meal : meals) {
+            if (meal.getKcal() != null) kcal += meal.getKcal();
+            if (meal.getCarbG() != null) carb += meal.getCarbG();
+            if (meal.getProteinG() != null) protein += meal.getProteinG();
+            if (meal.getFatG() != null) fat += meal.getFatG();
+        }
+        story.setTotalKcal(kcal);
+        story.setCarbG((float) carb);
+        story.setProteinG((float) protein);
+        story.setFatG((float) fat);
+    }
+
+    // photo_ids(=meal_entry_id)가 해당 날짜의 본인 소유·분석완료·사진 있는 끼니인지 검증하고 선택 순서대로 반환한다.
+    // 같은 끼니를 중복 선택하면 거부한다.
+    private List<MealSummaryResponse> resolveSelectedMeals(Long userId, LocalDate date, List<Long> photoIds) {
+        if (new HashSet<>(photoIds).size() != photoIds.size()) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+        Map<Long, MealSummaryResponse> byId = mealService.getMeals(userId, date).stream()
+                .filter(StoryService::isUsableSource)
+                .collect(Collectors.toMap(MealSummaryResponse::getId, meal -> meal));
+
+        List<MealSummaryResponse> selected = new ArrayList<>();
+        for (Long photoId : photoIds) {
+            MealSummaryResponse meal = byId.get(photoId);
+            if (meal == null) {
+                throw new BusinessException(ErrorCode.INVALID_INPUT);
+            }
+            selected.add(meal);
+        }
+        return selected;
+    }
+
+    // 여러 스토리의 사진을 한 번에 조회해 스토리별 순서 리스트로 묶는다. (presigned URL 변환, N+1 방지)
+    private Map<Long, List<StoryPhotoResponse>> loadPhotos(List<Long> storyIds) {
+        if (storyIds.isEmpty()) {
+            return Map.of();
+        }
+        return storyMapper.findPhotosByStoryIds(storyIds).stream()
+                .collect(Collectors.groupingBy(
+                        StoryPhotoRow::getStoryId,
+                        LinkedHashMap::new,
+                        Collectors.mapping(this::toPhotoResponse, Collectors.toList())));
+    }
+
+    // story.rendered 이미지가 아니라, 끼니 photo_url(S3 key)을 presigned URL로 변환해 내려준다.
+    private StoryPhotoResponse toPhotoResponse(StoryPhotoRow row) {
+        return new StoryPhotoResponse(row.getMealEntryId(), photoStorage.toUrl(row.getPhotoKey()), row.getOrderIdx());
     }
 
     // 스토리를 조회하고 본인 소유가 아니면 존재하지 않는 것으로 처리한다.
@@ -131,13 +187,6 @@ public class StoryService {
         return story;
     }
 
-    // story.rendered_url에는 S3 key가 저장됨 → 응답 시 presigned URL로 변환
-    private String resolveRenderedUrl(Story story) {
-        String key = story.getRenderedUrl();
-        return key != null ? photoStorage.toUrl(key) : null;
-    }
-
-    // 스토리 목록 페이지 크기가 허용 범위인지 검증한다.
     private int validateLimit(Integer requestedLimit) {
         int limit = requestedLimit == null ? DEFAULT_LIMIT : requestedLimit;
         if (limit < 1 || limit > MAX_LIMIT) {
@@ -146,31 +195,24 @@ public class StoryService {
         return limit;
     }
 
-    // kind는 today/weekly만 허용한다.
     private void validateKind(String kind) {
         if (!"today".equals(kind) && !"weekly".equals(kind)) {
             throw new BusinessException(ErrorCode.INVALID_INPUT);
         }
     }
 
-    // photo_ids(=meal_entry_id)가 해당 날짜의 본인 소유·사진 있는 끼니인지 검증하고 presigned URL로 변환한다.
-    private List<String> resolvePhotoUrls(Long userId, LocalDate date, List<Long> photoIds) {
-        Map<Long, String> photoUrlByMealId = mealService.getMeals(userId, date).stream()
-                .filter(meal -> meal.getPhotoUrl() != null)
-                .collect(Collectors.toMap(MealSummaryResponse::getId, MealSummaryResponse::getPhotoUrl));
-
-        List<String> photoUrls = new ArrayList<>();
-        for (Long photoId : photoIds) {
-            String url = photoUrlByMealId.get(photoId);
-            if (url == null) {
-                throw new BusinessException(ErrorCode.INVALID_INPUT);
-            }
-            photoUrls.add(url);
+    // 빈/storyId 없는(또는 0 이하) 커서는 첫 페이지 반복 조회를 막기 위해 거부한다.
+    private Long resolveCursorStoryId(StoryCursor cursor) {
+        if (cursor == null) {
+            return null;
         }
-        return photoUrls;
+        Long storyId = cursor.getStoryId();
+        if (storyId == null || storyId <= 0) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+        return storyId;
     }
 
-    // 마지막 스토리 ID로 다음 페이지 커서를 만든다.
     private StoryCursor createCursor(Story story) {
         StoryCursor cursor = new StoryCursor();
         cursor.setStoryId(story.getId());

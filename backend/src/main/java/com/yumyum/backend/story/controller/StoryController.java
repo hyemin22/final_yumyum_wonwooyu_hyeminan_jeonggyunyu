@@ -2,9 +2,7 @@ package com.yumyum.backend.story.controller;
 
 import com.yumyum.backend.story.dto.PhotoSourceResponse;
 import com.yumyum.backend.story.dto.StoryCreateRequest;
-import com.yumyum.backend.story.dto.StoryCreateResponse;
 import com.yumyum.backend.story.dto.StoryResponse;
-import com.yumyum.backend.story.dto.StoryStatusResponse;
 import com.yumyum.backend.story.service.StoryService;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
@@ -40,20 +38,12 @@ public class StoryController {
         return ResponseEntity.ok(storyService.getPhotoSources(userId, date));
     }
 
-    // 끼니 사진들로 스토리 렌더를 시작하고 { story_id, status:"rendering" }을 즉시 반환한다.
+    // 선택한 끼니로 스토리를 생성하고 데이터(합계·photos)를 즉시 반환한다.
     @PostMapping
-    public ResponseEntity<StoryCreateResponse> createStory(
+    public ResponseEntity<StoryResponse> createStory(
             @AuthenticationPrincipal Long userId,
             @Valid @RequestBody StoryCreateRequest request) {
         return ResponseEntity.ok(storyService.createStory(userId, request));
-    }
-
-    // 스토리 렌더 진행 상태를 폴링용으로 조회한다. (done일 때 rendered_url 포함)
-    @GetMapping("/{storyId}/status")
-    public ResponseEntity<StoryStatusResponse> getStoryStatus(
-            @AuthenticationPrincipal Long userId,
-            @PathVariable Long storyId) {
-        return ResponseEntity.ok(storyService.getStoryStatus(userId, storyId));
     }
 
     // 본인 소유 스토리 단건을 조회한다.
