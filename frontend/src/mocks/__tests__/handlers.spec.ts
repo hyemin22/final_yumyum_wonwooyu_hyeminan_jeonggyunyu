@@ -78,3 +78,131 @@ describe('유효성 위반', () => {
     expect(typeof data.detail).toBe('string')
   })
 })
+
+// ── 끼니 items CRUD — 총량 재산출 ─────────────────────────────────────────────
+
+/** POST /meals로 끼니를 생성하고 mealId를 반환한다.
+ *  File을 포함해 jsdom/undici 파서 비호환 예외를 유발 → handlers.ts catch 분기로
+ *  본문 검증을 건너뛰고 createMeal() 기본값으로 생성된다. */
+async function createMealId(): Promise<number> {
+  const form = new FormData()
+  form.append('photo', new File(['x'], 'test.jpg', { type: 'image/jpeg' }))
+  const res = await fetch(`${BASE}/meals`, { method: 'POST', body: form })
+  const data = await res.json()
+  return data.meal_id as number
+}
+
+describe('POST /meals/:mealId/items — 항목 추가 + 총량 갱신', () => {
+  beforeEach(() => resetDb())
+
+  it('food_id 있는 항목 추가 시 영양 계산 후 끼니 총량이 갱신된다', async () => {
+    const mealId = await createMealId()
+
+    // 닭가슴살 200g (food_id:1, 100g 기준 110kcal) 추가
+    const addRes = await req('POST', `/meals/${mealId}/items`, {
+      food_id: 1,
+      name: '닭가슴살',
+      grams: 200,
+    })
+    expect(addRes.status).toBe(201)
+    const item = await addRes.json()
+    expect(item.kcal).toBe(220) // 110 * 2
+
+    // 끼니 총량이 갱신됐는지 확인
+    const mealRes = await req('GET', `/meals/${mealId}`)
+    const meal = await mealRes.json()
+    // 초기 현미밥(310kcal) + 닭가슴살 200g(220kcal) = 530
+    expect(meal.kcal).toBe(530)
+    expect(meal.items).toHaveLength(2)
+  })
+
+  it('존재하지 않는 끼니에 항목 추가 시 404를 반환한다', async () => {
+    const res = await req('POST', '/meals/9999/items', { name: '테스트', grams: 100 })
+    expect(res.status).toBe(404)
+  })
+})
+
+describe('PATCH /meals/:mealId/items/:itemId — grams 수정 + 총량 갱신', () => {
+  beforeEach(() => resetDb())
+
+  it('food_id 항목 grams 수정 시 영양 재계산 + 총량 갱신된다', async () => {
+    const mealId = await createMealId()
+    // food_id:2(현미밥, 100g=148kcal) 항목 추가 후 grams 수정
+    await req('POST', `/meals/${mealId}/items`, { food_id: 2, name: '현미밥', grams: 100 })
+
+    // id:2가 방금 추가된 food 항목 (itemSeq 2)
+    const patchRes = await req('PATCH', `/meals/${mealId}/items/2`, { grams: 200 })
+    expect(patchRes.status).toBe(200)
+    const updated = await patchRes.json()
+    expect(updated.grams).toBe(200)
+    expect(updated.kcal).toBe(296) // 148 * 2
+
+    const mealRes = await req('GET', `/meals/${mealId}`)
+    const meal = await mealRes.json()
+    // 현미밥(초기, AI, 310) + 현미밥(food, 200g=296) = 606
+    expect(meal.kcal).toBe(606)
+  })
+
+  it('AI 항목(food_id null) grams 수정 시 영양 스냅샷이 유지된다', async () => {
+    const mealId = await createMealId()
+    // 초기 항목(id:1, AI 현미밥 210g, kcal:310) grams만 수정
+    const patchRes = await req('PATCH', `/meals/${mealId}/items/1`, { grams: 300 })
+    expect(patchRes.status).toBe(200)
+    const updated = await patchRes.json()
+    expect(updated.grams).toBe(300)
+    expect(updated.kcal).toBe(310) // 스냅샷 유지
+  })
+})
+
+describe('DELETE /meals/:mealId/items/:itemId — 항목 삭제 + 총량 갱신', () => {
+  beforeEach(() => resetDb())
+
+  it('항목 삭제 후 끼니 총량이 감소한다', async () => {
+    const mealId = await createMealId()
+    // 초기 항목(id:1) 삭제
+    const delRes = await req('DELETE', `/meals/${mealId}/items/1`)
+    expect(delRes.status).toBe(204)
+
+    const mealRes = await req('GET', `/meals/${mealId}`)
+    const meal = await mealRes.json()
+    expect(meal.items).toHaveLength(0)
+    // 항목 없으면 영양 total은 null (실 DB는 비어있으므로 undefined/null)
+    expect(meal.kcal).toBeNull()
+  })
+
+  it('존재하지 않는 항목 삭제 시 404를 반환한다', async () => {
+    const mealId = await createMealId()
+    const res = await req('DELETE', `/meals/${mealId}/items/9999`)
+    expect(res.status).toBe(404)
+  })
+})
+
+describe('GET /foods/search — 음식 DB 검색', () => {
+  it('q로 부분일치 검색 결과를 반환한다', async () => {
+    const res = await req('GET', '/foods/search?q=닭가슴살')
+    expect(res.status).toBe(200)
+    const data = await res.json()
+    expect(data.items.length).toBeGreaterThan(0)
+    expect(data.items.every((f: { name: string }) => f.name.includes('닭가슴살'))).toBe(true)
+    expect(typeof data.next_cursor === 'string' || data.next_cursor === null).toBe(true)
+  })
+
+  it('q가 빈 문자열이면 400을 반환한다', async () => {
+    const res = await req('GET', '/foods/search?q=')
+    expect(res.status).toBe(400)
+  })
+
+  it('cursor로 다음 페이지를 조회한다', async () => {
+    // 닭을 검색하면 "닭가슴살"과 "닭가슴살 슬라이스" 2건 → limit=1이면 cursor 생성
+    const first = await req('GET', '/foods/search?q=닭&limit=1')
+    const data1 = await first.json()
+    expect(data1.items).toHaveLength(1)
+    expect(data1.next_cursor).not.toBeNull()
+
+    const second = await req('GET', `/foods/search?q=닭&limit=1&cursor=${data1.next_cursor}`)
+    const data2 = await second.json()
+    expect(data2.items).toHaveLength(1)
+    expect(data2.items[0].id).not.toBe(data1.items[0].id)
+    expect(data2.next_cursor).toBeNull()
+  })
+})

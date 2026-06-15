@@ -10,7 +10,16 @@
  *   macro_g: carb = target_kcal * 0.50 / 4, protein = / 4, fat = / 9
  */
 import { http, HttpResponse } from 'msw'
-import { currentUser, createMeal, getMealRecord, tickMealStatus } from './db'
+import {
+  currentUser,
+  createMeal,
+  getMealRecord,
+  tickMealStatus,
+  addMealItem,
+  patchMealItem,
+  deleteMealItem,
+  searchFoodsDb,
+} from './db'
 import type { DbUser } from './db'
 
 const BASE = import.meta.env.VITE_API_BASE_URL
@@ -145,23 +154,79 @@ export const handlers = [
       photo_url: 'https://example.test/meal.jpg',
       status: meal.status,
       eaten_at: meal.eaten_at,
-      kcal: 520,
-      carb_g: 60,
-      protein_g: 30,
-      fat_g: 18,
-      items: [
-        {
-          id: 1,
-          food_id: null,
-          name: '현미밥',
-          grams: 210,
-          kcal: 310,
-          carb_g: 68,
-          protein_g: 6,
-          fat_g: 2,
-          is_ai_estimated: true,
-        },
-      ],
+      kcal: meal.kcal,
+      carb_g: meal.carb_g,
+      protein_g: meal.protein_g,
+      fat_g: meal.fat_g,
+      items: meal.items.map((it) => ({
+        id: it.id,
+        food_id: it.food_id,
+        name: it.name,
+        grams: it.grams,
+        kcal: it.kcal,
+        carb_g: it.carb_g,
+        protein_g: it.protein_g,
+        fat_g: it.fat_g,
+        is_ai_estimated: it.is_ai_estimated,
+      })),
     })
+  }),
+
+  // ── items CRUD ─────────────────────────────────────────────────────────────
+  http.post(`${BASE}/meals/:mealId/items`, async ({ params, request }) => {
+    const mealId = Number(params.mealId)
+    if (!getMealRecord(mealId)) return problemDetail('NOT_FOUND', '끼니를 찾을 수 없습니다.', 404)
+    const body = (await request.json()) as { food_id?: number; name: string; grams: number }
+    const item = addMealItem(mealId, body)
+    if (!item) return problemDetail('NOT_FOUND', '끼니를 찾을 수 없습니다.', 404)
+    return HttpResponse.json(
+      {
+        id: item.id,
+        food_id: item.food_id,
+        name: item.name,
+        grams: item.grams,
+        kcal: item.kcal,
+        carb_g: item.carb_g,
+        protein_g: item.protein_g,
+        fat_g: item.fat_g,
+        is_ai_estimated: item.is_ai_estimated,
+      },
+      { status: 201 },
+    )
+  }),
+
+  http.patch(`${BASE}/meals/:mealId/items/:itemId`, async ({ params, request }) => {
+    const mealId = Number(params.mealId)
+    const itemId = Number(params.itemId)
+    const body = (await request.json()) as { grams: number }
+    const item = patchMealItem(mealId, itemId, body.grams)
+    if (!item) return problemDetail('NOT_FOUND', '항목을 찾을 수 없습니다.', 404)
+    return HttpResponse.json({
+      id: item.id,
+      food_id: item.food_id,
+      name: item.name,
+      grams: item.grams,
+      kcal: item.kcal,
+      carb_g: item.carb_g,
+      protein_g: item.protein_g,
+      fat_g: item.fat_g,
+      is_ai_estimated: item.is_ai_estimated,
+    })
+  }),
+
+  http.delete(`${BASE}/meals/:mealId/items/:itemId`, ({ params }) => {
+    const deleted = deleteMealItem(Number(params.mealId), Number(params.itemId))
+    if (!deleted) return problemDetail('NOT_FOUND', '항목을 찾을 수 없습니다.', 404)
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  // ── 음식 DB 검색 ─────────────────────────────────────────────────────────────
+  http.get(`${BASE}/foods/search`, ({ request }) => {
+    const url = new URL(request.url)
+    const q = url.searchParams.get('q') ?? ''
+    if (!q.trim()) return problemDetail('INVALID_Q', 'q는 필수이며 비어있으면 안 됩니다.', 400)
+    const cursor = url.searchParams.get('cursor')
+    const limit = Math.min(parseInt(url.searchParams.get('limit') ?? '20', 10), 50)
+    return HttpResponse.json(searchFoodsDb(q, cursor, limit))
   }),
 ]

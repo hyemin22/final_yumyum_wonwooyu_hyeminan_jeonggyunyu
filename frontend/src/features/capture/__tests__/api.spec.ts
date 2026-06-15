@@ -2,9 +2,9 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { http as mswHttp, HttpResponse } from 'msw'
 import { server } from '@/mocks/server'
-import { captureApi, toMeal, composeEatenAt, buildFormData } from '../api'
+import { captureApi, toMeal, toFood, composeEatenAt, buildFormData } from '../api'
 import { isApiError } from '@/shared/services/http'
-import type { MealDetailDto } from '../types'
+import type { MealDetailDto, FoodDto } from '../types'
 
 const BASE = 'http://localhost:3000'
 
@@ -85,6 +85,36 @@ describe('buildFormData', () => {
     expect(fd.get('eaten_at')).toMatch(/^\d{4}-\d{2}-\d{2}T12:30:00$/)
     expect(fd.get('photo')).toBeInstanceOf(File)
     expect(fd.get('slot_label')).toBeNull()
+  })
+})
+
+describe('toFood — 음식 DTO 매퍼', () => {
+  function foodDto(overrides: Partial<FoodDto> = {}): FoodDto {
+    return {
+      id: 10,
+      name: '닭가슴살',
+      brand: null,
+      kcal: 110,
+      carb_g: 0,
+      protein_g: 23,
+      fat_g: 1,
+      ...overrides,
+    }
+  }
+
+  it('평면 영양값 → 중첩 nutrition(100g 기준)', () => {
+    const food = toFood(foodDto())
+    expect(food.id).toBe(10)
+    expect(food.name).toBe('닭가슴살')
+    expect(food.brand).toBeNull()
+    expect(food.nutrition).toEqual({ kcal: 110, carbG: 0, proteinG: 23, fatG: 1 })
+  })
+
+  it('브랜드·nullable 영양값을 그대로 통과시킨다', () => {
+    const food = toFood(foodDto({ brand: '하림', kcal: null, fat_g: null }))
+    expect(food.brand).toBe('하림')
+    expect(food.nutrition.kcal).toBeNull()
+    expect(food.nutrition.fatG).toBeNull()
   })
 })
 
