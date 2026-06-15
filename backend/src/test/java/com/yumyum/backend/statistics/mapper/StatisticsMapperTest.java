@@ -23,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @MybatisTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Testcontainers
+@Testcontainers(disabledWithoutDocker = true)
 @Sql(scripts = {
         "classpath:sql/statistics-schema.sql",
         "classpath:sql/statistics-data.sql"
