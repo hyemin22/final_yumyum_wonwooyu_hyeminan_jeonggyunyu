@@ -9,6 +9,7 @@ import org.apache.ibatis.annotations.Param;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Mapper
 public interface StatisticsMapper {
@@ -55,4 +56,32 @@ public interface StatisticsMapper {
             @Param("userId") Long userId,
             @Param("year") int year,
             @Param("month") int month);
+
+    // 사용자의 지정 날짜 일간 통계를 조회한다.
+    DailySummary findDailySummary(
+            @Param("userId") Long userId,
+            @Param("day") LocalDate day);
+
+    // 지정 기간의 일간 통계를 날짜순으로 조회한다.
+    List<DailySummary> findDailySummaries(
+            @Param("userId") Long userId,
+            @Param("start") LocalDate start,
+            @Param("end") LocalDate end);
+
+    // 사용자의 월요일 기준 주간 통계를 조회한다.
+    WeeklySummary findWeeklySummary(
+            @Param("userId") Long userId,
+            @Param("weekStart") LocalDate weekStart);
+
+    // 사용자의 지정 연월 통계를 조회한다.
+    MonthlySummary findMonthlySummary(
+            @Param("userId") Long userId,
+            @Param("year") int year,
+            @Param("month") int month);
+
+    // 지정 연월 범위의 월간 통계를 시간순으로 조회한다.
+    List<MonthlySummary> findMonthlySummaries(
+            @Param("userId") Long userId,
+            @Param("startPeriod") int startPeriod,
+            @Param("endPeriod") int endPeriod);
 }
