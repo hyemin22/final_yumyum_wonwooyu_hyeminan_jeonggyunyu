@@ -1,6 +1,7 @@
 # 프론트 페이지 구현 체크리스트
 
 기반: `docs/prototype/f5-standalone.html` · 페이지별 상세는 `docs/design-pages-spec/` 참조.
+프로토타입 화면 캡처(ground truth)·UI 정합성은 [`design-pages-spec/_prototype-realign.md`](design-pages-spec/_prototype-realign.md) 참조.
 
 **범례**
 
