@@ -23,7 +23,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -234,21 +233,19 @@ class ChatServiceTest {
         verifyNoInteractions(chatTurnGuard, chatMessageWriter, chatAnswerer);
     }
 
-    // 사용자 메시지를 저장하고, 레시피·이력 컨텍스트로 AI 응답을 생성해 함께 저장한다.
-    // GMS 호출은 트랜잭션 밖에서 수행하므로, 저장은 ChatMessageWriter를 통해 질문→답변 순으로 이뤄진다.
+    // 레시피·이력 컨텍스트로 AI 응답을 생성하고, 성공하면 질문과 답변을 한 트랜잭션으로 함께 저장한다.
+    // 현재 질문은 저장 전이지만 메모리 컨텍스트의 마지막 메시지로 AI에 전달된다.
     @Test
-    @DisplayName("메시지 전송 성공 — 사용자 질문과 AI 응답을 순서대로 저장한다")
+    @DisplayName("메시지 전송 성공 — AI 응답 생성 후 질문과 답변을 함께 저장한다")
     void sendMessage_success() {
         when(chatSessionMapper.findById(5L)).thenReturn(session(5L, 3L, 1L));
         when(chatTurnGuard.runExclusively(eq(5L), any()))
                 .thenAnswer(invocation -> ((Supplier<?>) invocation.getArgument(1)).get());
         when(recipeService.getRecipeDetail(1L, 3L)).thenReturn(recipeDetail());
         when(chatMessageMapper.findRecentBySession(5L, 20))
-                .thenReturn(List.of(message(100L, "user", "재료가 뭐야?")));
+                .thenReturn(List.of(message(100L, "assistant", "이전 답변")));
         when(chatAnswerer.answer(any())).thenReturn("AI 응답");
-        when(chatMessageWriter.save(5L, "user", "재료가 뭐야?"))
-                .thenReturn(message(101L, "user", "재료가 뭐야?"));
-        when(chatMessageWriter.save(5L, "assistant", "AI 응답"))
+        when(chatMessageWriter.saveTurn(5L, "재료가 뭐야?", "AI 응답"))
                 .thenReturn(message(102L, "assistant", "AI 응답"));
 
         ChatMessageResponse result = chatService.sendMessage(3L, 5L, sendRequest("재료가 뭐야?"));
@@ -256,10 +253,8 @@ class ChatServiceTest {
         assertThat(result.getRole()).isEqualTo("assistant");
         assertThat(result.getContent()).isEqualTo("AI 응답");
 
-        // 질문을 먼저 저장하고, AI 답변을 나중에 저장한다 (각각 독립 트랜잭션)
-        InOrder inOrder = inOrder(chatMessageWriter);
-        inOrder.verify(chatMessageWriter).save(5L, "user", "재료가 뭐야?");
-        inOrder.verify(chatMessageWriter).save(5L, "assistant", "AI 응답");
+        // 질문과 답변을 한 번에 저장한다 (AI 성공 후 단일 트랜잭션)
+        verify(chatMessageWriter).saveTurn(5L, "재료가 뭐야?", "AI 응답");
 
         ArgumentCaptor<ChatContext> contextCaptor = ArgumentCaptor.forClass(ChatContext.class);
         verify(chatAnswerer).answer(contextCaptor.capture());
@@ -268,6 +263,28 @@ class ChatServiceTest {
         assertThat(context.getIngredients()).containsExactly("김치 200.0g");
         assertThat(context.getSteps()).containsExactly("김치를 볶는다");
         assertThat(context.getQuestion()).isEqualTo("재료가 뭐야?");
+        // 이전 이력 + 현재 질문(메모리상 추가)이 함께 전달된다
+        assertThat(context.getHistory()).hasSize(2);
+    }
+
+    // AI 호출이 실패하면 질문도 답변도 저장하지 않는다. (답변 없는 고아 질문·재시도 중복 방지)
+    @Test
+    @DisplayName("메시지 전송 — AI 호출 실패 시 질문·답변 모두 저장하지 않는다")
+    void sendMessage_aiFailure_savesNothing() {
+        when(chatSessionMapper.findById(5L)).thenReturn(session(5L, 3L, 1L));
+        when(chatTurnGuard.runExclusively(eq(5L), any()))
+                .thenAnswer(invocation -> ((Supplier<?>) invocation.getArgument(1)).get());
+        when(recipeService.getRecipeDetail(1L, 3L)).thenReturn(recipeDetail());
+        when(chatMessageMapper.findRecentBySession(5L, 20)).thenReturn(List.of());
+        when(chatAnswerer.answer(any()))
+                .thenThrow(new BusinessException(ErrorCode.AI_RESPONSE_FAILED));
+
+        assertThatThrownBy(() -> chatService.sendMessage(3L, 5L, sendRequest("재료가 뭐야?")))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.AI_RESPONSE_FAILED);
+
+        verifyNoInteractions(chatMessageWriter);
     }
 
     // 같은 세션이 처리 중이면(락 거부) 저장·AI 호출 없이 CHAT_IN_PROGRESS로 거부된다.

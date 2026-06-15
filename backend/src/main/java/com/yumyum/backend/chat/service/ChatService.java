@@ -101,10 +101,11 @@ public class ChatService {
         return new ChatMessageListResponse(items, nextCursor);
     }
 
-    // 사용자 질문을 저장하고 AI 응답을 생성해 함께 저장한 뒤 응답 메시지를 반환한다.
+    // 사용자 질문으로 AI 응답을 생성하고, 성공하면 질문과 답변을 함께 저장한 뒤 응답 메시지를 반환한다.
     // 느린 GMS 호출이 DB 커넥션을 점유하지 않도록 트랜잭션 밖에서 호출하고(NOT_SUPPORTED),
-    // 질문/답변 저장은 ChatMessageWriter의 짧은 독립 트랜잭션으로 분리한다.
-    // 같은 세션의 답변 생성을 직렬화해(처리 중이면 409) 질문·답변 저장 순서가 뒤섞이지 않게 한다.
+    // 질문은 AI 호출 전 메모리 컨텍스트에만 추가한다 — 호출이 실패하면 아무것도 저장되지 않아
+    // 답변 없는 고아 질문이 남거나 재시도 시 질문이 중복 저장되지 않는다.
+    // 같은 세션의 답변 생성을 직렬화한다(처리 중이면 409).
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public ChatMessageResponse sendMessage(
             Long userId,
@@ -116,14 +117,13 @@ public class ChatService {
                 () -> generateAnswer(session, request.getContent()));
     }
 
-    // 한 턴을 처리한다: 질문 저장 → (트랜잭션 밖) AI 답변 생성 → 답변 저장.
+    // 한 턴을 처리한다: 질문을 메모리 컨텍스트에 추가 → (트랜잭션 밖) AI 답변 생성 → 성공 시 질문·답변을 함께 저장.
     private ChatMessageResponse generateAnswer(ChatSession session, String question) {
-        chatMessageWriter.save(session.getId(), "user", question);
-
-        ChatContext context = buildContext(session);
+        ChatContext context = buildContext(session, question);
         String answer = chatAnswerer.answer(context);
 
-        ChatMessage assistantMessage = chatMessageWriter.save(session.getId(), "assistant", answer);
+        ChatMessage assistantMessage =
+                chatMessageWriter.saveTurn(session.getId(), question, answer);
         return new ChatMessageResponse(assistantMessage);
     }
 
@@ -136,8 +136,9 @@ public class ChatService {
         return session;
     }
 
-    // 레시피 정보와 최근 대화 이력을 묶어 AI 응답 생성에 필요한 컨텍스트를 구성한다.
-    private ChatContext buildContext(ChatSession session) {
+    // 레시피 정보와 최근 대화 이력에 현재 질문을 더해 AI 응답 생성용 컨텍스트를 구성한다.
+    // 현재 질문은 아직 저장 전이므로(답변 성공 후 함께 저장) 메모리상 history 끝(가장 최근)에 추가한다.
+    private ChatContext buildContext(ChatSession session, String question) {
         RecipeDetailResponse recipe =
                 recipeService.getRecipeDetail(session.getRecipeId(), session.getUserId());
 
@@ -152,12 +153,22 @@ public class ChatService {
         List<ChatMessage> history = new ArrayList<>(
                 chatMessageMapper.findRecentBySession(session.getId(), MAX_HISTORY));
         Collections.reverse(history);
+        history.add(transientUserMessage(session.getId(), question));
 
         return new ChatContext(
                 recipe.getTitle(),
                 ingredients,
                 steps,
                 history);
+    }
+
+    // 아직 저장하지 않은 현재 질문을 컨텍스트 전달용 메시지로 만든다.
+    private ChatMessage transientUserMessage(Long sessionId, String content) {
+        ChatMessage message = new ChatMessage();
+        message.setSessionId(sessionId);
+        message.setRole("user");
+        message.setContent(content);
+        return message;
     }
 
     private String formatIngredient(RecipeIngredientResponse ingredient) {
