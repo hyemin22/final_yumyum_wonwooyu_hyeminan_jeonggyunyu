@@ -4,6 +4,11 @@
 
 <mapper namespace="com.yumyum.backend.story.mapper.StoryMapper">
 
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO story (user_id, kind, status, rendered_url, created_at)
+        VALUES (#{userId}, #{kind}, #{status}, #{renderedUrl}, NOW())
+    </insert>
+
     <select id="findById" resultType="com.yumyum.backend.story.domain.Story">
         SELECT id, user_id, kind, status, rendered_url, created_at
         FROM story
@@ -20,6 +25,13 @@
         ORDER BY id DESC
         LIMIT #{limit}
     </select>
+
+    <update id="updateStatus">
+        UPDATE story
+        SET status       = #{status},
+            rendered_url = #{renderedUrl}
+        WHERE id = #{id}
+    </update>
 
     <delete id="delete">
         DELETE FROM story WHERE id = #{id}
