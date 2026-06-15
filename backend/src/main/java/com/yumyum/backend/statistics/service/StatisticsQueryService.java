@@ -8,22 +8,30 @@ import com.yumyum.backend.statistics.domain.DailySummary;
 import com.yumyum.backend.statistics.domain.MonthlySummary;
 import com.yumyum.backend.statistics.domain.WeeklySummary;
 import com.yumyum.backend.statistics.dto.DailySummaryResponse;
+import com.yumyum.backend.statistics.dto.MealTimeItemResponse;
+import com.yumyum.backend.statistics.dto.MealTimesResponse;
 import com.yumyum.backend.statistics.dto.MonthlySummaryResponse;
 import com.yumyum.backend.statistics.dto.MonthlyTrendResponse;
 import com.yumyum.backend.statistics.dto.NutritionResponse;
+import com.yumyum.backend.statistics.dto.TopFoodItemResponse;
+import com.yumyum.backend.statistics.dto.TopFoodsResponse;
 import com.yumyum.backend.statistics.dto.WeeklySummaryResponse;
 import com.yumyum.backend.statistics.mapper.StatisticsMapper;
+import com.yumyum.backend.statistics.query.MealTimeAggregate;
+import com.yumyum.backend.statistics.query.TopFoodAggregate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.LongStream;
 
 @Service
@@ -32,6 +40,8 @@ import java.util.stream.LongStream;
 public class StatisticsQueryService {
 
     private static final int TREND_MONTH_COUNT = 6;
+    private static final List<String> MEAL_TIME_SLOTS =
+            List.of("breakfast", "lunch", "dinner");
 
     private final StatisticsMapper statisticsMapper;
     private final UserMapper userMapper;
@@ -104,6 +114,60 @@ public class StatisticsQueryService {
                 summary == null ? null : summary.getBalanceScore(),
                 createCalendar(requestedMonth, dailySummaries, user),
                 createTrends(userId, requestedMonth));
+    }
+
+    // 요청 월에 가장 자주 먹은 음식 다섯 개를 조회한다.
+    public TopFoodsResponse getTopFoods(
+            Long userId,
+            int year,
+            int month) {
+        validateMonth(month);
+        findUser(userId);
+
+        YearMonth yearMonth = YearMonth.of(year, month);
+        List<TopFoodAggregate> aggregates =
+                statisticsMapper.findTopFoods(
+                        userId,
+                        yearMonth.atDay(1).atStartOfDay(),
+                        yearMonth.plusMonths(1)
+                                .atDay(1).atStartOfDay());
+
+        List<TopFoodItemResponse> items =
+                IntStream.range(0, aggregates.size())
+                        .mapToObj(index -> new TopFoodItemResponse(
+                                index + 1,
+                                aggregates.get(index)))
+                        .toList();
+
+        return new TopFoodsResponse(year, month, items);
+    }
+
+    // 요청 월의 아침·점심·저녁 평균 식사 시각을 조회한다.
+    public MealTimesResponse getMealTimes(
+            Long userId,
+            int year,
+            int month) {
+        validateMonth(month);
+        findUser(userId);
+
+        YearMonth yearMonth = YearMonth.of(year, month);
+        Map<String, MealTimeAggregate> aggregatesBySlot =
+                statisticsMapper.aggregateMealTimes(
+                                userId,
+                                yearMonth.atDay(1).atStartOfDay(),
+                                yearMonth.plusMonths(1)
+                                        .atDay(1).atStartOfDay())
+                        .stream()
+                        .collect(Collectors.toMap(
+                                MealTimeAggregate::getSlot,
+                                Function.identity()));
+
+        List<MealTimeItemResponse> items = MEAL_TIME_SLOTS.stream()
+                .map(slot -> createMealTimeResponse(
+                        slot, aggregatesBySlot.get(slot)))
+                .toList();
+
+        return new MealTimesResponse(year, month, items);
     }
 
     // 일간 통계 목록을 날짜 기준 조회 맵으로 변환한다.
@@ -234,6 +298,26 @@ public class StatisticsQueryService {
                 recordedDays,
                 averageKcal,
                 summary == null ? null : summary.getBalanceScore());
+    }
+
+    // 평균 분을 24시간 형식의 시각으로 변환하고 빈 유형을 보정한다.
+    private MealTimeItemResponse createMealTimeResponse(
+            String slot,
+            MealTimeAggregate aggregate) {
+        if (aggregate == null) {
+            return new MealTimeItemResponse(slot, null, 0);
+        }
+
+        int minute = Math.floorMod(
+                aggregate.getAverageMinute(), 24 * 60);
+        LocalTime averageTime = LocalTime.of(
+                minute / 60,
+                minute % 60);
+
+        return new MealTimeItemResponse(
+                slot,
+                averageTime,
+                aggregate.getMealCount());
     }
 
     // 연월을 Mapper 범위 비교에 사용할 YYYYMM 정수로 변환한다.
