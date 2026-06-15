@@ -11,6 +11,7 @@ import com.yumyum.backend.meal.mapper.MealEntryMapper;
 import com.yumyum.backend.meal.mapper.MealFoodItemMapper;
 import com.yumyum.backend.common.storage.PhotoStorage;
 import com.yumyum.backend.common.storage.PhotoValidator;
+import com.yumyum.backend.statistics.service.SummaryAggregationService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,7 +20,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.*;
@@ -29,21 +32,39 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class MealServiceTest {
 
+    private static final ZoneId SEOUL_ZONE = ZoneId.of("Asia/Seoul");
+
     @Mock MealEntryMapper mealEntryMapper;
     @Mock MealFoodItemMapper mealFoodItemMapper;
     @Mock FoodMapper foodMapper;
     @Mock PhotoStorage photoStorage;
     @Mock PhotoValidator photoValidator;
     @Mock MealAnalysisService mealAnalysisService;
+    @Mock SummaryAggregationService summaryAggregationService;
     @InjectMocks MealService mealService;
 
+    // 서울 기준 오늘 식사 시간을 반환한다.
+    private LocalDateTime todayAtNoon() {
+        return LocalDate.now(SEOUL_ZONE).atTime(12, 0);
+    }
+
+    // 서울 기준 오늘 날짜의 테스트용 식사를 생성한다.
     private MealEntry mealEntry(long id, long userId, String status) {
+        return mealEntry(id, userId, status, todayAtNoon());
+    }
+
+    // 지정한 날짜와 시간의 테스트용 식사를 생성한다.
+    private MealEntry mealEntry(
+            long id,
+            long userId,
+            String status,
+            LocalDateTime eatenAt) {
         MealEntry entry = new MealEntry();
         entry.setId(id);
         entry.setUserId(userId);
         entry.setStatus(status);
         entry.setSlot("breakfast");
-        entry.setEatenAt(LocalDateTime.now());
+        entry.setEatenAt(eatenAt);
         return entry;
     }
 
@@ -83,7 +104,7 @@ class MealServiceTest {
             return null;
         }).when(mealEntryMapper).insert(any());
 
-        MealCreateResponse res = mealService.registerMeal(1L, photo, "lunch", null, LocalDateTime.now());
+        MealCreateResponse res = mealService.registerMeal(1L, photo, "lunch", null, todayAtNoon());
 
         assertThat(res.getMealId()).isEqualTo(10L);
         assertThat(res.getStatus()).isEqualTo("analyzing");
@@ -99,7 +120,7 @@ class MealServiceTest {
         when(photoStorage.store(eq(photo), anyString(), eq("JPEG"))).thenReturn("meals/1/abc.jpg");
         doThrow(new RuntimeException("DB 오류")).when(mealEntryMapper).insert(any());
 
-        assertThatThrownBy(() -> mealService.registerMeal(1L, photo, "lunch", null, LocalDateTime.now()))
+        assertThatThrownBy(() -> mealService.registerMeal(1L, photo, "lunch", null, todayAtNoon()))
                 .isInstanceOf(RuntimeException.class);
 
         verify(photoStorage).delete("meals/1/abc.jpg");
@@ -348,5 +369,201 @@ class MealServiceTest {
 
         verify(mealFoodItemMapper).delete(20L);
         verify(mealEntryMapper).updateFields(any());
+    }
+
+    @Test
+    @DisplayName("식사 삭제 후 해당 날짜 통계를 재집계한다")
+    void deleteMeal_recalculatesStatistics() {
+        MealEntry entry = mealEntry(1L, 1L, "done");
+        when(mealEntryMapper.findById(1L)).thenReturn(entry);
+
+        mealService.deleteMeal(1L, 1L);
+
+        verify(summaryAggregationService).recalculateForDate(
+                1L, entry.getEatenAt().toLocalDate());
+    }
+
+    @Test
+    @DisplayName("음식 추가 후 해당 날짜 통계를 재집계한다")
+    void addItem_recalculatesStatistics() {
+        MealEntry entry = mealEntry(1L, 1L, "done");
+        when(mealEntryMapper.findById(1L)).thenReturn(entry);
+        when(mealFoodItemMapper.findByMealEntryId(1L)).thenReturn(List.of());
+
+        AddMealItemRequest request = new AddMealItemRequest();
+        request.setName("직접 입력 음식");
+        request.setGrams(100f);
+
+        mealService.addItem(1L, 1L, request);
+
+        verify(summaryAggregationService).recalculateForDate(
+                1L, entry.getEatenAt().toLocalDate());
+    }
+
+    @Test
+    @DisplayName("음식 수정 후 해당 날짜 통계를 재집계한다")
+    void updateItem_recalculatesStatistics() {
+        MealEntry entry = mealEntry(1L, 1L, "done");
+        MealFoodItem item = mealFoodItem(20L, 1L, null, 100f);
+        when(mealEntryMapper.findById(1L)).thenReturn(entry);
+        when(mealFoodItemMapper.findById(20L)).thenReturn(item);
+        when(mealFoodItemMapper.findByMealEntryId(1L))
+                .thenReturn(List.of(item));
+
+        UpdateMealItemRequest request = new UpdateMealItemRequest();
+        request.setGrams(200f);
+
+        mealService.updateItem(1L, 1L, 20L, request);
+
+        verify(summaryAggregationService).recalculateForDate(
+                1L, entry.getEatenAt().toLocalDate());
+    }
+
+    @Test
+    @DisplayName("음식 삭제 후 해당 날짜 통계를 재집계한다")
+    void deleteItem_recalculatesStatistics() {
+        MealEntry entry = mealEntry(1L, 1L, "done");
+        when(mealEntryMapper.findById(1L)).thenReturn(entry);
+        when(mealFoodItemMapper.findById(20L))
+                .thenReturn(mealFoodItem(20L, 1L, null, 100f));
+        when(mealFoodItemMapper.findByMealEntryId(1L)).thenReturn(List.of());
+
+        mealService.deleteItem(1L, 1L, 20L);
+
+        verify(summaryAggregationService).recalculateForDate(
+                1L, entry.getEatenAt().toLocalDate());
+    }
+
+    @Test
+    @DisplayName("식사 유형 수정은 통계를 재집계하지 않는다")
+    void updateMeal_doesNotRecalculateStatistics() {
+        MealEntry entry = mealEntry(1L, 1L, "done");
+        when(mealEntryMapper.findById(1L)).thenReturn(entry);
+        when(mealFoodItemMapper.findByMealEntryId(1L)).thenReturn(List.of());
+
+        UpdateMealRequest request = new UpdateMealRequest();
+        request.setSlot("lunch");
+
+        mealService.updateMeal(1L, 1L, request);
+
+        verifyNoInteractions(summaryAggregationService);
+    }
+
+    @Test
+    @DisplayName("과거 식사 등록은 사진 검사 전에 거부한다")
+    void registerMeal_rejectsPastDateBeforePhotoValidation() {
+        MultipartFile photo = mock(MultipartFile.class);
+        LocalDateTime yesterday = LocalDate.now(SEOUL_ZONE)
+                .minusDays(1)
+                .atTime(12, 0);
+
+        assertThatThrownBy(() -> mealService.registerMeal(
+                1L, photo, "lunch", null, yesterday))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.MEAL_DATE_NOT_ALLOWED);
+
+        verifyNoInteractions(photoValidator);
+        verifyNoInteractions(photoStorage);
+        verifyNoInteractions(mealEntryMapper);
+    }
+
+    @Test
+    @DisplayName("미래 식사 등록은 사진 검사 전에 거부한다")
+    void registerMeal_rejectsFutureDateBeforePhotoValidation() {
+        MultipartFile photo = mock(MultipartFile.class);
+        LocalDateTime tomorrow = LocalDate.now(SEOUL_ZONE)
+                .plusDays(1)
+                .atTime(12, 0);
+
+        assertThatThrownBy(() -> mealService.registerMeal(
+                1L, photo, "lunch", null, tomorrow))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.MEAL_DATE_NOT_ALLOWED);
+
+        verifyNoInteractions(photoValidator);
+        verifyNoInteractions(photoStorage);
+        verifyNoInteractions(mealEntryMapper);
+    }
+
+    @Test
+    @DisplayName("과거 식사는 수정할 수 없다")
+    void updateMeal_rejectsPastDate() {
+        MealEntry entry = pastMealEntry();
+        when(mealEntryMapper.findById(1L)).thenReturn(entry);
+
+        assertMealDateNotAllowed(() -> mealService.updateMeal(
+                1L, 1L, new UpdateMealRequest()));
+
+        verify(mealEntryMapper, never()).updateFields(any());
+        verifyNoInteractions(summaryAggregationService);
+    }
+
+    @Test
+    @DisplayName("과거 식사는 삭제할 수 없다")
+    void deleteMeal_rejectsPastDate() {
+        when(mealEntryMapper.findById(1L)).thenReturn(pastMealEntry());
+
+        assertMealDateNotAllowed(() -> mealService.deleteMeal(1L, 1L));
+
+        verify(mealEntryMapper, never()).delete(any());
+        verifyNoInteractions(summaryAggregationService);
+    }
+
+    @Test
+    @DisplayName("과거 식사에는 음식을 추가할 수 없다")
+    void addItem_rejectsPastDate() {
+        when(mealEntryMapper.findById(1L)).thenReturn(pastMealEntry());
+
+        assertMealDateNotAllowed(() -> mealService.addItem(
+                1L, 1L, new AddMealItemRequest()));
+
+        verify(mealFoodItemMapper, never()).insert(any());
+        verifyNoInteractions(summaryAggregationService);
+    }
+
+    @Test
+    @DisplayName("과거 식사의 음식은 수정할 수 없다")
+    void updateItem_rejectsPastDate() {
+        when(mealEntryMapper.findById(1L)).thenReturn(pastMealEntry());
+
+        assertMealDateNotAllowed(() -> mealService.updateItem(
+                1L, 1L, 20L, new UpdateMealItemRequest()));
+
+        verify(mealFoodItemMapper, never()).update(any());
+        verifyNoInteractions(summaryAggregationService);
+    }
+
+    @Test
+    @DisplayName("과거 식사의 음식은 삭제할 수 없다")
+    void deleteItem_rejectsPastDate() {
+        when(mealEntryMapper.findById(1L)).thenReturn(pastMealEntry());
+
+        assertMealDateNotAllowed(() ->
+                mealService.deleteItem(1L, 1L, 20L));
+
+        verify(mealFoodItemMapper, never()).delete(any());
+        verifyNoInteractions(summaryAggregationService);
+    }
+
+    // 서울 기준 어제 날짜의 테스트용 식사를 생성한다.
+    private MealEntry pastMealEntry() {
+        return mealEntry(
+                1L,
+                1L,
+                "done",
+                LocalDate.now(SEOUL_ZONE)
+                        .minusDays(1)
+                        .atTime(12, 0));
+    }
+
+    // 식사 날짜 제한 예외 코드를 검증한다.
+    private void assertMealDateNotAllowed(
+            org.assertj.core.api.ThrowableAssert.ThrowingCallable action) {
+        assertThatThrownBy(action)
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.MEAL_DATE_NOT_ALLOWED);
     }
 }
