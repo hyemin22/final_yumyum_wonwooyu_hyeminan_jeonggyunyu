@@ -22,6 +22,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 class GmsChatAnswererTest {
 
     private static final String BASE_URL = "https://gms.test/v1";
+    private static final int MAX_TOKENS = 1024;
 
     private MockRestServiceServer server;
     private GmsChatAnswerer answerer;
@@ -32,7 +33,7 @@ class GmsChatAnswererTest {
                 .baseUrl(BASE_URL)
                 .defaultHeader("Authorization", "Bearer test-key");
         server = MockRestServiceServer.bindTo(builder).build();
-        answerer = new GmsChatAnswerer(builder.build(), "gpt-4o-mini");
+        answerer = new GmsChatAnswerer(builder.build(), "gpt-4o-mini", MAX_TOKENS);
     }
 
     // 레시피 컨텍스트로 GMS에 system+history 메시지를 전달하고 응답 content를 반환한다.
@@ -43,6 +44,7 @@ class GmsChatAnswererTest {
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(header("Authorization", "Bearer test-key"))
                 .andExpect(jsonPath("$.model").value("gpt-4o-mini"))
+                .andExpect(jsonPath("$.max_tokens").value(MAX_TOKENS))
                 .andExpect(jsonPath("$.messages[0].role").value("system"))
                 .andExpect(jsonPath("$.messages[1].role").value("user"))
                 .andExpect(jsonPath("$.messages[1].content").value("재료가 뭐야?"))
@@ -104,6 +106,22 @@ class GmsChatAnswererTest {
                 .andRespond(withSuccess("""
                         {"choices": [{"message": {"role": "assistant", "content": "   "}}]}
                         """, MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> answerer.answer(context()))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.AI_RESPONSE_FAILED);
+    }
+
+    // content가 DB 저장 한도(TEXT 65,535 byte)를 넘으면 저장 전에 AI_RESPONSE_FAILED(502)로 변환한다.
+    @Test
+    @DisplayName("answer — content가 저장 한도를 초과하면 AI_RESPONSE_FAILED 예외를 던진다")
+    void answer_oversizedContent_throwsAiResponseFailed() {
+        String oversized = "a".repeat(65_536); // 65,536 byte > TEXT 한도(65,535)
+        server.expect(requestTo(BASE_URL + "/chat/completions"))
+                .andRespond(withSuccess(
+                        "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"" + oversized + "\"}}]}",
+                        MediaType.APPLICATION_JSON));
 
         assertThatThrownBy(() -> answerer.answer(context()))
                 .isInstanceOf(BusinessException.class)
