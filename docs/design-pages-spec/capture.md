@@ -27,8 +27,8 @@
 - **transitions**:
   - → [capture2](#capture2) — 사진 슬롯 탭 (앱)
   - → [capture3](#capture3) — [등록] CTA
-- **behavior**: 끼니 라디오(아침/점심/저녁/간식) + 시각 Input + 사진 슬롯 1개. 슬롯 탭 → 갤러리. [등록] → 업로드 + 스낵바.
-- **QA TODO**: (페이지 PR 에서 채움 — 사진 미선택 상태, 끼니 선택 필수 에러, 파일 크기 제한)
+- **behavior**: 끼니 라디오(아침/점심/저녁/간식) + 시각 Input + 사진 슬롯 1개. 슬롯 탭 → 파일 선택(웹은 `<input type=file>`, 앱 갤러리(capture2)는 _planned_). [등록] → `POST /meals`(multipart) → 성공 시 `/home` + 전역 분석 스낵바([capture3](#capture3)) 폴링 시작. `eaten_at` = **오늘 날짜 + 입력 시각**으로 합성(STEP1엔 날짜 입력이 없어 "오늘 기록" 전제 — 자정 이후 전날 끼니 기록·과거일 기록은 날짜 입력 도입 시 후속).
+- **QA TODO**: 사진 미선택·시각 미입력·진행 중 분석 존재 시 [등록] 비활성 ✅ / 파일 형식·크기 동기 클라 검증(JPEG·PNG·≤10MB) ✅, 해상도 ≤30MP는 서버 `PhotoValidator` 권위 검증(초과 시 422→안전 문구) / 업로드 실패 시 안전 문구 표시·머무름(서버 detail 미노출) ✅ · (cross-page: 새로고침 중 분석 유실은 #2 범위 밖)
 
 ---
 
@@ -51,10 +51,10 @@
 - **prototype label**: STEP 3 하단 스낵바
 - **app component**: `CaptureV3`
 - **web component**: `CaptureWebV2`
-- **vue file**: _planned_
-- **route**: _planned_
-- **behavior**: "분석 중…" 토스트 노출. 백그라운드 분석 시작(ASYNC 패턴). 클릭 시 결과로, 미클릭 시 홈으로 복귀.
-- **QA TODO**: (페이지 PR 에서 채움)
+- **vue file**: `frontend/src/features/capture/components/GlobalAnalysisSnackbar.vue` ✅ (App.vue 상주 전역 호스트 — 라우트 없음)
+- **route**: _(전역 호스트 · 라우트 없음)_
+- **behavior**: 업로드 성공 후 `/home`에 상주하는 하단 스낵바가 라우트를 가로질러 "분석 중…" 표시(`useAsyncJob` 폴링). `done` 시 "분석 완료 · 확인" → 탭하면 결과 `/meals/:id`(이슈 #3), 미탭 시 홈에 머무름. `failed`는 reason별 문구.
+- **QA TODO**: 폴링 done까지 스낵바 노출·완료 CTA ✅ / 서버 failed·네트워크·타임아웃 구분(reason) ✅ / 결과 페이지 본체는 #3(현재 placeholder 라우트)
 
 ---
 
