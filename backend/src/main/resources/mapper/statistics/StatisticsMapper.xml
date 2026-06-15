@@ -157,4 +157,91 @@
           AND month = #{month}
     </delete>
 
+    <!-- 사용자의 지정 날짜 일간 통계를 조회한다 -->
+    <select id="findDailySummary"
+            resultType="com.yumyum.backend.statistics.domain.DailySummary">
+        SELECT id,
+               user_id,
+               day,
+               kcal_total,
+               carb_g,
+               protein_g,
+               fat_g,
+               balance_score
+        FROM daily_summary
+        WHERE user_id = #{userId}
+          AND day = #{day}
+    </select>
+
+    <!-- 지정 기간의 일간 통계를 날짜순으로 조회한다 -->
+    <select id="findDailySummaries"
+            resultType="com.yumyum.backend.statistics.domain.DailySummary">
+        SELECT id,
+               user_id,
+               day,
+               kcal_total,
+               carb_g,
+               protein_g,
+               fat_g,
+               balance_score
+        FROM daily_summary
+        WHERE user_id = #{userId}
+          AND day &gt;= #{start}
+          AND day &lt; #{end}
+        ORDER BY day
+    </select>
+
+    <!-- 사용자의 월요일 기준 주간 통계를 조회한다 -->
+    <select id="findWeeklySummary"
+            resultType="com.yumyum.backend.statistics.domain.WeeklySummary">
+        SELECT id,
+               user_id,
+               week_start,
+               kcal_total,
+               carb_g,
+               protein_g,
+               fat_g,
+               balance_score
+        FROM weekly_summary
+        WHERE user_id = #{userId}
+          AND week_start = #{weekStart}
+    </select>
+
+    <!-- 사용자의 지정 연월 통계를 조회한다 -->
+    <select id="findMonthlySummary"
+            resultType="com.yumyum.backend.statistics.domain.MonthlySummary">
+        SELECT id,
+               user_id,
+               year,
+               month,
+               kcal_total,
+               carb_g,
+               protein_g,
+               fat_g,
+               balance_score
+        FROM monthly_summary
+        WHERE user_id = #{userId}
+          AND year = #{year}
+          AND month = #{month}
+    </select>
+
+    <!-- 지정 연월 범위의 월간 통계를 시간순으로 조회한다 -->
+    <select id="findMonthlySummaries"
+            resultType="com.yumyum.backend.statistics.domain.MonthlySummary">
+        SELECT id,
+               user_id,
+               year,
+               month,
+               kcal_total,
+               carb_g,
+               protein_g,
+               fat_g,
+               balance_score
+        FROM monthly_summary
+        WHERE user_id = #{userId}
+          AND (year * 100 + month)
+              BETWEEN #{startPeriod} AND #{endPeriod}
+        ORDER BY year, month
+    </select>
+
 </mapper>

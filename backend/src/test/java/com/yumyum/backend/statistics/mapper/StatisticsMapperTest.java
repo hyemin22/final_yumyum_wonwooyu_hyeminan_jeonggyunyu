@@ -18,7 +18,9 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.time.LocalDate;
+import java.util.List;
 
+import static org.assertj.core.api.Assertions.tuple;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @MybatisTest
@@ -147,6 +149,115 @@ class StatisticsMapperTest {
         assertThat(result.getBalanceScore()).isEqualTo(90);
     }
 
+    // 지정 날짜의 일간 통계를 사용자와 날짜 조건으로 조회한다.
+    @Test
+    @DisplayName("일간 통계 단건 조회 → 지정 사용자와 날짜 반환")
+    void findDailySummary_returnsRequestedSummary() {
+        statisticsMapper.upsertDailySummary(dailySummary(
+                LocalDate.of(2026, 6, 10),
+                1000, 100, 50, 20, 80));
+
+        DailySummary result = statisticsMapper.findDailySummary(
+                1L, LocalDate.of(2026, 6, 10));
+
+        assertThat(result).isNotNull();
+        assertThat(result.getKcalTotal()).isEqualTo(1000);
+        assertThat(result.getBalanceScore()).isEqualTo(80);
+    }
+
+    // 기간별 일간 통계는 종료일을 제외하고 날짜순으로 반환한다.
+    @Test
+    @DisplayName("기간별 일간 통계 조회 → 범위 내 날짜순 반환")
+    void findDailySummaries_returnsRequestedRangeInOrder() {
+        statisticsMapper.upsertDailySummary(dailySummary(
+                LocalDate.of(2026, 6, 9),
+                900, 90, 45, 20, 70));
+        statisticsMapper.upsertDailySummary(dailySummary(
+                LocalDate.of(2026, 6, 10),
+                1000, 100, 50, 20, 80));
+        statisticsMapper.upsertDailySummary(dailySummary(
+                LocalDate.of(2026, 6, 12),
+                1200, 120, 60, 30, 90));
+        statisticsMapper.upsertDailySummary(dailySummary(
+                LocalDate.of(2026, 6, 13),
+                1300, 130, 65, 35, 95));
+
+        List<DailySummary> result =
+                statisticsMapper.findDailySummaries(
+                        1L,
+                        LocalDate.of(2026, 6, 10),
+                        LocalDate.of(2026, 6, 13));
+
+        assertThat(result)
+                .extracting(DailySummary::getDay)
+                .containsExactly(
+                        LocalDate.of(2026, 6, 10),
+                        LocalDate.of(2026, 6, 12));
+    }
+
+    // 저장된 주간 통계를 사용자와 월요일 시작일 조건으로 조회한다.
+    @Test
+    @DisplayName("주간 통계 단건 조회 → 지정 주 반환")
+    void findWeeklySummary_returnsRequestedSummary() {
+        WeeklySummary summary = new WeeklySummary();
+        summary.setUserId(1L);
+        summary.setWeekStart(LocalDate.of(2026, 6, 8));
+        summary.setKcalTotal(2200);
+        summary.setCarbG(220);
+        summary.setProteinG(110);
+        summary.setFatG(50);
+        summary.setBalanceScore(85);
+        statisticsMapper.upsertWeeklySummary(summary);
+
+        WeeklySummary result = statisticsMapper.findWeeklySummary(
+                1L, LocalDate.of(2026, 6, 8));
+
+        assertThat(result).isNotNull();
+        assertThat(result.getKcalTotal()).isEqualTo(2200);
+        assertThat(result.getBalanceScore()).isEqualTo(85);
+    }
+
+    // 저장된 월간 통계를 사용자와 연월 조건으로 조회한다.
+    @Test
+    @DisplayName("월간 통계 단건 조회 → 지정 연월 반환")
+    void findMonthlySummary_returnsRequestedSummary() {
+        statisticsMapper.upsertMonthlySummary(monthlySummary(
+                2026, 6, 2200, 85));
+
+        MonthlySummary result = statisticsMapper.findMonthlySummary(
+                1L, 2026, 6);
+
+        assertThat(result).isNotNull();
+        assertThat(result.getKcalTotal()).isEqualTo(2200);
+        assertThat(result.getBalanceScore()).isEqualTo(85);
+    }
+
+    // 월간 통계 범위 조회는 연도 경계를 넘어도 연월순으로 반환한다.
+    @Test
+    @DisplayName("월간 통계 범위 조회 → 연도 경계를 포함해 정렬")
+    void findMonthlySummaries_crossYear_returnsInOrder() {
+        statisticsMapper.upsertMonthlySummary(monthlySummary(
+                2025, 11, 900, 70));
+        statisticsMapper.upsertMonthlySummary(monthlySummary(
+                2025, 12, 1000, 80));
+        statisticsMapper.upsertMonthlySummary(monthlySummary(
+                2026, 1, 1200, 90));
+        statisticsMapper.upsertMonthlySummary(monthlySummary(
+                2026, 2, 1300, 95));
+
+        List<MonthlySummary> result =
+                statisticsMapper.findMonthlySummaries(
+                        1L, 202512, 202601);
+
+        assertThat(result)
+                .extracting(
+                        MonthlySummary::getYear,
+                        MonthlySummary::getMonth)
+                .containsExactly(
+                        tuple(2025, 12),
+                        tuple(2026, 1));
+    }
+
     // Mapper 테스트에 사용할 일간 통계 객체를 구성한다.
     private DailySummary dailySummary(
             LocalDate day,
@@ -162,6 +273,24 @@ class StatisticsMapperTest {
         summary.setCarbG(carbG);
         summary.setProteinG(proteinG);
         summary.setFatG(fatG);
+        summary.setBalanceScore(balanceScore);
+        return summary;
+    }
+
+    // Mapper 테스트에 사용할 월간 통계 객체를 구성한다.
+    private MonthlySummary monthlySummary(
+            int year,
+            int month,
+            int kcal,
+            Integer balanceScore) {
+        MonthlySummary summary = new MonthlySummary();
+        summary.setUserId(1L);
+        summary.setYear(year);
+        summary.setMonth(month);
+        summary.setKcalTotal(kcal);
+        summary.setCarbG(100);
+        summary.setProteinG(50);
+        summary.setFatG(20);
         summary.setBalanceScore(balanceScore);
         return summary;
     }
