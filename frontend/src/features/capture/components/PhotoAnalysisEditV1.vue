@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /**
- * 사진 분석 결과 편집 (PhotoAnalysisEditV1) — 이슈 #3 커밋 4.
+ * 사진 분析 결果 편집 (PhotoAnalysisEditV1) — 이슈 #3 커밋 4·5.
  *
  * - grams 인라인 편집(blur 시 PATCH) + AI 항목 스냅샷 유지(서버 권위).
  * - 항목 삭제(DELETE) + 클라이언트 side 총량 재계산(= 항목 합산).
- * - ⊕ 음식 추가 진입점 → 커밋 5에서 BottomSheet 실연결.
+ * - ⊕ 음식 추가 → FoodAddSheet(커밋 5) 실연결.
  * - 부모(`MealResultPage`)는 `@update`로 items·nutrition 동기화,
  *   `@done`으로 편집 모드 종료.
  */
@@ -12,6 +12,7 @@ import { ref } from 'vue'
 import { captureApi } from '../api'
 import { Button } from '@/shared/design-system'
 import type { Meal, MealItem, MealNutrition } from '../types'
+import FoodAddSheet from './FoodAddSheet.vue'
 
 const props = defineProps<{
   meal: Meal
@@ -20,9 +21,11 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   update: [updated: { items: MealItem[]; nutrition: MealNutrition }]
-  addFood: []
   done: []
 }>()
+
+/** FoodAddSheet 열기/닫기 */
+const showFoodAdd = ref(false)
 
 /** 로컬 항목 사본 — 편집 중 부모 meal 변경과 분리 */
 const items = ref<MealItem[]>(props.meal.items.map((it) => ({ ...it })))
@@ -86,6 +89,13 @@ async function handleDelete(itemId: number) {
   } finally {
     savingId.value = null
   }
+}
+
+/** FoodAddSheet @added 수신 → items에 추가 + nutrition 재계산 + 부모 update */
+function handleFoodAdded(item: MealItem) {
+  items.value = [...items.value, item]
+  gramsInput.value[item.id] = String(item.grams)
+  emit('update', { items: [...items.value], nutrition: recomputeNutrition(items.value) })
 }
 </script>
 
@@ -163,11 +173,11 @@ async function handleDelete(itemId: number) {
       음식 항목이 없습니다.
     </p>
 
-    <!-- ⊕ 음식 추가 — 커밋 5에서 BottomSheet 실연결 -->
+    <!-- ⊕ 음식 추가 — FoodAddSheet 진입점 -->
     <button
       type="button"
       class="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-[var(--color-border)] py-3 text-[length:var(--font-size-body)] text-[color:var(--color-text-soft)] hover:bg-[var(--color-bg-muted)]"
-      @click="emit('addFood')"
+      @click="showFoodAdd = true"
     >
       ⊕ 음식 추가
     </button>
@@ -176,5 +186,13 @@ async function handleDelete(itemId: number) {
     <div class="mt-6 flex flex-col gap-3">
       <Button size="lg" variant="primary" @click="emit('done')">완료</Button>
     </div>
+
+    <!-- 음식 추가 BottomSheet -->
+    <FoodAddSheet
+      :open="showFoodAdd"
+      :mealId="mealId"
+      @close="showFoodAdd = false"
+      @added="handleFoodAdded"
+    />
   </section>
 </template>

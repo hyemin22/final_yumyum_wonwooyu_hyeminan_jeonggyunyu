@@ -124,7 +124,6 @@ function fmt(v: number | null): string {
           :meal="meal"
           :mealId="Number(id)"
           @update="handleMealUpdate"
-          @addFood="() => {/* 커밋 5: BottomSheet 실연결 예정 */}"
           @done="editing = false"
         />
 
