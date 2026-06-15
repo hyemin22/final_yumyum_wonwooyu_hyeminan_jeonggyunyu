@@ -9,7 +9,7 @@
 - 페이지 PR 시 [_followup.md 우선순위 인덱스](design-pages-spec/_followup.md#우선순위-인덱스)에서 트리거 걸린 횡단 작업(http 배선·zod·폴링 등)을 확인한다.
 - 작업 순서는 [flowchart.md](flowchart.md)의 흐름 단위로 묶어 진행(수직 슬라이스). 흐름의 마지막 페이지 PR에서 해당 spec QA TODO에 cross-page 항목(상태 전달·뒤로가기·실패 시 중단)을 채워 흐름 QA를 수행한다.
 
-**진척: 13 / 51**
+**진척: 15 / 51**
 
 ---
 
@@ -36,11 +36,11 @@
 - [x] [└ 영양 탭](design-pages-spec/main.md#detailNutrition) — `recipe/pages/detail/DetailNutritionTab.vue` · 상세 내 탭 · 배선 ✅ (kcal·탄단지 표시만 — 스펙 드리프트 주석 참조)
 - [ ] [└ 츄츄츄 챗봇](design-pages-spec/main.md#chatbot) — _planned_
 
-## 기록 플로우 (1 / 6)
+## 기록 플로우 (2 / 6)
 
-- [x] [STEP 1 식사+사진(1장)](design-pages-spec/capture.md#capture1) — `capture/CaptureStep1Page.vue` · `/capture` · 배선 ☐
+- [x] [STEP 1 식사+사진(1장)](design-pages-spec/capture.md#capture1) — `capture/CaptureStep1Page.vue` · `/capture` · 배선 ✅
 - [ ] [STEP 2 갤러리 (앱·1장) 📱](design-pages-spec/capture.md#capture2) — _planned_
-- [ ] [STEP 3 하단 스낵바](design-pages-spec/capture.md#capture3) — _planned_
+- [x] [STEP 3 하단 스낵바](design-pages-spec/capture.md#capture3) — `capture/components/GlobalAnalysisSnackbar.vue` · App.vue 전역 호스트 · 배선 ✅
 - [ ] [사진 분석 결과](design-pages-spec/capture.md#photoAnalysis) — _planned_
 - [ ] [└ 분석 결과 수정](design-pages-spec/capture.md#photoAnalysisEdit) — _planned_
 - [ ] [└└ 음식 추가 (검색)](design-pages-spec/capture.md#foodAdd) — _planned_
