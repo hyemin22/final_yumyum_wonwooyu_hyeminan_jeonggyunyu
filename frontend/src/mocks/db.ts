@@ -29,6 +29,44 @@ const DEFAULT_USER: DbUser = {
 
 export let currentUser: DbUser = { ...DEFAULT_USER }
 
+// ── 끼니 분석 상태머신 (capture ASYNC 흐름 — POST /meals → status 폴링) ──────────
+export interface DbMeal {
+  id: number
+  slot: string
+  slot_label: string | null
+  eaten_at: string
+  status: string
+  /** analyzing 동안 남은 폴링 횟수 — 0이 되면 done으로 전이 */
+  pollsLeft: number
+}
+
+let mealSeq = 100
+let meals: Record<number, DbMeal> = {}
+
+export function createMeal(slot: string, slot_label: string | null, eaten_at: string): DbMeal {
+  const id = ++mealSeq
+  const meal: DbMeal = { id, slot, slot_label, eaten_at, status: 'analyzing', pollsLeft: 1 }
+  meals[id] = meal
+  return meal
+}
+
+export function getMealRecord(id: number): DbMeal | undefined {
+  return meals[id]
+}
+
+/** 폴링마다 호출 — analyzing 잔여가 소진되면 done으로 전이하고 현재 status를 반환 */
+export function tickMealStatus(id: number): string | null {
+  const meal = meals[id]
+  if (!meal) return null
+  if (meal.status === 'analyzing') {
+    if (meal.pollsLeft > 0) meal.pollsLeft -= 1
+    else meal.status = 'done'
+  }
+  return meal.status
+}
+
 export function resetDb() {
   currentUser = { ...DEFAULT_USER }
+  meals = {}
+  mealSeq = 100
 }
