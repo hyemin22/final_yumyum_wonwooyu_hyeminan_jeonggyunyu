@@ -49,6 +49,9 @@ class GlobalExceptionHandlerTest {
     private com.yumyum.backend.recipe.service.SavedRecipeService savedRecipeService;
 
     @MockitoBean
+    private com.yumyum.backend.story.service.StoryService storyService;
+
+    @MockitoBean
     private com.yumyum.backend.chat.service.ChatService chatService;
 
     @TestConfiguration

@@ -136,15 +136,43 @@ ENT: CHAT_SESSION · CHAT_MESSAGE
 > 느린 AI 호출은 트랜잭션 밖에서 수행하고, **AI 응답이 성공한 경우에만** 질문·답변을 하나의 짧은 트랜잭션으로 함께 저장한다. 따라서 AI 응답 실패(502) 시에는 질문·답변이 모두 저장되지 않아, 재시도해도 질문이 중복 저장되지 않는다. (출력 토큰은 `gms.max-tokens`로 제한하며, 응답이 비었거나 저장 한도를 넘으면 502)
 
 ## 10. 스토리(인스타용 이미지)
-ENT: STORY
-오늘 식단 사진(최대3장) 또는 주간 리포트 → 서버 렌더 720×1280 PNG 1장. ASYNC 렌더.
+ENT: STORY · STORY_MEAL
+하루치 **분석완료(done)** 끼니 사진(최대 3장)을 세로 3×1로 쌓은 9:16 카드. **이미지 합성은 클라이언트가 담당**하고, 백엔드는 선택 끼니와 합계 데이터만 제공·저장한다(서버 렌더 없음). 합계(kcal·탄단지)는 생성 시점 **스냅샷으로 고정**(불변).
 
 | METHOD | PATH | 설명 · 요청 본문 |
 |---|---|---|
-| GET | /stories/photo-sources?date= | 스토리에 넣을 오늘 식단 사진 목록(끼니별) |
-| POST | /stories | ASYNC 스토리 렌더 → { story_id, status:"rendering" } 즉시반환 · body { kind:"today|weekly", photo_ids:[≤3], date } |
-| GET | /stories/{storyId}/status | ASYNC 렌더 상태 폴링 → { status: rendering/done/failed, rendered_url? } (done일 때 url 포함) |
-| GET | /me/stories?cursor=&limit= | 스토리 라이브러리 (날짜순) |
-| GET | /stories/{storyId} | 스토리 단건 (편집/다운로드용) |
+| GET | /stories/photo-sources?date= | 그날 **분석완료·사진 있는** 끼니 목록(끼니별 사진+kcal·탄단지) — 스토리 소재 |
+| POST | /stories | 스토리 생성(동기) → { id, kind, date, total_kcal, carb_g, protein_g, fat_g, photos:[{meal_entry_id, photo_url, order_idx}], created_at } 즉시반환 · body { kind:"today\|weekly", photo_ids:[≤3, **배열 순서=표시 순서**], date } |
+| GET | /me/stories?cursor=&limit= | 스토리 라이브러리 (최신순) |
+| GET | /stories/{storyId} | 스토리 단건 (재렌더·공유용 — photos + 합계) |
 | DELETE | /stories/{storyId} | 스토리 삭제 |
-| POST | /stories/{storyId}/share | 공유 페이로드 생성(인스타/카톡 딥링크) · body { target:"instagram|kakao" } |
+
+> 사진은 이미 업로드·분석 완료된 끼니에서 고른다(새 업로드 없음). `photo_ids`(=meal_entry_id)는 **해당 날짜·본인 소유·status=done·사진 있음** 끼니여야 하며, 중복이거나 미충족이면 400. 합계는 선택 끼니 영양을 합산해 저장(불변 스냅샷).
+
+### 프론트 작업 — 이미지 합성·공유는 전적으로 클라이언트 책임
+
+서버는 **소재 데이터만** 내려준다. 화면에 보이는 9:16 스토리 이미지는 서버가 만들지 않으며, 프론트가 직접 합성한다.
+
+**제작 플로우**
+
+1. `GET /stories/photo-sources?date=` → 그날 분석완료·사진 있는 끼니 목록. 각 항목: `{ meal_entry_id, slot, slot_label, photo_url, eaten_at, kcal, carb_g, protein_g, fat_g }`. 사용자가 **최대 3장** 선택.
+2. `POST /stories`에 `{ kind, photo_ids(배열 순서=표시 순서), date }` 전송 → 생성된 스토리 데이터 즉시 반환(동기, 폴링 없음). 이 시점에 서버 저장은 끝난 상태다.
+3. 응답의 `photos`(`order_idx` 순)와 합계로 **클라가 canvas 합성** → 미리보기·공유.
+
+**9:16 합성 레이아웃**
+
+- `photos`를 `order_idx` 오름차순으로 **세로 3×1 스택**(1~3장, 선택 장수에 맞춰 높이 분할).
+- 오버레이: 좌상단 날짜(`date`) · 우상단 로고 · 하단 총kcal(`total_kcal`)·탄단지 바(`carb_g`/`protein_g`/`fat_g`).
+- 합계 숫자는 **서버 값을 그대로** 표기한다(클라 재계산 금지 — 스냅샷 불변).
+
+**응답 필드 의미**
+
+- `photo_url`: 서버 렌더 이미지가 아니라 **끼니 원본 사진의 presigned S3 URL**.
+- `total_kcal`·`carb_g`·`protein_g`·`fat_g`: 생성 시점 합계 스냅샷(이후 끼니가 바뀌어도 불변).
+- `order_idx`: 스택 순서.
+
+**⚠️ presigned URL 만료** — `photo_url`은 매 조회 시 새로 발급되고 TTL이 짧다. **장기 캐시·하드코딩 금지.** 라이브러리(`GET /me/stories`)에서 과거 스토리를 다시 합성/공유할 땐 `GET /stories/{storyId}`로 **URL을 새로 받은 뒤** 그린다.
+
+**⚠️ 웹 canvas CORS(taint)** — cross-origin presigned 이미지를 canvas에 그린 뒤 `toBlob()`/`toDataURL()`/공유하면 SecurityError(taint)가 난다. **S3 버킷 CORS 허용 + `<img crossorigin="anonymous">`로 로드** 필요(네이티브 앱은 무관).
+
+**공유** — 서버 share 엔드포인트는 없다. 클라가 합성한 PNG를 Web Share API(웹)·네이티브 공유 시트(앱)로 직접 공유한다.
