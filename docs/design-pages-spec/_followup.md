@@ -35,6 +35,7 @@
 | ⚪ | [B4-5 3차 토큰 승격 신호](#b4-5-3차-토큰-승격-신호) | L4 | 부위값 3회 반복 |
 | ⚪ | [B4-6 Storybook 검토](#b4-6-storybook-임계-초과) | L4 | — |
 | ⚪ | [D1-1 refresh 응답 계약 미명문화](#d1-1-refresh-응답-계약-미명문화) | — | 백엔드 협의 완료 시 |
+| 🟡 | [D1-2 끼니 목록 대표 음식명 누락](#d1-2-끼니-목록-대표-음식명-누락) | — | BE 이슈 #11 해결 시 |
 
 ---
 
@@ -231,6 +232,27 @@
 - **반영할 것**: 폼 에러/제출 결과/로딩을 `aria-live="polite"` 영역으로 고지. 함께 — TabBar `<nav>`+`aria-current` 격하, BottomSheet focus trap·return focus·`inert` 배경, Card interactive `tabindex`+keydown, Input helper 노드 항상 두고 `hidden` 토글(`aria-describedby` 타깃 유지).
 - **트리거**: 폼·로딩 화면 본격 구현 시. (개별 컴포넌트 항목은 [A Item 3 잔여](#item-3-잔여--atomic-계약-보강)·[Item 5 잔여](#item-5-잔여--bottomsheet-dialog-완성)와 중복 — 거기 우선.)
 - **출처**: L8.
+
+---
+
+## D1-2 끼니 목록 대표 음식명 누락
+
+**근거:** `GET /meals?date=` (`MealSummaryResponse`)는 `slot`·`slot_label`·`photo_url`·영양
+총량만 반환하며 음식명이 없다. 음식명은 `GET /meals/{id}` (`MealDetailResponse.items[].name`)에만
+존재한다. 홈 타임라인에서 "점심에 뭘 먹었는지"를 한눈에 보여주려면 끼니마다 상세를 추가 호출해야
+하는 N+1 구조가 된다.
+
+**현재 우회:** 홈 타임라인 카드는 사진 썸네일(`photo_url`) + 끼니 라벨 + 상세 이동(`/meals/:id`)으로
+식별을 보완한다.
+
+**반영할 것:** 백엔드 `MealSummaryResponse`에 대표 음식명 필드 추가 후 `MealListItemDtoSchema`를
+확장하고 홈 타임라인 카드에 표시.
+- BE 이슈 #11 참조: `representative_food_name + item_count` 또는 `food_names: List<String>` 중
+  협의된 형태로.
+- 프런트 변경 범위: `home/api.ts`의 `MealListItemDtoSchema`, `types.ts`의 `Meal` 확장 또는
+  home 전용 타입 추가, 타임라인 카드 렌더.
+
+**트리거:** BE 이슈 #11 해결 시.
 
 ---
 

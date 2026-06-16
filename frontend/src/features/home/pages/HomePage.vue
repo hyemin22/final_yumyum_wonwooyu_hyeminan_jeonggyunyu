@@ -26,6 +26,7 @@ const {
 } = useHome()
 
 function macroPct(v: number, g: number) {
+  if (g <= 0) return 0
   return Math.min(100, Math.round((v / g) * 100))
 }
 </script>
@@ -103,17 +104,33 @@ function macroPct(v: number, g: number) {
           <div class="w-12 shrink-0 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]">
             {{ meal.eatenAtHHMM }}
           </div>
-          <Card variant="surface" radius="md" interactive class="flex-1 p-3">
-            <div class="flex items-baseline justify-between">
-              <span class="text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text)]">
-                {{ meal.slotLabelKo }}
-                <span class="text-[color:var(--color-text-soft)]"> · {{ meal.nutrition.kcal ?? 0 }}kcal</span>
-              </span>
-            </div>
-            <div class="mt-2 flex gap-3 text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]">
-              <span>탄 {{ meal.nutrition.carbG ?? 0 }}<span class="text-[color:var(--color-text-muted)]">g</span></span>
-              <span>단 {{ meal.nutrition.proteinG ?? 0 }}<span class="text-[color:var(--color-text-muted)]">g</span></span>
-              <span>지 {{ meal.nutrition.fatG ?? 0 }}<span class="text-[color:var(--color-text-muted)]">g</span></span>
+          <Card
+            variant="surface"
+            radius="md"
+            interactive
+            class="flex-1 p-3"
+            @click="router.push('/meals/' + meal.id)"
+          >
+            <div class="flex items-start gap-3">
+              <img
+                v-if="meal.photoUrl"
+                :src="meal.photoUrl"
+                :alt="meal.slotLabelKo"
+                class="size-12 shrink-0 rounded-[var(--radius-sm)] object-cover"
+              />
+              <div class="flex-1">
+                <div class="flex items-baseline justify-between">
+                  <span class="text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text)]">
+                    {{ meal.slotLabelKo }}
+                    <span class="text-[color:var(--color-text-soft)]"> · {{ meal.nutrition.kcal ?? 0 }}kcal</span>
+                  </span>
+                </div>
+                <div class="mt-1 flex gap-3 text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]">
+                  <span>탄 {{ meal.nutrition.carbG ?? 0 }}<span class="text-[color:var(--color-text-muted)]">g</span></span>
+                  <span>단 {{ meal.nutrition.proteinG ?? 0 }}<span class="text-[color:var(--color-text-muted)]">g</span></span>
+                  <span>지 {{ meal.nutrition.fatG ?? 0 }}<span class="text-[color:var(--color-text-muted)]">g</span></span>
+                </div>
+              </div>
             </div>
           </Card>
         </li>
@@ -336,19 +353,35 @@ function macroPct(v: number, g: number) {
                 <div class="w-14 shrink-0 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]">
                   {{ meal.eatenAtHHMM }}
                 </div>
-                <Card variant="muted" radius="md" interactive class="flex-1 p-3">
-                  <div class="text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-soft)]">
-                    {{ meal.slotLabelKo }}
-                  </div>
-                  <div class="mt-1 flex items-baseline justify-between">
-                    <span class="text-[length:var(--font-size-body)] font-semibold text-[color:var(--color-text)]">
-                      {{ meal.nutrition.kcal ?? 0 }} kcal
-                    </span>
-                  </div>
-                  <div class="mt-2 flex gap-3 text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]">
-                    <span>탄 {{ meal.nutrition.carbG ?? 0 }}<span class="text-[color:var(--color-text-muted)]">g</span></span>
-                    <span>단 {{ meal.nutrition.proteinG ?? 0 }}<span class="text-[color:var(--color-text-muted)]">g</span></span>
-                    <span>지 {{ meal.nutrition.fatG ?? 0 }}<span class="text-[color:var(--color-text-muted)]">g</span></span>
+                <Card
+                  variant="muted"
+                  radius="md"
+                  interactive
+                  class="flex-1 p-3"
+                  @click="router.push('/meals/' + meal.id)"
+                >
+                  <div class="flex items-start gap-3">
+                    <img
+                      v-if="meal.photoUrl"
+                      :src="meal.photoUrl"
+                      :alt="meal.slotLabelKo"
+                      class="size-12 shrink-0 rounded-[var(--radius-sm)] object-cover"
+                    />
+                    <div class="flex-1">
+                      <div class="text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-soft)]">
+                        {{ meal.slotLabelKo }}
+                      </div>
+                      <div class="mt-1 flex items-baseline justify-between">
+                        <span class="text-[length:var(--font-size-body)] font-semibold text-[color:var(--color-text)]">
+                          {{ meal.nutrition.kcal ?? 0 }} kcal
+                        </span>
+                      </div>
+                      <div class="mt-1 flex gap-3 text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]">
+                        <span>탄 {{ meal.nutrition.carbG ?? 0 }}<span class="text-[color:var(--color-text-muted)]">g</span></span>
+                        <span>단 {{ meal.nutrition.proteinG ?? 0 }}<span class="text-[color:var(--color-text-muted)]">g</span></span>
+                        <span>지 {{ meal.nutrition.fatG ?? 0 }}<span class="text-[color:var(--color-text-muted)]">g</span></span>
+                      </div>
+                    </div>
                   </div>
                 </Card>
               </li>
