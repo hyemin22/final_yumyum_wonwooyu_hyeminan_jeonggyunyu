@@ -1,0 +1,154 @@
+<script setup lang="ts">
+/**
+ * 영속 앱 헤더 (#9). AppLayout 안에서 1회 mount 되어 네비게이션마다 언마운트되지 않는다.
+ *
+ * - 반응형은 CSS `md:` 만 사용(JS 분기 금지 — 첫 페인트 깜빡임 방지).
+ * - 모바일: meta.variant(home/back/title) 로 구성.
+ * - 데스크톱: HomePage 웹 헤더를 그대로 포팅(로고/네비/검색필/액션버튼/아바타). nav active 는
+ *   하드코딩(홈) 대신 현재 라우트에서 파생.
+ * - useAppHeader teleport 타겟을 항상 DOM 에 유지(가시성은 CSS 로 제어, v-if 금지).
+ * - useAppHeader 의 동적 title 이 meta.title 을 override(C6 RecipeDetail 대비).
+ */
+import { computed } from 'vue'
+import { storeToRefs } from 'pinia'
+import { useRoute, useRouter } from 'vue-router'
+import { useMeStore } from '@/features/me/store'
+import UserAvatar from '@/features/me/components/UserAvatar.vue'
+import { useAppHeader, APP_HEADER_SLOT_ID } from '@/shared/composables/useAppHeader'
+
+const route = useRoute()
+const router = useRouter()
+
+// 웹 헤더 우측 아바타 — HomePage 와 동일 소스(me store). 추가 fetch 없음.
+const { nickname, avatarUrl } = storeToRefs(useMeStore())
+
+const { title: dynamicTitle } = useAppHeader()
+
+// 동적 title(useAppHeader) 이 meta.title 을 override.
+const title = computed(() => dynamicTitle.value ?? route.meta.title ?? '')
+const variant = computed(() => route.meta.variant ?? 'title')
+const showSearch = computed(() => route.meta.search === true)
+
+// nav active — HomePage 의 하드코딩(홈) 대신 현재 라우트의 meta.tab 에서 파생.
+const activeTab = computed(() => route.meta.tab)
+
+function onBack() {
+  if (route.meta.backTo) router.push(route.meta.backTo)
+  else router.back()
+}
+</script>
+
+<template>
+  <header class="sticky top-0 z-[var(--z-header)] bg-[var(--color-bg-surface)]">
+    <!-- ─────────────────────────── 모바일 ─────────────────────────── -->
+    <div
+      class="md:hidden flex h-14 items-center gap-2 border-b border-[var(--color-border)] px-4"
+    >
+      <!-- back: 뒤로가기 버튼 (meta.backTo || router.back()) -->
+      <button
+        v-if="variant === 'back'"
+        type="button"
+        aria-label="뒤로"
+        class="-ml-1 shrink-0 rounded-full p-1 text-[color:var(--color-text)]"
+        @click="onBack"
+      >
+        ‹
+      </button>
+
+      <h1
+        class="min-w-0 flex-1 truncate text-[length:var(--font-size-body)] font-extrabold text-[color:var(--color-text)]"
+        :class="variant === 'title' ? 'text-center' : ''"
+      >
+        {{ title }}
+      </h1>
+
+      <!-- 우측 액션 영역: 검색 아이콘(meta.search) + 페이지 주입 teleport 슬롯 -->
+      <div v-if="variant !== 'title'" class="flex shrink-0 items-center gap-1">
+        <button
+          v-if="showSearch"
+          type="button"
+          aria-label="검색"
+          class="rounded-full p-1 text-[color:var(--color-text)]"
+          @click="router.push('/feed/search')"
+        >
+          🔍
+        </button>
+      </div>
+    </div>
+
+    <!-- ─────────────────────────── 웹 ─────────────────────────── -->
+    <div
+      class="hidden md:flex h-16 items-center gap-6 border-b border-[var(--color-border)] px-8"
+    >
+      <div class="flex items-center gap-2">
+        <span
+          aria-hidden="true"
+          class="grid size-8 place-items-center rounded-[var(--radius-sm)] bg-[var(--color-brand)] font-extrabold text-[color:var(--color-text-on-brand)]"
+        >
+          n
+        </span>
+        <span class="text-[length:var(--font-size-body)] font-extrabold text-[color:var(--color-text)]">nyamnyam</span>
+      </div>
+      <nav class="flex gap-5 text-[length:var(--font-size-label)] font-semibold">
+        <RouterLink
+          to="/home"
+          :class="
+            activeTab === 'home'
+              ? 'text-[color:var(--color-brand-deep)]'
+              : 'text-[color:var(--color-text-soft)] hover:text-[color:var(--color-text)]'
+          "
+          >홈</RouterLink
+        >
+        <RouterLink
+          to="/feed"
+          :class="
+            activeTab === 'feed'
+              ? 'text-[color:var(--color-brand-deep)]'
+              : 'text-[color:var(--color-text-soft)] hover:text-[color:var(--color-text)]'
+          "
+          >레시피</RouterLink
+        >
+        <a class="text-[color:var(--color-text-soft)] hover:text-[color:var(--color-text)]">추천</a>
+      </nav>
+      <div
+        class="ml-4 flex flex-1 items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-bg-muted)] px-4 py-2 text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
+      >
+        <span aria-hidden="true">🔍</span>
+        <span>레시피 검색</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          class="rounded-[var(--radius-pill)] bg-[var(--color-accent)] px-3 py-2 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-on-accent)] shadow-[var(--shadow-accent)]"
+          @click="router.push('/capture')"
+        >
+          ＋ 끼니 기록
+        </button>
+        <button
+          type="button"
+          class="rounded-[var(--radius-pill)] border border-[var(--color-border)] px-3 py-2 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text)]"
+        >
+          ＋ 레시피 영상
+        </button>
+        <button
+          type="button"
+          class="rounded-[var(--radius-pill)] border border-[var(--color-border)] px-3 py-2 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text)]"
+        >
+          ✨ 스토리 만들기
+        </button>
+      </div>
+
+      <!-- 우측 끝 프로필 아바타 → 마이 허브(/me) 진입점 (프로토타입 WebV4 공통 헤더) -->
+      <RouterLink
+        to="/me"
+        aria-label="마이"
+        class="shrink-0 rounded-full transition-shadow hover:ring-2 hover:ring-[var(--color-border)]"
+      >
+        <UserAvatar :nickname="nickname" :avatar-url="avatarUrl" size="sm" />
+      </RouterLink>
+    </div>
+
+    <!-- useAppHeader teleport 타겟 — 항상 DOM 에 존재(가시성은 CSS, v-if 금지). -->
+    <div :id="APP_HEADER_SLOT_ID" class="contents" />
+  </header>
+</template>

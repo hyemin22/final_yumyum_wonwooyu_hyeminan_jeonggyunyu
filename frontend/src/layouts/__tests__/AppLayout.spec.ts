@@ -1,0 +1,123 @@
+import { describe, it, expect, beforeEach } from 'vitest'
+import { mount } from '@vue/test-utils'
+import { setActivePinia, createPinia, type Pinia } from 'pinia'
+import { createRouter, createMemoryHistory, type Router } from 'vue-router'
+import { defineComponent, h } from 'vue'
+import AppLayout from '../AppLayout.vue'
+
+// 합성 페이지 — 실 라우트와 독립. 식별용 텍스트만 렌더.
+const PageA = defineComponent({ render: () => h('div', { class: 'page-a' }, 'PAGE_A') })
+const PageB = defineComponent({ render: () => h('div', { class: 'page-b' }, 'PAGE_B') })
+const Plain = defineComponent({ render: () => h('div', { class: 'plain' }, 'PLAIN') })
+
+// 합성 라우트 — meta 를 인라인으로 정의해 크롬 동작을 독립적으로 검증.
+function makeRouter(): Router {
+  return createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      // 두 크롬 라우트 — 헤더 영속성 검증용
+      {
+        path: '/a',
+        name: 'a',
+        component: PageA,
+        meta: { chrome: true, variant: 'home', title: '에이', tab: 'home' },
+      },
+      {
+        path: '/b',
+        name: 'b',
+        component: PageB,
+        meta: { chrome: true, variant: 'home', title: '비', tab: 'feed' },
+      },
+      // meta 없는 라우트 — bare 검증용
+      { path: '/plain', name: 'plain', component: Plain },
+      // tab-only / variant 검증용
+      {
+        path: '/back',
+        name: 'back',
+        component: PageA,
+        meta: { chrome: true, variant: 'back', title: '뒤로', backTo: '/plain' },
+      },
+      { path: '/capture', name: 'capture', component: { template: '<div/>' } },
+      { path: '/me', name: 'me', component: { template: '<div/>' } },
+      { path: '/feed/search', name: 'feed-search', component: { template: '<div/>' } },
+    ],
+  })
+}
+
+async function mountLayout(router: Router, pinia: Pinia, path = '/plain') {
+  await router.push(path)
+  await router.isReady()
+  const wrapper = mount(AppLayout, { global: { plugins: [router, pinia] } })
+  await wrapper.vm.$nextTick()
+  return wrapper
+}
+
+describe('AppLayout', () => {
+  let pinia: Pinia
+
+  beforeEach(() => {
+    pinia = createPinia()
+    setActivePinia(pinia)
+  })
+
+  it('두 크롬 라우트 간 이동에도 헤더가 단일·영속 mount 로 유지된다', async () => {
+    const router = makeRouter()
+    const wrapper = await mountLayout(router, pinia, '/a')
+
+    expect(wrapper.findAll('header').length).toBe(1)
+    const headerBefore = wrapper.find('header').element
+
+    await router.push('/b')
+    await wrapper.vm.$nextTick()
+
+    // 여전히 헤더는 정확히 1개 — 언마운트/리마운트 없음.
+    expect(wrapper.findAll('header').length).toBe(1)
+    // 동일 DOM 엘리먼트 식별자 유지 → 영속 mount 임을 보장.
+    expect(wrapper.find('header').element).toBe(headerBefore)
+    // 페이지(RouterView)는 교체됨.
+    expect(wrapper.text()).toContain('PAGE_B')
+    expect(wrapper.text()).not.toContain('PAGE_A')
+  })
+
+  it('meta.chrome 이 없는 라우트는 헤더/탭바 없이 bare 로 렌더한다', async () => {
+    const wrapper = await mountLayout(makeRouter(), pinia, '/plain')
+
+    expect(wrapper.find('header').exists()).toBe(false)
+    expect(wrapper.find('[role="tablist"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('PLAIN')
+    // wrapper 루트는 min-h-dvh div 하나뿐.
+    expect(wrapper.classes()).toContain('min-h-dvh')
+  })
+
+  it('meta.title/variant 가 헤더 콘텐츠를 결정한다', async () => {
+    const wrapper = await mountLayout(makeRouter(), pinia, '/a')
+
+    // variant=home + title=에이 → 모바일 헤더 제목 렌더.
+    expect(wrapper.find('header').text()).toContain('에이')
+
+    // variant=back + backTo → 뒤로 버튼 노출.
+    await wrapper.vm.$router.push('/back')
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.find('header').text()).toContain('뒤로')
+    expect(wrapper.find('header button[aria-label="뒤로"]').exists()).toBe(true)
+  })
+
+  it('meta.tab 이 있으면 TabBar 를 올바른 active 로 노출한다', async () => {
+    const router = makeRouter()
+    const wrapper = await mountLayout(router, pinia, '/a')
+
+    const tablist = wrapper.find('[role="tablist"]')
+    expect(tablist.exists()).toBe(true)
+
+    // tab='home' → 홈 탭 aria-selected.
+    const selected = tablist.findAll('[role="tab"]').filter((t) => t.attributes('aria-selected') === 'true')
+    expect(selected.length).toBe(1)
+    expect(tablist.find('[role="tab"][aria-selected="true"]').text()).toContain('홈')
+
+    // tab 이 없는 라우트로 이동하면 TabBar 사라짐.
+    await router.push('/plain')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[role="tablist"]').exists()).toBe(false)
+  })
+})

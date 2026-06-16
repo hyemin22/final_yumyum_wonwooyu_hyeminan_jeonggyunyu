@@ -1,0 +1,66 @@
+<script setup lang="ts">
+/**
+ * 영속 셸 (#9). 헤더 + 하단 TabBar 를 RouterView 바깥에서 1회 mount 해
+ * 네비게이션마다 언마운트되지 않게 한다.
+ *
+ * **flow-only wrapper**: viewport height(min-h-dvh) 만 소유하고, 내부에 overflow
+ * 스크롤 컨테이너를 만들지 않는다 — window 가 스크롤 엘리먼트로 남아야 라우터
+ * scrollBehavior 의 savedPosition 복원이 계속 동작한다.
+ *
+ * 크롬은 opt-in: meta.chrome 일 때만 헤더, meta.tab 이 있을 때만 TabBar.
+ * meta 가 모두 unset(오늘의 모든 실 라우트)이면 wrapper div + RouterView 만 렌더 →
+ * bare <RouterView/> 와 구조적으로 동일(가시 변화 0).
+ */
+import { computed, watch } from 'vue'
+import { useRoute, useRouter, RouterView } from 'vue-router'
+import { TabBar, Fab } from '@/shared/design-system'
+import AppHeader from '@/shared/design-system/AppHeader.vue'
+import { provideAppHeader } from '@/shared/composables/useAppHeader'
+
+const route = useRoute()
+const router = useRouter()
+
+// useAppHeader provider 를 셸에 구성 — 안에서는 실 provider, 밖에서는 noop 으로 해석.
+const appHeader = provideAppHeader()
+
+const showHeader = computed(() => route.meta.chrome === true)
+const tab = computed(() => route.meta.tab)
+const showTabBar = computed(() => tab.value != null)
+
+// TabBar active 는 'home' | 'feed' | 'recommend' | 'mypage' 를 받는다.
+// meta.tab 의 'mypage' 는 그대로 매핑.
+const tabBarActive = computed<'home' | 'feed' | 'recommend' | 'mypage'>(() => tab.value ?? 'home')
+
+// TabBar 노출 시 콘텐츠 하단 여백 = tabbar-height + safe-area.
+const contentStyle = computed(() =>
+  showTabBar.value
+    ? { paddingBottom: 'calc(var(--tabbar-height) + max(var(--safe-area-bottom), 8px))' }
+    : undefined,
+)
+
+// 라우트 변경 시 헤더 동적 상태 초기화 — 페이지 간 stale title/action 누수 방지.
+watch(
+  () => route.fullPath,
+  () => appHeader.reset(),
+)
+</script>
+
+<template>
+  <div class="min-h-dvh">
+    <AppHeader v-if="showHeader" />
+
+    <div :style="contentStyle">
+      <RouterView />
+    </div>
+
+    <TabBar
+      v-if="showTabBar"
+      :active="tabBarActive"
+      class="md:hidden fixed inset-x-0 bottom-0 z-[var(--z-tabbar)]"
+    >
+      <template #fab>
+        <Fab variant="accent" size="lg" :ariaLabel="'끼니 기록'" @click="router.push('/capture')" />
+      </template>
+    </TabBar>
+  </div>
+</template>
