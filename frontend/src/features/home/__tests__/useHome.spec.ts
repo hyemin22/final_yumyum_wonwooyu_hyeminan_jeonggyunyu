@@ -73,7 +73,8 @@ describe('useHome composable', () => {
       mswHttp.get(`${BASE}/me`, () => HttpResponse.json(meDto())),
     )
 
-    const home = await useHome()
+    const home = useHome()
+    await home.load()
 
     expect(home.meals.value).toEqual([])
     expect(home.todayTotal.value.kcal).toBe(0)
@@ -92,7 +93,8 @@ describe('useHome composable', () => {
       mswHttp.get(`${BASE}/me`, () => HttpResponse.json(meDto())),
     )
 
-    const home = await useHome()
+    const home = useHome()
+    await home.load()
 
     expect(home.meals.value).toHaveLength(2)
     expect(home.todayTotal.value.kcal).toBe(300 + 500)
@@ -110,7 +112,8 @@ describe('useHome composable', () => {
       ),
     )
 
-    const home = await useHome()
+    const home = useHome()
+    await home.load()
 
     expect(home.todayTotal.value.goalKcal).toBe(2000)
     const carbMacro = home.todayTotal.value.macros.find((m) => m.key === 'carb')
@@ -125,7 +128,8 @@ describe('useHome composable', () => {
       mswHttp.get(`${BASE}/me`, () => HttpResponse.json(meDto())),
     )
 
-    const home = await useHome()
+    const home = useHome()
+    await home.load()
 
     expect(home.error.value).not.toBeNull()
     expect(home.isLoading.value).toBe(false)

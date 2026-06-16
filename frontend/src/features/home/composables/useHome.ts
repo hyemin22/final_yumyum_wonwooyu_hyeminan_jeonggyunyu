@@ -5,9 +5,11 @@
  * - 취합한 데이터로 todayTotal(kcal·goalKcal·macros)을 조립.
  * - 아직 실 API 없는 영역(recent, dinnerSuggestion, weeklyTrend)은
  *   PENDING_AREAS 메타로 명시하고 mock 초기값을 그대로 유지.
- * - 반환 시그니처는 useHomeMock의 상위집합: 기존 7개 키 + isLoading·error·pendingAreas.
+ * - 동기 composable: ref/computed를 setup() 동안 생성해 EffectScope에 귀속.
+ *   fetch는 내부 load()로 분리하고 onMounted(load) 등록. (async useHome 패턴은
+ *   onMounted 내 await 이후 currentInstance가 null이 돼 computed가 누수됨.)
  */
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { getHomeMeals, macroGoalGrams } from '@/features/home/api'
 import { meService } from '@/features/me/api'
 import type { Meal } from '@/features/capture/types'
@@ -19,6 +21,11 @@ import {
   PENDING_AREAS,
 } from '@/features/home/types'
 
+/**
+ * 오늘 날짜를 'YYYY-MM-DD' 형식으로 반환한다.
+ * eaten_at은 tz-naive LocalDateTime(벽시계)이므로 백엔드가 로컬 날짜로 필터한다.
+ * 로컬 날짜 질의가 의도된 동작 — UTC 변환 불필요.
+ */
 function todayDateStr(): string {
   const d = new Date()
   const y = d.getFullYear()
@@ -35,7 +42,7 @@ function buildMockRecent(base: Date): RecentEntry[] {
   })
 }
 
-export async function useHome() {
+export function useHome() {
   const today = ref(new Date())
 
   const headerLabel = computed(() =>
@@ -76,53 +83,62 @@ export async function useHome() {
 
   const pendingAreas = PENDING_AREAS
 
-  try {
-    const [fetchedMeals, me] = await Promise.all([
-      getHomeMeals(todayDateStr()),
-      meService.getMe(),
-    ])
+  async function load() {
+    isLoading.value = true
+    error.value = null
+    try {
+      const [fetchedMeals, me] = await Promise.all([
+        getHomeMeals(todayDateStr()),
+        meService.getMe(),
+      ])
 
-    meals.value = fetchedMeals
+      meals.value = fetchedMeals
 
-    const targetKcal = me.target_kcal ?? 0
-    const carbPct = me.macro_carb_pct ?? 0
-    const proteinPct = me.macro_protein_pct ?? 0
-    const fatPct = me.macro_fat_pct ?? 0
+      const targetKcal = me.target_kcal ?? 0
+      const carbPct = me.macro_carb_pct ?? 0
+      const proteinPct = me.macro_protein_pct ?? 0
+      const fatPct = me.macro_fat_pct ?? 0
 
-    const totalKcal = fetchedMeals.reduce((sum, m) => sum + (m.nutrition.kcal ?? 0), 0)
-    const totalCarb = fetchedMeals.reduce((sum, m) => sum + (m.nutrition.carbG ?? 0), 0)
-    const totalProtein = fetchedMeals.reduce((sum, m) => sum + (m.nutrition.proteinG ?? 0), 0)
-    const totalFat = fetchedMeals.reduce((sum, m) => sum + (m.nutrition.fatG ?? 0), 0)
+      const totalKcal = fetchedMeals.reduce((sum, m) => sum + (m.nutrition.kcal ?? 0), 0)
+      const totalCarb = fetchedMeals.reduce((sum, m) => sum + (m.nutrition.carbG ?? 0), 0)
+      const totalProtein = fetchedMeals.reduce(
+        (sum, m) => sum + (m.nutrition.proteinG ?? 0),
+        0,
+      )
+      const totalFat = fetchedMeals.reduce((sum, m) => sum + (m.nutrition.fatG ?? 0), 0)
 
-    todayTotal.value = {
-      kcal: totalKcal,
-      goalKcal: targetKcal,
-      macros: [
-        {
-          key: 'carb',
-          label: '탄수',
-          value: Math.round(totalCarb),
-          goal: macroGoalGrams(targetKcal, carbPct, 4),
-        },
-        {
-          key: 'protein',
-          label: '단백',
-          value: Math.round(totalProtein),
-          goal: macroGoalGrams(targetKcal, proteinPct, 4),
-        },
-        {
-          key: 'fat',
-          label: '지방',
-          value: Math.round(totalFat),
-          goal: macroGoalGrams(targetKcal, fatPct, 9),
-        },
-      ],
+      todayTotal.value = {
+        kcal: totalKcal,
+        goalKcal: targetKcal,
+        macros: [
+          {
+            key: 'carb',
+            label: '탄수',
+            value: Math.round(totalCarb),
+            goal: macroGoalGrams(targetKcal, carbPct, 4),
+          },
+          {
+            key: 'protein',
+            label: '단백',
+            value: Math.round(totalProtein),
+            goal: macroGoalGrams(targetKcal, proteinPct, 4),
+          },
+          {
+            key: 'fat',
+            label: '지방',
+            value: Math.round(totalFat),
+            goal: macroGoalGrams(targetKcal, fatPct, 9),
+          },
+        ],
+      }
+    } catch (err) {
+      error.value = err instanceof Error ? err : new Error(String(err))
+    } finally {
+      isLoading.value = false
     }
-  } catch (err) {
-    error.value = err instanceof Error ? err : new Error(String(err))
-  } finally {
-    isLoading.value = false
   }
+
+  onMounted(load)
 
   return {
     today,
@@ -136,5 +152,6 @@ export async function useHome() {
     isLoading,
     error,
     pendingAreas,
+    load,
   }
 }

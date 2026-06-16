@@ -7,46 +7,23 @@
  * 데이터는 useHome (실 API: GET /meals?date=오늘 + GET /me).
  * 준비중 영역(주간 추세·저녁 추천·최근 7일)은 mock 초기값 유지 + 배지 표시.
  */
-import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { Card, Fab, TabBar } from '@/shared/design-system'
 import { useHome } from '@/features/home/composables/useHome'
-import type { DailyTotal, RecentEntry, Recommendation } from '@/features/home/types'
-import type { Meal } from '@/features/capture/types'
 
 const router = useRouter()
 
-// 로컬 상태 — onMounted에서 useHome()이 resolve되면 덮어씀
-const headerLabel = ref('')
-const nowLabel = ref('')
-const todayTotal = ref<DailyTotal>({
-  kcal: 0,
-  goalKcal: 0,
-  macros: [
-    { key: 'carb', label: '탄수', value: 0, goal: 0 },
-    { key: 'protein', label: '단백', value: 0, goal: 0 },
-    { key: 'fat', label: '지방', value: 0, goal: 0 },
-  ],
-})
-const meals = ref<Meal[]>([])
-const recent = ref<RecentEntry[]>([])
-const dinnerSuggestion = ref<Recommendation>({ name: '', meta: '' })
-const dinnerSuggestionWeb = ref<Recommendation[]>([])
-const isLoading = ref(true)
-const error = ref<Error | null>(null)
-
-onMounted(async () => {
-  const home = await useHome()
-  headerLabel.value = home.headerLabel.value
-  nowLabel.value = home.nowLabel.value
-  todayTotal.value = home.todayTotal.value
-  meals.value = home.meals.value
-  recent.value = home.recent.value
-  dinnerSuggestion.value = home.dinnerSuggestion.value
-  dinnerSuggestionWeb.value = home.dinnerSuggestionWeb.value
-  isLoading.value = home.isLoading.value
-  error.value = home.error.value
-})
+const {
+  headerLabel,
+  nowLabel,
+  todayTotal,
+  meals,
+  recent,
+  dinnerSuggestion,
+  dinnerSuggestionWeb,
+  isLoading,
+  error,
+} = useHome()
 
 function macroPct(v: number, g: number) {
   return Math.min(100, Math.round((v / g) * 100))
