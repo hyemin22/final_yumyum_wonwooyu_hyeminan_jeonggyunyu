@@ -28,6 +28,13 @@ function makeRouter(): Router {
         component: PageB,
         meta: { chrome: true, variant: 'home', title: '비', tab: 'feed' },
       },
+      // chrome:true 인데 variant 없음 — Home 케이스(데스크톱 웹 바 O, 모바일 헤더 X)
+      {
+        path: '/c',
+        name: 'c',
+        component: PageA,
+        meta: { chrome: true, tab: 'home' },
+      },
       // meta 없는 라우트 — bare 검증용
       { path: '/plain', name: 'plain', component: Plain },
       // tab-only / variant 검증용
@@ -101,6 +108,23 @@ describe('AppLayout', () => {
 
     expect(wrapper.find('header').text()).toContain('뒤로')
     expect(wrapper.find('header button[aria-label="뒤로"]').exists()).toBe(true)
+  })
+
+  it('chrome:true 이고 variant 가 없으면 데스크톱 웹 바만(모바일 헤더 없이) 렌더한다', async () => {
+    // jsdom 은 CSS 미디어쿼리를 평가하지 않으므로 md:hidden/md:flex 양 서브트리가 모두 DOM 에 존재.
+    // 가시성(CSS)이 아니라 v-if 로 제어되는 엘리먼트 '존재'로 검증한다.
+    const wrapper = await mountLayout(makeRouter(), pinia, '/c')
+
+    const header = wrapper.find('header')
+    expect(header.exists()).toBe(true)
+
+    // 데스크톱 웹 바: chrome:true 면 variant 무관하게 항상 렌더 → 로고/네비 마커 존재.
+    expect(header.text()).toContain('nyamnyam')
+    expect(header.find('a[href="/home"]').exists()).toBe(true)
+
+    // 모바일 헤더: variant 가 없으므로 v-if 로 미렌더 → 제목 h1·뒤로 버튼 부재.
+    expect(header.find('h1').exists()).toBe(false)
+    expect(header.find('button[aria-label="뒤로"]').exists()).toBe(false)
   })
 
   it('meta.tab 이 있으면 TabBar 를 올바른 active 로 노출한다', async () => {

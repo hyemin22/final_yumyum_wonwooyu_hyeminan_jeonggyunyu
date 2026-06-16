@@ -26,6 +26,9 @@ const { title: dynamicTitle } = useAppHeader()
 
 // 동적 title(useAppHeader) 이 meta.title 을 override.
 const title = computed(() => dynamicTitle.value ?? route.meta.title ?? '')
+// 모바일 헤더 바는 meta.variant 가 있을 때만 렌더(opt-in). 데스크톱 웹 바는 chrome:true 면 항상.
+// Home: chrome:true(웹 바) + variant 없음(모바일 헤더 없음, 프로토타입 준수).
+const hasVariant = computed(() => route.meta.variant != null)
 const variant = computed(() => route.meta.variant ?? 'title')
 const showSearch = computed(() => route.meta.search === true)
 
@@ -41,7 +44,9 @@ function onBack() {
 <template>
   <header class="sticky top-0 z-[var(--z-header)] bg-[var(--color-bg-surface)]">
     <!-- ─────────────────────────── 모바일 ─────────────────────────── -->
+    <!-- meta.variant 가 있을 때만 렌더(opt-in). Home 처럼 모바일 헤더가 없는 페이지는 미렌더. -->
     <div
+      v-if="hasVariant"
       class="md:hidden flex h-14 items-center gap-2 border-b border-[var(--color-border)] px-4"
     >
       <!-- back: 뒤로가기 버튼 (meta.backTo || router.back()) -->

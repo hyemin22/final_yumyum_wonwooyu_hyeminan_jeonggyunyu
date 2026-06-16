@@ -31,11 +31,12 @@ const showTabBar = computed(() => tab.value != null)
 // meta.tab 의 'mypage' 는 그대로 매핑.
 const tabBarActive = computed<'home' | 'feed' | 'recommend' | 'mypage'>(() => tab.value ?? 'home')
 
-// TabBar 노출 시 콘텐츠 하단 여백 = tabbar-height + safe-area.
-const contentStyle = computed(() =>
+// TabBar 노출 시 콘텐츠 하단 여백 = tabbar-height + safe-area. TabBar 는 md:hidden(모바일 전용)
+// 이므로 클리어런스도 모바일에서만(md:pb-0) — 데스크톱 죽은 여백 방지.
+const contentClass = computed(() =>
   showTabBar.value
-    ? { paddingBottom: 'calc(var(--tabbar-height) + max(var(--safe-area-bottom), 8px))' }
-    : undefined,
+    ? 'pb-[calc(var(--tabbar-height)+max(var(--safe-area-bottom),8px))] md:pb-0'
+    : '',
 )
 
 // 라우트 변경 시 헤더 동적 상태 초기화 — 페이지 간 stale title/action 누수 방지.
@@ -49,7 +50,7 @@ watch(
   <div class="min-h-dvh">
     <AppHeader v-if="showHeader" />
 
-    <div :style="contentStyle">
+    <div :class="contentClass">
       <RouterView />
     </div>
 

@@ -52,6 +52,8 @@ const router = createRouter({
       path: '/home',
       name: 'home',
       component: () => import('@/features/home/pages/HomePage.vue'),
+      // 데스크톱 웹 바 + 모바일 탭바(home). variant 없음 → 모바일 헤더 없음(프로토타입 준수).
+      meta: { chrome: true, tab: 'home' },
     },
     {
       path: '/capture',
