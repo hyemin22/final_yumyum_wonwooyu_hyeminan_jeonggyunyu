@@ -136,6 +136,14 @@ export function getMealRecord(id: number): DbMeal | undefined {
   return meals[id]
 }
 
+/**
+ * 날짜(YYYY-MM-DD)로 끼니 목록을 필터링해 반환한다.
+ * eaten_at은 'YYYY-MM-DDTHH:MM:SS' 형식이므로 앞 10자를 비교한다.
+ */
+export function getMealsByDate(dateStr: string): DbMeal[] {
+  return Object.values(meals).filter((m) => m.eaten_at.slice(0, 10) === dateStr)
+}
+
 /** 폴링마다 호출 — analyzing 잔여가 소진되면 done으로 전이하고 현재 status를 반환 */
 export function tickMealStatus(id: number): string | null {
   const meal = meals[id]

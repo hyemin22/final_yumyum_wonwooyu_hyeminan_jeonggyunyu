@@ -19,7 +19,7 @@ withDefaults(
         { key: 'home', label: '홈', icon: '🏠', to: '/home' },
         { key: 'feed', label: '레시피', icon: '📖', to: '/feed' },
         { key: 'recommend', label: '추천', icon: '✨', to: '/recommend' },
-        { key: 'mypage', label: '마이', icon: '👤', to: '/mypage' },
+        { key: 'mypage', label: '마이', icon: '👤', to: '/me' },
       ] as const,
   },
 )

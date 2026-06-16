@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.yumyum.backend.statistics.mapper.StatisticsMapper">
+
+    <!-- 지정 날짜의 분석 완료 식사를 합산한다 -->
+    <select id="aggregateDailyMeals"
+            resultType="com.yumyum.backend.statistics.query.NutritionAggregate">
+        SELECT COUNT(*) AS mealCount,
+               COALESCE(SUM(kcal), 0) AS kcalTotal,
+               COALESCE(SUM(carb_g), 0) AS carbG,
+               COALESCE(SUM(protein_g), 0) AS proteinG,
+               COALESCE(SUM(fat_g), 0) AS fatG
+        FROM meal_entry
+        WHERE user_id = #{userId}
+          AND status = 'done'
+          AND eaten_at &gt;= #{start}
+          AND eaten_at &lt; #{end}
+    </select>
+
+    <!-- 사용자의 분석 완료 식사가 있는 날짜를 조회한다 -->
+    <select id="findDoneMealDates" resultType="java.time.LocalDate">
+        SELECT DISTINCT DATE(eaten_at) AS day
+        FROM meal_entry
+        WHERE user_id = #{userId}
+          AND status = 'done'
+        ORDER BY day
+    </select>
+
+    <!-- 일간 통계를 생성하거나 기존 값을 갱신한다 -->
+    <insert id="upsertDailySummary">
+        INSERT INTO daily_summary (
+            user_id,
+            day,
+            kcal_total,
+            carb_g,
+            protein_g,
+            fat_g,
+            balance_score
+        )
+        VALUES (
+            #{userId},
+            #{day},
+            #{kcalTotal},
+            #{carbG},
+            #{proteinG},
+            #{fatG},
+            #{balanceScore}
+        )
+        ON DUPLICATE KEY UPDATE
+            kcal_total = VALUES(kcal_total),
+            carb_g = VALUES(carb_g),
+            protein_g = VALUES(protein_g),
+            fat_g = VALUES(fat_g),
+            balance_score = VALUES(balance_score)
+    </insert>
+
+    <!-- 식사 기록이 사라진 날짜의 일간 통계를 삭제한다 -->
+    <delete id="deleteDailySummary">
+        DELETE FROM daily_summary
+        WHERE user_id = #{userId}
+          AND day = #{day}
+    </delete>
+
+    <!-- 사용자의 지정 날짜 일간 통계를 조회한다 -->
+    <select id="findDailySummary"
+            resultType="com.yumyum.backend.statistics.domain.DailySummary">
+        SELECT id,
+               user_id,
+               day,
+               kcal_total,
+               carb_g,
+               protein_g,
+               fat_g,
+               balance_score
+        FROM daily_summary
+        WHERE user_id = #{userId}
+          AND day = #{day}
+    </select>
+
+    <!-- 지정 기간의 일간 통계를 날짜순으로 조회한다 -->
+    <select id="findDailySummaries"
+            resultType="com.yumyum.backend.statistics.domain.DailySummary">
+        SELECT id,
+               user_id,
+               day,
+               kcal_total,
+               carb_g,
+               protein_g,
+               fat_g,
+               balance_score
+        FROM daily_summary
+        WHERE user_id = #{userId}
+          AND day &gt;= #{start}
+          AND day &lt; #{end}
+        ORDER BY day
+    </select>
+
+    <!-- 요청 기간에 가장 자주 먹은 음식 다섯 개를 조회한다 -->
+    <select id="findTopFoods"
+            resultType="com.yumyum.backend.statistics.query.TopFoodAggregate">
+        SELECT f.id AS foodId,
+               f.name AS name,
+               COUNT(DISTINCT mfi.meal_entry_id) AS mealCount
+        FROM meal_food_item mfi
+        JOIN meal_entry me
+          ON me.id = mfi.meal_entry_id
+        JOIN food f
+          ON f.id = mfi.food_id
+        WHERE me.user_id = #{userId}
+          AND me.status = 'done'
+          AND me.eaten_at &gt;= #{start}
+          AND me.eaten_at &lt; #{end}
+        GROUP BY f.id, f.name
+        ORDER BY mealCount DESC,
+                 f.name ASC
+        LIMIT 5
+    </select>
+
+    <!-- 요청 기간의 아침·점심·저녁 평균 식사 시각을 조회한다 -->
+    <select id="aggregateMealTimes"
+            resultType="com.yumyum.backend.statistics.query.MealTimeAggregate">
+        SELECT slot,
+               ROUND(AVG(
+                   CASE
+                       WHEN slot = 'dinner'
+                        AND TIME(eaten_at) &lt; '05:00:00'
+                       THEN TIME_TO_SEC(TIME(eaten_at)) + 86400
+                       ELSE TIME_TO_SEC(TIME(eaten_at))
+                   END
+               ) / 60) AS averageMinute,
+               COUNT(*) AS mealCount
+        FROM meal_entry
+        WHERE user_id = #{userId}
+          AND status = 'done'
+          AND eaten_at &gt;= #{start}
+          AND eaten_at &lt; #{end}
+          AND slot IN ('breakfast', 'lunch', 'dinner')
+        GROUP BY slot
+    </select>
+
+</mapper>

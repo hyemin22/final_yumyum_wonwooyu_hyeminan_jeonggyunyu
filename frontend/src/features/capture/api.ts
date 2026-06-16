@@ -1,5 +1,5 @@
-import { z } from 'zod'
-import { http, ApiError } from '@/shared/services/http'
+import { http } from '@/shared/services/http'
+import { parseOrThrow } from '@/shared/services/parse'
 import {
   MealCreateDtoSchema,
   MealStatusDtoSchema,
@@ -22,24 +22,6 @@ const SLOT_KO: Record<MealSlot, string> = {
   dinner: '저녁',
   snack: '간식',
   custom: '기타',
-}
-
-/**
- * 경계 검증(B7-1) — zod 실패를 ApiError로 정규화한다. 화면·가드는 ApiError만 본다.
- * `.parse`는 도메인 경계인 이 모듈 한 곳에서만 호출한다.
- */
-function parseOrThrow<S extends z.ZodTypeAny>(schema: S, raw: unknown): z.infer<S> {
-  const result = schema.safeParse(raw)
-  if (!result.success) {
-    throw new ApiError({
-      message: '서버 응답 형식이 예상과 달라요.',
-      status: null,
-      code: 'SCHEMA_MISMATCH',
-      detail: result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '),
-      isNetworkError: false,
-    })
-  }
-  return result.data
 }
 
 /** ISO LocalDateTime(타임존 없음, 예: 2026-06-10T12:30:00) → 'HH:MM' */

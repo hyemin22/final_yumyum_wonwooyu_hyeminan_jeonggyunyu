@@ -1,0 +1,157 @@
+/**
+ * Home 대시보드 실 배선 composable.
+ *
+ * - 끼니 목록(GET /meals?date=오늘) + 사용자 목표(GET /me)를 병렬 fetch.
+ * - 취합한 데이터로 todayTotal(kcal·goalKcal·macros)을 조립.
+ * - 아직 실 API 없는 영역(recent, dinnerSuggestion, weeklyTrend)은
+ *   PENDING_AREAS 메타로 명시하고 mock 초기값을 그대로 유지.
+ * - 동기 composable: ref/computed를 setup() 동안 생성해 EffectScope에 귀속.
+ *   fetch는 내부 load()로 분리하고 onMounted(load) 등록. (async useHome 패턴은
+ *   onMounted 내 await 이후 currentInstance가 null이 돼 computed가 누수됨.)
+ */
+import { computed, onMounted, ref } from 'vue'
+import { getHomeMeals, macroGoalGrams } from '@/features/home/api'
+import { meService } from '@/features/me/api'
+import type { Meal } from '@/features/capture/types'
+import type { DailyTotal, RecentEntry, Recommendation } from '@/features/home/types'
+import {
+  MOCK_RECENT,
+  MOCK_DINNER_SUGGESTION,
+  MOCK_DINNER_SUGGESTION_WEB,
+  PENDING_AREAS,
+} from '@/features/home/types'
+
+/**
+ * 오늘 날짜를 'YYYY-MM-DD' 형식으로 반환한다.
+ * eaten_at은 tz-naive LocalDateTime(벽시계)이므로 백엔드가 로컬 날짜로 필터한다.
+ * 로컬 날짜 질의가 의도된 동작 — UTC 변환 불필요.
+ */
+function todayDateStr(): string {
+  const d = new Date()
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
+function buildMockRecent(base: Date): RecentEntry[] {
+  return MOCK_RECENT.map((e, i) => {
+    const d = new Date(base)
+    d.setDate(d.getDate() - Math.floor(i / 2) - 1)
+    return { ...e, date: `${d.getMonth() + 1}/${d.getDate()}` }
+  })
+}
+
+export function useHome() {
+  const today = ref(new Date())
+
+  const headerLabel = computed(() =>
+    new Intl.DateTimeFormat('ko-KR', {
+      month: 'long',
+      day: 'numeric',
+      weekday: 'long',
+    }).format(today.value),
+  )
+
+  const nowLabel = computed(() => {
+    const h = String(today.value.getHours()).padStart(2, '0')
+    const m = String(today.value.getMinutes()).padStart(2, '0')
+    return `${h}:${m}`
+  })
+
+  const isLoading = ref(true)
+  const error = ref<Error | null>(null)
+
+  const todayTotal = ref<DailyTotal>({
+    kcal: 0,
+    goalKcal: 0,
+    macros: [
+      { key: 'carb', label: '탄수', value: 0, goal: 0 },
+      { key: 'protein', label: '단백', value: 0, goal: 0 },
+      { key: 'fat', label: '지방', value: 0, goal: 0 },
+    ],
+  })
+
+  const meals = ref<Meal[]>([])
+
+  // 준비중 영역: mock 초기값 유지
+  const recent = computed<RecentEntry[]>(() => buildMockRecent(today.value))
+  const dinnerSuggestion = ref<Recommendation>({ ...MOCK_DINNER_SUGGESTION })
+  const dinnerSuggestionWeb = ref<Recommendation[]>(
+    MOCK_DINNER_SUGGESTION_WEB.map((r) => ({ ...r })),
+  )
+
+  const pendingAreas = PENDING_AREAS
+
+  async function load() {
+    isLoading.value = true
+    error.value = null
+    try {
+      const [fetchedMeals, me] = await Promise.all([
+        getHomeMeals(todayDateStr()),
+        meService.getMe(),
+      ])
+
+      meals.value = fetchedMeals
+
+      const targetKcal = me.target_kcal ?? 0
+      const carbPct = me.macro_carb_pct ?? 0
+      const proteinPct = me.macro_protein_pct ?? 0
+      const fatPct = me.macro_fat_pct ?? 0
+
+      const totalKcal = fetchedMeals.reduce((sum, m) => sum + (m.nutrition.kcal ?? 0), 0)
+      const totalCarb = fetchedMeals.reduce((sum, m) => sum + (m.nutrition.carbG ?? 0), 0)
+      const totalProtein = fetchedMeals.reduce(
+        (sum, m) => sum + (m.nutrition.proteinG ?? 0),
+        0,
+      )
+      const totalFat = fetchedMeals.reduce((sum, m) => sum + (m.nutrition.fatG ?? 0), 0)
+
+      todayTotal.value = {
+        kcal: totalKcal,
+        goalKcal: targetKcal,
+        macros: [
+          {
+            key: 'carb',
+            label: '탄수',
+            value: Math.round(totalCarb),
+            goal: macroGoalGrams(targetKcal, carbPct, 4),
+          },
+          {
+            key: 'protein',
+            label: '단백',
+            value: Math.round(totalProtein),
+            goal: macroGoalGrams(targetKcal, proteinPct, 4),
+          },
+          {
+            key: 'fat',
+            label: '지방',
+            value: Math.round(totalFat),
+            goal: macroGoalGrams(targetKcal, fatPct, 9),
+          },
+        ],
+      }
+    } catch (err) {
+      error.value = err instanceof Error ? err : new Error(String(err))
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  onMounted(load)
+
+  return {
+    today,
+    headerLabel,
+    nowLabel,
+    todayTotal,
+    meals,
+    recent,
+    dinnerSuggestion,
+    dinnerSuggestionWeb,
+    isLoading,
+    error,
+    pendingAreas,
+    load,
+  }
+}
