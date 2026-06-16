@@ -1,5 +1,6 @@
 package com.yumyum.backend.recipe.mapper;
 
+import com.yumyum.backend.recipe.domain.Recipe;
 import com.yumyum.backend.recipe.dto.RecipeNutritionUpdateRequest;
 import com.yumyum.backend.recipe.query.RecipeChapter;
 import com.yumyum.backend.recipe.query.RecipeDetail;
@@ -97,4 +98,16 @@ public interface RecipeMapper {
 
     // 레시피를 삭제하며 FK cascade로 연결 데이터를 함께 제거한다.
     void deleteRecipe(Long recipeId);
+
+    // 영상 import 시 레시피 행을 생성하고 생성된 id를 채운다.
+    void insertRecipe(Recipe recipe);
+
+    // 레시피 상태(status)를 갱신한다.
+    void updateRecipeStatus(@Param("recipeId") Long recipeId, @Param("status") String status);
+
+    // 동일 source_url의 레시피가 이미 존재하는지 확인한다.
+    boolean existsBySourceUrl(String sourceUrl);
+
+    // import 완료 후 메타·영양 정보를 일괄 갱신한다.
+    void updateRecipeImportResult(Recipe recipe);
 }

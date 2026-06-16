@@ -1,0 +1,85 @@
+package com.yumyum.backend.recipe.service;
+
+import com.yumyum.backend.common.exception.BusinessException;
+import com.yumyum.backend.common.exception.ErrorCode;
+import com.yumyum.backend.recipe.domain.Recipe;
+import com.yumyum.backend.recipe.dto.RecipeImportRequest;
+import com.yumyum.backend.recipe.dto.RecipeImportResponse;
+import com.yumyum.backend.recipe.dto.RecipeImportStatusResponse;
+import com.yumyum.backend.recipe.mapper.RecipeMapper;
+import com.yumyum.backend.recipe.progress.RecipeImportProgress;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class RecipeImportService {
+
+    private final RecipeMapper recipeMapper;
+    private final RecipeImportWorker recipeImportWorker;
+    private final RecipeImportProgress progress;
+
+    /**
+     * 영상 링크를 받아 recipe 행을 생성하고 백그라운드 import를 트리거한다.
+     * MealService.registerMeal()의 ASYNC 패턴을 그대로 미러링한다.
+     *
+     * @return {recipe_id, status:"processing"} — 클라이언트가 /status 폴링 시작
+     */
+    public RecipeImportResponse importRecipe(Long userId, RecipeImportRequest request) {
+        // 현재는 youtube만 지원한다. instagram 등 미지원 소스는 400으로 거부.
+        if (!"youtube".equals(request.getSource())) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+
+        // 같은 URL이 이미 등록돼 있으면 409로 거부한다.
+        if (recipeMapper.existsBySourceUrl(request.getSourceUrl())) {
+            throw new BusinessException(ErrorCode.RECIPE_URL_DUPLICATE);
+        }
+
+        // recipe 행 생성 — 임시 제목, status=processing.
+        Recipe recipe = new Recipe();
+        recipe.setUploaderUserId(userId);
+        recipe.setSource(request.getSource());
+        recipe.setSourceUrl(request.getSourceUrl());
+        recipe.setTitle("(분석 중)");
+        recipe.setStatus("processing");
+        recipeMapper.insertRecipe(recipe);
+
+        Long recipeId = recipe.getId();
+
+        // INSERT가 커밋된 후 @Async 워커를 실행한다.
+        // 커밋 전에 호출하면 워커가 findById로 이 row를 찾지 못함.
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    recipeImportWorker.run(recipeId, request.getSourceUrl());
+                }
+            });
+        } else {
+            recipeImportWorker.run(recipeId, request.getSourceUrl());
+        }
+
+        return new RecipeImportResponse(recipeId, "processing");
+    }
+
+    /**
+     * import 진행 상태를 조회한다.
+     * status는 DB에서, stage(세부 단계)는 in-memory 캐시에서 읽는다.
+     */
+    @Transactional(readOnly = true)
+    public RecipeImportStatusResponse getImportStatus(Long userId, Long recipeId) {
+        // 소유권 확인: 없거나 다른 유저면 404
+        com.yumyum.backend.recipe.query.RecipeDetail detail = recipeMapper.findRecipeDetail(recipeId);
+        if (detail == null || !detail.getUploaderUserId().equals(userId)) {
+            throw new BusinessException(ErrorCode.RECIPE_NOT_FOUND);
+        }
+
+        String stage = progress.getStage(recipeId);
+        return new RecipeImportStatusResponse(detail.getStatus(), stage);
+    }
+}

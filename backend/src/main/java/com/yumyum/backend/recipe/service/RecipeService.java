@@ -630,4 +630,23 @@ public class RecipeService {
 
         return cursor;
     }
+
+    // review 상태인 내 레시피를 게시(live)한다.
+    // review가 아닌 상태에서 호출하면 409로 거부한다.
+    @Transactional
+    public void publishRecipe(Long recipeId, Long userId) {
+        RecipeDetail recipe = recipeMapper.findRecipeDetail(recipeId);
+
+        // 존재하지 않거나 소유자가 아니면 존재 자체를 노출하지 않기 위해 404를 반환한다.
+        if (recipe == null || !isOwner(recipe, userId)) {
+            throw new BusinessException(ErrorCode.RECIPE_NOT_FOUND);
+        }
+
+        // review 상태만 게시 가능하다.
+        if (!"review".equals(recipe.getStatus())) {
+            throw new BusinessException(ErrorCode.RECIPE_NOT_PUBLISHABLE);
+        }
+
+        recipeMapper.updateRecipeStatus(recipeId, "live");
+    }
 }

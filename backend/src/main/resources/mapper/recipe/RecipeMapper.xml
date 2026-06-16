@@ -486,4 +486,57 @@
         WHERE id = #{recipeId}
     </delete>
 
+    <!-- 영상 import 시 레시피 행을 생성하고 생성된 id를 recipe.id에 채운다 -->
+    <insert id="insertRecipe"
+            parameterType="com.yumyum.backend.recipe.domain.Recipe"
+            useGeneratedKeys="true"
+            keyProperty="id">
+        INSERT INTO recipe (
+            uploader_user_id,
+            source,
+            source_url,
+            title,
+            status
+        ) VALUES (
+            #{uploaderUserId},
+            #{source},
+            #{sourceUrl},
+            #{title},
+            #{status}
+        )
+    </insert>
+
+    <!-- 레시피 상태(status)를 갱신한다 -->
+    <update id="updateRecipeStatus">
+        UPDATE recipe
+        SET status = #{status}
+        WHERE id = #{recipeId}
+    </update>
+
+    <!-- 동일 source_url의 레시피가 이미 존재하는지 확인한다 -->
+    <select id="existsBySourceUrl" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1
+            FROM recipe
+            WHERE source_url = #{sourceUrl}
+        )
+    </select>
+
+    <!-- import 완료 후 메타·영양 정보를 일괄 갱신한다 -->
+    <update id="updateRecipeImportResult"
+            parameterType="com.yumyum.backend.recipe.domain.Recipe">
+        UPDATE recipe
+        SET title        = #{title},
+            thumbnail_url = #{thumbnailUrl},
+            duration_sec  = #{durationSec},
+            kcal          = #{kcal},
+            carb_g        = #{carbG},
+            protein_g     = #{proteinG},
+            fat_g         = #{fatG},
+            cook_minutes  = #{cookMinutes},
+            difficulty    = #{difficulty},
+            status        = #{status}
+        WHERE id = #{id}
+    </update>
+
 </mapper>

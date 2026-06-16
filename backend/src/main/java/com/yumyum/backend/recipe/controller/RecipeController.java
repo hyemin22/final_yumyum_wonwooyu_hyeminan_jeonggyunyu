@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -135,6 +136,15 @@ public class RecipeController {
             @PathVariable Long recipeId,
             @AuthenticationPrincipal Long userId) {
         recipeService.deleteRecipe(recipeId, userId);
+        return ResponseEntity.noContent().build();
+    }
+
+    // review 상태인 내 레시피를 공개(live)한다.
+    @PostMapping("/{recipeId}/publish")
+    public ResponseEntity<Void> publishRecipe(
+            @PathVariable Long recipeId,
+            @AuthenticationPrincipal Long userId) {
+        recipeService.publishRecipe(recipeId, userId);
         return ResponseEntity.noContent().build();
     }
 }

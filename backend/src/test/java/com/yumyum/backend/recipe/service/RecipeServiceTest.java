@@ -60,6 +60,8 @@ class RecipeServiceTest {
     @Mock RecipeCursorCodec recipeCursorCodec;
     @InjectMocks RecipeService recipeService;
 
+    private static final Long USER_ID = 1L;
+
     // 기본 조건으로 공개 레시피 목록을 최신순 조회한다
     @Test
     @DisplayName("레시피 목록 기본 조회 — 최신순·25개 요청")
@@ -1101,5 +1103,53 @@ class RecipeServiceTest {
                 .extracting(e ->
                         ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.RECIPE_NOT_FOUND);
+    }
+
+    // ---- publishRecipe ----
+
+    // review → live 성공
+    @Test
+    @DisplayName("publishRecipe — review 상태 → live로 갱신")
+    void publishRecipe_success() {
+        when(recipeMapper.findRecipeDetail(1L)).thenReturn(detail(1L, USER_ID, "review"));
+
+        recipeService.publishRecipe(1L, USER_ID);
+
+        verify(recipeMapper).updateRecipeStatus(1L, "live");
+    }
+
+    // review가 아닌 상태(processing)에서 호출하면 RECIPE_NOT_PUBLISHABLE(409) 반환
+    @Test
+    @DisplayName("publishRecipe — processing 상태 → RECIPE_NOT_PUBLISHABLE")
+    void publishRecipe_notReview() {
+        when(recipeMapper.findRecipeDetail(1L)).thenReturn(detail(1L, USER_ID, "processing"));
+
+        assertThatThrownBy(() -> recipeService.publishRecipe(1L, USER_ID))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.RECIPE_NOT_PUBLISHABLE);
+
+        verify(recipeMapper, never()).updateRecipeStatus(any(), any());
+    }
+
+    // live 상태에서 다시 publish를 시도하면 RECIPE_NOT_PUBLISHABLE 반환
+    @Test
+    @DisplayName("publishRecipe — 이미 live 상태 → RECIPE_NOT_PUBLISHABLE")
+    void publishRecipe_alreadyLive() {
+        when(recipeMapper.findRecipeDetail(1L)).thenReturn(detail(1L, USER_ID, "live"));
+
+        assertThatThrownBy(() -> recipeService.publishRecipe(1L, USER_ID))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.RECIPE_NOT_PUBLISHABLE);
+    }
+
+    // 다른 사용자의 레시피는 RECIPE_NOT_FOUND 반환 (존재 노출 방지)
+    @Test
+    @DisplayName("publishRecipe — 다른 사용자 레시피 → RECIPE_NOT_FOUND")
+    void publishRecipe_notOwner() {
+        when(recipeMapper.findRecipeDetail(1L)).thenReturn(detail(1L, 99L, "review"));
+
+        assertRecipeNotFound(() -> recipeService.publishRecipe(1L, USER_ID));
     }
 }
