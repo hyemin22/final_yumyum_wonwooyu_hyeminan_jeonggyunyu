@@ -22,6 +22,9 @@ public interface StatisticsMapper {
             @Param("start") LocalDateTime start,
             @Param("end") LocalDateTime end);
 
+    // 사용자의 분석 완료 식사가 있는 날짜를 조회한다.
+    List<LocalDate> findDoneMealDates(@Param("userId") Long userId);
+
     // 일간 통계를 생성하거나 기존 값을 갱신한다.
     void upsertDailySummary(DailySummary summary);
 

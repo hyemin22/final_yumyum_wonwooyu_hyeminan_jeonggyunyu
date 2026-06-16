@@ -19,6 +19,15 @@
           AND eaten_at &lt; #{end}
     </select>
 
+    <!-- 사용자의 분석 완료 식사가 있는 날짜를 조회한다 -->
+    <select id="findDoneMealDates" resultType="java.time.LocalDate">
+        SELECT DISTINCT DATE(eaten_at) AS day
+        FROM meal_entry
+        WHERE user_id = #{userId}
+          AND status = 'done'
+        ORDER BY day
+    </select>
+
     <!-- 일간 통계를 생성하거나 기존 값을 갱신한다 -->
     <insert id="upsertDailySummary">
         INSERT INTO daily_summary (

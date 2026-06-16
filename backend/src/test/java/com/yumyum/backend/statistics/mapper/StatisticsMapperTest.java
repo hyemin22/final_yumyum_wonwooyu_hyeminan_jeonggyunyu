@@ -75,6 +75,17 @@ class StatisticsMapperTest {
         assertThat(result.getFatG()).isEqualTo(55.5f);
     }
 
+    // 분석 완료 식사가 있는 날짜만 중복 없이 날짜순으로 조회한다.
+    @Test
+    @DisplayName("완료 식사 날짜 조회 → done 날짜만 중복 제거")
+    void findDoneMealDates_returnsDistinctDoneDates() {
+        List<LocalDate> result = statisticsMapper.findDoneMealDates(1L);
+
+        assertThat(result).containsExactly(
+                LocalDate.of(2026, 6, 10),
+                LocalDate.of(2026, 6, 11));
+    }
+
     // 동일 사용자와 날짜의 일간 통계를 중복 생성하지 않고 최신 값으로 갱신한다.
     @Test
     @DisplayName("일간 통계 upsert → 기존 행 갱신")

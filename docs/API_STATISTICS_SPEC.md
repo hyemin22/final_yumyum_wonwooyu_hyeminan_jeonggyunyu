@@ -251,7 +251,7 @@ GET /summaries/monthly?year=2026&month=6
 
 | 이름 | 타입 | 필수 | 제한 |
 |---|---|---|---|
-| `year` | integer | 예 | 조회 연도 |
+| `year` | integer | 예 | 1900~2100 |
 | `month` | integer | 예 | 1~12 |
 
 ### 성공 응답 구조
@@ -424,7 +424,7 @@ GET /stats/meal-times?year=2026&month=6
 
 | 상태 | code | 조건 |
 |---|---|---|
-| 400 | `INVALID_INPUT` | 날짜 형식 오류, 월이 1~12 범위 밖, 주 시작일이 월요일이 아님 |
+| 400 | `INVALID_INPUT` | 날짜 형식 오류, 연도가 1900~2100 범위 밖, 월이 1~12 범위 밖, 주 시작일이 월요일이 아님 |
 | 401 | `UNAUTHORIZED` 또는 `INVALID_TOKEN` | 인증 없음 또는 토큰 오류 |
 | 404 | `USER_NOT_FOUND` | 인증 사용자가 존재하지 않음 |
 
@@ -450,6 +450,7 @@ GET /stats/meal-times?year=2026&month=6
 - 음식 항목 수정
 - 음식 항목 삭제
 - 식사 삭제
+- 사용자 목표 변경
 
 식사 유형 변경은 영양 합계를 바꾸지 않으므로 summary를 재집계하지 않는다.
 식사 시간 통계는 `meal_entry`를 실시간 조회하므로 변경된 slot이 다음 조회에 즉시 반영된다.

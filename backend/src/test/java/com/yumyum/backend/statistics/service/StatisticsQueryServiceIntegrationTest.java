@@ -247,6 +247,17 @@ class StatisticsQueryServiceIntegrationTest {
                 .isEqualTo(ErrorCode.INVALID_INPUT);
     }
 
+    // 연도 파라미터가 유효 범위를 벗어나면 잘못된 요청으로 처리한다.
+    @Test
+    @DisplayName("월간 통계 연도 범위가 유효하지 않으면 INVALID_INPUT")
+    void getMonthlySummary_invalidYear_throwsInvalidInput() {
+        assertThatThrownBy(() ->
+                queryService.getMonthlySummary(1L, 10_000, 6))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.INVALID_INPUT);
+    }
+
     // 음식 순위 결과에 조회 순서대로 1부터 순위를 부여한다.
     @Test
     @DisplayName("음식 순위 조회 → 순위를 1부터 부여")
@@ -279,6 +290,17 @@ class StatisticsQueryServiceIntegrationTest {
                 queryService.getTopFoods(2L, 2026, 6);
 
         assertThat(result.getItems()).isEmpty();
+    }
+
+    // 음식 순위 조회도 연도 파라미터를 검증한다.
+    @Test
+    @DisplayName("음식 순위 연도 범위가 유효하지 않으면 INVALID_INPUT")
+    void getTopFoods_invalidYear_throwsInvalidInput() {
+        assertThatThrownBy(() ->
+                queryService.getTopFoods(1L, 10_000, 6))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.INVALID_INPUT);
     }
 
     // 식사 시간은 아침·점심·저녁 순서를 고정하고 빈 유형을 보정한다.
@@ -327,6 +349,17 @@ class StatisticsQueryServiceIntegrationTest {
         assertThat(dinner.getAverageTime())
                 .isEqualTo(LocalTime.MIDNIGHT);
         assertThat(dinner.getMealCount()).isEqualTo(2);
+    }
+
+    // 식사 시간 조회도 연도 파라미터를 검증한다.
+    @Test
+    @DisplayName("식사 시간 연도 범위가 유효하지 않으면 INVALID_INPUT")
+    void getMealTimes_invalidYear_throwsInvalidInput() {
+        assertThatThrownBy(() ->
+                queryService.getMealTimes(1L, 10_000, 6))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.INVALID_INPUT);
     }
 
     // 6개월 추이 검증용 일간 통계를 저장한다.

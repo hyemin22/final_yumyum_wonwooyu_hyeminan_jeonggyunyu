@@ -8,6 +8,7 @@ import com.yumyum.backend.common.exception.ErrorCode;
 import com.yumyum.backend.common.storage.PhotoStorage;
 import com.yumyum.backend.common.storage.PhotoValidator;
 import com.yumyum.backend.profile.dto.*;
+import com.yumyum.backend.statistics.service.SummaryAggregationService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -27,6 +28,7 @@ class ProfileServiceTest {
     @Mock RefreshTokenMapper refreshTokenMapper;
     @Mock PhotoStorage photoStorage;
     @Mock PhotoValidator photoValidator;
+    @Mock SummaryAggregationService summaryAggregationService;
     @InjectMocks ProfileService profileService;
 
     private User activeUser(long id) {
@@ -112,6 +114,7 @@ class ProfileServiceTest {
         profileService.updateGoal(1L, req);
 
         verify(userMapper).updateGoal(any());
+        verify(summaryAggregationService).recalculateForUser(1L);
     }
 
     // ─── uploadAvatar ─────────────────────────────────────────────────────

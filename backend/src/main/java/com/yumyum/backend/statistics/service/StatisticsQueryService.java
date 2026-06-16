@@ -40,6 +40,8 @@ import java.util.stream.LongStream;
 public class StatisticsQueryService {
 
     private static final int TREND_MONTH_COUNT = 6;
+    private static final int MIN_YEAR = 1900;
+    private static final int MAX_YEAR = 2100;
     private static final List<String> MEAL_TIME_SLOTS =
             List.of("breakfast", "lunch", "dinner");
 
@@ -92,6 +94,7 @@ public class StatisticsQueryService {
             Long userId,
             int year,
             int month) {
+        validateYear(year);
         validateMonth(month);
 
         User user = findUser(userId);
@@ -121,6 +124,7 @@ public class StatisticsQueryService {
             Long userId,
             int year,
             int month) {
+        validateYear(year);
         validateMonth(month);
         findUser(userId);
 
@@ -147,6 +151,7 @@ public class StatisticsQueryService {
             Long userId,
             int year,
             int month) {
+        validateYear(year);
         validateMonth(month);
         findUser(userId);
 
@@ -335,6 +340,13 @@ public class StatisticsQueryService {
     // 월 파라미터가 1부터 12 사이인지 검증한다.
     private void validateMonth(int month) {
         if (month < 1 || month > 12) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+    }
+
+    // 연도 파라미터가 서비스에서 허용하는 범위인지 검증한다.
+    private void validateYear(int year) {
+        if (year < MIN_YEAR || year > MAX_YEAR) {
             throw new BusinessException(ErrorCode.INVALID_INPUT);
         }
     }

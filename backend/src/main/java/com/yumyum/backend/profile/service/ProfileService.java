@@ -14,6 +14,7 @@ import com.yumyum.backend.profile.dto.GoalRequest;
 import com.yumyum.backend.profile.dto.ProfileResponse;
 import com.yumyum.backend.profile.dto.UpdateBodyRequest;
 import com.yumyum.backend.profile.dto.UpdateProfileRequest;
+import com.yumyum.backend.statistics.service.SummaryAggregationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -32,6 +33,7 @@ public class ProfileService {
     private final RefreshTokenMapper refreshTokenMapper;
     private final PhotoStorage photoStorage;
     private final PhotoValidator photoValidator;
+    private final SummaryAggregationService summaryAggregationService;
 
     @Transactional(readOnly = true)
     public ProfileResponse getProfile(Long userId) {
@@ -66,6 +68,7 @@ public class ProfileService {
         patch.setMacroProteinPct(req.getMacroProteinPct());
         patch.setMacroFatPct(req.getMacroFatPct());
         userMapper.updateGoal(patch);
+        summaryAggregationService.recalculateForUser(userId);
         return getProfile(userId);
     }
 

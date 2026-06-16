@@ -35,6 +35,12 @@ public class SummaryAggregationService {
         recalculateMonthlySummary(userId, YearMonth.from(date));
     }
 
+    // 사용자 목표 변경 후 분석 완료 식사가 있는 모든 날짜의 통계를 다시 계산한다.
+    public void recalculateForUser(Long userId) {
+        statisticsMapper.findDoneMealDates(userId)
+                .forEach(date -> recalculateForDate(userId, date));
+    }
+
     // 분석 완료 식사를 합산해 일간 통계를 갱신한다.
     private void recalculateDailySummary(Long userId, LocalDate date) {
         NutritionAggregate aggregate = statisticsMapper.aggregateDailyMeals(
