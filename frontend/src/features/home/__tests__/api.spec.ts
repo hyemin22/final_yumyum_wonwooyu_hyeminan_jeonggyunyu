@@ -1,0 +1,113 @@
+import { describe, it, expect, beforeEach } from 'vitest'
+import { setActivePinia, createPinia } from 'pinia'
+import { http as mswHttp, HttpResponse } from 'msw'
+import { server } from '@/mocks/server'
+import { getHomeMeals, macroGoalGrams } from '../api'
+import { isApiError } from '@/shared/services/http'
+
+const BASE = 'http://localhost:3000'
+
+/** MealSummaryResponse(items 없음) 팩토리 */
+function summaryDto(overrides: Partial<{
+  id: number
+  slot: string
+  slot_label: string | null
+  photo_url: string | null
+  status: string
+  eaten_at: string
+  kcal: number | null
+  carb_g: number | null
+  protein_g: number | null
+  fat_g: number | null
+}> = {}) {
+  return {
+    id: 1,
+    slot: 'lunch',
+    slot_label: null,
+    photo_url: 'https://example.test/meal.jpg',
+    status: 'done',
+    eaten_at: '2026-06-16T12:30:00',
+    kcal: 500,
+    carb_g: 60,
+    protein_g: 30,
+    fat_g: 15,
+    ...overrides,
+  }
+}
+
+describe('getHomeMeals', () => {
+  beforeEach(() => setActivePinia(createPinia()))
+
+  it('케이스 1: N건 응답 → Meal[] 정확히 매핑된다', async () => {
+    server.use(
+      mswHttp.get(`${BASE}/meals`, () =>
+        HttpResponse.json([
+          summaryDto({ id: 1, slot: 'breakfast', eaten_at: '2026-06-16T08:00:00', kcal: 300, carb_g: 40, protein_g: 20, fat_g: 8 }),
+          summaryDto({ id: 2, slot: 'lunch', eaten_at: '2026-06-16T12:30:00', kcal: 600, carb_g: 70, protein_g: 35, fat_g: 18 }),
+        ]),
+      ),
+    )
+
+    const meals = await getHomeMeals('2026-06-16')
+
+    expect(meals).toHaveLength(2)
+
+    const breakfast = meals[0]!
+    expect(breakfast.id).toBe(1)
+    expect(breakfast.slot).toBe('breakfast')
+    expect(breakfast.slotLabelKo).toBe('아침')
+    expect(breakfast.eatenAtHHMM).toBe('08:00')
+    expect(breakfast.nutrition).toEqual({ kcal: 300, carbG: 40, proteinG: 20, fatG: 8 })
+    expect(breakfast.items).toEqual([])
+
+    const lunch = meals[1]!
+    expect(lunch.id).toBe(2)
+    expect(lunch.slotLabelKo).toBe('점심')
+    expect(lunch.eatenAtHHMM).toBe('12:30')
+    expect(lunch.nutrition).toEqual({ kcal: 600, carbG: 70, proteinG: 35, fatG: 18 })
+  })
+
+  it('케이스 2: 빈 목록 응답 → 빈 배열 반환', async () => {
+    server.use(
+      mswHttp.get(`${BASE}/meals`, () => HttpResponse.json([])),
+    )
+
+    const meals = await getHomeMeals('2026-06-16')
+
+    expect(meals).toEqual([])
+  })
+
+  it('케이스 3: 스키마 불일치 응답 → ApiError(SCHEMA_MISMATCH) 발생', async () => {
+    server.use(
+      mswHttp.get(`${BASE}/meals`, () =>
+        HttpResponse.json([{ id: 'not-a-number', slot: 'lunch' }]),
+      ),
+    )
+
+    const err = await getHomeMeals('2026-06-16').then(
+      () => { throw new Error('reject가 기대됐지만 resolve됨') },
+      (e: unknown) => e,
+    )
+
+    expect(isApiError(err)).toBe(true)
+    expect(isApiError(err) && err.code).toBe('SCHEMA_MISMATCH')
+  })
+})
+
+describe('macroGoalGrams', () => {
+  it('탄수화물: 2000 kcal × 50% ÷ 4 kcal/g = 250g', () => {
+    expect(macroGoalGrams(2000, 50, 4)).toBe(250)
+  })
+
+  it('단백질: 2000 kcal × 25% ÷ 4 kcal/g = 125g', () => {
+    expect(macroGoalGrams(2000, 25, 4)).toBe(125)
+  })
+
+  it('지방: 2000 kcal × 25% ÷ 9 kcal/g ≈ 56g (반올림)', () => {
+    expect(macroGoalGrams(2000, 25, 9)).toBe(56)
+  })
+
+  it('0% 비율 → 0g', () => {
+    expect(macroGoalGrams(2000, 0, 4)).toBe(0)
+  })
+})

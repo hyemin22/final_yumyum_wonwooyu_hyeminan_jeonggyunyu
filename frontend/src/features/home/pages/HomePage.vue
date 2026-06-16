@@ -4,18 +4,29 @@
  * 라우트: /home
  *
  * 한 페이지에서 md 분기로 모바일/웹 두 레이아웃 모두 렌더.
- * 데이터는 useHomeMock — 후속 PR에서 useHome()(실 API)로 교체.
+ * 데이터는 useHome (실 API: GET /meals?date=오늘 + GET /me).
+ * 준비중 영역(주간 추세·저녁 추천·최근 7일)은 mock 초기값 유지 + 배지 표시.
  */
 import { useRouter } from 'vue-router'
 import { Card, Fab, TabBar } from '@/shared/design-system'
-import { useHomeMock } from '@/features/home/composables/useHomeMock'
+import { useHome } from '@/features/home/composables/useHome'
 
 const router = useRouter()
 
-const { headerLabel, nowLabel, todayTotal, meals, recent, dinnerSuggestion, dinnerSuggestionWeb } =
-  useHomeMock()
+const {
+  headerLabel,
+  nowLabel,
+  todayTotal,
+  meals,
+  recent,
+  dinnerSuggestion,
+  dinnerSuggestionWeb,
+  isLoading,
+  error,
+} = useHome()
 
 function macroPct(v: number, g: number) {
+  if (g <= 0) return 0
   return Math.min(100, Math.round((v / g) * 100))
 }
 </script>
@@ -65,25 +76,61 @@ function macroPct(v: number, g: number) {
         </ul>
       </Card>
 
-      <ol class="mt-6 flex flex-col gap-4">
-        <li v-for="meal in meals" :key="meal.time" class="flex gap-3">
+      <!-- 끼니 타임라인: 로딩·에러·빈 상태 분기 -->
+      <div v-if="isLoading" class="mt-6 text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
+        불러오는 중...
+      </div>
+
+      <div v-else-if="error" class="mt-6 flex flex-col gap-2">
+        <p class="text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
+          끼니 정보를 불러오지 못했습니다.
+        </p>
+      </div>
+
+      <div v-else-if="!meals.length" class="mt-6 flex flex-col gap-2">
+        <p class="text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
+          오늘 기록된 끼니가 없어요.
+        </p>
+        <RouterLink
+          to="/capture"
+          class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-accent-hover)] underline"
+        >
+          첫 끼니 기록하기 →
+        </RouterLink>
+      </div>
+
+      <ol v-else class="mt-6 flex flex-col gap-4">
+        <li v-for="meal in meals" :key="meal.id" class="flex gap-3">
           <div class="w-12 shrink-0 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]">
-            {{ meal.time }}
+            {{ meal.eatenAtHHMM }}
           </div>
-          <Card variant="surface" radius="md" interactive class="flex-1 p-3">
-            <div class="flex items-baseline justify-between">
-              <span class="text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text)]">
-                {{ meal.slot }}
-                <span class="text-[color:var(--color-text-soft)]"> · {{ meal.kcal }}kcal</span>
-              </span>
-            </div>
-            <p class="mt-1 text-[length:var(--font-size-body)] font-semibold text-[color:var(--color-text)]">
-              {{ meal.name }}
-            </p>
-            <div class="mt-2 flex gap-3 text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]">
-              <span>탄 {{ meal.macros.carb }}<span class="text-[color:var(--color-text-muted)]">g</span></span>
-              <span>단 {{ meal.macros.protein }}<span class="text-[color:var(--color-text-muted)]">g</span></span>
-              <span>지 {{ meal.macros.fat }}<span class="text-[color:var(--color-text-muted)]">g</span></span>
+          <Card
+            variant="surface"
+            radius="md"
+            interactive
+            class="flex-1 p-3"
+            @click="router.push('/meals/' + meal.id)"
+          >
+            <div class="flex items-start gap-3">
+              <img
+                v-if="meal.photoUrl"
+                :src="meal.photoUrl"
+                :alt="meal.slotLabelKo"
+                class="size-12 shrink-0 rounded-[var(--radius-sm)] object-cover"
+              />
+              <div class="flex-1">
+                <div class="flex items-baseline justify-between">
+                  <span class="text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text)]">
+                    {{ meal.slotLabelKo }}
+                    <span class="text-[color:var(--color-text-soft)]"> · {{ meal.nutrition.kcal ?? 0 }}kcal</span>
+                  </span>
+                </div>
+                <div class="mt-1 flex gap-3 text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]">
+                  <span>탄 {{ meal.nutrition.carbG ?? 0 }}<span class="text-[color:var(--color-text-muted)]">g</span></span>
+                  <span>단 {{ meal.nutrition.proteinG ?? 0 }}<span class="text-[color:var(--color-text-muted)]">g</span></span>
+                  <span>지 {{ meal.nutrition.fatG ?? 0 }}<span class="text-[color:var(--color-text-muted)]">g</span></span>
+                </div>
+              </div>
             </div>
           </Card>
         </li>
@@ -111,9 +158,14 @@ function macroPct(v: number, g: number) {
                 ＋ 기록
               </button>
             </div>
-            <p class="text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
-              단백질 18% 부족 — 저녁으로 채워볼까요?
-            </p>
+            <div class="flex items-center gap-2">
+              <p class="text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
+                AI 추천 저녁 메뉴
+              </p>
+              <span class="rounded-full bg-[var(--color-bg-muted)] px-2 py-0.5 text-xs font-semibold text-[color:var(--color-text-muted)]">
+                준비중
+              </span>
+            </div>
             <Card variant="surface" radius="md" interactive class="flex items-center gap-3 p-3">
               <div class="flex-1">
                 <p class="text-[length:var(--font-size-body)] font-semibold text-[color:var(--color-text)]">
@@ -235,38 +287,18 @@ function macroPct(v: number, g: number) {
               </ul>
             </Card>
 
+            <!-- 주간 추세 — 준비중 -->
             <Card variant="surface" radius="lg" class="flex flex-col gap-4 p-6">
               <header class="flex items-center justify-between">
-                <p class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]">
-                  이번 주 추이
-                </p>
-                <div class="flex gap-2 text-[length:var(--font-size-caption)] font-semibold">
-                  <span class="rounded-full bg-[var(--color-brand-tint)] px-2 py-0.5 text-[color:var(--color-brand-deep)]">
-                    칼로리 달성률
+                <div class="flex items-center gap-2">
+                  <p class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]">
+                    이번 주 추이
+                  </p>
+                  <span class="rounded-full bg-[var(--color-bg-muted)] px-2 py-0.5 text-xs font-semibold text-[color:var(--color-text-muted)]">
+                    준비중
                   </span>
-                  <span class="text-[color:var(--color-text-muted)]">영양 균형 점수</span>
                 </div>
               </header>
-              <div class="grid grid-cols-2 gap-3">
-                <Card variant="muted" radius="md" class="flex flex-col gap-1 p-4">
-                  <p class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]">
-                    칼로리 달성률
-                  </p>
-                  <div class="flex items-baseline gap-2">
-                    <span class="text-[length:var(--font-size-h1)] font-extrabold text-[color:var(--color-text)]">79%</span>
-                    <span class="text-[length:var(--font-size-caption)] font-bold text-[color:var(--color-brand-deep)]">▲ 9%p</span>
-                  </div>
-                </Card>
-                <Card variant="muted" radius="md" class="flex flex-col gap-1 p-4">
-                  <p class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]">
-                    영양 균형 점수
-                  </p>
-                  <div class="flex items-baseline gap-2">
-                    <span class="text-[length:var(--font-size-h1)] font-extrabold text-[color:var(--color-text)]">76점</span>
-                    <span class="text-[length:var(--font-size-caption)] font-bold text-[color:var(--color-brand-deep)]">▲ 6%p</span>
-                  </div>
-                </Card>
-              </div>
               <div
                 class="grid h-24 grid-cols-7 items-end gap-2 rounded-[var(--radius-md)] bg-[var(--color-bg-muted)] px-3 py-2 text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]"
                 aria-label="이번 주 일별 추이 차트(자리표시자)"
@@ -276,9 +308,6 @@ function macroPct(v: number, g: number) {
                   <span>{{ d }}</span>
                 </div>
               </div>
-              <p class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-brand-deep)]">
-                지난주보다 꾸준히 좋아지고 있어요 👍
-              </p>
             </Card>
           </div>
 
@@ -289,31 +318,70 @@ function macroPct(v: number, g: number) {
                 식사 타임라인
               </p>
               <span class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text)]">
-                2 / 3 끼
+                {{ meals.length }} / 3 끼
               </span>
             </header>
 
-            <ol class="flex flex-col gap-4">
-              <li v-for="meal in meals" :key="meal.time" class="flex gap-4">
+            <!-- 로딩 -->
+            <div v-if="isLoading" class="text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
+              불러오는 중...
+            </div>
+
+            <!-- 에러 -->
+            <div v-else-if="error" class="flex flex-col gap-2">
+              <p class="text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
+                끼니 정보를 불러오지 못했습니다.
+              </p>
+            </div>
+
+            <!-- 빈 상태 -->
+            <div v-else-if="!meals.length" class="flex flex-col gap-2">
+              <p class="text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
+                오늘 기록된 끼니가 없어요.
+              </p>
+              <RouterLink
+                to="/capture"
+                class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-accent-hover)] underline"
+              >
+                첫 끼니 기록하기 →
+              </RouterLink>
+            </div>
+
+            <!-- 정상 -->
+            <ol v-else class="flex flex-col gap-4">
+              <li v-for="meal in meals" :key="meal.id" class="flex gap-4">
                 <div class="w-14 shrink-0 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]">
-                  {{ meal.time }}
+                  {{ meal.eatenAtHHMM }}
                 </div>
-                <Card variant="muted" radius="md" interactive class="flex-1 p-3">
-                  <div class="text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-soft)]">
-                    {{ meal.slot }}
-                  </div>
-                  <div class="mt-1 flex items-baseline justify-between">
-                    <span class="text-[length:var(--font-size-body)] font-semibold text-[color:var(--color-text)]">
-                      {{ meal.name }}
-                    </span>
-                    <span class="text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text)]">
-                      {{ meal.kcal }} kcal
-                    </span>
-                  </div>
-                  <div class="mt-2 flex gap-3 text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]">
-                    <span>탄 {{ meal.macros.carb }}<span class="text-[color:var(--color-text-muted)]">g</span></span>
-                    <span>단 {{ meal.macros.protein }}<span class="text-[color:var(--color-text-muted)]">g</span></span>
-                    <span>지 {{ meal.macros.fat }}<span class="text-[color:var(--color-text-muted)]">g</span></span>
+                <Card
+                  variant="muted"
+                  radius="md"
+                  interactive
+                  class="flex-1 p-3"
+                  @click="router.push('/meals/' + meal.id)"
+                >
+                  <div class="flex items-start gap-3">
+                    <img
+                      v-if="meal.photoUrl"
+                      :src="meal.photoUrl"
+                      :alt="meal.slotLabelKo"
+                      class="size-12 shrink-0 rounded-[var(--radius-sm)] object-cover"
+                    />
+                    <div class="flex-1">
+                      <div class="text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-soft)]">
+                        {{ meal.slotLabelKo }}
+                      </div>
+                      <div class="mt-1 flex items-baseline justify-between">
+                        <span class="text-[length:var(--font-size-body)] font-semibold text-[color:var(--color-text)]">
+                          {{ meal.nutrition.kcal ?? 0 }} kcal
+                        </span>
+                      </div>
+                      <div class="mt-1 flex gap-3 text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]">
+                        <span>탄 {{ meal.nutrition.carbG ?? 0 }}<span class="text-[color:var(--color-text-muted)]">g</span></span>
+                        <span>단 {{ meal.nutrition.proteinG ?? 0 }}<span class="text-[color:var(--color-text-muted)]">g</span></span>
+                        <span>지 {{ meal.nutrition.fatG ?? 0 }}<span class="text-[color:var(--color-text-muted)]">g</span></span>
+                      </div>
+                    </div>
                   </div>
                 </Card>
               </li>
@@ -341,12 +409,14 @@ function macroPct(v: number, g: number) {
                     </button>
                   </div>
                   <div class="flex flex-col gap-2">
-                    <p class="text-[length:var(--font-size-label)] font-bold text-[color:var(--color-brand-deep)]">
-                      ✦ AI 추천
-                    </p>
-                    <p class="text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
-                      오늘 단백질이 18% 부족해요. 저녁엔 이런 메뉴가 채워줘요 👇
-                    </p>
+                    <div class="flex items-center gap-2">
+                      <p class="text-[length:var(--font-size-label)] font-bold text-[color:var(--color-brand-deep)]">
+                        ✦ AI 추천
+                      </p>
+                      <span class="rounded-full bg-[var(--color-bg-muted)] px-2 py-0.5 text-xs font-semibold text-[color:var(--color-text-muted)]">
+                        준비중
+                      </span>
+                    </div>
                     <div class="grid grid-cols-2 gap-2">
                       <Card
                         v-for="(s, i) in dinnerSuggestionWeb"
@@ -371,11 +441,17 @@ function macroPct(v: number, g: number) {
           </Card>
         </section>
 
+        <!-- 최근 7일 기록 — 준비중 -->
         <section class="flex flex-col gap-3">
           <header class="flex items-center justify-between">
-            <p class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]">
-              최근 기록 <span class="text-[color:var(--color-text-muted)]">지난 7일</span>
-            </p>
+            <div class="flex items-center gap-2">
+              <p class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]">
+                최근 기록 <span class="text-[color:var(--color-text-muted)]">지난 7일</span>
+              </p>
+              <span class="rounded-full bg-[var(--color-bg-muted)] px-2 py-0.5 text-xs font-semibold text-[color:var(--color-text-muted)]">
+                준비중
+              </span>
+            </div>
             <button
               type="button"
               class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-brand-deep)] hover:underline"

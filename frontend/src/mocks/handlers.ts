@@ -14,6 +14,7 @@ import {
   currentUser,
   createMeal,
   getMealRecord,
+  getMealsByDate,
   tickMealStatus,
   addMealItem,
   patchMealItem,
@@ -136,6 +137,28 @@ export const handlers = [
     }
     const meal = createMeal(slot, slotLabel, eatenAt)
     return HttpResponse.json({ meal_id: meal.id, status: meal.status })
+  }),
+
+  // ── 하루치 끼니 목록 (GET /meals?date=YYYY-MM-DD) ───────────────────────────
+  http.get(`${BASE}/meals`, ({ request }) => {
+    const url = new URL(request.url)
+    const date = url.searchParams.get('date')
+    if (!date) return problemDetail('INVALID_INPUT', 'date 쿼리 파라미터가 필요합니다.', 400)
+    const list = getMealsByDate(date)
+    return HttpResponse.json(
+      list.map((meal) => ({
+        id: meal.id,
+        slot: meal.slot,
+        slot_label: meal.slot_label,
+        photo_url: 'https://example.test/meal.jpg',
+        status: meal.status,
+        eaten_at: meal.eaten_at,
+        kcal: meal.kcal,
+        carb_g: meal.carb_g,
+        protein_g: meal.protein_g,
+        fat_g: meal.fat_g,
+      })),
+    )
   }),
 
   http.get(`${BASE}/meals/:mealId/status`, ({ params }) => {
