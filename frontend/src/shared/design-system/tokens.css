@@ -104,6 +104,12 @@
   --space-5: 14px;
   --space-6: 20px;
   --space-7: 28px;
+
+  /* layout chrome — AppLayout/AppHeader (issue #9) */
+  --tabbar-height: 64px;
+  --z-header: 40;
+  --z-tabbar: 40;
+  --safe-area-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 html,

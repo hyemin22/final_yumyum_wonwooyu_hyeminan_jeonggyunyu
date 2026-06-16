@@ -9,6 +9,7 @@
 import { onMounted, ref, watch, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { Button } from '@/shared/design-system'
+import { useAppHeader } from '@/shared/composables/useAppHeader'
 import { isApiError } from '@/shared/services/http'
 import { recipeService, type RecipeChapter, type RecipeDetail } from '../api'
 import { extractYoutubeId, embedUrl } from '../youtube'
@@ -19,6 +20,7 @@ import DetailNutritionTab from './detail/DetailNutritionTab.vue'
 const props = defineProps<{ id: string }>()
 
 const router = useRouter()
+const appHeader = useAppHeader()
 
 const numericId = computed(() => (/^\d+$/.test(props.id) ? Number(props.id) : null))
 
@@ -41,6 +43,13 @@ async function load() {
 }
 
 onMounted(load)
+
+// 셸 헤더 동적 제목 = fetch된 레시피 제목. fetch 후(async) 세팅이라
+// AppLayout 의 라우트 변경 reset 이후에 적용된다(동기 set 은 reset 에 덮일 수 있음).
+watch(
+  () => detail.value?.title,
+  (t) => appHeader.setTitle(t ?? null),
+)
 
 // ── 플레이어 ──────────────────────────────────────────────────────────────────
 const videoId = computed(() =>
@@ -95,27 +104,10 @@ async function toggleSave() {
 </script>
 
 <template>
-  <div class="flex min-h-dvh flex-col bg-[var(--color-bg)]">
-    <header
-      class="sticky top-0 z-10 flex items-center gap-2 border-b border-[var(--color-border)] bg-[var(--color-bg-surface)] px-3 py-2"
-    >
-      <button
-        type="button"
-        aria-label="뒤로 가기"
-        class="grid size-9 place-items-center rounded-full text-[color:var(--color-text-soft)]"
-        @click="router.back()"
-      >
-        <span aria-hidden="true">←</span>
-      </button>
-      <p class="line-clamp-1 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text)]">
-        {{ detail?.title ?? '레시피 상세' }}
-      </p>
-    </header>
-
-    <main
-      aria-live="polite"
-      class="w-full flex-1 pb-12 md:mx-auto md:max-w-screen-md"
-    >
+  <main
+    aria-live="polite"
+    class="w-full bg-[var(--color-bg)] md:mx-auto md:max-w-screen-md"
+  >
       <div v-if="loadState === 'loading'" class="mt-16 text-center text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
         불러오는 중…
       </div>
@@ -230,6 +222,5 @@ async function toggleSave() {
           <DetailNutritionTab v-else :nutrition="detail.nutrition" />
         </div>
       </template>
-    </main>
-  </div>
+  </main>
 </template>

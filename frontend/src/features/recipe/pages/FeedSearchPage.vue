@@ -6,10 +6,11 @@
  * 관련 태그·인기 태그 + feed와 동일 필터·정렬 동시 적용. 검색어는 라우트 query `q`가 진실 소스.
  * 백엔드가 blank q를 400 처리하므로 빈 입력은 suggestions 호출을 억제한다.
  */
-import { onMounted, ref, watch, computed } from 'vue'
+import { onMounted, nextTick, ref, watch, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDebounceFn, useIntersectionObserver } from '@vueuse/core'
 import { Button, Input } from '@/shared/design-system'
+import { useAppHeader, APP_HEADER_SEARCH_SLOT_ID } from '@/shared/composables/useAppHeader'
 import { recipeService, type RecipeSuggestion, type TagCount } from '../api'
 import { filtersFromQuery, queryFromFilters, withSelectedTags } from '../filterQuery'
 import { useRecipeList } from '../composables/useRecipeList'
@@ -18,6 +19,19 @@ import RecipeFilterBar, { type RecipeFilterState } from '../components/RecipeFil
 
 const route = useRoute()
 const router = useRouter()
+
+// 검색 폼은 곧 헤더 콘텐츠 — 셸 헤더 검색 영역으로 teleport.
+// AppLayout 바깥(단독 mount 유닛 테스트, noop → teleportTarget null)에서는 비활성 → 폼이 제자리에 렌더.
+const appHeader = useAppHeader()
+const searchSlot = `#${APP_HEADER_SEARCH_SLOT_ID}`
+// 초기 마운트(딥링크/새로고침) 시 셸 헤더 슬롯이 아직 document 에 attach 되기 전이라 teleport 타깃을
+// 못 찾는 문제 방지. Teleport 자체를 onMounted(트리 attach 완료) 이후에 v-if 로 마운트해 타깃에
+// 곧바로 fresh-mount(이동 없음 → moveTeleport 크래시 회피). nextTick 은 paint 전 microtask 라 깜빡임 없음.
+const teleportReady = ref(false)
+onMounted(async () => {
+  await nextTick()
+  teleportReady.value = true
+})
 
 const filters = computed(() => filtersFromQuery(route.query))
 const submittedQ = computed(() => (typeof route.query.q === 'string' ? route.query.q : ''))
@@ -127,50 +141,48 @@ useIntersectionObserver(sentinel, (entries) => {
 </script>
 
 <template>
-  <div class="flex min-h-dvh flex-col bg-[var(--color-bg)]">
-    <header
-      class="sticky top-0 z-10 border-b border-[var(--color-border)] bg-[var(--color-bg-surface)] px-5 py-3"
-    >
-      <form class="flex items-center gap-2" @submit.prevent="submitSearch(qInput)">
-        <button
-          type="button"
-          aria-label="뒤로 가기"
-          class="grid size-9 shrink-0 place-items-center rounded-full text-[color:var(--color-text-soft)]"
-          @click="router.back()"
+  <!-- 검색 폼은 셸 헤더 검색 영역으로 teleport. teleportTarget 이 없으면(단독 mount) 제자리 렌더. -->
+  <Teleport v-if="teleportReady" :to="searchSlot" :disabled="!appHeader.teleportTarget">
+    <form class="flex items-center gap-2" @submit.prevent="submitSearch(qInput)">
+      <button
+        type="button"
+        aria-label="뒤로 가기"
+        class="grid size-9 shrink-0 place-items-center rounded-full text-[color:var(--color-text-soft)]"
+        @click="router.back()"
+      >
+        <span aria-hidden="true">←</span>
+      </button>
+      <div class="relative flex-1">
+        <Input
+          v-model="qInput"
+          type="search"
+          placeholder="레시피 제목 검색"
+          autocomplete="off"
+          aria-label="레시피 제목 검색"
+        />
+        <ul
+          v-if="suggestions.length"
+          class="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg-surface)] shadow-[var(--shadow-md)]"
         >
-          <span aria-hidden="true">←</span>
-        </button>
-        <div class="relative flex-1">
-          <Input
-            v-model="qInput"
-            type="search"
-            placeholder="레시피 제목 검색"
-            autocomplete="off"
-            aria-label="레시피 제목 검색"
-          />
-          <ul
-            v-if="suggestions.length"
-            class="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg-surface)] shadow-[var(--shadow-md)]"
-          >
-            <li v-for="s in suggestions" :key="s.keyword">
-              <button
-                type="button"
-                class="flex w-full items-baseline justify-between gap-2 px-3 py-2 text-left text-[length:var(--font-size-label)] text-[color:var(--color-text)] hover:bg-[var(--color-bg-muted)]"
-                @click="submitSearch(s.keyword)"
-              >
-                <span class="line-clamp-1">{{ s.keyword }}</span>
-                <span class="shrink-0 text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">
-                  {{ s.match_count }}개
-                </span>
-              </button>
-            </li>
-          </ul>
-        </div>
-        <Button type="submit" size="sm">검색</Button>
-      </form>
-    </header>
+          <li v-for="s in suggestions" :key="s.keyword">
+            <button
+              type="button"
+              class="flex w-full items-baseline justify-between gap-2 px-3 py-2 text-left text-[length:var(--font-size-label)] text-[color:var(--color-text)] hover:bg-[var(--color-bg-muted)]"
+              @click="submitSearch(s.keyword)"
+            >
+              <span class="line-clamp-1">{{ s.keyword }}</span>
+              <span class="shrink-0 text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">
+                {{ s.match_count }}개
+              </span>
+            </button>
+          </li>
+        </ul>
+      </div>
+      <Button type="submit" size="sm">검색</Button>
+    </form>
+  </Teleport>
 
-    <main class="w-full flex-1 px-5 pt-4 pb-12 md:mx-auto md:max-w-screen-xl md:px-8">
+  <main class="w-full bg-[var(--color-bg)] px-5 pt-4 md:mx-auto md:max-w-screen-xl md:px-8">
       <!-- 검색 전: 인기 태그로 피드 탐색 유도 -->
       <section v-if="!submittedQ" class="flex flex-col gap-3">
         <h2 class="text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-soft)]">
@@ -246,5 +258,4 @@ useIntersectionObserver(sentinel, (entries) => {
         </p>
       </template>
     </main>
-  </div>
 </template>
