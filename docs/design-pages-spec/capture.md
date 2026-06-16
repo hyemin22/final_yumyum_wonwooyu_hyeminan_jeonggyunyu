@@ -64,10 +64,10 @@
 - **prototype label**: 사진 분석 결과
 - **app component**: `PhotoAnalysisV1`
 - **web component**: `PhotoAnalysisWebV1`
-- **vue file**: _planned_
-- **route**: _planned_
+- **vue file**: `capture/pages/MealResultPage.vue`
+- **route**: `/meals/:id`
 - **behavior**: 추정 음식 리스트(신뢰도, 영양). 원본은 S3, DB 엔 사용자 확정 값만. 수정/확정 분기.
-- **QA TODO**: (페이지 PR 에서 채움)
+- **QA TODO**: analyzing·failed 상태 분기 표시 ✅ / 404 끼니 없음·403 비소유 오류 분기 ✅ / 항목 리스트·AI 추정 배지·끼니 총 영양 표시 ✅ / "수정하기" → 편집 모드 진입 ✅ (cross-page: 새로고침 시 analyzing → done 전이는 MSW 폴링 시뮬레이션 범위 밖)
 
 ---
 
@@ -77,10 +77,10 @@
 - **prototype label**: └ 분석 결과 수정
 - **app component**: `PhotoAnalysisEditV1`
 - **web component**: `PhotoAnalysisEditWebV1`
-- **vue file**: _planned_
-- **route**: _planned_
+- **vue file**: `capture/components/PhotoAnalysisEditV1.vue`
+- **route**: `/meals/:id` (같은 라우트, 편집 모드 토글)
 - **behavior**: 항목별 grams 인라인 편집. 자동 재계산. ⊕ 로 음식 추가.
-- **QA TODO**: (페이지 PR 에서 채움)
+- **QA TODO**: grams blur → PATCH 성공 시 영양 갱신 ✅ / PATCH 실패 시 grams 원복·오류 메시지 ✅ / 항목 삭제 → 끼니 총량 갱신·빈 상태 표시 ✅ / ⊕ FoodAddSheet 진입 ✅
 
 ---
 
@@ -90,7 +90,7 @@
 - **prototype label**: └└ 음식 추가 (검색)
 - **app component**: `FoodAddV1`
 - **web component**: `FoodAddWebV1`
-- **vue file**: _planned_
-- **route**: _planned_
+- **vue file**: `capture/components/FoodAddSheet.vue`
+- **route**: BottomSheet (라우트 없음)
 - **behavior**: `/foods/search` 호출(식약처 DB 적재). 디바운스 + 무한 스크롤. 선택 → 항목 추가.
-- **QA TODO**: (페이지 PR 에서 채움)
+- **QA TODO**: 300ms 디바운스 → 한 번만 호출 ✅ / blank-q 억제 ✅ / 음식 선택 → POST 100g 기본값 ✅ / @added·@close 이벤트 ✅ (a11y 부채: focus trap·visible 닫기 버튼 미구현 → _followup.md Item 5)

@@ -89,3 +89,32 @@ export interface MealUploadPayload {
   /** 'HH:MM' — eaten_at은 클라 로컬 날짜와 합성(api.ts) */
   time: string
 }
+
+// ── 음식 검색 (GET /foods/search) ─────────────────────────────────────────────
+/** 식약처 음식 DB 항목 DTO — 영양값은 100g(ml) 기준 */
+export const FoodDtoSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  brand: z.string().nullable(),
+  kcal: z.number().nullable(),
+  carb_g: z.number().nullable(),
+  protein_g: z.number().nullable(),
+  fat_g: z.number().nullable(),
+})
+
+export const FoodSearchResponseDtoSchema = z.object({
+  items: z.array(FoodDtoSchema),
+  next_cursor: z.string().nullable(),
+})
+
+export type FoodDto = z.infer<typeof FoodDtoSchema>
+export type FoodSearchResponseDto = z.infer<typeof FoodSearchResponseDtoSchema>
+
+/** 음식 DB 항목 도메인 표현형 (영양값은 100g 기준) */
+export interface Food {
+  id: number
+  name: string
+  brand: string | null
+  /** 100g(ml) 기준 영양 */
+  nutrition: MealNutrition
+}

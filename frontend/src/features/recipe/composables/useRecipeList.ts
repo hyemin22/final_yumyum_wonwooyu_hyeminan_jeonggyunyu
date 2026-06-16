@@ -1,58 +1,12 @@
-import { ref } from 'vue'
 import type { RecipeListItem, RecipeListResponse } from '../api'
+import { useCursorList } from '@/shared/composables/useCursorList'
 
 type Fetcher = (cursor?: string) => Promise<RecipeListResponse>
 
 /**
- * cursor 페이지네이션 공통화 — fetcher는 호출 시점의 필터를 닫아둔(closure) 함수.
- * - reload(): 필터 변경·초기 진입 시 1페이지부터 다시. 진행 중이던 요청은 seq로 폐기
- *   (필터 변경 직후 늦게 도착한 이전 응답이 새 목록에 append되는 race 차단).
- * - loadMore(): next_cursor 있을 때만, single-flight(로딩 중 중복 차단).
+ * 레시피 도메인 cursor 리스트 — useCursorList<RecipeListItem>의 타입 고정 래퍼.
+ * 도메인 무관 로직(seq race 가드·single-flight·reset/append)은 shared/composables/useCursorList.
  */
 export function useRecipeList(fetcher: Fetcher) {
-  const items = ref<RecipeListItem[]>([])
-  const nextCursor = ref<string | null>(null)
-  const loading = ref(false)
-  const error = ref(false)
-  /** 첫 응답(성공/실패 무관)이 끝났는지 — 빈 상태와 로딩 상태 구분용 */
-  const initialized = ref(false)
-
-  let seq = 0
-
-  async function run(reset: boolean) {
-    const mySeq = ++seq
-    loading.value = true
-    try {
-      const res = await fetcher(reset ? undefined : (nextCursor.value ?? undefined))
-      if (mySeq !== seq) return
-      items.value = reset ? res.items : [...items.value, ...res.items]
-      nextCursor.value = res.next_cursor
-      error.value = false
-    } catch {
-      if (mySeq !== seq) return
-      error.value = true
-      // reload 실패 시 이전 필터의 stale 목록을 남기지 않는다 —
-      // 새 필터 칩이 켜진 채 옛 결과가 보이는 오해를 막고 에러 상태를 드러낸다
-      if (reset) {
-        items.value = []
-        nextCursor.value = null
-      }
-    } finally {
-      if (mySeq === seq) {
-        loading.value = false
-        initialized.value = true
-      }
-    }
-  }
-
-  function reload() {
-    return run(true)
-  }
-
-  function loadMore() {
-    if (loading.value || !nextCursor.value) return Promise.resolve()
-    return run(false)
-  }
-
-  return { items, nextCursor, loading, error, initialized, reload, loadMore }
+  return useCursorList<RecipeListItem>(fetcher)
 }
