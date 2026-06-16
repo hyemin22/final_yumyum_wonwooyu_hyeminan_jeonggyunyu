@@ -29,8 +29,10 @@ import org.springframework.web.multipart.MultipartFile;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -94,8 +96,21 @@ public class MealService {
     public List<MealSummaryResponse> getMeals(Long userId, LocalDate date) {
         LocalDateTime start = date.atStartOfDay();
         LocalDateTime end = start.plusDays(1);
-        return mealEntryMapper.findByUserAndDateRange(userId, start, end).stream()
-                .map(entry -> new MealSummaryResponse(entry, resolvePhotoUrl(entry)))
+        List<MealEntry> entries = mealEntryMapper.findByUserAndDateRange(userId, start, end);
+        if (entries.isEmpty()) {
+            return List.of();
+        }
+        List<Long> mealIds = entries.stream().map(MealEntry::getId).toList();
+        Map<Long, List<String>> namesByMeal = mealFoodItemMapper.findNamesByMealEntryIds(mealIds)
+                .stream()
+                .collect(Collectors.groupingBy(
+                        row -> row.mealEntryId(),
+                        Collectors.mapping(row -> row.name(), Collectors.toList())));
+        return entries.stream()
+                .map(entry -> new MealSummaryResponse(
+                        entry,
+                        resolvePhotoUrl(entry),
+                        namesByMeal.getOrDefault(entry.getId(), List.of())))
                 .toList();
     }
 

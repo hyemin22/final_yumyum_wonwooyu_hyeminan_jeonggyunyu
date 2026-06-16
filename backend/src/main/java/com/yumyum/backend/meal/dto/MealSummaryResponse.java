@@ -5,6 +5,7 @@ import com.yumyum.backend.meal.domain.MealEntry;
 import lombok.Getter;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Getter
 public class MealSummaryResponse {
@@ -34,7 +35,10 @@ public class MealSummaryResponse {
     @JsonProperty("fat_g")
     private final Float fatG;
 
-    public MealSummaryResponse(MealEntry entry, String photoUrl) {
+    @JsonProperty("food_names")
+    private final List<String> foodNames;
+
+    public MealSummaryResponse(MealEntry entry, String photoUrl, List<String> foodNames) {
         this.id = entry.getId();
         this.slot = entry.getSlot();
         this.slotLabel = entry.getSlotLabel();
@@ -45,5 +49,6 @@ public class MealSummaryResponse {
         this.carbG = entry.getCarbG();
         this.proteinG = entry.getProteinG();
         this.fatG = entry.getFatG();
+        this.foodNames = foodNames;
     }
 }
