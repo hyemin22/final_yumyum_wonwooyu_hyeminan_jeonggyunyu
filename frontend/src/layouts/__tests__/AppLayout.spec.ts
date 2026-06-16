@@ -127,6 +127,15 @@ describe('AppLayout', () => {
     expect(header.find('button[aria-label="뒤로"]').exists()).toBe(false)
   })
 
+  it('variant 라우트에서 헤더 teleport 슬롯이 모바일 바 우측 액션 영역 안에 존재한다', async () => {
+    // 페이지 주입 teleport 타겟(#app-header-slot)은 모바일 헤더 바 안에 위치해야 한다.
+    const wrapper = await mountLayout(makeRouter(), pinia, '/a')
+
+    const mobileBar = wrapper.find('header > div.md\\:hidden')
+    expect(mobileBar.exists()).toBe(true)
+    expect(mobileBar.find('#app-header-slot').exists()).toBe(true)
+  })
+
   it('meta.tab 이 있으면 TabBar 를 올바른 active 로 노출한다', async () => {
     const router = makeRouter()
     const wrapper = await mountLayout(router, pinia, '/a')

@@ -10,34 +10,34 @@
  * 어느 레이아웃 subtree에서도 API 호출/타이머/구독을 만들지 않는다(store ref 읽기만).
  */
 import { storeToRefs } from 'pinia'
-import { useRouter } from 'vue-router'
-import { Card, Fab, TabBar } from '@/shared/design-system'
+import { Card } from '@/shared/design-system'
 import { useMeStore } from '@/features/me/store'
 import UserAvatar from '@/features/me/components/UserAvatar.vue'
-
-const router = useRouter()
+import { useAppHeader } from '@/shared/composables/useAppHeader'
 
 const meStore = useMeStore()
 const { nickname, avatarUrl } = storeToRefs(meStore)
+
+// ⚙ 설정 자리 버튼을 셸 헤더(모바일) 우측 액션 슬롯으로 teleport.
+// AppLayout 밖(단독 mount)에서는 teleportTarget 이 null → :disabled 로 안전 무동작.
+const appHeader = useAppHeader()
 </script>
 
 <template>
-  <!-- ─────────────────────────── 모바일 ─────────────────────────── -->
-  <div class="md:hidden flex min-h-dvh flex-col bg-[var(--color-bg)]">
-    <main class="flex-1 overflow-y-auto px-5 pt-6 pb-28">
-      <div class="flex items-center justify-between">
-        <h1 class="text-[length:var(--font-size-h1)] font-extrabold text-[color:var(--color-text)]">
-          마이
-        </h1>
-        <!-- ⚙ 설정은 planned — 라우트 미연결, 시각적 자리만 -->
-        <span
-          aria-hidden="true"
-          class="text-[length:var(--font-size-h1)] text-[color:var(--color-text-muted)]"
-        >
-          ⚙
-        </span>
-      </div>
+  <!-- ⚙ 설정은 planned — 라우트 미연결, 시각적 자리만. 셸 헤더(모바일) 우측 슬롯으로 teleport. -->
+  <Teleport :to="appHeader.teleportTarget" :disabled="!appHeader.teleportTarget">
+    <button
+      type="button"
+      aria-label="설정"
+      class="rounded-full p-1 text-[length:var(--font-size-body)] text-[color:var(--color-text-muted)]"
+    >
+      ⚙
+    </button>
+  </Teleport>
 
+  <!-- ─────────────────────────── 모바일 ─────────────────────────── -->
+  <div class="md:hidden bg-[var(--color-bg)]">
+    <main class="px-5 pt-6">
       <!-- 프로필 헤더 -->
       <div class="mt-5 flex items-center gap-4">
         <UserAvatar :nickname="nickname" :avatar-url="avatarUrl" size="lg" />
@@ -99,65 +99,11 @@ const { nickname, avatarUrl } = storeToRefs(meStore)
         </p>
       </Card>
     </main>
-
-    <TabBar active="mypage">
-      <template #fab>
-        <Fab variant="accent" size="lg" :ariaLabel="'끼니 기록'" @click="router.push('/capture')" />
-      </template>
-    </TabBar>
   </div>
 
   <!-- ─────────────────────────── 웹 ─────────────────────────── -->
-  <div class="hidden md:grid min-h-dvh grid-rows-[64px_1fr] bg-[var(--color-bg)]">
-    <!-- 상단 인라인 헤더 — HomePage 웹 헤더 미러(공용 추출 금지). 우측 끝 아바타는 /me 자기 자신이라 비링크. -->
-    <header
-      class="z-10 flex items-center gap-6 border-b border-[var(--color-border)] bg-[var(--color-bg-surface)] px-8"
-    >
-      <div class="flex items-center gap-2">
-        <span
-          aria-hidden="true"
-          class="grid size-8 place-items-center rounded-[var(--radius-sm)] bg-[var(--color-brand)] font-extrabold text-[color:var(--color-text-on-brand)]"
-        >
-          n
-        </span>
-        <span class="text-[length:var(--font-size-body)] font-extrabold text-[color:var(--color-text)]">nyamnyam</span>
-      </div>
-      <nav class="flex gap-5 text-[length:var(--font-size-label)] font-semibold">
-        <RouterLink to="/home" class="text-[color:var(--color-text-soft)] hover:text-[color:var(--color-text)]">홈</RouterLink>
-        <RouterLink to="/feed" class="text-[color:var(--color-text-soft)] hover:text-[color:var(--color-text)]">레시피</RouterLink>
-        <a class="text-[color:var(--color-text-soft)] hover:text-[color:var(--color-text)]">추천</a>
-      </nav>
-      <div
-        class="ml-4 flex flex-1 items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-bg-muted)] px-4 py-2 text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
-      >
-        <span aria-hidden="true">🔍</span>
-        <span>레시피 검색</span>
-      </div>
-      <div class="flex items-center gap-2">
-        <button
-          type="button"
-          class="rounded-[var(--radius-pill)] bg-[var(--color-accent)] px-3 py-2 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-on-accent)] shadow-[var(--shadow-accent)]"
-          @click="router.push('/capture')"
-        >
-          ＋ 끼니 기록
-        </button>
-        <button
-          type="button"
-          class="rounded-[var(--radius-pill)] border border-[var(--color-border)] px-3 py-2 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text)]"
-        >
-          ＋ 레시피 영상
-        </button>
-        <button
-          type="button"
-          class="rounded-[var(--radius-pill)] border border-[var(--color-border)] px-3 py-2 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text)]"
-        >
-          ✨ 스토리 만들기
-        </button>
-      </div>
-      <UserAvatar :nickname="nickname" :avatar-url="avatarUrl" size="sm" />
-    </header>
-
-    <main class="overflow-y-auto px-8 py-8">
+  <div class="hidden md:block bg-[var(--color-bg)]">
+    <main class="px-8 py-8">
       <div class="mx-auto grid max-w-screen-xl grid-cols-[260px_minmax(0,1fr)] gap-6">
         <!-- 좌측 사이드바: 프로필 + 세로 메뉴 -->
         <aside class="flex flex-col gap-4">

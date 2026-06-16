@@ -67,8 +67,9 @@ function onBack() {
         {{ title }}
       </h1>
 
-      <!-- 우측 액션 영역: 검색 아이콘(meta.search) + 페이지 주입 teleport 슬롯 -->
-      <div v-if="variant !== 'title'" class="flex shrink-0 items-center gap-1">
+      <!-- 우측 액션 영역: 검색 아이콘(meta.search) + 페이지 주입 teleport 슬롯.
+           모바일 바가 렌더되는 동안 슬롯은 항상 DOM 에 존재(가시성은 CSS, v-if 금지). -->
+      <div class="flex shrink-0 items-center gap-1">
         <button
           v-if="showSearch"
           type="button"
@@ -78,6 +79,8 @@ function onBack() {
         >
           🔍
         </button>
+        <!-- useAppHeader teleport 타겟 — 페이지가 모바일 헤더 우측에 액션/폼을 주입(MyHub ⚙, C7 FeedSearch). -->
+        <div :id="APP_HEADER_SLOT_ID" class="contents" />
       </div>
     </div>
 
@@ -152,8 +155,5 @@ function onBack() {
         <UserAvatar :nickname="nickname" :avatar-url="avatarUrl" size="sm" />
       </RouterLink>
     </div>
-
-    <!-- useAppHeader teleport 타겟 — 항상 DOM 에 존재(가시성은 CSS, v-if 금지). -->
-    <div :id="APP_HEADER_SLOT_ID" class="contents" />
   </header>
 </template>

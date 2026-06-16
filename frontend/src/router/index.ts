@@ -88,6 +88,8 @@ const router = createRouter({
       path: '/me',
       name: 'me',
       component: () => import('@/features/me/pages/MyHubPage.vue'),
+      // 데스크톱 웹 바 + 모바일 헤더(title='마이' + ⚙ teleport) + 탭바(mypage).
+      meta: { chrome: true, variant: 'home', title: '마이', tab: 'mypage' },
     },
     {
       path: '/me/saved',
