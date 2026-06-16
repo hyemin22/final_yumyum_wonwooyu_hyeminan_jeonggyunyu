@@ -217,16 +217,29 @@ CREATE TABLE saved_recipe (
     CONSTRAINT fk_saved_recipe FOREIGN KEY (recipe_id) REFERENCES recipe(id)  ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 14. 스토리
+-- 14. 스토리 (데이터만 저장 — 9:16 이미지 합성은 클라이언트가 담당)
 CREATE TABLE story (
-    id           BIGINT        AUTO_INCREMENT PRIMARY KEY,
-    user_id      BIGINT        NOT NULL,
-    kind         VARCHAR(20)   NOT NULL,            -- today, weekly
-    status       VARCHAR(20)   NOT NULL DEFAULT 'rendering', -- rendering, done, failed
-    rendered_url VARCHAR(2000) NULL,
-    created_at   TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    id          BIGINT       AUTO_INCREMENT PRIMARY KEY,
+    user_id     BIGINT       NOT NULL,
+    kind        VARCHAR(20)  NOT NULL,            -- today, weekly
+    story_date  DATE         NOT NULL,            -- 스토리가 대상으로 한 날짜
+    total_kcal  INT          NOT NULL,            -- 선택 끼니 합계 스냅샷(생성 시점 고정, 불변)
+    carb_g      FLOAT        NOT NULL,
+    protein_g   FLOAT        NOT NULL,
+    fat_g       FLOAT        NOT NULL,
+    created_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_story_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    INDEX idx_story_user (user_id, created_at)
+    INDEX idx_story_user (user_id, id)            -- 커서 페이지네이션(id DESC)에 맞춘 인덱스
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 14-1. 스토리에 포함된 끼니(사진 소재)와 표시 순서
+CREATE TABLE story_meal (
+    story_id      BIGINT NOT NULL,
+    meal_entry_id BIGINT NOT NULL,
+    order_idx     INT    NOT NULL,                -- 세로 스택 표시 순서
+    PRIMARY KEY (story_id, meal_entry_id),        -- 한 스토리에 같은 끼니 중복 불가
+    CONSTRAINT fk_storymeal_story FOREIGN KEY (story_id)      REFERENCES story(id)      ON DELETE CASCADE,
+    CONSTRAINT fk_storymeal_meal  FOREIGN KEY (meal_entry_id) REFERENCES meal_entry(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 15. 챗봇 세션 (user+recipe 유니크)

@@ -21,9 +21,10 @@
 - **prototype label**: 월간 통계
 - **app component**: `MyV1`
 - **web component**: `WebV4`
-- **vue file**: _planned_
-- **route**: _planned_
+- **vue file**: `frontend/src/features/me/pages/MyHubPage.vue` ✅ (허브 셸)
+- **route**: `/me`
 - **behavior**:
+  - **현재 구현**: 허브 셸 + 진입 동선만(프로필 헤더·서브 네비). 월간 통계는 "준비중" placeholder. 저장은 `/me/saved` 연결, 나머지 서브탭은 _planned_.
   - 월 캘린더·월 합계·기록일 기준 일평균·6개월 추이는 `GET /summaries/monthly?year=&month=` 사용
   - 자주 먹은 음식은 `GET /stats/top-foods?year=&month=` 사용
   - 식사 시간은 `GET /stats/meal-times?year=&month=` 사용
@@ -168,7 +169,7 @@
   - 목록 로딩/빈/에러 상태 ✅ — `aria-live="polite"` 영역, 에러 시 "다시 시도", 빈 목록 시 "레시피 탐색" CTA
   - 무한 스크롤 ✅ — IntersectionObserver 센티널 + next_cursor (`useRecipeList`의 single-flight·stale 응답 폐기 가드 동일)
   - 상세에서 저장 해제 → back 복귀 시 목록 갱신 — KeepAlive 없음 → 재마운트 시 1페이지부터 재조회로 충족(별도 동기화 코드 없음)
-  - ⚠ 앱 내 진입 동선 부재 — 마이 허브(mypage) 미구현으로 직접 URL 진입만 가능. TabBar 마이 탭(`/mypage` 죽은 링크) 연결은 mypage PR에서 해소
+  - ✅ 앱 내 진입 동선 — 마이 허브(`/me`)의 저장 탭 + 모바일 TabBar 마이 탭으로 진입(#5). 직접 URL 의존 제거
 
 ---
 

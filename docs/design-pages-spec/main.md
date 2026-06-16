@@ -26,7 +26,13 @@
   - → [mypage](my.md#mypage) — 바텀탭 [마이]
   - → [story](../design-pages-spec/story.md#story) — ＋ 스토리 만들기
 - **behavior**: 모바일: 상단 인사 + 영양 도넛 + 끼니 타임라인 카드 + TabBar(4탭) + accent FAB. 웹: 좌측 nav + 상단 검색 + 2-column(영양 합계/추세 / 타임라인 + AI 추천). 미기록 끼니에 ＋ 기록 액션.
-- **QA TODO**: (페이지 PR 에서 채움 — 로딩 상태, 빈 끼니 상태, 날짜 이동, 도넛 재계산)
+- **QA TODO**:
+  - ✅ 로딩 상태 (isLoading 분기 + 스켈레톤/텍스트)
+  - ✅ 빈 끼니 상태 (0건 빈 상태 + 기록 유도)
+  - ✅ 도넛 재계산 (`GET /me` 목표 + 끼니 합산, null 방어)
+  - ✅ 타임라인 카드 — 사진 썸네일(photoUrl, null 시 미표시) + 끼니 라벨 + 카드 탭→`/meals/:id` 상세 이동. 음식명은 목록 API 미제공(이슈 #11)으로 상세 이동 후 확인.
+  - ⬜ 날짜 이동 — 이슈 #4 범위 외, 추후 작업
+  - ⬜ 주간 추세·저녁 추천·최근 7일 — `/summaries`·`/recommendations` 백엔드 구현 시 배선
 
 ---
 
