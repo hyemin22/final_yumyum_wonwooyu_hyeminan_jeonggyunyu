@@ -44,6 +44,13 @@ function makeRouter(): Router {
         component: PageA,
         meta: { chrome: true, variant: 'back', title: '뒤로', backTo: '/plain' },
       },
+      // 검색 페이지(C7 FeedSearch) — variant:'back' + search:true → 모바일 바가 폼 teleport 영역.
+      {
+        path: '/search',
+        name: 'search',
+        component: PageB,
+        meta: { chrome: true, variant: 'back', search: true },
+      },
       { path: '/capture', name: 'capture', component: { template: '<div/>' } },
       { path: '/me', name: 'me', component: { template: '<div/>' } },
       { path: '/feed/search', name: 'feed-search', component: { template: '<div/>' } },
@@ -134,6 +141,30 @@ describe('AppLayout', () => {
     const mobileBar = wrapper.find('header > div.md\\:hidden')
     expect(mobileBar.exists()).toBe(true)
     expect(mobileBar.find('#app-header-slot').exists()).toBe(true)
+  })
+
+  it('검색 페이지(variant:back + search)는 모바일 바에 검색 슬롯을 두고 제목·뒤로는 미렌더한다', async () => {
+    const router = makeRouter()
+    const wrapper = await mountLayout(router, pinia, '/search')
+
+    const mobileBar = wrapper.find('header > div.md\\:hidden')
+    expect(mobileBar.exists()).toBe(true)
+
+    // 검색 폼 teleport 영역이 존재한다.
+    expect(mobileBar.find('#app-header-search-slot').exists()).toBe(true)
+
+    // 검색 모드에서는 셸 제목·뒤로 버튼·🔍 네비를 미렌더(페이지 폼이 대체).
+    expect(mobileBar.find('h1').exists()).toBe(false)
+    expect(mobileBar.find('button[aria-label="뒤로"]').exists()).toBe(false)
+    expect(mobileBar.find('button[aria-label="검색"]').exists()).toBe(false)
+
+    // 일반 back 라우트는 여전히 뒤로 버튼 + 제목을 렌더하고 검색 슬롯은 없다.
+    await router.push('/back')
+    await wrapper.vm.$nextTick()
+    const backBar = wrapper.find('header > div.md\\:hidden')
+    expect(backBar.find('button[aria-label="뒤로"]').exists()).toBe(true)
+    expect(backBar.text()).toContain('뒤로')
+    expect(backBar.find('#app-header-search-slot').exists()).toBe(false)
   })
 
   it('meta.tab 이 있으면 TabBar 를 올바른 active 로 노출한다', async () => {

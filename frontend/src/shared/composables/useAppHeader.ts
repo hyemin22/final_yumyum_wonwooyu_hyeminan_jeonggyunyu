@@ -15,6 +15,9 @@ import { inject, provide, readonly, ref, type InjectionKey, type Ref } from 'vue
 /** AppHeader 로 teleport 할 때 사용하는 안정적인 DOM id. */
 export const APP_HEADER_SLOT_ID = 'app-header-slot'
 
+/** 검색 페이지가 폼 전체를 헤더 본문으로 teleport 할 때 쓰는 DOM id (C7 FeedSearch). */
+export const APP_HEADER_SEARCH_SLOT_ID = 'app-header-search-slot'
+
 export interface AppHeaderContext {
   /** 헤더에 표시할 동적 제목. null 이면 meta.title 로 폴백. */
   title: Ref<string | null>

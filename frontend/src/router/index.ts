@@ -81,6 +81,8 @@ const router = createRouter({
       path: '/feed/search',
       name: 'feed-search',
       component: () => import('@/features/recipe/pages/FeedSearchPage.vue'),
+      // 검색 폼이 곧 헤더 콘텐츠 — 셸이 모바일 바를 폼 teleport 영역으로 대체(제목 없음).
+      meta: { chrome: true, variant: 'back', search: true },
     },
     {
       path: '/recipes/:id',
