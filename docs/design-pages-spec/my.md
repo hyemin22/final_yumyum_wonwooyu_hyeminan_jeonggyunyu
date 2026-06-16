@@ -23,7 +23,15 @@
 - **web component**: `WebV4`
 - **vue file**: `frontend/src/features/me/pages/MyHubPage.vue` ✅ (허브 셸)
 - **route**: `/me`
-- **behavior**: 월 캘린더(끼니/달성률 색), 추세 차트. 서브탭으로 사진/저장/영상/스토리 라이브러리 진입. **현재 구현**: 허브 셸 + 진입 동선만(프로필 헤더·서브 네비). 월간 통계는 `/summaries` 미구현으로 "준비중" placeholder. 저장은 `/me/saved` 연결, 나머지 서브탭은 _planned_.
+- **behavior**:
+  - **현재 구현**: 허브 셸 + 진입 동선만(프로필 헤더·서브 네비). 월간 통계는 "준비중" placeholder. 저장은 `/me/saved` 연결, 나머지 서브탭은 _planned_.
+  - 월 캘린더·월 합계·기록일 기준 일평균·6개월 추이는 `GET /summaries/monthly?year=&month=` 사용
+  - 자주 먹은 음식은 `GET /stats/top-foods?year=&month=` 사용
+  - 식사 시간은 `GET /stats/meal-times?year=&month=` 사용
+  - 연월 변경 시 세 API에 선택한 동일 `year`, `month`를 전달해 다시 조회
+  - 통계가 없는 날짜와 월도 0으로 표시하며 `balance_score=null`은 점수 미산정 상태로 표시
+  - 식사 시간의 `average_time=null`, `meal_count=0`은 기록 없음 상태로 표시
+  - AI 코치는 이번 MVP 범위에서 제외
 - **QA TODO**: (페이지 PR 에서 채움)
 
 ---

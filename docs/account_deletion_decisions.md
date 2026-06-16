@@ -13,7 +13,7 @@
   하드 삭제 배치는 없음 (`RefreshTokenCleanupScheduler`만 존재)
 - `schema.sql` 기준 `users.id`를 참조하는 테이블: `auth_identity`, `meal_entry`,
   `recipe.uploader_user_id`, `saved_recipe`, `story`, `chat_session`(+`chat_message`),
-  `daily/weekly/monthly_summary`, `insight`, `refresh_token`(이미 CASCADE 처리됨)
+  `daily_summary`, `insight`, `refresh_token`(이미 CASCADE 처리됨)
 
 ## 결정 1 — 무엇을 남기고 무엇을 지울지
 - **recipe**(유튜브/인스타에서 가져온 콘텐츠)는 **보존** — 다른 유저가 저장·조회하는
@@ -24,7 +24,7 @@
 
 | 테이블 | 옵션 |
 |---|---|
-| `auth_identity`, `meal_entry`, `saved_recipe`, `story`, `chat_session`(+`chat_message`), `daily/weekly/monthly_summary`, `insight` | `ON DELETE CASCADE` — **적용 완료** (`schema.sql`/`ERD.dbml` v6.5) |
+| `auth_identity`, `meal_entry`, `saved_recipe`, `story`, `chat_session`(+`chat_message`), `daily_summary`, `insight` | `ON DELETE CASCADE` — **적용 완료** (`schema.sql`/`ERD.dbml` v6.5) |
 | `recipe.uploader_user_id` | `NULL` 허용 + `ON DELETE SET NULL` — **적용 완료** (`schema.sql`, `ERD.dbml`) |
 
 > 위 테이블들은 이미 `schema.sql`에 만들어져 있던 상태라 "각 도메인 구현 시점에 반영"을

@@ -13,6 +13,8 @@
 - **ASYNC 패턴**: `POST` 가 `{ id, status }` 즉시 반환 → 클라가 `.../status` 폴링(1.5~2초). status 는 DB 영속. 세부 진행 단계는 휘발성(캐시 표시만).
 - **AI 분석 원본** (추정치·raw 응답)은 S3 보관. DB 에는 사용자 확정 값만.
 - **영양 재계산**: 100g(ml) 기준 × (grams ÷ 100). 식약처 데이터 전체가 100g/ml 기준이라 별도 컬럼 없음.
+- **저장·통계 반영**: 별도 confirm API 없음. 음식 항목 추가·그램 수정·삭제 요청이 성공하면 변경 내용과 해당 날짜의 통계가 같은 트랜잭션에서 즉시 반영된다.
+- **날짜 제한**: MVP에서는 `Asia/Seoul` 기준 오늘 식사만 등록·수정·삭제 가능. 과거·미래 날짜 요청은 `409 MEAL_DATE_NOT_ALLOWED`.
 
 ---
 
@@ -79,7 +81,7 @@
 - **web component**: `PhotoAnalysisEditWebV1`
 - **vue file**: `capture/components/PhotoAnalysisEditV1.vue`
 - **route**: `/meals/:id` (같은 라우트, 편집 모드 토글)
-- **behavior**: 항목별 grams 인라인 편집. 자동 재계산. ⊕ 로 음식 추가.
+- **behavior**: 항목별 grams 인라인 편집. blur 시 `PATCH /meals/{mealId}/items/{foodItemId}`를 호출하며 성공 즉시 식사 영양 합계와 통계를 재집계한다. ⊕로 음식을 추가한다. 별도 확정 API는 없으며 화면의 완료 버튼은 편집 모드만 종료한다.
 - **QA TODO**: grams blur → PATCH 성공 시 영양 갱신 ✅ / PATCH 실패 시 grams 원복·오류 메시지 ✅ / 항목 삭제 → 끼니 총량 갱신·빈 상태 표시 ✅ / ⊕ FoodAddSheet 진입 ✅
 
 ---
