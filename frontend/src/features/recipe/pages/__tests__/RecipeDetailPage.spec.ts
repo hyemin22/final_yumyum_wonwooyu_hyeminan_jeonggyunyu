@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils'
 import { setActivePinia, createPinia, type Pinia } from 'pinia'
 import { createRouter, createWebHistory, type Router } from 'vue-router'
 import { server } from '@/mocks/server'
-import { http, HttpResponse } from 'msw'
+import { http, HttpResponse, delay } from 'msw'
 import RecipeDetailPage from '../RecipeDetailPage.vue'
 import type { RecipeDetail } from '../../api'
 
@@ -170,6 +170,137 @@ describe('RecipeDetailPage', () => {
 
     expect(wrapper.text()).toContain('양념장 만들기')
     expect(wrapper.text()).not.toContain('챕터를 불러오지 못했습니다')
+  })
+
+  it('같은 라우트 param 변경(detail→detail) 시 새 레시피로 재로드한다 — 제목·tab·저장 호출 정합', async () => {
+    const DETAIL_5: RecipeDetail = {
+      ...DETAIL,
+      id: 5,
+      title: '김치찌개 끝판왕',
+      is_saved: true,
+      save_count: 3,
+    }
+    let deleteCalled = false
+    server.use(
+      http.get(`${BASE}/recipes/9`, () => HttpResponse.json(DETAIL)),
+      http.get(`${BASE}/recipes/5`, () => HttpResponse.json(DETAIL_5)),
+      http.delete(`${BASE}/recipes/5/save`, () => {
+        deleteCalled = true
+        return HttpResponse.json({ is_saved: false, save_count: 2 })
+      }),
+    )
+
+    const router = makeRouter()
+    const wrapper = await mountDetail(router, pinia, '9')
+    expect(wrapper.text()).toContain('비빔국수 비법 공개')
+
+    // 이동 전 영양 탭으로 전환 — 이동 후 레시피 탭으로 초기화되는지 확인용
+    await wrapper.findAll('[role="tab"]').find((b) => b.text() === '영양')!.trigger('click')
+    await flush()
+
+    // detail→detail: 같은 라우트 record, param 만 변경 → 컴포넌트 재마운트 없음.
+    // props.id 가 반응 소스이므로 setProps 로 param 변경을 시뮬레이션.
+    await router.push('/recipes/5')
+    await wrapper.setProps({ id: '5' })
+    await flush()
+
+    // 제목·저장 상태가 새 레시피로 갱신, 이전 레시피 잔존 없음
+    expect(wrapper.text()).toContain('김치찌개 끝판왕')
+    expect(wrapper.text()).not.toContain('비빔국수 비법 공개')
+
+    // tab 초기화 — 레시피 탭이 활성(영양 탭 잔존 X)
+    const recipeTab = wrapper.findAll('[role="tab"]').find((b) => b.text() === '레시피')
+    expect(recipeTab!.attributes('aria-selected')).toBe('true')
+
+    // 저장 버튼은 5번의 is_saved=true 를 반영, 클릭 시 5번 DELETE 호출
+    const saveButton = wrapper.findAll('button').find((b) => b.text().includes('저장'))
+    expect(saveButton!.attributes('aria-pressed')).toBe('true')
+    await saveButton!.trigger('click')
+    await flush()
+    expect(deleteCalled).toBe(true)
+    expect(saveButton!.text()).toContain('2')
+  })
+
+  it('저장 응답이 param 변경 후 늦게 도착해도 새 레시피 detail을 오염시키지 않는다', async () => {
+    const DETAIL_5: RecipeDetail = { ...DETAIL, id: 5, title: '김치찌개 끝판왕', is_saved: true, save_count: 3 }
+    server.use(
+      http.get(`${BASE}/recipes/9`, () => HttpResponse.json(DETAIL)),
+      http.get(`${BASE}/recipes/5`, () => HttpResponse.json(DETAIL_5)),
+      http.post(`${BASE}/recipes/9/save`, async () => {
+        await delay(80)
+        return HttpResponse.json({ is_saved: true, save_count: 99 }) // 9번 응답 — 5번에 새지 않아야
+      }),
+    )
+
+    const router = makeRouter()
+    const wrapper = await mountDetail(router, pinia, '9')
+
+    // 9번에서 저장 클릭(POST 80ms 지연) → 응답 전 5번으로 이동
+    await wrapper.findAll('button').find((b) => b.text().includes('저장'))!.trigger('click')
+    await router.push('/recipes/5')
+    await wrapper.setProps({ id: '5' })
+    await flush() // 5번 로드 완료, 9번 저장은 아직 진행 중
+
+    // saving 초기화 — 5번 저장 버튼이 9번 요청에 막혀 disabled 되지 않아야
+    const btn5 = wrapper.findAll('button').find((b) => b.text().includes('저장'))
+    expect(btn5!.attributes('disabled')).toBeUndefined()
+
+    // 9번 저장 응답 늦게 도착
+    await new Promise((r) => setTimeout(r, 100))
+
+    // 5번 detail이 9번 응답(save_count 99)으로 오염되지 않음
+    expect(wrapper.text()).toContain('김치찌개 끝판왕')
+    const btnFinal = wrapper.findAll('button').find((b) => b.text().includes('저장'))
+    expect(btnFinal!.text()).toContain('3')
+    expect(btnFinal!.text()).not.toContain('99')
+    expect(btnFinal!.attributes('aria-pressed')).toBe('true')
+  })
+
+  it('raw param 변경(9→09)은 숫자 id가 같아도 reset·재로드한다', async () => {
+    let getCount = 0
+    server.use(
+      http.get(`${BASE}/recipes/9`, () => {
+        getCount += 1
+        return HttpResponse.json(DETAIL)
+      }),
+    )
+
+    const router = makeRouter()
+    const wrapper = await mountDetail(router, pinia, '9')
+    expect(getCount).toBe(1)
+
+    await router.push('/recipes/09')
+    await wrapper.setProps({ id: '09' })
+    await flush()
+
+    // numericId(9) 는 동일하지만 raw param 이 바뀌었으므로 재로드 — numericId watch 였다면 누락
+    expect(getCount).toBe(2)
+  })
+
+  it('param 변경 직후 늦게 도착한 이전 id 응답이 새 id 상태를 덮지 않는다 (sequence guard)', async () => {
+    const DETAIL_5: RecipeDetail = { ...DETAIL, id: 5, title: '김치찌개 끝판왕' }
+    server.use(
+      http.get(`${BASE}/recipes/9`, async () => {
+        await delay(80)
+        return HttpResponse.json(DETAIL)
+      }),
+      http.get(`${BASE}/recipes/5`, () => HttpResponse.json(DETAIL_5)),
+    )
+
+    const router = makeRouter()
+    await router.push('/recipes/9')
+    const wrapper = mount(RecipeDetailPage, {
+      props: { id: '9' },
+      global: { plugins: [router, pinia] },
+    })
+
+    // 9 응답(80ms 지연) 도착 전 5 로 전환 — 5 는 즉시 응답
+    await router.push('/recipes/5')
+    await wrapper.setProps({ id: '5' })
+    await new Promise((r) => setTimeout(r, 120))
+
+    expect(wrapper.text()).toContain('김치찌개 끝판왕')
+    expect(wrapper.text()).not.toContain('비빔국수 비법 공개')
   })
 
   it('따라 만들기 탭 — 챕터를 렌더하고 클릭 시 iframe src에 start를 반영한다', async () => {
