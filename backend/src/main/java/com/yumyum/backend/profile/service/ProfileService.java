@@ -23,11 +23,17 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional
 public class ProfileService {
+
+    private static final ZoneId SEOUL_ZONE =
+            ZoneId.of("Asia/Seoul");
 
     private final UserMapper userMapper;
     private final RefreshTokenMapper refreshTokenMapper;
@@ -60,7 +66,9 @@ public class ProfileService {
     }
 
     public ProfileResponse updateGoal(Long userId, GoalRequest req) {
-        findActiveUser(userId);
+        User user = findActiveUser(userId);
+        boolean hadCompleteGoal = hasCompleteGoal(user);
+
         User patch = new User();
         patch.setId(userId);
         patch.setTargetKcal(req.getTargetKcal());
@@ -68,7 +76,14 @@ public class ProfileService {
         patch.setMacroProteinPct(req.getMacroProteinPct());
         patch.setMacroFatPct(req.getMacroFatPct());
         userMapper.updateGoal(patch);
-        summaryAggregationService.recalculateForUser(userId);
+
+        if (hadCompleteGoal) {
+            summaryAggregationService.recalculateForDate(
+                    userId,
+                    LocalDate.now(SEOUL_ZONE));
+        } else {
+            summaryAggregationService.recalculateForUser(userId);
+        }
         return getProfile(userId);
     }
 
@@ -141,6 +156,14 @@ public class ProfileService {
     }
 
     // S3 key(avatars/…)를 pre-signed URL로 변환. 외부 URL이나 null이면 그대로 유지
+    // Checks whether the user already has every value needed to calculate balance scores.
+    private boolean hasCompleteGoal(User user) {
+        return user.getTargetKcal() != null
+                && user.getMacroCarbPct() != null
+                && user.getMacroProteinPct() != null
+                && user.getMacroFatPct() != null;
+    }
+
     private void resolveAvatarUrl(User user) {
         String avatarUrl = user.getAvatarUrl();
         if (avatarUrl != null && avatarUrl.startsWith("avatars/")) {

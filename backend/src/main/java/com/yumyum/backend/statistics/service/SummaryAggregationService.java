@@ -27,6 +27,7 @@ public class SummaryAggregationService {
     }
 
     // 사용자 목표 변경 후 분석 완료 식사가 있는 모든 날짜의 통계를 다시 계산한다.
+    // Recalculates every completed meal date when a user sets a complete goal for the first time.
     public void recalculateForUser(Long userId) {
         statisticsMapper.findDoneMealDates(userId)
                 .forEach(date -> recalculateForDate(userId, date));
