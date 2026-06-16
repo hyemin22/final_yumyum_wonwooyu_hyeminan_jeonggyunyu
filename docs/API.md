@@ -58,7 +58,7 @@ AI 분석 원본(추정치·raw 응답)은 S3 보관. MEAL_FOOD_ITEM은 유저�
 | GET | /foods/search?q=&cursor=&limit= | 음식 DB 검색 (식약처 적재 food 테이블 · 음식명/브랜드 · 기준량당 kcal·탄단지) |
 
 > 재계산: `food.kcal·탄단지`는 100g(ml) 기준. 항목 영양 = 기준값 × (grams ÷ 100). food_id 없는 항목(AI 추출)은 스냅샷 값 유지.
-> MVP 정책: 끼니 등록·수정·삭제 및 음식 항목 추가·수정·삭제는 `Asia/Seoul` 기준 오늘 날짜의 끼니만 허용한다. 오늘이 아닌 끼니를 변경하면 409 `MEAL_DATE_NOT_ALLOWED`를 반환한다.
+> MVP 정책: 끼니 등록·수정·삭제 및 음식 항목 추가·수정·삭제는 `Asia/Seoul` 기준 오늘 날짜의 끼니만 허용한다. 오늘이 아닌 끼니를 변경하면 422 `MEAL_DATE_NOT_ALLOWED`를 반환한다.
 
 ## 4. 통계 · 대시보드
 ENT: DAILY / WEEKLY / MONTHLY_SUMMARY
