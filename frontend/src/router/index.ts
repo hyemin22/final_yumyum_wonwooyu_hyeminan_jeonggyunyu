@@ -69,6 +69,7 @@ const router = createRouter({
       path: '/feed',
       name: 'feed',
       component: () => import('@/features/recipe/pages/FeedPage.vue'),
+      meta: { chrome: true, variant: 'home', title: '레시피', tab: 'feed', search: true },
     },
     {
       path: '/feed/search',

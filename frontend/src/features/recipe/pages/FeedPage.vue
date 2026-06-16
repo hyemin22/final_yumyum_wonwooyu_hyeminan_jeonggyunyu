@@ -9,7 +9,7 @@
 import { onMounted, ref, watch, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useIntersectionObserver } from '@vueuse/core'
-import { Button, Fab, TabBar } from '@/shared/design-system'
+import { Button } from '@/shared/design-system'
 import { recipeService, type TagCount } from '../api'
 import { filtersFromQuery, queryFromFilters, withSelectedTags } from '../filterQuery'
 import { useRecipeList } from '../composables/useRecipeList'
@@ -67,80 +67,54 @@ useIntersectionObserver(sentinel, (entries) => {
 </script>
 
 <template>
-  <div class="flex min-h-dvh flex-col bg-[var(--color-bg)]">
-    <header
-      class="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-[var(--color-border)] bg-[var(--color-bg-surface)] px-5 py-3"
-    >
-      <h1 class="text-[length:var(--font-size-h1)] font-extrabold text-[color:var(--color-text)]">
-        레시피
-      </h1>
-      <button
-        type="button"
-        aria-label="레시피 검색"
-        class="grid size-9 place-items-center rounded-full bg-[var(--color-bg-muted)] text-[color:var(--color-text-soft)]"
-        @click="router.push('/feed/search')"
-      >
-        <span aria-hidden="true">🔍</span>
-      </button>
-    </header>
+  <main class="w-full bg-[var(--color-bg)] px-5 pt-4 md:mx-auto md:max-w-screen-xl md:px-8">
+    <RecipeFilterBar
+      :model-value="filters"
+      :tag-options="filterTagOptions"
+      @update:model-value="onFiltersChange"
+    />
 
-    <main class="w-full flex-1 px-5 pt-4 pb-28 md:mx-auto md:max-w-screen-xl md:px-8">
-      <RecipeFilterBar
-        :model-value="filters"
-        :tag-options="filterTagOptions"
-        @update:model-value="onFiltersChange"
-      />
-
-      <div aria-live="polite">
-        <p
-          v-if="error && !items.length"
-          class="mt-10 text-center text-[length:var(--font-size-body)] text-[color:var(--color-text-soft)]"
-        >
-          레시피를 불러오지 못했습니다.
-        </p>
-        <p
-          v-else-if="initialized && !loading && !items.length"
-          class="mt-10 text-center text-[length:var(--font-size-body)] text-[color:var(--color-text-soft)]"
-        >
-          조건에 맞는 레시피가 없어요.
-        </p>
-        <p
-          v-else-if="loading && !items.length"
-          class="mt-10 text-center text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
-        >
-          불러오는 중…
-        </p>
-      </div>
-
-      <div v-if="error && !items.length" class="mt-3 flex justify-center">
-        <Button variant="secondary" size="sm" @click="reload()">다시 시도</Button>
-      </div>
-
-      <div v-if="items.length" class="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-        <RecipeCard
-          v-for="recipe in items"
-          :key="recipe.id"
-          :recipe="recipe"
-          @click="router.push(`/recipes/${recipe.id}`)"
-        />
-      </div>
-
-      <div v-if="nextCursor" ref="sentinel" class="h-px" aria-hidden="true" />
+    <div aria-live="polite">
       <p
-        v-if="loading && items.length"
-        aria-live="polite"
-        class="py-4 text-center text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
+        v-if="error && !items.length"
+        class="mt-10 text-center text-[length:var(--font-size-body)] text-[color:var(--color-text-soft)]"
       >
-        더 불러오는 중…
+        레시피를 불러오지 못했습니다.
       </p>
-    </main>
-
-    <div class="fixed inset-x-0 bottom-0 z-10 md:hidden">
-      <TabBar active="feed">
-        <template #fab>
-          <Fab variant="accent" size="lg" :ariaLabel="'끼니 기록'" @click="router.push('/capture')" />
-        </template>
-      </TabBar>
+      <p
+        v-else-if="initialized && !loading && !items.length"
+        class="mt-10 text-center text-[length:var(--font-size-body)] text-[color:var(--color-text-soft)]"
+      >
+        조건에 맞는 레시피가 없어요.
+      </p>
+      <p
+        v-else-if="loading && !items.length"
+        class="mt-10 text-center text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
+      >
+        불러오는 중…
+      </p>
     </div>
-  </div>
+
+    <div v-if="error && !items.length" class="mt-3 flex justify-center">
+      <Button variant="secondary" size="sm" @click="reload()">다시 시도</Button>
+    </div>
+
+    <div v-if="items.length" class="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+      <RecipeCard
+        v-for="recipe in items"
+        :key="recipe.id"
+        :recipe="recipe"
+        @click="router.push(`/recipes/${recipe.id}`)"
+      />
+    </div>
+
+    <div v-if="nextCursor" ref="sentinel" class="h-px" aria-hidden="true" />
+    <p
+      v-if="loading && items.length"
+      aria-live="polite"
+      class="py-4 text-center text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
+    >
+      더 불러오는 중…
+    </p>
+  </main>
 </template>
