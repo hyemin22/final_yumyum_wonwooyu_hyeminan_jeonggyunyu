@@ -6,7 +6,7 @@
  * 탭은 동일 화면 내 서브 탭(flowchart) — 라우트가 아닌 로컬 상태(B2-3 가이드).
  * 챕터는 탭 첫 진입 시 lazy 로드. 챗봇 진입은 chatbot 페이지 PR에서 추가.
  */
-import { onMounted, ref, watch, computed } from 'vue'
+import { ref, watch, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { Button } from '@/shared/design-system'
 import { useAppHeader } from '@/shared/composables/useAppHeader'
@@ -27,7 +27,12 @@ const numericId = computed(() => (/^\d+$/.test(props.id) ? Number(props.id) : nu
 const detail = ref<RecipeDetail | null>(null)
 const loadState = ref<'loading' | 'ready' | 'notfound' | 'error'>('loading')
 
+// /recipes/:id 는 같은 컴포넌트를 재사용한다 — param 변경 시 재마운트되지 않으므로
+// 늦게 도착한 이전 id 응답이 새 id 상태를 덮지 않도록 seq 가드(useCursorList 패턴).
+let seq = 0
+
 async function load() {
+  const mySeq = ++seq
   // 비숫자 id는 API 호출 없이 차단
   if (numericId.value === null) {
     loadState.value = 'notfound'
@@ -35,14 +40,15 @@ async function load() {
   }
   loadState.value = 'loading'
   try {
-    detail.value = await recipeService.getRecipeDetail(numericId.value)
+    const d = await recipeService.getRecipeDetail(numericId.value)
+    if (mySeq !== seq) return
+    detail.value = d
     loadState.value = 'ready'
   } catch (e: unknown) {
+    if (mySeq !== seq) return
     loadState.value = isApiError(e) && e.status === 404 ? 'notfound' : 'error'
   }
 }
-
-onMounted(load)
 
 // 셸 헤더 동적 제목 = fetch된 레시피 제목. fetch 후(async) 세팅이라
 // AppLayout 의 라우트 변경 reset 이후에 적용된다(동기 set 은 reset 에 덮일 수 있음).
@@ -75,10 +81,14 @@ const chaptersError = ref(false)
 
 watch(tab, async (value) => {
   if (value !== 'chapter' || chapters.value !== null || numericId.value === null) return
+  const reqId = numericId.value // fetch 중 param 변경 시 이전 id 챕터가 새 화면에 남지 않게 캡처
   chaptersError.value = false // 탭 재진입 재시도 — 이전 실패 상태가 성공 응답을 가리지 않게 초기화
   try {
-    chapters.value = (await recipeService.getChapters(numericId.value)).items
+    const items = (await recipeService.getChapters(reqId)).items
+    if (reqId !== numericId.value) return
+    chapters.value = items
   } catch {
+    if (reqId !== numericId.value) return
     chaptersError.value = true
   }
 })
@@ -88,19 +98,40 @@ const saving = ref(false)
 
 async function toggleSave() {
   if (!detail.value || saving.value || numericId.value === null) return
+  const targetId = numericId.value // 응답 적용 전 같은 레시피인지 검증 — param 변경 race 차단
   saving.value = true
   try {
     const res = detail.value.is_saved
-      ? await recipeService.deleteSave(numericId.value)
-      : await recipeService.postSave(numericId.value)
+      ? await recipeService.deleteSave(targetId)
+      : await recipeService.postSave(targetId)
+    if (detail.value?.id !== targetId) return // 이동 후 늦게 도착한 응답이 새 레시피를 덮지 않게
     detail.value.is_saved = res.is_saved
     detail.value.save_count = res.save_count
   } catch {
     // 실패 시 기존 상태 유지 — 다음 클릭으로 재시도
   } finally {
-    saving.value = false
+    if (numericId.value === targetId) saving.value = false // 이동했으면 새 레시피 saving 을 건드리지 않음
   }
 }
+
+// raw param(props.id) 변경마다 per-recipe 상태를 초기화 후 재로드. immediate 로 초기 진입(onMounted 대체)도 커버.
+// numericId 가 아닌 raw param 을 감시 — '9'→'09' 처럼 숫자는 같아도 라우트가 바뀌면
+// AppLayout 이 헤더를 reset 하므로(fullPath 감시), 재로드로 title 을 다시 세팅해야 한다.
+// 모든 reset 대상 ref·함수가 선언된 이후에 등록해야 immediate 콜백이 TDZ 에 걸리지 않는다.
+watch(
+  () => props.id,
+  () => {
+    detail.value = null
+    loadState.value = 'loading'
+    chapters.value = null
+    chaptersError.value = false
+    tab.value = 'recipe'
+    startSec.value = 0
+    saving.value = false // 이전 레시피 저장 요청이 새 레시피 버튼을 막지 않게 초기화
+    load()
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
