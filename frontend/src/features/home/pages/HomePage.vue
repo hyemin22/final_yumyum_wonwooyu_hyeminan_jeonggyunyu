@@ -7,11 +7,17 @@
  * 데이터는 useHome (실 API: GET /meals?date=오늘 + GET /me).
  * 준비중 영역(주간 추세·저녁 추천·최근 7일)은 mock 초기값 유지 + 배지 표시.
  */
+import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
 import { Card, Fab, TabBar } from '@/shared/design-system'
 import { useHome } from '@/features/home/composables/useHome'
+import { useMeStore } from '@/features/me/store'
+import UserAvatar from '@/features/me/components/UserAvatar.vue'
 
 const router = useRouter()
+
+// 웹 헤더 우측 아바타 — 프로필(/me) 진입점. 가드가 수화한 store ref만 읽음(추가 fetch 없음).
+const { nickname, avatarUrl } = storeToRefs(useMeStore())
 
 const {
   headerLabel,
@@ -235,6 +241,15 @@ function macroPct(v: number, g: number) {
           ✨ 스토리 만들기
         </button>
       </div>
+
+      <!-- 우측 끝 프로필 아바타 → 마이 허브(/me) 진입점 (프로토타입 WebV4 공통 헤더) -->
+      <RouterLink
+        to="/me"
+        aria-label="마이"
+        class="shrink-0 rounded-full transition-shadow hover:ring-2 hover:ring-[var(--color-border)]"
+      >
+        <UserAvatar :nickname="nickname" :avatar-url="avatarUrl" size="sm" />
+      </RouterLink>
     </header>
 
     <main class="overflow-y-auto px-8 py-8">

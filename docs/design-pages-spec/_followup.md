@@ -71,7 +71,7 @@
 
 ### 코드 잔여 (Codex 리뷰 외)
 
-- `npm run dev` 에서 콘솔 warning 2건: `Vue Router warn: No match for "/recommend" "/mypage"` — TabBar `RouterLink` 가 미정의 라우트를 가리킴. 후속 카테고리 PR(MAIN recommend, 마이) 진행 시 자연 해소. (~~`/feed`~~ 레시피 흐름 PR에서 해소)
+- `npm run dev` 에서 콘솔 warning 1건: `Vue Router warn: No match for "/recommend"` — TabBar `RouterLink` 가 미정의 라우트를 가리킴. 후속 카테고리 PR(MAIN recommend) 진행 시 자연 해소. (~~`/feed`~~ 레시피 흐름 PR, ~~`/mypage`~~ 마이 허브 PR(#5)에서 해소)
 
 ---
 

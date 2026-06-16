@@ -10,7 +10,7 @@
 - 페이지 PR 시 [_followup.md 우선순위 인덱스](design-pages-spec/_followup.md#우선순위-인덱스)에서 트리거 걸린 횡단 작업(http 배선·zod·폴링 등)을 확인한다.
 - 작업 순서는 [flowchart.md](flowchart.md)의 흐름 단위로 묶어 진행(수직 슬라이스). 흐름의 마지막 페이지 PR에서 해당 spec QA TODO에 cross-page 항목(상태 전달·뒤로가기·실패 시 중단)을 채워 흐름 QA를 수행한다.
 
-**진척: 18 / 51**
+**진척: 19 / 51**
 
 ---
 
@@ -46,9 +46,9 @@
 - [x] [└ 분석 결과 수정](design-pages-spec/capture.md#photoAnalysisEdit) — `capture/components/PhotoAnalysisEditV1.vue` · `/meals/:id` (편집 모드 토글) · 배선 ✅
 - [x] [└└ 음식 추가 (검색)](design-pages-spec/capture.md#foodAdd) — `capture/components/FoodAddSheet.vue` · BottomSheet · 배선 ✅
 
-## 마이 (1 / 24)
+## 마이 (2 / 24)
 
-- [ ] [월간 통계](design-pages-spec/my.md#mypage) — _planned_
+- [x] [월간 통계](design-pages-spec/my.md#mypage) — `me/pages/MyHubPage.vue` · `/me` · 배선 부분 ✅ (마이 허브 셸·진입 동선 / 월간통계 본구현은 `/summaries` 미구현으로 준비중)
 - [ ] [└ 설정](design-pages-spec/my.md#settings) — _planned_
 - [ ] [└└ 설정 · 프로필 편집](design-pages-spec/my.md#setAccount) — _planned_
 - [ ] [└└ 설정 · 비밀번호 변경](design-pages-spec/my.md#setPassword) — _planned_
@@ -58,7 +58,7 @@
 - [ ] [└└ 설정 · 이용약관](design-pages-spec/my.md#setTerms) — _planned_
 - [ ] [└└ 설정 · 개인정보 처리방침](design-pages-spec/my.md#setPrivacy) — _planned_
 - [ ] [내 사진](design-pages-spec/my.md#photos) — _planned_
-- [x] [저장한 레시피](design-pages-spec/my.md#saved) — `me/pages/SavedRecipesPage.vue` · `/me/saved` · 배선 ✅ (마이 허브 미구현 — 진입은 직접 URL뿐)
+- [x] [저장한 레시피](design-pages-spec/my.md#saved) — `me/pages/SavedRecipesPage.vue` · `/me/saved` · 배선 ✅ (마이 허브(`/me`) 저장 탭·모바일 TabBar로 진입 동선 연결)
 - [ ] [내 영상](design-pages-spec/my.md#myVideos) — _planned_
 - [ ] [└ 내 영상 상세 (레시피)](design-pages-spec/my.md#myVideoDetail) — _planned_
 - [ ] [└└ 내 영상 · 따라 만들기](design-pages-spec/my.md#myVideoDetailChapter) — _planned_
