@@ -1,0 +1,133 @@
+import { describe, it, expect, beforeEach } from 'vitest'
+import { setActivePinia, createPinia } from 'pinia'
+import { http as mswHttp, HttpResponse } from 'msw'
+import { server } from '@/mocks/server'
+import { useHome } from '../composables/useHome'
+
+const BASE = 'http://localhost:3000'
+
+function mealSummaryDto(overrides: Partial<{
+  id: number
+  slot: string
+  slot_label: string | null
+  photo_url: string | null
+  status: string
+  eaten_at: string
+  kcal: number | null
+  carb_g: number | null
+  protein_g: number | null
+  fat_g: number | null
+}> = {}) {
+  return {
+    id: 1,
+    slot: 'lunch',
+    slot_label: null,
+    photo_url: 'https://example.test/meal.jpg',
+    status: 'done',
+    eaten_at: '2026-06-16T12:30:00',
+    kcal: 500,
+    carb_g: 60,
+    protein_g: 30,
+    fat_g: 15,
+    ...overrides,
+  }
+}
+
+function meDto(overrides: Partial<{
+  id: number
+  nickname: string | null
+  avatar_url: string | null
+  height_cm: number | null
+  weight_kg: number | null
+  target_weight_kg: number | null
+  target_kcal: number | null
+  macro_carb_pct: number | null
+  macro_protein_pct: number | null
+  macro_fat_pct: number | null
+  is_onboarded: boolean
+}> = {}) {
+  return {
+    id: 1,
+    nickname: null,
+    avatar_url: null,
+    height_cm: null,
+    weight_kg: null,
+    target_weight_kg: null,
+    target_kcal: null,
+    macro_carb_pct: null,
+    macro_protein_pct: null,
+    macro_fat_pct: null,
+    is_onboarded: false,
+    ...overrides,
+  }
+}
+
+describe('useHome composable', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  it('케이스 (a) 오늘 0건: meals 빈 배열, kcal=0, isLoading false, error null', async () => {
+    server.use(
+      mswHttp.get(`${BASE}/meals`, () => HttpResponse.json([])),
+      mswHttp.get(`${BASE}/me`, () => HttpResponse.json(meDto())),
+    )
+
+    const home = await useHome()
+
+    expect(home.meals.value).toEqual([])
+    expect(home.todayTotal.value.kcal).toBe(0)
+    expect(home.isLoading.value).toBe(false)
+    expect(home.error.value).toBeNull()
+  })
+
+  it('케이스 (b) N건: meals 2건, kcal 합산 일치', async () => {
+    server.use(
+      mswHttp.get(`${BASE}/meals`, () =>
+        HttpResponse.json([
+          mealSummaryDto({ id: 1, slot: 'breakfast', eaten_at: '2026-06-16T08:00:00', kcal: 300, carb_g: 40, protein_g: 20, fat_g: 8 }),
+          mealSummaryDto({ id: 2, slot: 'lunch', eaten_at: '2026-06-16T12:30:00', kcal: 500, carb_g: 60, protein_g: 30, fat_g: 15 }),
+        ]),
+      ),
+      mswHttp.get(`${BASE}/me`, () => HttpResponse.json(meDto())),
+    )
+
+    const home = await useHome()
+
+    expect(home.meals.value).toHaveLength(2)
+    expect(home.todayTotal.value.kcal).toBe(300 + 500)
+    expect(home.isLoading.value).toBe(false)
+    expect(home.error.value).toBeNull()
+  })
+
+  it('케이스 (c) 목표 일치: goalKcal=2000, carb goal≈250', async () => {
+    server.use(
+      mswHttp.get(`${BASE}/meals`, () => HttpResponse.json([])),
+      mswHttp.get(`${BASE}/me`, () =>
+        HttpResponse.json(
+          meDto({ target_kcal: 2000, macro_carb_pct: 50, macro_protein_pct: 25, macro_fat_pct: 25 }),
+        ),
+      ),
+    )
+
+    const home = await useHome()
+
+    expect(home.todayTotal.value.goalKcal).toBe(2000)
+    const carbMacro = home.todayTotal.value.macros.find((m) => m.key === 'carb')
+    expect(carbMacro).toBeDefined()
+    // 2000 * 50% / 4 kcal/g = 250g
+    expect(carbMacro!.goal).toBe(250)
+  })
+
+  it('케이스 (d) 에러 상태: error non-null, isLoading false', async () => {
+    server.use(
+      mswHttp.get(`${BASE}/meals`, () => HttpResponse.json({ error: 'internal' }, { status: 500 })),
+      mswHttp.get(`${BASE}/me`, () => HttpResponse.json(meDto())),
+    )
+
+    const home = await useHome()
+
+    expect(home.error.value).not.toBeNull()
+    expect(home.isLoading.value).toBe(false)
+  })
+})
