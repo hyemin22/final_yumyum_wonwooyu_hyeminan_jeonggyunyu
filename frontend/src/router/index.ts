@@ -59,6 +59,8 @@ const router = createRouter({
       path: '/capture',
       name: 'capture',
       component: () => import('@/features/capture/pages/CaptureStep1Page.vue'),
+      // 푸시/백 페이지: 셸 헤더(뒤로 + 제목). 탭바 없음. back=router.back().
+      meta: { chrome: true, variant: 'back', title: '끼니 기록' },
     },
     {
       // #3(기록 ②)이 실제 분석 결과 페이지로 교체할 placeholder — 스낵바 "확인" 탭 대상.
@@ -66,6 +68,8 @@ const router = createRouter({
       name: 'meal-result',
       component: () => import('@/features/capture/pages/MealResultPage.vue'),
       props: true,
+      // 전역 분석 스낵바에서 진입 → "뒤로"는 홈 의미. backTo로 router.push('/home') 보존.
+      meta: { chrome: true, variant: 'back', title: '분석 결과', backTo: '/home' },
     },
     {
       path: '/feed',
@@ -83,6 +87,8 @@ const router = createRouter({
       name: 'recipe-detail',
       component: () => import('@/features/recipe/pages/RecipeDetailPage.vue'),
       props: true,
+      // 셸 헤더 제목 = fetch된 레시피 제목(useAppHeader.setTitle). meta.title은 폴백.
+      meta: { chrome: true, variant: 'back', title: '레시피 상세' },
     },
     {
       path: '/me',
@@ -95,6 +101,8 @@ const router = createRouter({
       path: '/me/saved',
       name: 'me-saved',
       component: () => import('@/features/me/pages/SavedRecipesPage.vue'),
+      // 푸시/백 페이지: 셸 헤더(뒤로 + 제목). 탭바 없음. back=router.back().
+      meta: { chrome: true, variant: 'back', title: '저장한 레시피' },
     },
   ],
 })
