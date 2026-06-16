@@ -49,7 +49,7 @@ class SummaryAggregationServiceIntegrationTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
-    // Testcontainers가 실행한 MySQL 접속 정보를 테스트 데이터소스에 등록한다.
+    // Testcontainers MySQL connection properties are registered for the test datasource.
     @DynamicPropertySource
     static void configureDatasource(DynamicPropertyRegistry registry) {
         registry.add("spring.datasource.url", MYSQL::getJdbcUrl);
@@ -60,10 +60,10 @@ class SummaryAggregationServiceIntegrationTest {
                 MYSQL::getDriverClassName);
     }
 
-    // 날짜 재집계 한 번으로 일간과 해당 주·월 통계를 함께 생성한다.
+    // Recalculates one date and stores only the daily summary cache.
     @Test
-    @DisplayName("날짜 재집계 → 일간·주간·월간 summary 생성")
-    void recalculateForDate_createsDailyWeeklyMonthlySummaries() {
+    @DisplayName("Recalculate date creates daily summary")
+    void recalculateForDate_createsDailySummary() {
         aggregationService.recalculateForDate(
                 1L, LocalDate.of(2026, 6, 10));
 
@@ -75,21 +75,12 @@ class SummaryAggregationServiceIntegrationTest {
                 "SELECT balance_score FROM daily_summary "
                         + "WHERE user_id = 1 AND day = '2026-06-10'"))
                 .isEqualTo(100);
-        assertThat(queryInteger(
-                "SELECT kcal_total FROM weekly_summary "
-                        + "WHERE user_id = 1 "
-                        + "AND week_start = '2026-06-08'"))
-                .isEqualTo(2000);
-        assertThat(queryInteger(
-                "SELECT kcal_total FROM monthly_summary "
-                        + "WHERE user_id = 1 AND year = 2026 AND month = 6"))
-                .isEqualTo(2000);
     }
 
-    // 완료 식사가 사라진 날짜는 일간 행과 비어 있는 주·월 행을 모두 삭제한다.
+    // Deletes the daily summary when no analyzed meals remain for the date.
     @Test
-    @DisplayName("완료 식사 없음 → 일간·주간·월간 summary 삭제")
-    void recalculateForDate_noDoneMeals_deletesSummaries() {
+    @DisplayName("Recalculate date deletes empty daily summary")
+    void recalculateForDate_noDoneMeals_deletesDailySummary() {
         aggregationService.recalculateForDate(
                 1L, LocalDate.of(2026, 6, 10));
         jdbcTemplate.update(
@@ -104,17 +95,11 @@ class SummaryAggregationServiceIntegrationTest {
         assertThat(queryInteger(
                 "SELECT COUNT(*) FROM daily_summary WHERE user_id = 1"))
                 .isZero();
-        assertThat(queryInteger(
-                "SELECT COUNT(*) FROM weekly_summary WHERE user_id = 1"))
-                .isZero();
-        assertThat(queryInteger(
-                "SELECT COUNT(*) FROM monthly_summary WHERE user_id = 1"))
-                .isZero();
     }
 
-    // 목표가 없는 사용자의 영양 합계는 저장하되 균형 점수는 null로 유지한다.
+    // Stores nutrition totals and keeps balance score null when the user goal is incomplete.
     @Test
-    @DisplayName("목표 미설정 사용자 → 합계 저장, balance_score null")
+    @DisplayName("Recalculate without goal keeps balance score null")
     void recalculateForDate_withoutGoal_keepsScoreNull() {
         aggregationService.recalculateForDate(
                 2L, LocalDate.of(2026, 6, 10));
@@ -130,9 +115,9 @@ class SummaryAggregationServiceIntegrationTest {
                 .isNull();
     }
 
-    // 목표 변경 후 사용자의 모든 완료 식사 날짜 점수를 새 목표 기준으로 갱신한다.
+    // Recalculates all analyzed meal dates after a user goal change.
     @Test
-    @DisplayName("사용자 전체 재집계 → 새 목표 기준 balance_score 갱신")
+    @DisplayName("Recalculate user updates daily balance scores with current goal")
     void recalculateForUser_updatesScoresAfterGoalChange() {
         aggregationService.recalculateForDate(
                 2L, LocalDate.of(2026, 6, 10));
@@ -156,18 +141,9 @@ class SummaryAggregationServiceIntegrationTest {
                 "SELECT balance_score FROM daily_summary "
                         + "WHERE user_id = 2 AND day = '2026-06-10'"))
                 .isEqualTo(99);
-        assertThat(queryInteger(
-                "SELECT balance_score FROM weekly_summary "
-                        + "WHERE user_id = 2 "
-                        + "AND week_start = '2026-06-08'"))
-                .isEqualTo(99);
-        assertThat(queryInteger(
-                "SELECT balance_score FROM monthly_summary "
-                        + "WHERE user_id = 2 AND year = 2026 AND month = 6"))
-                .isEqualTo(99);
     }
 
-    // 테스트 SQL의 단일 정수 결과를 조회한다.
+    // Queries a single integer result from test SQL.
     private Integer queryInteger(String sql) {
         return jdbcTemplate.queryForObject(sql, Integer.class);
     }

@@ -1,8 +1,6 @@
 package com.yumyum.backend.statistics.mapper;
 
 import com.yumyum.backend.statistics.domain.DailySummary;
-import com.yumyum.backend.statistics.domain.MonthlySummary;
-import com.yumyum.backend.statistics.domain.WeeklySummary;
 import com.yumyum.backend.statistics.query.MealTimeAggregate;
 import com.yumyum.backend.statistics.query.NutritionAggregate;
 import com.yumyum.backend.statistics.query.TopFoodAggregate;
@@ -23,8 +21,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
-import static org.assertj.core.api.Assertions.tuple;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 @MybatisTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -48,7 +46,7 @@ class StatisticsMapperTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
-    // Testcontainers가 실행한 MySQL 접속 정보를 테스트 데이터소스에 등록한다.
+    // Testcontainers MySQL connection properties are registered for the test datasource.
     @DynamicPropertySource
     static void configureDatasource(DynamicPropertyRegistry registry) {
         registry.add("spring.datasource.url", MYSQL::getJdbcUrl);
@@ -59,9 +57,9 @@ class StatisticsMapperTest {
                 MYSQL::getDriverClassName);
     }
 
-    // 분석 완료 식사만 합산하며 snack과 custom 식사도 일간 합계에 포함한다.
+    // Aggregates only analyzed meals and includes snack/custom slots in daily nutrition totals.
     @Test
-    @DisplayName("일간 원본 집계 → done만 포함하고 snack/custom 포함")
+    @DisplayName("Daily aggregate includes done meals and snack/custom slots")
     void aggregateDailyMeals_doneOnly_includesSnackAndCustom() {
         NutritionAggregate result = statisticsMapper.aggregateDailyMeals(
                 1L,
@@ -75,9 +73,9 @@ class StatisticsMapperTest {
         assertThat(result.getFatG()).isEqualTo(55.5f);
     }
 
-    // 분석 완료 식사가 있는 날짜만 중복 없이 날짜순으로 조회한다.
+    // Finds distinct dates that have at least one analyzed meal.
     @Test
-    @DisplayName("완료 식사 날짜 조회 → done 날짜만 중복 제거")
+    @DisplayName("Done meal dates are returned without duplicates")
     void findDoneMealDates_returnsDistinctDoneDates() {
         List<LocalDate> result = statisticsMapper.findDoneMealDates(1L);
 
@@ -86,9 +84,9 @@ class StatisticsMapperTest {
                 LocalDate.of(2026, 6, 11));
     }
 
-    // 동일 사용자와 날짜의 일간 통계를 중복 생성하지 않고 최신 값으로 갱신한다.
+    // Updates an existing daily summary row instead of creating a duplicate.
     @Test
-    @DisplayName("일간 통계 upsert → 기존 행 갱신")
+    @DisplayName("Daily summary upsert updates existing row")
     void upsertDailySummary_existingRow_updatesValues() {
         DailySummary summary = dailySummary(
                 LocalDate.of(2026, 6, 10),
@@ -117,55 +115,9 @@ class StatisticsMapperTest {
         assertThat(score).isEqualTo(85);
     }
 
-    // 주간 합계는 일간 합계를 더하고 null이 아닌 일간 점수만 평균낸다.
+    // Finds one daily summary by user and date.
     @Test
-    @DisplayName("주간 집계 → 일간 합계와 계산 가능한 점수 평균")
-    void aggregateWeeklySummary_averagesNonNullScores() {
-        statisticsMapper.upsertDailySummary(dailySummary(
-                LocalDate.of(2026, 6, 8),
-                1000, 100, 50, 20, 80));
-        statisticsMapper.upsertDailySummary(dailySummary(
-                LocalDate.of(2026, 6, 9),
-                1200, 120, 60, 30, null));
-        statisticsMapper.upsertDailySummary(dailySummary(
-                LocalDate.of(2026, 6, 10),
-                1400, 140, 70, 40, 100));
-
-        WeeklySummary result = statisticsMapper.aggregateWeeklySummary(
-                1L,
-                LocalDate.of(2026, 6, 8),
-                LocalDate.of(2026, 6, 15));
-
-        assertThat(result.getKcalTotal()).isEqualTo(3600);
-        assertThat(result.getBalanceScore()).isEqualTo(90);
-    }
-
-    // 월간 합계는 해당 월 범위의 일간 통계만 포함한다.
-    @Test
-    @DisplayName("월간 집계 → 요청 월의 일간 통계만 합산")
-    void aggregateMonthlySummary_usesRequestedMonthOnly() {
-        statisticsMapper.upsertDailySummary(dailySummary(
-                LocalDate.of(2026, 5, 31),
-                900, 90, 45, 20, 70));
-        statisticsMapper.upsertDailySummary(dailySummary(
-                LocalDate.of(2026, 6, 1),
-                1000, 100, 50, 20, 80));
-        statisticsMapper.upsertDailySummary(dailySummary(
-                LocalDate.of(2026, 6, 30),
-                1200, 120, 60, 30, 100));
-
-        MonthlySummary result = statisticsMapper.aggregateMonthlySummary(
-                1L,
-                LocalDate.of(2026, 6, 1),
-                LocalDate.of(2026, 7, 1));
-
-        assertThat(result.getKcalTotal()).isEqualTo(2200);
-        assertThat(result.getBalanceScore()).isEqualTo(90);
-    }
-
-    // 지정 날짜의 일간 통계를 사용자와 날짜 조건으로 조회한다.
-    @Test
-    @DisplayName("일간 통계 단건 조회 → 지정 사용자와 날짜 반환")
+    @DisplayName("Daily summary lookup returns requested day")
     void findDailySummary_returnsRequestedSummary() {
         statisticsMapper.upsertDailySummary(dailySummary(
                 LocalDate.of(2026, 6, 10),
@@ -179,9 +131,9 @@ class StatisticsMapperTest {
         assertThat(result.getBalanceScore()).isEqualTo(80);
     }
 
-    // 기간별 일간 통계는 종료일을 제외하고 날짜순으로 반환한다.
+    // Finds daily summaries in an inclusive start and exclusive end range.
     @Test
-    @DisplayName("기간별 일간 통계 조회 → 범위 내 날짜순 반환")
+    @DisplayName("Daily summary range lookup returns days in order")
     void findDailySummaries_returnsRequestedRangeInOrder() {
         statisticsMapper.upsertDailySummary(dailySummary(
                 LocalDate.of(2026, 6, 9),
@@ -209,75 +161,12 @@ class StatisticsMapperTest {
                         LocalDate.of(2026, 6, 12));
     }
 
-    // 저장된 주간 통계를 사용자와 월요일 시작일 조건으로 조회한다.
+    // Counts the same food only once per meal for top food ranking.
     @Test
-    @DisplayName("주간 통계 단건 조회 → 지정 주 반환")
-    void findWeeklySummary_returnsRequestedSummary() {
-        WeeklySummary summary = new WeeklySummary();
-        summary.setUserId(1L);
-        summary.setWeekStart(LocalDate.of(2026, 6, 8));
-        summary.setKcalTotal(2200);
-        summary.setCarbG(220);
-        summary.setProteinG(110);
-        summary.setFatG(50);
-        summary.setBalanceScore(85);
-        statisticsMapper.upsertWeeklySummary(summary);
-
-        WeeklySummary result = statisticsMapper.findWeeklySummary(
-                1L, LocalDate.of(2026, 6, 8));
-
-        assertThat(result).isNotNull();
-        assertThat(result.getKcalTotal()).isEqualTo(2200);
-        assertThat(result.getBalanceScore()).isEqualTo(85);
-    }
-
-    // 저장된 월간 통계를 사용자와 연월 조건으로 조회한다.
-    @Test
-    @DisplayName("월간 통계 단건 조회 → 지정 연월 반환")
-    void findMonthlySummary_returnsRequestedSummary() {
-        statisticsMapper.upsertMonthlySummary(monthlySummary(
-                2026, 6, 2200, 85));
-
-        MonthlySummary result = statisticsMapper.findMonthlySummary(
-                1L, 2026, 6);
-
-        assertThat(result).isNotNull();
-        assertThat(result.getKcalTotal()).isEqualTo(2200);
-        assertThat(result.getBalanceScore()).isEqualTo(85);
-    }
-
-    // 월간 통계 범위 조회는 연도 경계를 넘어도 연월순으로 반환한다.
-    @Test
-    @DisplayName("월간 통계 범위 조회 → 연도 경계를 포함해 정렬")
-    void findMonthlySummaries_crossYear_returnsInOrder() {
-        statisticsMapper.upsertMonthlySummary(monthlySummary(
-                2025, 11, 900, 70));
-        statisticsMapper.upsertMonthlySummary(monthlySummary(
-                2025, 12, 1000, 80));
-        statisticsMapper.upsertMonthlySummary(monthlySummary(
-                2026, 1, 1200, 90));
-        statisticsMapper.upsertMonthlySummary(monthlySummary(
-                2026, 2, 1300, 95));
-
-        List<MonthlySummary> result =
-                statisticsMapper.findMonthlySummaries(
-                        1L, 202512, 202601);
-
-        assertThat(result)
-                .extracting(
-                        MonthlySummary::getYear,
-                        MonthlySummary::getMonth)
-                .containsExactly(
-                        tuple(2025, 12),
-                        tuple(2026, 1));
-    }
-
-    // 완료 식사의 동일 음식은 한 끼당 한 번만 음식 순위 횟수에 포함한다.
-    @Test
-    @DisplayName("음식 순위 → 완료 식사의 음식별 섭취 횟수 집계")
+    @DisplayName("Top foods count distinct meals per food")
     void findTopFoods_countsDistinctMeals() {
-        insertFood(1L, "닭가슴살");
-        insertFood(2L, "현미밥");
+        insertFood(1L, "kimchi");
+        insertFood(2L, "rice");
         insertMealItem(1L, 1L);
         insertMealItem(1L, 1L);
         insertMealItem(2L, 1L);
@@ -295,15 +184,15 @@ class StatisticsMapperTest {
                         TopFoodAggregate::getName,
                         TopFoodAggregate::getMealCount)
                 .containsExactly(
-                        tuple(1L, "닭가슴살", 2),
-                        tuple(2L, "현미밥", 1));
+                        tuple(1L, "kimchi", 2),
+                        tuple(2L, "rice", 1));
     }
 
-    // 음식 DB에 연결되지 않은 항목은 음식 순위 집계에서 제외한다.
+    // Excludes meal items that are not linked to a food master row.
     @Test
-    @DisplayName("음식 순위 → food_id 없는 음식 제외")
+    @DisplayName("Top foods excludes items without food id")
     void findTopFoods_excludesItemsWithoutFoodId() {
-        insertMealItemWithoutFoodId(1L, "AI 음식");
+        insertMealItemWithoutFoodId(1L, "AI food");
 
         List<TopFoodAggregate> result =
                 statisticsMapper.findTopFoods(
@@ -314,12 +203,12 @@ class StatisticsMapperTest {
         assertThat(result).isEmpty();
     }
 
-    // 음식 순위는 상위 다섯 개만 횟수와 이름 순서로 반환한다.
+    // Returns at most five top foods and sorts ties by name.
     @Test
-    @DisplayName("음식 순위 → 상위 5개와 동률 이름순 정렬")
+    @DisplayName("Top foods limits five and sorts ties by name")
     void findTopFoods_limitsFiveAndSortsTiesByName() {
         for (long id = 1; id <= 6; id++) {
-            insertFood(id, "음식" + (char) ('A' + id - 1));
+            insertFood(id, "food" + (char) ('A' + id - 1));
             insertMealItem(1L, id);
         }
 
@@ -332,12 +221,12 @@ class StatisticsMapperTest {
         assertThat(result)
                 .extracting(TopFoodAggregate::getName)
                 .containsExactly(
-                        "음식A", "음식B", "음식C", "음식D", "음식E");
+                        "foodA", "foodB", "foodC", "foodD", "foodE");
     }
 
-    // 식사 시간은 완료된 아침·점심·저녁만 포함하고 다른 슬롯은 제외한다.
+    // Aggregates meal times only for done breakfast, lunch, and dinner meals.
     @Test
-    @DisplayName("식사 시간 → snack/custom/failed 제외")
+    @DisplayName("Meal times exclude snack, custom, and failed meals")
     void aggregateMealTimes_usesDoneMainSlotsOnly() {
         List<MealTimeAggregate> result =
                 statisticsMapper.aggregateMealTimes(
@@ -354,9 +243,9 @@ class StatisticsMapperTest {
                         tuple("lunch", 1));
     }
 
-    // 저녁의 자정 이후 기록은 다음 날 시간대로 환산해 평균을 계산한다.
+    // Treats early-morning dinner records as the previous dinner window for averaging.
     @Test
-    @DisplayName("저녁 평균 시간 → 새벽 시간을 다음 날로 환산")
+    @DisplayName("Meal times adjust early dinner time")
     void aggregateMealTimes_adjustsEarlyDinnerTime() {
         insertMeal(
                 20L,
@@ -384,7 +273,7 @@ class StatisticsMapperTest {
         assertThat(dinner.getMealCount()).isEqualTo(2);
     }
 
-    // Mapper 테스트에 사용할 일간 통계 객체를 구성한다.
+    // Builds a daily summary entity used by mapper tests.
     private DailySummary dailySummary(
             LocalDate day,
             int kcal,
@@ -403,25 +292,7 @@ class StatisticsMapperTest {
         return summary;
     }
 
-    // Mapper 테스트에 사용할 월간 통계 객체를 구성한다.
-    private MonthlySummary monthlySummary(
-            int year,
-            int month,
-            int kcal,
-            Integer balanceScore) {
-        MonthlySummary summary = new MonthlySummary();
-        summary.setUserId(1L);
-        summary.setYear(year);
-        summary.setMonth(month);
-        summary.setKcalTotal(kcal);
-        summary.setCarbG(100);
-        summary.setProteinG(50);
-        summary.setFatG(20);
-        summary.setBalanceScore(balanceScore);
-        return summary;
-    }
-
-    // 음식 순위 테스트에 사용할 음식 마스터를 저장한다.
+    // Inserts a food master row used by top food ranking tests.
     private void insertFood(Long id, String name) {
         jdbcTemplate.update(
                 "INSERT INTO food (id, food_code, name) "
@@ -429,16 +300,16 @@ class StatisticsMapperTest {
                 id, "FOOD-" + id, name);
     }
 
-    // 음식 순위 테스트에 사용할 DB 연결 음식 항목을 저장한다.
+    // Inserts a food-linked meal item used by top food ranking tests.
     private void insertMealItem(Long mealEntryId, Long foodId) {
         jdbcTemplate.update(
                 "INSERT INTO meal_food_item "
                         + "(meal_entry_id, food_id, name) "
-                        + "VALUES (?, ?, '테스트 음식')",
+                        + "VALUES (?, ?, 'test food')",
                 mealEntryId, foodId);
     }
 
-    // 음식 DB에 연결되지 않은 AI 음식 항목을 저장한다.
+    // Inserts an AI-estimated meal item without a food master link.
     private void insertMealItemWithoutFoodId(
             Long mealEntryId,
             String name) {
@@ -449,7 +320,7 @@ class StatisticsMapperTest {
                 mealEntryId, name);
     }
 
-    // 식사 시간 테스트에 사용할 식사 기록을 저장한다.
+    // Inserts a meal entry used by meal time tests.
     private void insertMeal(
             Long id,
             LocalDateTime eatenAt,

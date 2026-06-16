@@ -24,10 +24,8 @@ import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.time.temporal.TemporalAdjusters;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -70,7 +68,7 @@ class MealStatisticsIntegrationTest {
     @MockitoBean
     private MealAnalysisService mealAnalysisService;
 
-    // Testcontainers MySQL 접속 정보를 테스트 데이터소스에 등록한다.
+    // Testcontainers MySQL connection properties are registered for the test datasource.
     @DynamicPropertySource
     static void configureDatasource(
             DynamicPropertyRegistry registry) {
@@ -78,17 +76,15 @@ class MealStatisticsIntegrationTest {
                 "spring.datasource.url",
                 MYSQL::getJdbcUrl);
         registry.add(
-                "spring.datasource.username",
-                MYSQL::getUsername);
+                "spring.datasource.username", MYSQL::getUsername);
         registry.add(
-                "spring.datasource.password",
-                MYSQL::getPassword);
+                "spring.datasource.password", MYSQL::getPassword);
         registry.add(
                 "spring.datasource.driver-class-name",
                 MYSQL::getDriverClassName);
     }
 
-    // 각 테스트에 서울 기준 오늘 식사와 기준 음식을 준비한다.
+    // Prepares one current-day meal and one food master row for each test.
     @BeforeEach
     void setUpCurrentMeal() {
         LocalDate today = LocalDate.now(SEOUL_ZONE);
@@ -100,7 +96,7 @@ class MealStatisticsIntegrationTest {
                     macro_carb_pct, macro_protein_pct, macro_fat_pct,
                     is_onboarded
                 )
-                VALUES (1, '테스트 사용자', 2000, 50, 25, 25, TRUE)
+                VALUES (1, 'test-user', 2000, 50, 25, 25, TRUE)
                 """);
         jdbcTemplate.update(
                 """
@@ -109,7 +105,7 @@ class MealStatisticsIntegrationTest {
                     carb_g, protein_g, fat_g, source
                 )
                 VALUES (
-                    100, 'TEST-100', '테스트 음식',
+                    100, 'TEST-100', 'test-food',
                     200, 30, 10, 5, 'normal'
                 )
                 """);
@@ -128,8 +124,8 @@ class MealStatisticsIntegrationTest {
     }
 
     @Test
-    @DisplayName("음식 추가 후 식사 합계와 일간·주간·월간 summary를 갱신한다")
-    void addItem_updatesMealAndSummaries() {
+    @DisplayName("Add item updates meal totals and daily summary")
+    void addItem_updatesMealAndDailySummary() {
         addFoodItem();
 
         assertThat(queryInteger(
@@ -139,8 +135,8 @@ class MealStatisticsIntegrationTest {
     }
 
     @Test
-    @DisplayName("음식 수정 후 변경된 영양 합계로 summary를 갱신한다")
-    void updateItem_updatesMealAndSummaries() {
+    @DisplayName("Update item updates meal totals and daily summary")
+    void updateItem_updatesMealAndDailySummary() {
         Long itemId = addFoodItem();
         UpdateMealItemRequest request =
                 new UpdateMealItemRequest();
@@ -155,8 +151,8 @@ class MealStatisticsIntegrationTest {
     }
 
     @Test
-    @DisplayName("음식 삭제 후 남은 음식 기준으로 summary를 갱신한다")
-    void deleteItem_updatesMealAndSummaries() {
+    @DisplayName("Delete item updates meal totals and daily summary")
+    void deleteItem_updatesMealAndDailySummary() {
         Long firstItemId = addFoodItem();
         addFoodItem();
 
@@ -169,8 +165,8 @@ class MealStatisticsIntegrationTest {
     }
 
     @Test
-    @DisplayName("마지막 식사를 삭제하면 관련 summary를 모두 삭제한다")
-    void deleteLastMeal_deletesSummaries() {
+    @DisplayName("Delete last meal removes daily summary")
+    void deleteLastMeal_deletesDailySummary() {
         addFoodItem();
 
         mealService.deleteMeal(1L, 100L);
@@ -183,26 +179,10 @@ class MealStatisticsIntegrationTest {
                 WHERE user_id = 1 AND day = '%s'
                 """.formatted(today)))
                 .isZero();
-        assertThat(queryInteger(
-                """
-                SELECT COUNT(*)
-                FROM weekly_summary
-                WHERE user_id = 1 AND week_start = '%s'
-                """.formatted(weekStart(today))))
-                .isZero();
-        assertThat(queryInteger(
-                """
-                SELECT COUNT(*)
-                FROM monthly_summary
-                WHERE user_id = 1 AND year = %d AND month = %d
-                """.formatted(
-                        today.getYear(),
-                        today.getMonthValue())))
-                .isZero();
     }
 
     @Test
-    @DisplayName("통계 재집계 실패 시 음식 추가와 식사 합계를 함께 롤백한다")
+    @DisplayName("Aggregation failure rolls back added item and meal totals")
     void addItem_rollsBackWhenAggregationFails() {
         jdbcTemplate.execute("DROP TABLE daily_summary");
         AddMealItemRequest request = foodItemRequest();
@@ -223,7 +203,7 @@ class MealStatisticsIntegrationTest {
                 .isZero();
     }
 
-    // 100g짜리 기준 음식을 현재 식사에 추가하고 생성된 항목 ID를 반환한다.
+    // Adds the test food to the current meal and returns the created item id.
     private Long addFoodItem() {
         mealService.addItem(1L, 100L, foodItemRequest());
         return jdbcTemplate.queryForObject(
@@ -235,16 +215,16 @@ class MealStatisticsIntegrationTest {
                 Long.class);
     }
 
-    // 테스트용 음식 추가 요청을 생성한다.
+    // Builds a food item request for the 100g test food.
     private AddMealItemRequest foodItemRequest() {
         AddMealItemRequest request = new AddMealItemRequest();
         request.setFoodId(100L);
-        request.setName("테스트 음식");
+        request.setName("test-food");
         request.setGrams(100f);
         return request;
     }
 
-    // 현재 날짜의 일간·주간·월간 열량 합계를 검증한다.
+    // Verifies the current date's daily summary kcal total.
     private void assertSummaryKcal(int expectedKcal) {
         LocalDate today = LocalDate.now(SEOUL_ZONE);
         assertThat(queryInteger(
@@ -254,31 +234,9 @@ class MealStatisticsIntegrationTest {
                 WHERE user_id = 1 AND day = '%s'
                 """.formatted(today)))
                 .isEqualTo(expectedKcal);
-        assertThat(queryInteger(
-                """
-                SELECT kcal_total
-                FROM weekly_summary
-                WHERE user_id = 1 AND week_start = '%s'
-                """.formatted(weekStart(today))))
-                .isEqualTo(expectedKcal);
-        assertThat(queryInteger(
-                """
-                SELECT kcal_total
-                FROM monthly_summary
-                WHERE user_id = 1 AND year = %d AND month = %d
-                """.formatted(
-                        today.getYear(),
-                        today.getMonthValue())))
-                .isEqualTo(expectedKcal);
     }
 
-    // 지정 날짜가 포함된 주의 월요일을 반환한다.
-    private LocalDate weekStart(LocalDate date) {
-        return date.with(
-                TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-    }
-
-    // 단일 정수 SQL 결과를 조회한다.
+    // Queries a single integer result from test SQL.
     private Integer queryInteger(String sql) {
         return jdbcTemplate.queryForObject(sql, Integer.class);
     }

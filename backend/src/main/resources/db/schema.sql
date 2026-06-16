@@ -25,7 +25,7 @@
 --  ~ chat_message: ON DELETE CASCADE 추가
 --
 -- v6.4 → v6.5
---  ~ auth_identity, meal_entry, story, chat_session, daily/weekly/monthly_summary,
+--  ~ auth_identity, meal_entry, story, chat_session, daily_summary,
 --    insight: user_id FK에 ON DELETE CASCADE 추가 (탈퇴 30일 후 하드 삭제 배치 대비 —
 --    account_deletion_decisions.md 결정2 정책과 정합. 운영 데이터 적재 전 정정)
 
@@ -265,36 +265,7 @@ CREATE TABLE daily_summary (
     CONSTRAINT uk_daily_user_day UNIQUE (user_id, day)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 18. 주간 통계 캐시
-CREATE TABLE weekly_summary (
-    id            BIGINT AUTO_INCREMENT PRIMARY KEY,
-    user_id       BIGINT NOT NULL,
-    week_start    DATE   NOT NULL,                 -- 월요일 기준
-    kcal_total    INT    NOT NULL DEFAULT 0,
-    carb_g        FLOAT  NOT NULL DEFAULT 0,
-    protein_g     FLOAT  NOT NULL DEFAULT 0,
-    fat_g         FLOAT  NOT NULL DEFAULT 0,
-    balance_score INT    NULL,
-    CONSTRAINT fk_weekly_user     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    CONSTRAINT uk_weekly_user_week UNIQUE (user_id, week_start)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- 19. 월간 통계 캐시
-CREATE TABLE monthly_summary (
-    id            BIGINT AUTO_INCREMENT PRIMARY KEY,
-    user_id       BIGINT NOT NULL,
-    year          INT    NOT NULL,
-    month         INT    NOT NULL,
-    kcal_total    INT    NOT NULL DEFAULT 0,
-    carb_g        FLOAT  NOT NULL DEFAULT 0,
-    protein_g     FLOAT  NOT NULL DEFAULT 0,
-    fat_g         FLOAT  NOT NULL DEFAULT 0,
-    balance_score INT    NULL,
-    CONSTRAINT fk_monthly_user    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    CONSTRAINT uk_monthly_user_ym UNIQUE (user_id, year, month)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- 20. AI 인사이트
+-- 18. AI 인사이트
 CREATE TABLE insight (
     user_id    BIGINT      NOT NULL,
     scope      VARCHAR(20) NOT NULL,               -- daily, weekly, monthly

@@ -65,7 +65,7 @@ AI 분석 원본(추정치·raw 응답)은 S3 보관. MEAL_FOOD_ITEM은 유저�
 > MVP에서는 `Asia/Seoul` 기준 오늘 날짜의 식사만 등록·수정·삭제할 수 있다. 과거·미래 날짜 변경은 `409 MEAL_DATE_NOT_ALLOWED`를 반환한다.
 
 ## 4. 통계 · 대시보드
-ENT: DAILY_SUMMARY · WEEKLY_SUMMARY · MONTHLY_SUMMARY
+ENT: DAILY_SUMMARY
 
 모든 통계 API는 로그인이 필요하며 `status=done`인 식사만 집계한다.
 시간대와 날짜 경계는 `Asia/Seoul`을 기준으로 한다.

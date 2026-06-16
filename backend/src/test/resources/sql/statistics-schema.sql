@@ -1,5 +1,3 @@
-DROP TABLE IF EXISTS monthly_summary;
-DROP TABLE IF EXISTS weekly_summary;
 DROP TABLE IF EXISTS daily_summary;
 DROP TABLE IF EXISTS meal_food_item;
 DROP TABLE IF EXISTS meal_entry;
@@ -86,31 +84,3 @@ CREATE TABLE daily_summary (
         FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
-CREATE TABLE weekly_summary (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    user_id BIGINT NOT NULL,
-    week_start DATE NOT NULL,
-    kcal_total INT NOT NULL DEFAULT 0,
-    carb_g FLOAT NOT NULL DEFAULT 0,
-    protein_g FLOAT NOT NULL DEFAULT 0,
-    fat_g FLOAT NOT NULL DEFAULT 0,
-    balance_score INT NULL,
-    CONSTRAINT uk_test_weekly_user_week UNIQUE (user_id, week_start),
-    CONSTRAINT fk_test_weekly_user
-        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-);
-
-CREATE TABLE monthly_summary (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    user_id BIGINT NOT NULL,
-    year INT NOT NULL,
-    month INT NOT NULL,
-    kcal_total INT NOT NULL DEFAULT 0,
-    carb_g FLOAT NOT NULL DEFAULT 0,
-    protein_g FLOAT NOT NULL DEFAULT 0,
-    fat_g FLOAT NOT NULL DEFAULT 0,
-    balance_score INT NULL,
-    CONSTRAINT uk_test_monthly_user_ym UNIQUE (user_id, year, month),
-    CONSTRAINT fk_test_monthly_user
-        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-);

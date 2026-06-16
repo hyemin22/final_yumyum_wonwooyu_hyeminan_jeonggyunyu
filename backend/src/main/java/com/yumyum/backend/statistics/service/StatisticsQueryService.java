@@ -5,8 +5,6 @@ import com.yumyum.backend.auth.mapper.UserMapper;
 import com.yumyum.backend.common.exception.BusinessException;
 import com.yumyum.backend.common.exception.ErrorCode;
 import com.yumyum.backend.statistics.domain.DailySummary;
-import com.yumyum.backend.statistics.domain.MonthlySummary;
-import com.yumyum.backend.statistics.domain.WeeklySummary;
 import com.yumyum.backend.statistics.dto.DailySummaryResponse;
 import com.yumyum.backend.statistics.dto.MealTimeItemResponse;
 import com.yumyum.backend.statistics.dto.MealTimesResponse;
@@ -65,13 +63,14 @@ public class StatisticsQueryService {
         validateWeekStart(weekStart);
 
         User user = findUser(userId);
-        WeeklySummary summary =
-                statisticsMapper.findWeeklySummary(userId, weekStart);
-        Map<LocalDate, DailySummary> summariesByDay =
-                mapDailySummaries(statisticsMapper.findDailySummaries(
+        List<DailySummary> summaries =
+                statisticsMapper.findDailySummaries(
                         userId,
                         weekStart,
-                        weekStart.plusDays(7)));
+                        weekStart.plusDays(7));
+        Map<LocalDate, DailySummary> summariesByDay =
+                mapDailySummaries(summaries);
+        SummaryTotal total = sumDailySummaries(summaries);
 
         List<DailySummaryResponse> days = LongStream.range(0, 7)
                 .mapToObj(weekStart::plusDays)
@@ -84,8 +83,8 @@ public class StatisticsQueryService {
         return new WeeklySummaryResponse(
                 weekStart,
                 weekStart.plusDays(6),
-                createNutrition(summary, user),
-                summary == null ? null : summary.getBalanceScore(),
+                createNutrition(total, user),
+                total.balanceScore(),
                 days);
     }
 
@@ -101,20 +100,19 @@ public class StatisticsQueryService {
         YearMonth requestedMonth = YearMonth.of(year, month);
         LocalDate monthStart = requestedMonth.atDay(1);
         LocalDate monthEnd = requestedMonth.plusMonths(1).atDay(1);
-        MonthlySummary summary =
-                statisticsMapper.findMonthlySummary(userId, year, month);
         List<DailySummary> dailySummaries =
                 statisticsMapper.findDailySummaries(
                         userId, monthStart, monthEnd);
         int recordedDays = dailySummaries.size();
+        SummaryTotal total = sumDailySummaries(dailySummaries);
 
         return new MonthlySummaryResponse(
                 year,
                 month,
                 recordedDays,
-                createNutrition(summary, user),
-                createAverageNutrition(summary, recordedDays, user),
-                summary == null ? null : summary.getBalanceScore(),
+                createNutrition(total, user),
+                createAverageNutrition(total, recordedDays, user),
+                total.balanceScore(),
                 createCalendar(requestedMonth, dailySummaries, user),
                 createTrends(userId, requestedMonth));
     }
@@ -184,49 +182,31 @@ public class StatisticsQueryService {
                         Function.identity()));
     }
 
-    // 주간 합계가 없을 때 영양값이 0인 응답을 생성한다.
+    // 일간 통계 목록에서 파생한 합계를 영양 응답으로 변환한다.
     private NutritionResponse createNutrition(
-            WeeklySummary summary,
+            SummaryTotal total,
             User user) {
-        if (summary == null) {
-            return new NutritionResponse(0, 0, 0, 0, user);
-        }
         return new NutritionResponse(
-                summary.getKcalTotal(),
-                summary.getCarbG(),
-                summary.getProteinG(),
-                summary.getFatG(),
-                user);
-    }
-
-    // 월간 합계가 없을 때 영양값이 0인 응답을 생성한다.
-    private NutritionResponse createNutrition(
-            MonthlySummary summary,
-            User user) {
-        if (summary == null) {
-            return new NutritionResponse(0, 0, 0, 0, user);
-        }
-        return new NutritionResponse(
-                summary.getKcalTotal(),
-                summary.getCarbG(),
-                summary.getProteinG(),
-                summary.getFatG(),
+                total.kcalTotal(),
+                total.carbG(),
+                total.proteinG(),
+                total.fatG(),
                 user);
     }
 
     // 월간 합계를 기록일 수로 나눈 일평균 영양 응답을 생성한다.
     private NutritionResponse createAverageNutrition(
-            MonthlySummary summary,
+            SummaryTotal total,
             int recordedDays,
             User user) {
-        if (summary == null || recordedDays == 0) {
+        if (recordedDays == 0) {
             return new NutritionResponse(0, 0, 0, 0, user);
         }
         return new NutritionResponse(
-                Math.round((float) summary.getKcalTotal() / recordedDays),
-                summary.getCarbG() / recordedDays,
-                summary.getProteinG() / recordedDays,
-                summary.getFatG() / recordedDays,
+                Math.round((float) total.kcalTotal() / recordedDays),
+                total.carbG() / recordedDays,
+                total.proteinG() / recordedDays,
+                total.fatG() / recordedDays,
                 user);
     }
 
@@ -254,55 +234,40 @@ public class StatisticsQueryService {
             YearMonth requestedMonth) {
         YearMonth startMonth =
                 requestedMonth.minusMonths(TREND_MONTH_COUNT - 1L);
-        List<MonthlySummary> monthlySummaries =
-                statisticsMapper.findMonthlySummaries(
-                        userId,
-                        toPeriod(startMonth),
-                        toPeriod(requestedMonth));
-        Map<Integer, MonthlySummary> summariesByPeriod =
-                monthlySummaries.stream()
-                        .collect(Collectors.toMap(
-                                summary -> toPeriod(YearMonth.of(
-                                        summary.getYear(),
-                                        summary.getMonth())),
-                                Function.identity()));
-
         List<DailySummary> dailySummaries =
                 statisticsMapper.findDailySummaries(
                         userId,
                         startMonth.atDay(1),
                         requestedMonth.plusMonths(1).atDay(1));
-        Map<YearMonth, Long> recordedDaysByMonth =
+        Map<YearMonth, List<DailySummary>> summariesByMonth =
                 dailySummaries.stream()
                         .collect(Collectors.groupingBy(
-                                summary -> YearMonth.from(summary.getDay()),
-                                Collectors.counting()));
+                                summary -> YearMonth.from(summary.getDay())));
 
         return LongStream.range(0, TREND_MONTH_COUNT)
                 .mapToObj(startMonth::plusMonths)
                 .map(month -> createTrend(
                         month,
-                        summariesByPeriod.get(toPeriod(month)),
-                        recordedDaysByMonth
-                                .getOrDefault(month, 0L)
-                                .intValue()))
+                        summariesByMonth.getOrDefault(
+                                month, List.of())))
                 .toList();
     }
 
-    // 한 달의 월간 합계와 기록일 수를 6개월 추이 항목으로 변환한다.
+    // 한 달의 일간 통계 목록을 6개월 추이 항목으로 변환한다.
     private MonthlyTrendResponse createTrend(
             YearMonth yearMonth,
-            MonthlySummary summary,
-            int recordedDays) {
-        int averageKcal = summary == null || recordedDays == 0
+            List<DailySummary> summaries) {
+        int recordedDays = summaries.size();
+        SummaryTotal total = sumDailySummaries(summaries);
+        int averageKcal = recordedDays == 0
                 ? 0
-                : Math.round((float) summary.getKcalTotal() / recordedDays);
+                : Math.round((float) total.kcalTotal() / recordedDays);
         return new MonthlyTrendResponse(
                 yearMonth.getYear(),
                 yearMonth.getMonthValue(),
                 recordedDays,
                 averageKcal,
-                summary == null ? null : summary.getBalanceScore());
+                total.balanceScore());
     }
 
     // 평균 분을 24시간 형식의 시각으로 변환하고 빈 유형을 보정한다.
@@ -325,9 +290,33 @@ public class StatisticsQueryService {
                 aggregate.getMealCount());
     }
 
-    // 연월을 Mapper 범위 비교에 사용할 YYYYMM 정수로 변환한다.
-    private int toPeriod(YearMonth yearMonth) {
-        return yearMonth.getYear() * 100 + yearMonth.getMonthValue();
+    // 일간 통계 목록을 합산하고 계산 가능한 점수만 평균낸다.
+    private SummaryTotal sumDailySummaries(
+            List<DailySummary> summaries) {
+        int kcalTotal = summaries.stream()
+                .mapToInt(DailySummary::getKcalTotal)
+                .sum();
+        float carbG = (float) summaries.stream()
+                .mapToDouble(DailySummary::getCarbG)
+                .sum();
+        float proteinG = (float) summaries.stream()
+                .mapToDouble(DailySummary::getProteinG)
+                .sum();
+        float fatG = (float) summaries.stream()
+                .mapToDouble(DailySummary::getFatG)
+                .sum();
+        List<Integer> scores = summaries.stream()
+                .map(DailySummary::getBalanceScore)
+                .filter(score -> score != null)
+                .toList();
+        Integer balanceScore = scores.isEmpty()
+                ? null
+                : Math.round((float) scores.stream()
+                        .mapToInt(Integer::intValue)
+                        .average()
+                        .orElse(0));
+        return new SummaryTotal(
+                kcalTotal, carbG, proteinG, fatG, balanceScore);
     }
 
     // 주간 조회 시작일이 월요일인지 검증한다.
@@ -358,5 +347,13 @@ public class StatisticsQueryService {
             throw new BusinessException(ErrorCode.USER_NOT_FOUND);
         }
         return user;
+    }
+
+    private record SummaryTotal(
+            int kcalTotal,
+            float carbG,
+            float proteinG,
+            float fatG,
+            Integer balanceScore) {
     }
 }

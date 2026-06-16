@@ -186,10 +186,8 @@ class StatisticsQueryServiceIntegrationTest {
     void getMonthlySummary_trendCrossesYearAndFillsEmptyMonths() {
         insertDailySummary(
                 LocalDate.of(2025, 12, 10), 1000, 80);
-        insertMonthlySummary(2025, 12, 1000, 80);
         insertDailySummary(
                 LocalDate.of(2026, 1, 10), 1200, 90);
-        insertMonthlySummary(2026, 1, 1200, 90);
 
         MonthlySummaryResponse result =
                 queryService.getMonthlySummary(1L, 2026, 1);
@@ -373,20 +371,6 @@ class StatisticsQueryServiceIntegrationTest {
                         + "protein_g, fat_g, balance_score) "
                         + "VALUES (1, ?, ?, 100, 50, 20, ?)",
                 day, kcal, balanceScore);
-    }
-
-    // 6개월 추이 검증용 월간 통계를 저장한다.
-    private void insertMonthlySummary(
-            int year,
-            int month,
-            int kcal,
-            Integer balanceScore) {
-        jdbcTemplate.update(
-                "INSERT INTO monthly_summary "
-                        + "(user_id, year, month, kcal_total, carb_g, "
-                        + "protein_g, fat_g, balance_score) "
-                        + "VALUES (1, ?, ?, ?, 100, 50, 20, ?)",
-                year, month, kcal, balanceScore);
     }
 
     // 음식 순위 서비스 테스트에 사용할 음식 마스터를 저장한다.
