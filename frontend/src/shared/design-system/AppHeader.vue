@@ -51,51 +51,54 @@ function onBack() {
 <template>
   <header class="sticky top-0 z-[var(--z-header)] bg-[var(--color-bg-surface)]">
     <!-- ─────────────────────────── 모바일 ─────────────────────────── -->
-    <!-- meta.variant 가 있을 때만 렌더(opt-in). Home 처럼 모바일 헤더가 없는 페이지는 미렌더. -->
+    <!-- teleport 타겟 슬롯(검색·⚙)이 라우트 전환 중 먼저 사라지면 target-not-found/
+         moveTeleport 크래시가 난다. 두 모바일 바를 항상 DOM 에 두고 가시성만 v-show 로
+         제어 — AppHeader 가 마운트된 동안 슬롯은 절대 제거되지 않는다(불변식 6: v-if 금지). -->
+    <!-- 검색 바(C7 FeedSearch): 바 전체가 페이지 폼 teleport 영역. 셸 뒤로·제목·🔍 미렌더
+         — 페이지가 자체 뒤로/입력/검색을 폼으로 주입한다. -->
     <div
-      v-if="hasVariant"
+      v-show="isSearchPage"
       class="md:hidden flex h-14 items-center gap-2 border-b border-[var(--color-border)] px-4"
     >
-      <!-- 검색 페이지(C7 FeedSearch): 모바일 바 전체가 페이지 폼 teleport 영역.
-           셸 뒤로·제목·🔍 네비는 미렌더 — 페이지가 자체 뒤로/입력/검색을 폼으로 주입한다.
-           슬롯은 항상 DOM 에 존재(가시성은 CSS, v-if 금지). -->
-      <div v-if="isSearchPage" :id="APP_HEADER_SEARCH_SLOT_ID" class="flex-1 min-w-0" />
+      <div :id="APP_HEADER_SEARCH_SLOT_ID" class="flex-1 min-w-0" />
+    </div>
 
-      <template v-else>
-        <!-- back: 뒤로가기 버튼 (meta.backTo || router.back()) -->
+    <!-- 일반 바: meta.variant 가 있고 검색 페이지가 아닐 때 표시(Home 처럼 variant 없으면 숨김). -->
+    <div
+      v-show="hasVariant && !isSearchPage"
+      class="md:hidden flex h-14 items-center gap-2 border-b border-[var(--color-border)] px-4"
+    >
+      <!-- back: 뒤로가기 버튼 (meta.backTo || router.back()) -->
+      <button
+        v-if="variant === 'back'"
+        type="button"
+        aria-label="뒤로"
+        class="-ml-1 shrink-0 rounded-full p-1 text-[color:var(--color-text)]"
+        @click="onBack"
+      >
+        ‹
+      </button>
+
+      <h1
+        class="min-w-0 flex-1 truncate text-[length:var(--font-size-body)] font-extrabold text-[color:var(--color-text)]"
+        :class="variant === 'title' ? 'text-center' : ''"
+      >
+        {{ title }}
+      </h1>
+
+      <!-- 우측 액션 영역: 검색 아이콘(meta.search) + 페이지 주입 teleport 슬롯(MyHub ⚙). -->
+      <div class="flex shrink-0 items-center gap-1">
         <button
-          v-if="variant === 'back'"
+          v-if="showSearch && !isSearchPage"
           type="button"
-          aria-label="뒤로"
-          class="-ml-1 shrink-0 rounded-full p-1 text-[color:var(--color-text)]"
-          @click="onBack"
+          aria-label="검색"
+          class="rounded-full p-1 text-[color:var(--color-text)]"
+          @click="router.push('/feed/search')"
         >
-          ‹
+          🔍
         </button>
-
-        <h1
-          class="min-w-0 flex-1 truncate text-[length:var(--font-size-body)] font-extrabold text-[color:var(--color-text)]"
-          :class="variant === 'title' ? 'text-center' : ''"
-        >
-          {{ title }}
-        </h1>
-
-        <!-- 우측 액션 영역: 검색 아이콘(meta.search) + 페이지 주입 teleport 슬롯.
-             모바일 바가 렌더되는 동안 슬롯은 항상 DOM 에 존재(가시성은 CSS, v-if 금지). -->
-        <div class="flex shrink-0 items-center gap-1">
-          <button
-            v-if="showSearch && !isSearchPage"
-            type="button"
-            aria-label="검색"
-            class="rounded-full p-1 text-[color:var(--color-text)]"
-            @click="router.push('/feed/search')"
-          >
-            🔍
-          </button>
-          <!-- useAppHeader teleport 타겟 — 페이지가 모바일 헤더 우측에 액션/폼을 주입(MyHub ⚙). -->
-          <div :id="APP_HEADER_SLOT_ID" class="contents" />
-        </div>
-      </template>
+        <div :id="APP_HEADER_SLOT_ID" class="contents" />
+      </div>
     </div>
 
     <!-- ─────────────────────────── 웹 ─────────────────────────── -->

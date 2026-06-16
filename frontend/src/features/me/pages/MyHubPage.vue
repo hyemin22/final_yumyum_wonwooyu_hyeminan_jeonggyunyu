@@ -9,6 +9,7 @@
  * 서브 네비: 저장 → /me/saved(구현됨). 통계·내 사진·내 영상·스토리는 준비중(라우트 미연결).
  * 어느 레이아웃 subtree에서도 API 호출/타이머/구독을 만들지 않는다(store ref 읽기만).
  */
+import { onMounted, nextTick, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { Card } from '@/shared/design-system'
 import { useMeStore } from '@/features/me/store'
@@ -20,12 +21,19 @@ const { nickname, avatarUrl } = storeToRefs(meStore)
 
 // ⚙ 설정 자리 버튼을 셸 헤더(모바일) 우측 액션 슬롯으로 teleport.
 // AppLayout 밖(단독 mount)에서는 teleportTarget 이 null → :disabled 로 안전 무동작.
+// 초기 마운트(딥링크) 시 슬롯이 아직 document 에 attach 전이라, FeedSearch 와 동일하게
+// onMounted+nextTick 이후 v-if 로 Teleport 를 마운트해 타깃에 곧바로 fresh-mount 한다.
 const appHeader = useAppHeader()
+const teleportReady = ref(false)
+onMounted(async () => {
+  await nextTick()
+  teleportReady.value = true
+})
 </script>
 
 <template>
   <!-- ⚙ 설정은 planned — 라우트 미연결, 시각적 자리만. 셸 헤더(모바일) 우측 슬롯으로 teleport. -->
-  <Teleport :to="appHeader.teleportTarget" :disabled="!appHeader.teleportTarget">
+  <Teleport v-if="teleportReady" :to="appHeader.teleportTarget" :disabled="!appHeader.teleportTarget">
     <button
       type="button"
       aria-label="설정"

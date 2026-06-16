@@ -117,9 +117,9 @@ describe('AppLayout', () => {
     expect(wrapper.find('header button[aria-label="뒤로"]').exists()).toBe(true)
   })
 
-  it('chrome:true 이고 variant 가 없으면 데스크톱 웹 바만(모바일 헤더 없이) 렌더한다', async () => {
-    // jsdom 은 CSS 미디어쿼리를 평가하지 않으므로 md:hidden/md:flex 양 서브트리가 모두 DOM 에 존재.
-    // 가시성(CSS)이 아니라 v-if 로 제어되는 엘리먼트 '존재'로 검증한다.
+  it('chrome:true 이고 variant 가 없으면 데스크톱 웹 바만 보이고 모바일 바는 v-show 로 숨긴다', async () => {
+    // jsdom 은 CSS 미디어쿼리를 평가하지 않으므로 md:hidden/md:flex 서브트리가 모두 DOM 에 존재.
+    // 모바일 바는 teleport 슬롯 보존을 위해 항상 DOM 에 두고 가시성만 v-show 로 제어한다.
     const wrapper = await mountLayout(makeRouter(), pinia, '/c')
 
     const header = wrapper.find('header')
@@ -129,42 +129,44 @@ describe('AppLayout', () => {
     expect(header.text()).toContain('nyamnyam')
     expect(header.find('a[href="/home"]').exists()).toBe(true)
 
-    // 모바일 헤더: variant 가 없으므로 v-if 로 미렌더 → 제목 h1·뒤로 버튼 부재.
-    expect(header.find('h1').exists()).toBe(false)
-    expect(header.find('button[aria-label="뒤로"]').exists()).toBe(false)
+    // 모바일 바(검색·일반)는 DOM 에 상주하지만 variant 없으니 v-show 로 모두 숨김.
+    const bars = header.findAll('div.md\\:hidden')
+    const searchBar = bars[0]!
+    const normalBar = bars[1]!
+    expect(searchBar.isVisible()).toBe(false)
+    expect(normalBar.isVisible()).toBe(false)
   })
 
-  it('variant 라우트에서 헤더 teleport 슬롯이 모바일 바 우측 액션 영역 안에 존재한다', async () => {
-    // 페이지 주입 teleport 타겟(#app-header-slot)은 모바일 헤더 바 안에 위치해야 한다.
-    const wrapper = await mountLayout(makeRouter(), pinia, '/a')
-
-    const mobileBar = wrapper.find('header > div.md\\:hidden')
-    expect(mobileBar.exists()).toBe(true)
-    expect(mobileBar.find('#app-header-slot').exists()).toBe(true)
-  })
-
-  it('검색 페이지(variant:back + search)는 모바일 바에 검색 슬롯을 두고 제목·뒤로는 미렌더한다', async () => {
+  it('teleport 슬롯(검색·액션)은 크롬 헤더에 항상 존재하고 전환에도 제거되지 않는다', async () => {
+    // 슬롯이 라우트 전환 중 먼저 사라지면 target-not-found/moveTeleport 크래시가 난다.
+    // 검색→탭→variant 없는 라우트로 옮겨도 두 슬롯이 DOM 에서 제거되지 않아야 한다(불변식 6).
     const router = makeRouter()
     const wrapper = await mountLayout(router, pinia, '/search')
+    const header = wrapper.find('header')
+    expect(header.find('#app-header-search-slot').exists()).toBe(true)
+    expect(header.find('#app-header-slot').exists()).toBe(true)
 
-    const mobileBar = wrapper.find('header > div.md\\:hidden')
-    expect(mobileBar.exists()).toBe(true)
+    for (const path of ['/a', '/c', '/back']) {
+      await router.push(path)
+      await wrapper.vm.$nextTick()
+      expect(header.find('#app-header-search-slot').exists()).toBe(true)
+      expect(header.find('#app-header-slot').exists()).toBe(true)
+    }
+  })
 
-    // 검색 폼 teleport 영역이 존재한다.
-    expect(mobileBar.find('#app-header-search-slot').exists()).toBe(true)
+  it('검색 페이지(variant:back + search)는 검색 바를 표시하고 일반 바는 v-show 로 숨긴다', async () => {
+    const wrapper = await mountLayout(makeRouter(), pinia, '/search')
 
-    // 검색 모드에서는 셸 제목·뒤로 버튼·🔍 네비를 미렌더(페이지 폼이 대체).
-    expect(mobileBar.find('h1').exists()).toBe(false)
-    expect(mobileBar.find('button[aria-label="뒤로"]').exists()).toBe(false)
-    expect(mobileBar.find('button[aria-label="검색"]').exists()).toBe(false)
+    const header = wrapper.find('header')
+    const bars = header.findAll('div.md\\:hidden')
+    const searchBar = bars[0]!
+    const normalBar = bars[1]!
 
-    // 일반 back 라우트는 여전히 뒤로 버튼 + 제목을 렌더하고 검색 슬롯은 없다.
-    await router.push('/back')
-    await wrapper.vm.$nextTick()
-    const backBar = wrapper.find('header > div.md\\:hidden')
-    expect(backBar.find('button[aria-label="뒤로"]').exists()).toBe(true)
-    expect(backBar.text()).toContain('뒤로')
-    expect(backBar.find('#app-header-search-slot').exists()).toBe(false)
+    // 검색 바: 표시 + 검색 폼 teleport 슬롯 보유.
+    expect(searchBar.isVisible()).toBe(true)
+    expect(searchBar.find('#app-header-search-slot').exists()).toBe(true)
+    // 일반 바: DOM 에 있으나 검색 모드에서 v-show 로 숨김(제목·뒤로·🔍 미표시).
+    expect(normalBar.isVisible()).toBe(false)
   })
 
   it('meta.tab 이 있으면 TabBar 를 올바른 active 로 노출한다', async () => {
