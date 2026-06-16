@@ -54,14 +54,17 @@ watch(
       <RouterView />
     </div>
 
-    <TabBar
+    <!-- 고정은 래퍼 div 가 담당 — TabBar 루트는 자체 position:relative(FAB 의 absolute -top-7 기준)라
+         fixed 를 TabBar 에 직접 주면 클래스 병합에서 relative 가 이겨 고정이 풀린다. -->
+    <div
       v-if="showTabBar"
-      :active="tabBarActive"
       class="md:hidden fixed inset-x-0 bottom-0 z-[var(--z-tabbar)]"
     >
-      <template #fab>
-        <Fab variant="accent" size="lg" :ariaLabel="'끼니 기록'" @click="router.push('/capture')" />
-      </template>
-    </TabBar>
+      <TabBar :active="tabBarActive">
+        <template #fab>
+          <Fab variant="accent" size="lg" :ariaLabel="'끼니 기록'" @click="router.push('/capture')" />
+        </template>
+      </TabBar>
+    </div>
   </div>
 </template>

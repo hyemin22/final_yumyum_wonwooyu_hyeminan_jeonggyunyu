@@ -6,7 +6,7 @@
  * 관련 태그·인기 태그 + feed와 동일 필터·정렬 동시 적용. 검색어는 라우트 query `q`가 진실 소스.
  * 백엔드가 blank q를 400 처리하므로 빈 입력은 suggestions 호출을 억제한다.
  */
-import { onMounted, ref, watch, computed } from 'vue'
+import { onMounted, nextTick, ref, watch, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDebounceFn, useIntersectionObserver } from '@vueuse/core'
 import { Button, Input } from '@/shared/design-system'
@@ -24,6 +24,14 @@ const router = useRouter()
 // AppLayout 바깥(단독 mount 유닛 테스트, noop → teleportTarget null)에서는 비활성 → 폼이 제자리에 렌더.
 const appHeader = useAppHeader()
 const searchSlot = `#${APP_HEADER_SEARCH_SLOT_ID}`
+// 초기 마운트(딥링크/새로고침) 시 셸 헤더 슬롯이 아직 document 에 attach 되기 전이라 teleport 타깃을
+// 못 찾는 문제 방지. Teleport 자체를 onMounted(트리 attach 완료) 이후에 v-if 로 마운트해 타깃에
+// 곧바로 fresh-mount(이동 없음 → moveTeleport 크래시 회피). nextTick 은 paint 전 microtask 라 깜빡임 없음.
+const teleportReady = ref(false)
+onMounted(async () => {
+  await nextTick()
+  teleportReady.value = true
+})
 
 const filters = computed(() => filtersFromQuery(route.query))
 const submittedQ = computed(() => (typeof route.query.q === 'string' ? route.query.q : ''))
@@ -134,7 +142,7 @@ useIntersectionObserver(sentinel, (entries) => {
 
 <template>
   <!-- 검색 폼은 셸 헤더 검색 영역으로 teleport. teleportTarget 이 없으면(단독 mount) 제자리 렌더. -->
-  <Teleport :to="searchSlot" :disabled="!appHeader.teleportTarget">
+  <Teleport v-if="teleportReady" :to="searchSlot" :disabled="!appHeader.teleportTarget">
     <form class="flex items-center gap-2" @submit.prevent="submitSearch(qInput)">
       <button
         type="button"
