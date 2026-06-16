@@ -28,6 +28,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
@@ -38,6 +39,9 @@ import java.util.function.Function;
 @Transactional
 public class MealService {
 
+    private static final ZoneId SEOUL_ZONE =
+            ZoneId.of("Asia/Seoul");
+
     private final MealEntryMapper mealEntryMapper;
     private final MealFoodItemMapper mealFoodItemMapper;
     private final FoodMapper foodMapper;
@@ -46,6 +50,8 @@ public class MealService {
     private final MealAnalysisService mealAnalysisService;
 
     public MealCreateResponse registerMeal(Long userId, MultipartFile photo, String slot, String slotLabel, LocalDateTime eatenAt) {
+        validateCurrentDate(eatenAt);
+
         String format = photoValidator.validate(photo);
         String photoKey = photoStorage.store(photo, "meals/" + userId, format);
 
@@ -112,6 +118,8 @@ public class MealService {
 
     public MealDetailResponse updateMeal(Long userId, Long mealId, UpdateMealRequest request) {
         MealEntry entry = findOwnedMeal(userId, mealId);
+        validateCurrentDate(entry.getEatenAt());
+
         if (request.getSlot() != null) entry.setSlot(request.getSlot());
         if (request.getSlotLabel() != null) entry.setSlotLabel(request.getSlotLabel());
         mealEntryMapper.updateFields(entry);
@@ -121,6 +129,8 @@ public class MealService {
 
     public void deleteMeal(Long userId, Long mealId) {
         MealEntry entry = findOwnedMeal(userId, mealId);
+        validateCurrentDate(entry.getEatenAt());
+
         mealFoodItemMapper.deleteByMealEntryId(mealId);
         mealEntryMapper.delete(mealId);
 
@@ -155,6 +165,7 @@ public class MealService {
 
     public MealFoodItemResponse addItem(Long userId, Long mealId, AddMealItemRequest request) {
         MealEntry entry = findOwnedMeal(userId, mealId);
+        validateCurrentDate(entry.getEatenAt());
 
         MealFoodItem item = new MealFoodItem();
         item.setMealEntryId(mealId);
@@ -177,6 +188,8 @@ public class MealService {
 
     public MealFoodItemResponse updateItem(Long userId, Long mealId, Long itemId, UpdateMealItemRequest request) {
         MealEntry entry = findOwnedMeal(userId, mealId);
+        validateCurrentDate(entry.getEatenAt());
+
         MealFoodItem item = findOwnedItem(mealId, itemId);
 
         if (request.getGrams() != null) {
@@ -197,6 +210,8 @@ public class MealService {
 
     public void deleteItem(Long userId, Long mealId, Long itemId) {
         MealEntry entry = findOwnedMeal(userId, mealId);
+        validateCurrentDate(entry.getEatenAt());
+
         findOwnedItem(mealId, itemId);
 
         mealFoodItemMapper.delete(itemId);
@@ -227,6 +242,15 @@ public class MealService {
         entry.setProteinG(sumNullable(items, MealFoodItem::getProteinG));
         entry.setFatG(sumNullable(items, MealFoodItem::getFatG));
         mealEntryMapper.updateFields(entry);
+    }
+
+    // Verifies that the meal date is today in the service timezone before mutation.
+    private void validateCurrentDate(LocalDateTime eatenAt) {
+        LocalDate today = LocalDate.now(SEOUL_ZONE);
+        if (!eatenAt.toLocalDate().equals(today)) {
+            throw new BusinessException(
+                    ErrorCode.MEAL_DATE_NOT_ALLOWED);
+        }
     }
 
     private float sumNullable(List<MealFoodItem> items, Function<MealFoodItem, ? extends Number> extractor) {
