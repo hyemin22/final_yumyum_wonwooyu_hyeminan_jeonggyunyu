@@ -139,11 +139,37 @@ ENT: STORY · STORY_MEAL
 | METHOD | PATH | 설명 · 요청 본문 |
 |---|---|---|
 | GET | /stories/photo-sources?date= | 그날 **분석완료·사진 있는** 끼니 목록(끼니별 사진+kcal·탄단지) — 스토리 소재 |
-| POST | /stories | 스토리 생성(동기) → { story_id, date, total_kcal, carb_g, protein_g, fat_g, photos:[{meal_entry_id, photo_url, order_idx}] } 즉시반환 · body { kind:"today\|weekly", photo_ids:[≤3], date } |
+| POST | /stories | 스토리 생성(동기) → { id, kind, date, total_kcal, carb_g, protein_g, fat_g, photos:[{meal_entry_id, photo_url, order_idx}], created_at } 즉시반환 · body { kind:"today\|weekly", photo_ids:[≤3, **배열 순서=표시 순서**], date } |
 | GET | /me/stories?cursor=&limit= | 스토리 라이브러리 (최신순) |
 | GET | /stories/{storyId} | 스토리 단건 (재렌더·공유용 — photos + 합계) |
 | DELETE | /stories/{storyId} | 스토리 삭제 |
 
-> 사진은 이미 업로드·분석 완료된 끼니에서 고른다(새 업로드 없음). `photo_ids`(=meal_entry_id)는 **해당 날짜·본인 소유·status=done** 끼니여야 하며, 아니면 400. 합계는 선택 끼니 영양을 합산해 저장(불변 스냅샷). 공유는 클라이언트가 합성한 이미지를 직접 처리(Web Share/네이티브 공유 시트).
->
-> **프론트 합성(클라 담당)**: `photos`를 `order_idx` 순으로 세로 3×1 스택 + 좌상단 날짜·우상단 로고·하단 총kcal·탄단지바를 오버레이해 9:16 PNG를 만든다. `total_kcal`·`carb/protein/fat_g`는 서버가 합산해 내려준 값을 그대로 쓴다. ⚠️ `photo_url`은 presigned S3 URL(cross-origin)이라 웹 canvas로 그린 뒤 `toBlob()`/공유 시 taint로 SecurityError가 나므로 **S3 버킷 CORS 허용 + `<img crossorigin="anonymous">`** 필요(네이티브 앱은 무관).
+> 사진은 이미 업로드·분석 완료된 끼니에서 고른다(새 업로드 없음). `photo_ids`(=meal_entry_id)는 **해당 날짜·본인 소유·status=done·사진 있음** 끼니여야 하며, 중복이거나 미충족이면 400. 합계는 선택 끼니 영양을 합산해 저장(불변 스냅샷).
+
+### 프론트 작업 — 이미지 합성·공유는 전적으로 클라이언트 책임
+
+서버는 **소재 데이터만** 내려준다. 화면에 보이는 9:16 스토리 이미지는 서버가 만들지 않으며, 프론트가 직접 합성한다.
+
+**제작 플로우**
+
+1. `GET /stories/photo-sources?date=` → 그날 분석완료·사진 있는 끼니 목록. 각 항목: `{ meal_entry_id, slot, slot_label, photo_url, eaten_at, kcal, carb_g, protein_g, fat_g }`. 사용자가 **최대 3장** 선택.
+2. `POST /stories`에 `{ kind, photo_ids(배열 순서=표시 순서), date }` 전송 → 생성된 스토리 데이터 즉시 반환(동기, 폴링 없음). 이 시점에 서버 저장은 끝난 상태다.
+3. 응답의 `photos`(`order_idx` 순)와 합계로 **클라가 canvas 합성** → 미리보기·공유.
+
+**9:16 합성 레이아웃**
+
+- `photos`를 `order_idx` 오름차순으로 **세로 3×1 스택**(1~3장, 선택 장수에 맞춰 높이 분할).
+- 오버레이: 좌상단 날짜(`date`) · 우상단 로고 · 하단 총kcal(`total_kcal`)·탄단지 바(`carb_g`/`protein_g`/`fat_g`).
+- 합계 숫자는 **서버 값을 그대로** 표기한다(클라 재계산 금지 — 스냅샷 불변).
+
+**응답 필드 의미**
+
+- `photo_url`: 서버 렌더 이미지가 아니라 **끼니 원본 사진의 presigned S3 URL**.
+- `total_kcal`·`carb_g`·`protein_g`·`fat_g`: 생성 시점 합계 스냅샷(이후 끼니가 바뀌어도 불변).
+- `order_idx`: 스택 순서.
+
+**⚠️ presigned URL 만료** — `photo_url`은 매 조회 시 새로 발급되고 TTL이 짧다. **장기 캐시·하드코딩 금지.** 라이브러리(`GET /me/stories`)에서 과거 스토리를 다시 합성/공유할 땐 `GET /stories/{storyId}`로 **URL을 새로 받은 뒤** 그린다.
+
+**⚠️ 웹 canvas CORS(taint)** — cross-origin presigned 이미지를 canvas에 그린 뒤 `toBlob()`/`toDataURL()`/공유하면 SecurityError(taint)가 난다. **S3 버킷 CORS 허용 + `<img crossorigin="anonymous">`로 로드** 필요(네이티브 앱은 무관).
+
+**공유** — 서버 share 엔드포인트는 없다. 클라가 합성한 PNG를 Web Share API(웹)·네이티브 공유 시트(앱)로 직접 공유한다.
