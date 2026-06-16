@@ -3,6 +3,8 @@ package com.yumyum.backend.recipe.service;
 import com.yumyum.backend.recipe.extract.RecipeExtraction;
 import com.yumyum.backend.recipe.extract.RecipeExtractor;
 import com.yumyum.backend.recipe.progress.RecipeImportProgress;
+import com.yumyum.backend.recipe.youtube.TranscriptClient;
+import com.yumyum.backend.recipe.youtube.TranscriptResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
@@ -26,18 +28,49 @@ public class RecipeImportWorker {
     private final RecipeExtractor recipeExtractor;
     private final RecipeImportResultWriter resultWriter;
     private final RecipeImportProgress progress;
+    private final TranscriptClient transcriptClient;
 
     @Async
     public void run(Long recipeId, String sourceUrl) {
         try {
-            // Phase 3에서 TranscriptClient 호출로 교체된다.
-            // 현재는 스텁 자막으로 추출기를 바로 호출한다.
-            progress.setStage(recipeId, "ai");
-            String stubTranscript = "(stub) 재료: 돼지고기 200g, 간장 2T. 1. 볶는다. 2. 담는다.";
-            String stubTitle = "(stub)";
-            RecipeExtraction extraction = recipeExtractor.extract(stubTranscript, stubTitle);
+            // 1) 파이썬 게이트웨이에서 자막 + 메타데이터 수집
+            progress.setStage(recipeId, "transcript");
+            TranscriptResult transcript = transcriptClient.extract(sourceUrl);
 
-            resultWriter.saveResult(recipeId, extraction);
+            // 자막이 비어있으면 실패 처리 (no_captions와 동일 처리)
+            if (transcript.getTranscript() == null || transcript.getTranscript().isBlank()) {
+                log.info("자막 본문이 비어있음: recipeId={}", recipeId);
+                resultWriter.markFailed(recipeId);
+                return;
+            }
+
+            // 2) GMS로 레시피 추출
+            progress.setStage(recipeId, "ai");
+            RecipeExtraction extraction = recipeExtractor.extract(
+                    transcript.getTranscript(), transcript.getTitle());
+
+            // 추출 결과에 트랜스크립트에서 받은 메타데이터를 덮어쓴다
+            // (GMS는 메타를 알 수 없으므로 파이썬에서 받은 값이 우선)
+            RecipeExtraction withMeta = new RecipeExtraction(
+                    extraction.title() != null ? extraction.title() : transcript.getTitle(),
+                    transcript.getThumbnailUrl(),
+                    transcript.getDurationSec(),
+                    extraction.kcal(),
+                    extraction.carbG(),
+                    extraction.proteinG(),
+                    extraction.fatG(),
+                    extraction.cookMinutes(),
+                    extraction.difficulty(),
+                    extraction.tags(),
+                    extraction.ingredients(),
+                    extraction.steps()
+            );
+
+            resultWriter.saveResult(recipeId, withMeta);
+
+        } catch (TranscriptClient.NoCaptionsException e) {
+            log.info("자막 없는 영상으로 import 실패: recipeId={}", recipeId);
+            resultWriter.markFailed(recipeId);
         } catch (Exception e) {
             log.error("레시피 import 실패: recipeId={}", recipeId, e);
             resultWriter.markFailed(recipeId);
