@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { http } from '@/shared/services/http'
-import { ApiError } from '@/shared/services/http'
+import { parseOrThrow } from '@/shared/services/parse'
 import { toMeal } from '@/features/capture/api'
 import { MealDetailDtoSchema } from '@/features/capture/types'
 import type { Meal } from '@/features/capture/types'
@@ -9,30 +9,12 @@ import type { Meal } from '@/features/capture/types'
  * GET /meals?date= 응답 요소 스키마.
  * MealSummaryResponse = MealDetailResponse에서 items를 제거한 subset.
  * MealDetailDtoSchema를 omit으로 재사용해 드리프트를 방지한다.
+ * 음식명(items[].name)은 목록 API 미제공 — GitLab 이슈 #11 참조.
  */
 const MealListItemDtoSchema = MealDetailDtoSchema.omit({ items: true })
 type MealListItemDto = z.infer<typeof MealListItemDtoSchema>
 
 const MealListResponseSchema = z.array(MealListItemDtoSchema)
-
-/**
- * 경계 검증 — zod 실패를 ApiError(SCHEMA_MISMATCH)로 정규화.
- * capture/api.ts의 parseOrThrow와 동일한 패턴을 home 도메인에서 재정의한다
- * (parseOrThrow는 export되지 않아 import 불가).
- */
-function parseOrThrow<S extends z.ZodTypeAny>(schema: S, raw: unknown): z.infer<S> {
-  const result = schema.safeParse(raw)
-  if (!result.success) {
-    throw new ApiError({
-      message: '서버 응답 형식이 예상과 달라요.',
-      status: null,
-      code: 'SCHEMA_MISMATCH',
-      detail: result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '),
-      isNetworkError: false,
-    })
-  }
-  return result.data
-}
 
 /**
  * 목록 DTO(items 없음)를 Meal 도메인 객체로 변환한다.
