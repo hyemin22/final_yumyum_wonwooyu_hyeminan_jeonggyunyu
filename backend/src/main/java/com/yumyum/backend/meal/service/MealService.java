@@ -253,14 +253,14 @@ public class MealService {
         mealEntryMapper.updateFields(entry);
     }
 
-    // 식사 변경 날짜의 일간·주간·월간 통계를 다시 계산한다.
+    // Recalculates statistics for the meal's eaten date after item changes.
     private void recalculateStatistics(MealEntry entry) {
         summaryAggregationService.recalculateForDate(
                 entry.getUserId(),
                 entry.getEatenAt().toLocalDate());
     }
 
-    // 사용자 요청으로 오늘이 아닌 식사를 등록하거나 변경하지 못하도록 검사한다.
+    // Verifies that the meal date is today in the service timezone before mutation.
     private void validateCurrentDate(LocalDateTime eatenAt) {
         LocalDate today = LocalDate.now(SEOUL_ZONE);
         if (!eatenAt.toLocalDate().equals(today)) {

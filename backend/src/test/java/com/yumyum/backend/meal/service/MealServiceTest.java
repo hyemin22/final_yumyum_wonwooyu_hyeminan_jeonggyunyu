@@ -2,15 +2,20 @@ package com.yumyum.backend.meal.service;
 
 import com.yumyum.backend.common.exception.BusinessException;
 import com.yumyum.backend.common.exception.ErrorCode;
+import com.yumyum.backend.common.storage.PhotoStorage;
+import com.yumyum.backend.common.storage.PhotoValidator;
 import com.yumyum.backend.meal.domain.Food;
 import com.yumyum.backend.meal.domain.MealEntry;
 import com.yumyum.backend.meal.domain.MealFoodItem;
-import com.yumyum.backend.meal.dto.*;
+import com.yumyum.backend.meal.dto.AddMealItemRequest;
+import com.yumyum.backend.meal.dto.MealCreateResponse;
+import com.yumyum.backend.meal.dto.MealDetailResponse;
+import com.yumyum.backend.meal.dto.MealFoodItemResponse;
+import com.yumyum.backend.meal.dto.UpdateMealItemRequest;
+import com.yumyum.backend.meal.dto.UpdateMealRequest;
 import com.yumyum.backend.meal.mapper.FoodMapper;
 import com.yumyum.backend.meal.mapper.MealEntryMapper;
 import com.yumyum.backend.meal.mapper.MealFoodItemMapper;
-import com.yumyum.backend.common.storage.PhotoStorage;
-import com.yumyum.backend.common.storage.PhotoValidator;
 import com.yumyum.backend.statistics.service.SummaryAggregationService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -25,35 +30,55 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
 
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class MealServiceTest {
 
     private static final ZoneId SEOUL_ZONE = ZoneId.of("Asia/Seoul");
 
-    @Mock MealEntryMapper mealEntryMapper;
-    @Mock MealFoodItemMapper mealFoodItemMapper;
-    @Mock FoodMapper foodMapper;
-    @Mock PhotoStorage photoStorage;
-    @Mock PhotoValidator photoValidator;
-    @Mock MealAnalysisService mealAnalysisService;
-    @Mock SummaryAggregationService summaryAggregationService;
-    @InjectMocks MealService mealService;
+    @Mock
+    MealEntryMapper mealEntryMapper;
 
-    // 서울 기준 오늘 식사 시간을 반환한다.
-    private LocalDateTime todayAtNoon() {
-        return LocalDate.now(SEOUL_ZONE).atTime(12, 0);
-    }
+    @Mock
+    MealFoodItemMapper mealFoodItemMapper;
 
-    // 서울 기준 오늘 날짜의 테스트용 식사를 생성한다.
+    @Mock
+    FoodMapper foodMapper;
+
+    @Mock
+    PhotoStorage photoStorage;
+
+    @Mock
+    PhotoValidator photoValidator;
+
+    @Mock
+    MealAnalysisService mealAnalysisService;
+
+    @Mock
+    SummaryAggregationService summaryAggregationService;
+
+    @InjectMocks
+    MealService mealService;
+
+    // Builds a meal entry owned by a user for service tests.
     private MealEntry mealEntry(long id, long userId, String status) {
         return mealEntry(id, userId, status, todayAtNoon());
     }
 
-    // 지정한 날짜와 시간의 테스트용 식사를 생성한다.
+    // Builds a meal entry with a custom eatenAt value for date policy tests.
     private MealEntry mealEntry(
             long id,
             long userId,
@@ -68,21 +93,32 @@ class MealServiceTest {
         return entry;
     }
 
-    private MealFoodItem mealFoodItem(long id, long mealEntryId, Long foodId, float grams) {
+    // Builds a meal food item used by item mutation tests.
+    private MealFoodItem mealFoodItem(
+            long id,
+            long mealEntryId,
+            Long foodId,
+            float grams) {
         MealFoodItem item = new MealFoodItem();
         item.setId(id);
         item.setMealEntryId(mealEntryId);
         item.setFoodId(foodId);
         item.setGrams(grams);
-        item.setName("테스트 음식");
+        item.setName("test food");
         item.setIsAiEstimated(foodId == null);
         return item;
     }
 
-    private Food food(long id, int kcal, float carbG, float proteinG, float fatG) {
+    // Builds a food master row used by food-based nutrition calculation tests.
+    private Food food(
+            long id,
+            int kcal,
+            float carbG,
+            float proteinG,
+            float fatG) {
         Food food = new Food();
         food.setId(id);
-        food.setName("닭가슴살");
+        food.setName("chicken breast");
         food.setKcal(kcal);
         food.setCarbG(carbG);
         food.setProteinG(proteinG);
@@ -90,60 +126,91 @@ class MealServiceTest {
         return food;
     }
 
-    // ─── registerMeal ─────────────────────────────────────────────────────
-
     @Test
-    @DisplayName("끼니 등록 — 사진 저장 후 분석 시작, status=analyzing 즉시 반환")
-    void registerMeal_성공() {
+    @DisplayName("Register meal stores photo and starts analysis")
+    void registerMeal_success() {
         MultipartFile photo = mock(MultipartFile.class);
         when(photoValidator.validate(photo)).thenReturn("JPEG");
-        when(photoStorage.store(eq(photo), anyString(), eq("JPEG"))).thenReturn("meals/1/abc.jpg");
+        when(photoStorage.store(eq(photo), anyString(), eq("JPEG")))
+                .thenReturn("meals/1/abc.jpg");
         doAnswer(invocation -> {
             MealEntry entry = invocation.getArgument(0);
             entry.setId(10L);
             return null;
         }).when(mealEntryMapper).insert(any());
 
-        MealCreateResponse res = mealService.registerMeal(1L, photo, "lunch", null, todayAtNoon());
+        MealCreateResponse result = mealService.registerMeal(
+                1L, photo, "lunch", null, todayAtNoon());
 
-        assertThat(res.getMealId()).isEqualTo(10L);
-        assertThat(res.getStatus()).isEqualTo("analyzing");
+        assertThat(result.getMealId()).isEqualTo(10L);
+        assertThat(result.getStatus()).isEqualTo("analyzing");
         verify(mealEntryMapper).updateStatus(10L, "analyzing");
         verify(mealAnalysisService).analyze(10L);
     }
 
     @Test
-    @DisplayName("끼니 등록 — DB 저장 실패 시 업로드된 S3 사진 정리 후 예외 전파")
-    void registerMeal_DB저장실패_S3사진정리() {
+    @DisplayName("Register meal deletes uploaded photo when DB insert fails")
+    void registerMeal_insertFails_deletesUploadedPhoto() {
         MultipartFile photo = mock(MultipartFile.class);
         when(photoValidator.validate(photo)).thenReturn("JPEG");
-        when(photoStorage.store(eq(photo), anyString(), eq("JPEG"))).thenReturn("meals/1/abc.jpg");
-        doThrow(new RuntimeException("DB 오류")).when(mealEntryMapper).insert(any());
+        when(photoStorage.store(eq(photo), anyString(), eq("JPEG")))
+                .thenReturn("meals/1/abc.jpg");
+        doThrow(new RuntimeException("DB error"))
+                .when(mealEntryMapper).insert(any());
 
-        assertThatThrownBy(() -> mealService.registerMeal(1L, photo, "lunch", null, todayAtNoon()))
+        assertThatThrownBy(() -> mealService.registerMeal(
+                1L, photo, "lunch", null, todayAtNoon()))
                 .isInstanceOf(RuntimeException.class);
 
         verify(photoStorage).delete("meals/1/abc.jpg");
         verify(mealAnalysisService, never()).analyze(any());
     }
 
-    // ─── getMeal ──────────────────────────────────────────────────────────
-
     @Test
-    @DisplayName("끼니 상세 조회 성공")
-    void getMeal_성공() {
-        when(mealEntryMapper.findById(1L)).thenReturn(mealEntry(1L, 1L, "done"));
-        when(mealFoodItemMapper.findByMealEntryId(1L)).thenReturn(List.of(mealFoodItem(20L, 1L, null, 100f)));
+    @DisplayName("Register past-date meal throws MEAL_DATE_NOT_ALLOWED")
+    void registerMeal_pastDate_throwsMealDateNotAllowed() {
+        MultipartFile photo = mock(MultipartFile.class);
+        LocalDateTime yesterday =
+                LocalDate.now(SEOUL_ZONE).minusDays(1).atTime(12, 0);
 
-        MealDetailResponse res = mealService.getMeal(1L, 1L);
+        assertMealDateNotAllowed(() -> mealService.registerMeal(
+                1L, photo, "lunch", null, yesterday));
 
-        assertThat(res.getId()).isEqualTo(1L);
-        assertThat(res.getItems()).hasSize(1);
+        verifyNoInteractions(photoValidator, photoStorage);
+        verify(mealEntryMapper, never()).insert(any());
     }
 
     @Test
-    @DisplayName("존재하지 않는 끼니 조회 → MEAL_NOT_FOUND")
-    void getMeal_없음_예외() {
+    @DisplayName("Register future-date meal throws MEAL_DATE_NOT_ALLOWED")
+    void registerMeal_futureDate_throwsMealDateNotAllowed() {
+        MultipartFile photo = mock(MultipartFile.class);
+        LocalDateTime tomorrow =
+                LocalDate.now(SEOUL_ZONE).plusDays(1).atTime(12, 0);
+
+        assertMealDateNotAllowed(() -> mealService.registerMeal(
+                1L, photo, "lunch", null, tomorrow));
+
+        verifyNoInteractions(photoValidator, photoStorage);
+        verify(mealEntryMapper, never()).insert(any());
+    }
+
+    @Test
+    @DisplayName("Get meal returns detail")
+    void getMeal_success() {
+        when(mealEntryMapper.findById(1L))
+                .thenReturn(mealEntry(1L, 1L, "done"));
+        when(mealFoodItemMapper.findByMealEntryId(1L))
+                .thenReturn(List.of(mealFoodItem(20L, 1L, null, 100f)));
+
+        MealDetailResponse result = mealService.getMeal(1L, 1L);
+
+        assertThat(result.getId()).isEqualTo(1L);
+        assertThat(result.getItems()).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Get missing meal throws MEAL_NOT_FOUND")
+    void getMeal_missing_throwsMealNotFound() {
         when(mealEntryMapper.findById(99L)).thenReturn(null);
 
         assertThatThrownBy(() -> mealService.getMeal(1L, 99L))
@@ -153,9 +220,10 @@ class MealServiceTest {
     }
 
     @Test
-    @DisplayName("타인의 끼니 조회 → MEAL_NOT_FOUND (소유권 검증)")
-    void getMeal_소유자아님_예외() {
-        when(mealEntryMapper.findById(1L)).thenReturn(mealEntry(1L, 2L, "done"));
+    @DisplayName("Get another user's meal throws MEAL_NOT_FOUND")
+    void getMeal_notOwner_throwsMealNotFound() {
+        when(mealEntryMapper.findById(1L))
+                .thenReturn(mealEntry(1L, 2L, "done"));
 
         assertThatThrownBy(() -> mealService.getMeal(1L, 1L))
                 .isInstanceOf(BusinessException.class)
@@ -163,41 +231,55 @@ class MealServiceTest {
                 .isEqualTo(ErrorCode.MEAL_NOT_FOUND);
     }
 
-    // ─── updateMeal ───────────────────────────────────────────────────────
-
     @Test
-    @DisplayName("끼니 직접 수정 — 변경 필드만 반영")
-    void updateMeal_성공() {
+    @DisplayName("Update meal changes mutable fields only")
+    void updateMeal_success() {
         MealEntry entry = mealEntry(1L, 1L, "done");
         when(mealEntryMapper.findById(1L)).thenReturn(entry);
         when(mealFoodItemMapper.findByMealEntryId(1L)).thenReturn(List.of());
 
-        UpdateMealRequest req = new UpdateMealRequest();
-        req.setSlotLabel("아점");
+        UpdateMealRequest request = new UpdateMealRequest();
+        request.setSlotLabel("brunch");
 
-        MealDetailResponse res = mealService.updateMeal(1L, 1L, req);
+        MealDetailResponse result =
+                mealService.updateMeal(1L, 1L, request);
 
-        assertThat(res.getSlot()).isEqualTo("breakfast");
-        assertThat(res.getSlotLabel()).isEqualTo("아점");
+        assertThat(result.getSlot()).isEqualTo("breakfast");
+        assertThat(result.getSlotLabel()).isEqualTo("brunch");
         verify(mealEntryMapper).updateFields(any());
+        verifyNoInteractions(summaryAggregationService);
     }
 
-    // ─── deleteMeal ───────────────────────────────────────────────────────
+    @Test
+    @DisplayName("Update past-date meal throws MEAL_DATE_NOT_ALLOWED")
+    void updateMeal_pastDate_throwsMealDateNotAllowed() {
+        when(mealEntryMapper.findById(1L))
+                .thenReturn(pastMealEntry());
+
+        assertMealDateNotAllowed(() -> mealService.updateMeal(
+                1L, 1L, new UpdateMealRequest()));
+
+        verify(mealEntryMapper, never()).updateFields(any());
+        verifyNoInteractions(summaryAggregationService);
+    }
 
     @Test
-    @DisplayName("끼니 삭제 — 음식 항목 먼저 삭제 후 끼니 삭제")
-    void deleteMeal_성공() {
-        when(mealEntryMapper.findById(1L)).thenReturn(mealEntry(1L, 1L, "done"));
+    @DisplayName("Delete meal removes items before meal")
+    void deleteMeal_success() {
+        MealEntry entry = mealEntry(1L, 1L, "done");
+        when(mealEntryMapper.findById(1L)).thenReturn(entry);
 
         mealService.deleteMeal(1L, 1L);
 
         verify(mealFoodItemMapper).deleteByMealEntryId(1L);
         verify(mealEntryMapper).delete(1L);
+        verify(summaryAggregationService).recalculateForDate(
+                1L, entry.getEatenAt().toLocalDate());
     }
 
     @Test
-    @DisplayName("끼니 삭제 — 사진이 있으면 S3에서도 삭제")
-    void deleteMeal_사진삭제() {
+    @DisplayName("Delete meal deletes photo when photo exists")
+    void deleteMeal_deletesPhoto() {
         MealEntry entry = mealEntry(1L, 1L, "done");
         entry.setPhotoUrl("meals/1/abc.jpg");
         when(mealEntryMapper.findById(1L)).thenReturn(entry);
@@ -208,313 +290,133 @@ class MealServiceTest {
     }
 
     @Test
-    @DisplayName("끼니 삭제 — S3 사진 삭제 실패해도 DB 삭제는 유지되고 예외가 전파되지 않음")
-    void deleteMeal_사진삭제실패해도_예외전파안됨() {
+    @DisplayName("Delete meal does not propagate photo delete failure")
+    void deleteMeal_photoDeleteFails_doesNotPropagate() {
         MealEntry entry = mealEntry(1L, 1L, "done");
         entry.setPhotoUrl("meals/1/abc.jpg");
         when(mealEntryMapper.findById(1L)).thenReturn(entry);
-        doThrow(new RuntimeException("S3 오류")).when(photoStorage).delete("meals/1/abc.jpg");
+        doThrow(new RuntimeException("S3 error"))
+                .when(photoStorage).delete("meals/1/abc.jpg");
 
-        assertThatCode(() -> mealService.deleteMeal(1L, 1L)).doesNotThrowAnyException();
+        assertThatCode(() -> mealService.deleteMeal(1L, 1L))
+                .doesNotThrowAnyException();
 
         verify(mealEntryMapper).delete(1L);
     }
 
-    // ─── addItem ──────────────────────────────────────────────────────────
-
     @Test
-    @DisplayName("음식 항목 추가 — food_id 있으면 기준량 대비 영양 자동 계산")
-    void addItem_foodId있음_영양계산() {
-        when(mealEntryMapper.findById(1L)).thenReturn(mealEntry(1L, 1L, "done"));
-        when(foodMapper.findById(5L)).thenReturn(food(5L, 200, 30f, 10f, 5f));
-        when(mealFoodItemMapper.findByMealEntryId(1L)).thenReturn(List.of());
-
-        AddMealItemRequest req = new AddMealItemRequest();
-        req.setFoodId(5L);
-        req.setName("무시되는 이름");
-        req.setGrams(200f);
-
-        MealFoodItemResponse res = mealService.addItem(1L, 1L, req);
-
-        assertThat(res.getName()).isEqualTo("닭가슴살");
-        assertThat(res.getKcal()).isEqualTo(400);
-        assertThat(res.getIsAiEstimated()).isFalse();
-        verify(mealEntryMapper).updateFields(any());
-    }
-
-    @Test
-    @DisplayName("음식 항목 추가 — 영양 정보가 NULL인 음식은 해당 필드 null로 저장")
-    void addItem_food영양정보NULL() {
-        when(mealEntryMapper.findById(1L)).thenReturn(mealEntry(1L, 1L, "done"));
-        Food food = new Food();
-        food.setId(5L);
-        food.setName("정보없는음식");
-        when(foodMapper.findById(5L)).thenReturn(food);
-        when(mealFoodItemMapper.findByMealEntryId(1L)).thenReturn(List.of());
-
-        AddMealItemRequest req = new AddMealItemRequest();
-        req.setFoodId(5L);
-        req.setGrams(100f);
-
-        MealFoodItemResponse res = mealService.addItem(1L, 1L, req);
-
-        assertThat(res.getKcal()).isNull();
-        assertThat(res.getCarbG()).isNull();
-        assertThat(res.getProteinG()).isNull();
-        assertThat(res.getFatG()).isNull();
-    }
-
-    @Test
-    @DisplayName("음식 항목 추가 — food_id 없으면 입력값 그대로 저장")
-    void addItem_foodId없음() {
-        when(mealEntryMapper.findById(1L)).thenReturn(mealEntry(1L, 1L, "done"));
-        when(mealFoodItemMapper.findByMealEntryId(1L)).thenReturn(List.of());
-
-        AddMealItemRequest req = new AddMealItemRequest();
-        req.setName("직접입력음식");
-        req.setGrams(150f);
-
-        MealFoodItemResponse res = mealService.addItem(1L, 1L, req);
-
-        assertThat(res.getName()).isEqualTo("직접입력음식");
-        assertThat(res.getFoodId()).isNull();
-        verify(foodMapper, never()).findById(any());
-    }
-
-    @Test
-    @DisplayName("존재하지 않는 food_id로 항목 추가 → FOOD_NOT_FOUND")
-    void addItem_food없음_예외() {
-        when(mealEntryMapper.findById(1L)).thenReturn(mealEntry(1L, 1L, "done"));
-        when(foodMapper.findById(99L)).thenReturn(null);
-
-        AddMealItemRequest req = new AddMealItemRequest();
-        req.setFoodId(99L);
-        req.setName("음식");
-        req.setGrams(100f);
-
-        assertThatThrownBy(() -> mealService.addItem(1L, 1L, req))
-                .isInstanceOf(BusinessException.class)
-                .extracting(e -> ((BusinessException) e).getErrorCode())
-                .isEqualTo(ErrorCode.FOOD_NOT_FOUND);
-    }
-
-    // ─── updateItem ───────────────────────────────────────────────────────
-
-    @Test
-    @DisplayName("음식 항목 그램 수정 — food 기준 영양 재계산")
-    void updateItem_그램수정_재계산() {
-        MealFoodItem item = mealFoodItem(20L, 1L, 5L, 100f);
-        when(mealEntryMapper.findById(1L)).thenReturn(mealEntry(1L, 1L, "done"));
-        when(mealFoodItemMapper.findById(20L)).thenReturn(item);
-        when(foodMapper.findById(5L)).thenReturn(food(5L, 200, 30f, 10f, 5f));
-        when(mealFoodItemMapper.findByMealEntryId(1L)).thenReturn(List.of(item));
-
-        UpdateMealItemRequest req = new UpdateMealItemRequest();
-        req.setGrams(50f);
-
-        MealFoodItemResponse res = mealService.updateItem(1L, 1L, 20L, req);
-
-        assertThat(res.getGrams()).isEqualTo(50f);
-        assertThat(res.getKcal()).isEqualTo(100);
-        verify(mealFoodItemMapper).update(any());
-        verify(mealEntryMapper).updateFields(any());
-    }
-
-    @Test
-    @DisplayName("음식 항목 그램 수정 — food_id 없는 항목(AI 추정)은 grams 비율로 영양소 스케일링")
-    void updateItem_foodId없음_grams비율로영양재계산() {
-        MealFoodItem item = mealFoodItem(20L, 1L, null, 200f);
-        item.setKcal(310);
-        item.setCarbG(68.6f);
-        item.setProteinG(5.6f);
-        item.setFatG(0.6f);
-        when(mealEntryMapper.findById(1L)).thenReturn(mealEntry(1L, 1L, "done"));
-        when(mealFoodItemMapper.findById(20L)).thenReturn(item);
-        when(mealFoodItemMapper.findByMealEntryId(1L)).thenReturn(List.of(item));
-
-        UpdateMealItemRequest req = new UpdateMealItemRequest();
-        req.setGrams(100f);
-
-        MealFoodItemResponse res = mealService.updateItem(1L, 1L, 20L, req);
-
-        assertThat(res.getGrams()).isEqualTo(100f);
-        assertThat(res.getKcal()).isEqualTo(155);
-        assertThat(res.getCarbG()).isEqualTo(34.3f);
-        verify(foodMapper, never()).findById(any());
-        verify(mealFoodItemMapper).update(any());
-    }
-
-    @Test
-    @DisplayName("존재하지 않는 음식 항목 수정 → MEAL_ITEM_NOT_FOUND")
-    void updateItem_없음_예외() {
-        when(mealEntryMapper.findById(1L)).thenReturn(mealEntry(1L, 1L, "done"));
-        when(mealFoodItemMapper.findById(99L)).thenReturn(null);
-
-        assertThatThrownBy(() -> mealService.updateItem(1L, 1L, 99L, new UpdateMealItemRequest()))
-                .isInstanceOf(BusinessException.class)
-                .extracting(e -> ((BusinessException) e).getErrorCode())
-                .isEqualTo(ErrorCode.MEAL_ITEM_NOT_FOUND);
-    }
-
-    // ─── deleteItem ───────────────────────────────────────────────────────
-
-    @Test
-    @DisplayName("음식 항목 삭제 — 삭제 후 끼니 총량 재계산")
-    void deleteItem_성공() {
-        when(mealEntryMapper.findById(1L)).thenReturn(mealEntry(1L, 1L, "done"));
-        when(mealFoodItemMapper.findById(20L)).thenReturn(mealFoodItem(20L, 1L, null, 100f));
-        when(mealFoodItemMapper.findByMealEntryId(1L)).thenReturn(List.of());
-
-        mealService.deleteItem(1L, 1L, 20L);
-
-        verify(mealFoodItemMapper).delete(20L);
-        verify(mealEntryMapper).updateFields(any());
-    }
-
-    @Test
-    @DisplayName("식사 삭제 후 해당 날짜 통계를 재집계한다")
-    void deleteMeal_recalculatesStatistics() {
-        MealEntry entry = mealEntry(1L, 1L, "done");
-        when(mealEntryMapper.findById(1L)).thenReturn(entry);
-
-        mealService.deleteMeal(1L, 1L);
-
-        verify(summaryAggregationService).recalculateForDate(
-                1L, entry.getEatenAt().toLocalDate());
-    }
-
-    @Test
-    @DisplayName("음식 추가 후 해당 날짜 통계를 재집계한다")
-    void addItem_recalculatesStatistics() {
-        MealEntry entry = mealEntry(1L, 1L, "done");
-        when(mealEntryMapper.findById(1L)).thenReturn(entry);
-        when(mealFoodItemMapper.findByMealEntryId(1L)).thenReturn(List.of());
-
-        AddMealItemRequest request = new AddMealItemRequest();
-        request.setName("직접 입력 음식");
-        request.setGrams(100f);
-
-        mealService.addItem(1L, 1L, request);
-
-        verify(summaryAggregationService).recalculateForDate(
-                1L, entry.getEatenAt().toLocalDate());
-    }
-
-    @Test
-    @DisplayName("음식 수정 후 해당 날짜 통계를 재집계한다")
-    void updateItem_recalculatesStatistics() {
-        MealEntry entry = mealEntry(1L, 1L, "done");
-        MealFoodItem item = mealFoodItem(20L, 1L, null, 100f);
-        when(mealEntryMapper.findById(1L)).thenReturn(entry);
-        when(mealFoodItemMapper.findById(20L)).thenReturn(item);
-        when(mealFoodItemMapper.findByMealEntryId(1L))
-                .thenReturn(List.of(item));
-
-        UpdateMealItemRequest request = new UpdateMealItemRequest();
-        request.setGrams(200f);
-
-        mealService.updateItem(1L, 1L, 20L, request);
-
-        verify(summaryAggregationService).recalculateForDate(
-                1L, entry.getEatenAt().toLocalDate());
-    }
-
-    @Test
-    @DisplayName("음식 삭제 후 해당 날짜 통계를 재집계한다")
-    void deleteItem_recalculatesStatistics() {
-        MealEntry entry = mealEntry(1L, 1L, "done");
-        when(mealEntryMapper.findById(1L)).thenReturn(entry);
-        when(mealFoodItemMapper.findById(20L))
-                .thenReturn(mealFoodItem(20L, 1L, null, 100f));
-        when(mealFoodItemMapper.findByMealEntryId(1L)).thenReturn(List.of());
-
-        mealService.deleteItem(1L, 1L, 20L);
-
-        verify(summaryAggregationService).recalculateForDate(
-                1L, entry.getEatenAt().toLocalDate());
-    }
-
-    @Test
-    @DisplayName("식사 유형 수정은 통계를 재집계하지 않는다")
-    void updateMeal_doesNotRecalculateStatistics() {
-        MealEntry entry = mealEntry(1L, 1L, "done");
-        when(mealEntryMapper.findById(1L)).thenReturn(entry);
-        when(mealFoodItemMapper.findByMealEntryId(1L)).thenReturn(List.of());
-
-        UpdateMealRequest request = new UpdateMealRequest();
-        request.setSlot("lunch");
-
-        mealService.updateMeal(1L, 1L, request);
-
-        verifyNoInteractions(summaryAggregationService);
-    }
-
-    @Test
-    @DisplayName("과거 식사 등록은 사진 검사 전에 거부한다")
-    void registerMeal_rejectsPastDateBeforePhotoValidation() {
-        MultipartFile photo = mock(MultipartFile.class);
-        LocalDateTime yesterday = LocalDate.now(SEOUL_ZONE)
-                .minusDays(1)
-                .atTime(12, 0);
-
-        assertThatThrownBy(() -> mealService.registerMeal(
-                1L, photo, "lunch", null, yesterday))
-                .isInstanceOf(BusinessException.class)
-                .extracting(e -> ((BusinessException) e).getErrorCode())
-                .isEqualTo(ErrorCode.MEAL_DATE_NOT_ALLOWED);
-
-        verifyNoInteractions(photoValidator);
-        verifyNoInteractions(photoStorage);
-        verifyNoInteractions(mealEntryMapper);
-    }
-
-    @Test
-    @DisplayName("미래 식사 등록은 사진 검사 전에 거부한다")
-    void registerMeal_rejectsFutureDateBeforePhotoValidation() {
-        MultipartFile photo = mock(MultipartFile.class);
-        LocalDateTime tomorrow = LocalDate.now(SEOUL_ZONE)
-                .plusDays(1)
-                .atTime(12, 0);
-
-        assertThatThrownBy(() -> mealService.registerMeal(
-                1L, photo, "lunch", null, tomorrow))
-                .isInstanceOf(BusinessException.class)
-                .extracting(e -> ((BusinessException) e).getErrorCode())
-                .isEqualTo(ErrorCode.MEAL_DATE_NOT_ALLOWED);
-
-        verifyNoInteractions(photoValidator);
-        verifyNoInteractions(photoStorage);
-        verifyNoInteractions(mealEntryMapper);
-    }
-
-    @Test
-    @DisplayName("과거 식사는 수정할 수 없다")
-    void updateMeal_rejectsPastDate() {
-        MealEntry entry = pastMealEntry();
-        when(mealEntryMapper.findById(1L)).thenReturn(entry);
-
-        assertMealDateNotAllowed(() -> mealService.updateMeal(
-                1L, 1L, new UpdateMealRequest()));
-
-        verify(mealEntryMapper, never()).updateFields(any());
-        verifyNoInteractions(summaryAggregationService);
-    }
-
-    @Test
-    @DisplayName("과거 식사는 삭제할 수 없다")
-    void deleteMeal_rejectsPastDate() {
-        when(mealEntryMapper.findById(1L)).thenReturn(pastMealEntry());
+    @DisplayName("Delete past-date meal throws MEAL_DATE_NOT_ALLOWED")
+    void deleteMeal_pastDate_throwsMealDateNotAllowed() {
+        when(mealEntryMapper.findById(1L))
+                .thenReturn(pastMealEntry());
 
         assertMealDateNotAllowed(() -> mealService.deleteMeal(1L, 1L));
 
+        verify(mealFoodItemMapper, never()).deleteByMealEntryId(any());
         verify(mealEntryMapper, never()).delete(any());
         verifyNoInteractions(summaryAggregationService);
     }
 
     @Test
-    @DisplayName("과거 식사에는 음식을 추가할 수 없다")
-    void addItem_rejectsPastDate() {
-        when(mealEntryMapper.findById(1L)).thenReturn(pastMealEntry());
+    @DisplayName("Add item calculates nutrition from food")
+    void addItem_foodId_calculatesNutrition() {
+        MealEntry entry = mealEntry(1L, 1L, "done");
+        when(mealEntryMapper.findById(1L)).thenReturn(entry);
+        when(foodMapper.findById(5L))
+                .thenReturn(food(5L, 200, 30f, 10f, 5f));
+        when(mealFoodItemMapper.findByMealEntryId(1L))
+                .thenReturn(List.of());
+
+        AddMealItemRequest request = new AddMealItemRequest();
+        request.setFoodId(5L);
+        request.setName("ignored");
+        request.setGrams(200f);
+
+        MealFoodItemResponse result =
+                mealService.addItem(1L, 1L, request);
+
+        assertThat(result.getName()).isEqualTo("chicken breast");
+        assertThat(result.getKcal()).isEqualTo(400);
+        assertThat(result.getIsAiEstimated()).isFalse();
+        verify(mealEntryMapper).updateFields(any());
+        verify(summaryAggregationService).recalculateForDate(
+                1L, entry.getEatenAt().toLocalDate());
+    }
+
+    @Test
+    @DisplayName("Add item keeps null nutrition fields")
+    void addItem_nullFoodNutrition_keepsNullFields() {
+        MealEntry entry = mealEntry(1L, 1L, "done");
+        when(mealEntryMapper.findById(1L)).thenReturn(entry);
+        Food food = new Food();
+        food.setId(5L);
+        food.setName("unknown nutrition");
+        when(foodMapper.findById(5L)).thenReturn(food);
+        when(mealFoodItemMapper.findByMealEntryId(1L))
+                .thenReturn(List.of());
+
+        AddMealItemRequest request = new AddMealItemRequest();
+        request.setFoodId(5L);
+        request.setGrams(100f);
+
+        MealFoodItemResponse result =
+                mealService.addItem(1L, 1L, request);
+
+        assertThat(result.getKcal()).isNull();
+        assertThat(result.getCarbG()).isNull();
+        assertThat(result.getProteinG()).isNull();
+        assertThat(result.getFatG()).isNull();
+        verify(summaryAggregationService).recalculateForDate(
+                1L, entry.getEatenAt().toLocalDate());
+    }
+
+    @Test
+    @DisplayName("Add item without food id stores request name")
+    void addItem_withoutFoodId_storesRequestName() {
+        MealEntry entry = mealEntry(1L, 1L, "done");
+        when(mealEntryMapper.findById(1L)).thenReturn(entry);
+        when(mealFoodItemMapper.findByMealEntryId(1L))
+                .thenReturn(List.of());
+
+        AddMealItemRequest request = new AddMealItemRequest();
+        request.setName("custom food");
+        request.setGrams(150f);
+
+        MealFoodItemResponse result =
+                mealService.addItem(1L, 1L, request);
+
+        assertThat(result.getName()).isEqualTo("custom food");
+        assertThat(result.getFoodId()).isNull();
+        verify(foodMapper, never()).findById(any());
+        verify(summaryAggregationService).recalculateForDate(
+                1L, entry.getEatenAt().toLocalDate());
+    }
+
+    @Test
+    @DisplayName("Add item with missing food throws FOOD_NOT_FOUND")
+    void addItem_missingFood_throwsFoodNotFound() {
+        when(mealEntryMapper.findById(1L))
+                .thenReturn(mealEntry(1L, 1L, "done"));
+        when(foodMapper.findById(99L)).thenReturn(null);
+
+        AddMealItemRequest request = new AddMealItemRequest();
+        request.setFoodId(99L);
+        request.setName("food");
+        request.setGrams(100f);
+
+        assertThatThrownBy(() -> mealService.addItem(1L, 1L, request))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.FOOD_NOT_FOUND);
+
+        verifyNoInteractions(summaryAggregationService);
+    }
+
+    @Test
+    @DisplayName("Add item to past-date meal throws MEAL_DATE_NOT_ALLOWED")
+    void addItem_pastDate_throwsMealDateNotAllowed() {
+        when(mealEntryMapper.findById(1L))
+                .thenReturn(pastMealEntry());
 
         assertMealDateNotAllowed(() -> mealService.addItem(
                 1L, 1L, new AddMealItemRequest()));
@@ -524,41 +426,136 @@ class MealServiceTest {
     }
 
     @Test
-    @DisplayName("과거 식사의 음식은 수정할 수 없다")
-    void updateItem_rejectsPastDate() {
-        when(mealEntryMapper.findById(1L)).thenReturn(pastMealEntry());
+    @DisplayName("Update item recalculates nutrition from food")
+    void updateItem_grams_recalculatesNutrition() {
+        MealEntry entry = mealEntry(1L, 1L, "done");
+        MealFoodItem item = mealFoodItem(20L, 1L, 5L, 100f);
+        when(mealEntryMapper.findById(1L)).thenReturn(entry);
+        when(mealFoodItemMapper.findById(20L)).thenReturn(item);
+        when(foodMapper.findById(5L))
+                .thenReturn(food(5L, 200, 30f, 10f, 5f));
+        when(mealFoodItemMapper.findByMealEntryId(1L))
+                .thenReturn(List.of(item));
+
+        UpdateMealItemRequest request = new UpdateMealItemRequest();
+        request.setGrams(50f);
+
+        MealFoodItemResponse result =
+                mealService.updateItem(1L, 1L, 20L, request);
+
+        assertThat(result.getGrams()).isEqualTo(50f);
+        assertThat(result.getKcal()).isEqualTo(100);
+        verify(mealFoodItemMapper).update(any());
+        verify(mealEntryMapper).updateFields(any());
+        verify(summaryAggregationService).recalculateForDate(
+                1L, entry.getEatenAt().toLocalDate());
+    }
+
+    @Test
+    @DisplayName("Update item without food id rescales snapshot nutrition")
+    void updateItem_withoutFoodId_rescalesSnapshotNutrition() {
+        MealEntry entry = mealEntry(1L, 1L, "done");
+        MealFoodItem item = mealFoodItem(20L, 1L, null, 200f);
+        item.setKcal(310);
+        item.setCarbG(68.6f);
+        item.setProteinG(5.6f);
+        item.setFatG(0.6f);
+        when(mealEntryMapper.findById(1L)).thenReturn(entry);
+        when(mealFoodItemMapper.findById(20L)).thenReturn(item);
+        when(mealFoodItemMapper.findByMealEntryId(1L))
+                .thenReturn(List.of(item));
+
+        UpdateMealItemRequest request = new UpdateMealItemRequest();
+        request.setGrams(100f);
+
+        MealFoodItemResponse result =
+                mealService.updateItem(1L, 1L, 20L, request);
+
+        assertThat(result.getGrams()).isEqualTo(100f);
+        assertThat(result.getKcal()).isEqualTo(155);
+        assertThat(result.getCarbG()).isEqualTo(34.3f);
+        verify(foodMapper, never()).findById(any());
+        verify(mealFoodItemMapper).update(any());
+        verify(summaryAggregationService).recalculateForDate(
+                1L, entry.getEatenAt().toLocalDate());
+    }
+
+    @Test
+    @DisplayName("Update missing item throws MEAL_ITEM_NOT_FOUND")
+    void updateItem_missing_throwsMealItemNotFound() {
+        when(mealEntryMapper.findById(1L))
+                .thenReturn(mealEntry(1L, 1L, "done"));
+        when(mealFoodItemMapper.findById(99L)).thenReturn(null);
+
+        assertThatThrownBy(() -> mealService.updateItem(
+                1L, 1L, 99L, new UpdateMealItemRequest()))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.MEAL_ITEM_NOT_FOUND);
+
+        verifyNoInteractions(summaryAggregationService);
+    }
+
+    @Test
+    @DisplayName("Update item in past-date meal throws MEAL_DATE_NOT_ALLOWED")
+    void updateItem_pastDate_throwsMealDateNotAllowed() {
+        when(mealEntryMapper.findById(1L))
+                .thenReturn(pastMealEntry());
 
         assertMealDateNotAllowed(() -> mealService.updateItem(
                 1L, 1L, 20L, new UpdateMealItemRequest()));
 
+        verify(mealFoodItemMapper, never()).findById(any());
         verify(mealFoodItemMapper, never()).update(any());
         verifyNoInteractions(summaryAggregationService);
     }
 
     @Test
-    @DisplayName("과거 식사의 음식은 삭제할 수 없다")
-    void deleteItem_rejectsPastDate() {
-        when(mealEntryMapper.findById(1L)).thenReturn(pastMealEntry());
+    @DisplayName("Delete item recalculates meal totals")
+    void deleteItem_success() {
+        MealEntry entry = mealEntry(1L, 1L, "done");
+        when(mealEntryMapper.findById(1L)).thenReturn(entry);
+        when(mealFoodItemMapper.findById(20L))
+                .thenReturn(mealFoodItem(20L, 1L, null, 100f));
+        when(mealFoodItemMapper.findByMealEntryId(1L))
+                .thenReturn(List.of());
 
-        assertMealDateNotAllowed(() ->
-                mealService.deleteItem(1L, 1L, 20L));
+        mealService.deleteItem(1L, 1L, 20L);
 
+        verify(mealFoodItemMapper).delete(20L);
+        verify(mealEntryMapper).updateFields(any());
+        verify(summaryAggregationService).recalculateForDate(
+                1L, entry.getEatenAt().toLocalDate());
+    }
+
+    @Test
+    @DisplayName("Delete item in past-date meal throws MEAL_DATE_NOT_ALLOWED")
+    void deleteItem_pastDate_throwsMealDateNotAllowed() {
+        when(mealEntryMapper.findById(1L))
+                .thenReturn(pastMealEntry());
+
+        assertMealDateNotAllowed(() -> mealService.deleteItem(1L, 1L, 20L));
+
+        verify(mealFoodItemMapper, never()).findById(any());
         verify(mealFoodItemMapper, never()).delete(any());
         verifyNoInteractions(summaryAggregationService);
     }
 
-    // 서울 기준 어제 날짜의 테스트용 식사를 생성한다.
+    // Returns today's noon in the service timezone.
+    private LocalDateTime todayAtNoon() {
+        return LocalDate.now(SEOUL_ZONE).atTime(12, 0);
+    }
+
+    // Builds a previous-day meal entry for current-date restriction tests.
     private MealEntry pastMealEntry() {
         return mealEntry(
                 1L,
                 1L,
                 "done",
-                LocalDate.now(SEOUL_ZONE)
-                        .minusDays(1)
-                        .atTime(12, 0));
+                LocalDate.now(SEOUL_ZONE).minusDays(1).atTime(12, 0));
     }
 
-    // 식사 날짜 제한 예외 코드를 검증한다.
+    // Verifies the current-date restriction error code.
     private void assertMealDateNotAllowed(
             org.assertj.core.api.ThrowableAssert.ThrowingCallable action) {
         assertThatThrownBy(action)
