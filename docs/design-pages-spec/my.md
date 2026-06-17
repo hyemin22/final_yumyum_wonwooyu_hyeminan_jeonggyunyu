@@ -42,8 +42,8 @@
 - **prototype label**: └ 설정
 - **app component**: `SettingsV1`
 - **web component**: `WebSettingsV1`
-- **vue file**: _planned_
-- **route**: _planned_
+- **vue file**: `frontend/src/features/me/pages/SettingsHubPage.vue` ✅
+- **route**: `/me/settings`
 - **behavior**: 섹션형 리스트. 각 행 탭 → 서브 페이지. 로그아웃 행은 마지막.
 - **QA TODO**: (페이지 PR 에서 채움)
 
@@ -55,8 +55,8 @@
 - **prototype label**: └└ 설정 · 프로필 편집
 - **app component**: `SettingsAccountV1`
 - **web component**: `WebSettingsAccount`
-- **vue file**: _planned_
-- **route**: _planned_
+- **vue file**: `frontend/src/features/me/pages/AccountSettingsPage.vue` ✅
+- **route**: `/me/settings/account`
 - **behavior**: 닉네임·아바타·이메일(읽기). 저장 시 PATCH `/me`.
 - **QA TODO**: (페이지 PR 에서 채움)
 
@@ -94,8 +94,8 @@
 - **prototype label**: └└ 설정 · 목표 다시 설정
 - **app component**: `SettingsGoalV1`
 - **web component**: `WebSettingsGoal`
-- **vue file**: _planned_
-- **route**: _planned_
+- **vue file**: `frontend/src/features/me/pages/GoalSettingsPage.vue` ✅
+- **route**: `/me/settings/goal`
 - **behavior**: Onboard3 와 동일 슬라이더. 저장 즉시 홈/통계에 반영.
 - **QA TODO**: (페이지 PR 에서 채움)
 
