@@ -39,13 +39,44 @@ function scrollToBottom() {
   if (el) el.scrollTop = el.scrollHeight
 }
 
-// 새 메시지가 append되거나 응답 대기 표식이 켜지면 바닥으로 스크롤.
-// loadOlder의 prepend는 length를 늘리지만 그 흐름에서도 바닥 고정이 단순/안전해
-// 별도 분기 없이 둔다(초기 로드·전송 흐름이 주 사용처).
+// append(바닥 추가)와 prepend(상단 추가)를 구분하기 위해 직전 렌더의 첫 항목 key·길이를
+// 추적한다. vm.key는 단조 증가하므로 첫 항목 key가 바뀌고 길이가 늘었다면 prepend(과거 페이지)다.
+//   - append(전송/수신) 또는 sending 표식 ON → 바닥으로 스크롤(최신 메시지 노출).
+//   - prepend(loadOlder) → DOM 갱신 전 scrollHeight를 스냅샷해 두고, 갱신 후
+//     늘어난 만큼 scrollTop을 보정해 사용자가 보던 위치를 유지한다(바닥으로 튀지 않게).
+let prevFirstKey: number | undefined = props.messages[0]?.key
+let prevLength = props.messages.length
+// prepend 보정용 — flush:'pre'에서 갱신 직전 scrollHeight를 담아두고 flush:'post'에서 소비한다.
+let prependFromHeight: number | null = null
+
+// flush:'pre' — DOM 패치 직전. prepend로 판정되면 현재 scrollHeight를 스냅샷한다.
 watch(
-  () => [props.messages.length, props.sending] as const,
+  () => [props.messages.length, props.messages[0]?.key, props.sending] as const,
   () => {
-    void nextTick(scrollToBottom)
+    const firstKey = props.messages[0]?.key
+    const isPrepend =
+      props.messages.length > prevLength &&
+      firstKey !== prevFirstKey &&
+      prevFirstKey !== undefined
+    prependFromHeight = isPrepend && scrollEl.value ? scrollEl.value.scrollHeight : null
+  },
+  { flush: 'pre' },
+)
+
+// flush:'post' — DOM 패치 직후. prepend면 위치 유지 보정, 그 외(append/sending)는 바닥으로.
+watch(
+  () => [props.messages.length, props.messages[0]?.key, props.sending] as const,
+  () => {
+    const el = scrollEl.value
+    if (prependFromHeight !== null && el) {
+      // 위에 붙은 콘텐츠 높이만큼 scrollTop을 늘려, 사용자가 보던 콘텐츠를 화면에 고정한다.
+      el.scrollTop += el.scrollHeight - prependFromHeight
+    } else {
+      void nextTick(scrollToBottom)
+    }
+    prependFromHeight = null
+    prevFirstKey = props.messages[0]?.key
+    prevLength = props.messages.length
   },
   { flush: 'post' },
 )
@@ -81,6 +112,7 @@ watch(
           v-for="message in messages"
           :key="message.key"
           :message="message"
+          :send-busy="sending"
           @retry="emit('retry', $event)"
         />
         <ChatTypingIndicator v-if="sending" />

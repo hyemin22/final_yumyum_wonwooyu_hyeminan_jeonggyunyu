@@ -101,6 +101,27 @@ describe('ChatbotPage', () => {
     expect(wrapper.text()).toContain('(모의 응답) 안녕')
   })
 
+  it('비숫자 id → not-found UI가 보이고 챗 세션 요청을 보내지 않는다', async () => {
+    // 세션 get-or-create 엔드포인트가 호출되는지 스파이한다. 비숫자 id는 NaN 요청을
+    // 쏘면 안 되므로(상세 페이지와 동일 가드), 핸들러는 호출되지 않아야 한다.
+    let sessionRequested = false
+    server.use(
+      http.post(`${BASE}/recipes/:id/chat`, () => {
+        sessionRequested = true
+        return HttpResponse.json({ id: 1, recipe_id: 1, created_at: '' })
+      }),
+    )
+
+    const wrapper = mountPage('foo')
+    await settle()
+
+    // not-found 문구가 보이고, 챗 UI(컴포저)는 렌더되지 않는다.
+    expect(wrapper.text()).toContain('레시피를 찾을 수 없어요.')
+    expect(wrapper.find('textarea[aria-label="메시지 입력"]').exists()).toBe(false)
+    // 세션 엔드포인트로 어떤 요청도 가지 않았다.
+    expect(sessionRequested).toBe(false)
+  })
+
   it('초기 진입 실패 → 오류 UI + 재시도 컨트롤 노출', async () => {
     server.use(
       http.post(`${BASE}/recipes/:id/chat`, () => HttpResponse.error()),

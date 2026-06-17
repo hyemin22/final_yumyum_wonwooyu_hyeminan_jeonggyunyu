@@ -12,7 +12,11 @@
  */
 import type { ChatMessageVM } from '../composables/useChatSession'
 
-const props = defineProps<{ message: ChatMessageVM }>()
+const props = defineProps<{
+  message: ChatMessageVM
+  /** 다른 전송이 진행 중(single-flight) — 재시도는 조용한 no-op이므로 버튼을 비활성화한다. */
+  sendBusy?: boolean
+}>()
 
 const emit = defineEmits<{
   /** 실패한 메시지 재시도 — 페이지가 useChatSession.retry(message)로 처리 */
@@ -55,7 +59,8 @@ const emit = defineEmits<{
         <button
           type="button"
           aria-label="메시지 재전송"
-          class="rounded-[var(--radius-sm)] px-1.5 py-0.5 font-semibold text-[color:var(--color-accent-hover)] underline transition-colors hover:bg-[var(--color-bg-muted)] focus-visible:outline-none focus-visible:shadow-[var(--ring-accent)]"
+          :disabled="props.sendBusy"
+          class="rounded-[var(--radius-sm)] px-1.5 py-0.5 font-semibold text-[color:var(--color-accent-hover)] underline transition-colors hover:bg-[var(--color-bg-muted)] focus-visible:outline-none focus-visible:shadow-[var(--ring-accent)] disabled:opacity-50 disabled:cursor-not-allowed disabled:no-underline"
           @click="emit('retry', props.message)"
         >
           재시도

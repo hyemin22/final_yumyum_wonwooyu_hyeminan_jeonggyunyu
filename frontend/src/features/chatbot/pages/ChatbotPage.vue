@@ -16,13 +16,19 @@
  * AppHeader teleport 타이밍 함정을 피하고 격리 테스트를 단순하게 유지한다.
  */
 import { computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { Button } from '@/shared/design-system'
 import ChatMessageList from '../components/ChatMessageList.vue'
 import ChatComposer from '../components/ChatComposer.vue'
 import { useChatSession } from '../composables/useChatSession'
 
 const props = defineProps<{ id: string }>()
 
-const recipeId = computed(() => Number(props.id))
+const router = useRouter()
+
+// 비숫자/비양수 id는 not-found 처리 — 상세 페이지(RecipeDetailPage)와 동일하게
+// API 호출 없이 차단한다. 직접 방문(/recipes/foo/chat)이 NaN 요청을 쏘지 않게.
+const numericId = computed(() => (/^\d+$/.test(props.id) ? Number(props.id) : null))
 
 const {
   messages,
@@ -36,12 +42,13 @@ const {
   loadOlder,
   send,
   retry,
-} = useChatSession(() => recipeId.value)
+} = useChatSession(() => numericId.value ?? 0)
 
 // 컴포저블은 enter()를 자동 호출하지 않고 watch(recipeId)는 변경 시에만 발화 →
-// 초기 로드는 마운트에서 직접 enter() 한다.
+// 초기 로드는 마운트에서 직접 enter() 한다. 단, 비숫자 id면 not-found만 렌더하고
+// 세션 진입(API 호출)을 건너뛴다.
 onMounted(() => {
-  void enter()
+  if (numericId.value !== null) void enter()
 })
 
 // send/retry는 실패 시 reject한다(이중 채널 — lastSendFailure·messages에 이미 반영).
@@ -65,9 +72,20 @@ const showEmpty = computed(
     class="mx-auto flex h-[calc(100dvh-3.5rem)] w-full max-w-screen-md flex-col bg-[var(--color-bg)] md:h-[calc(100dvh-4rem)]"
     aria-label="레시피 AI 챗"
   >
+    <!-- 비숫자 id — not-found(상세 페이지와 동일 문구·UX). API 호출 없음. -->
+    <div
+      v-if="numericId === null"
+      class="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center"
+    >
+      <p class="text-[length:var(--font-size-body)] text-[color:var(--color-text-soft)]">
+        레시피를 찾을 수 없어요.
+      </p>
+      <Button variant="secondary" size="sm" @click="router.push('/feed')">피드로 돌아가기</Button>
+    </div>
+
     <!-- 초기 로딩 -->
     <div
-      v-if="showInitialLoading"
+      v-else-if="showInitialLoading"
       class="flex flex-1 items-center justify-center text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
     >
       불러오는 중…

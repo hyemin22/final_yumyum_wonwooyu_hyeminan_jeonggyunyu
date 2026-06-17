@@ -196,6 +196,65 @@ describe('useChatSession', () => {
     expect(chat.messages.value).toHaveLength(4)
   })
 
+  it('single-flight: send 진행 중 두 번째 send는 no-op — POST 1회, 낙관적 메시지 중복 없음', async () => {
+    // 게이트로 막힌 POST 핸들러 — 테스트가 release할 때까지 응답을 지연하고 호출 횟수를 센다.
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    let postCount = 0
+    server.use(
+      http.post(`${BASE}/chat/sessions/:sid/messages`, async () => {
+        postCount += 1
+        await gate
+        return HttpResponse.json({
+          role: 'assistant',
+          content: '(모의 응답) first',
+          created_at: '2026-06-10T13:05:00',
+        })
+      }),
+    )
+
+    const chat = useChatSession(5)
+    await chat.enter()
+
+    // 첫 send — POST가 게이트에 걸려 in-flight 상태로 머문다(완료까지 await하지 않음).
+    // 어떤 경로로 실패하더라도 unhandled rejection이 나지 않게 즉시 swallow를 단다.
+    const first = chat.send('first').catch(() => {})
+    expect(chat.sending.value).toBe(true)
+
+    // 두 번째 send — single-flight 가드로 즉시 no-op이어야 한다.
+    await chat.send('second')
+
+    // http 인터셉터가 auth store를 동적 import(await)하고 MSW node가 매크로태스크에
+    // 응답하므로, 실제 POST가 핸들러에 도달하도록 마이크로/매크로태스크를 비운다(게이트는 막힌 채 유지).
+    await flushPromises()
+    await new Promise((r) => setTimeout(r, 10))
+
+    // 게이트가 아직 풀리지 않은 시점: POST 1회, 사용자 버블 1개('first')만 존재.
+    expect(postCount).toBe(1)
+    const userMsgs = chat.messages.value.filter((m) => m.role === 'user')
+    expect(userMsgs).toHaveLength(1)
+    expect(userMsgs[0]).toMatchObject({ content: 'first', status: 'sending' })
+    expect(chat.messages.value.map((m) => m.content)).not.toContain('second')
+
+    // 게이트 해제 → 첫 send 정착. 어시스턴트 응답 1건만 append된다.
+    release()
+    await first
+    await flushPromises()
+
+    expect(postCount).toBe(1)
+    expect(chat.sending.value).toBe(false)
+    expect(chat.messages.value.filter((m) => m.role === 'user')).toHaveLength(1)
+    expect(chat.messages.value).toHaveLength(2)
+    expect(chat.messages.value[0]).toMatchObject({ content: 'first', status: 'sent' })
+    expect(chat.messages.value[1]).toMatchObject({
+      role: 'assistant',
+      status: 'sent',
+      content: '(모의 응답) first',
+    })
+  })
+
   it('레이스: send 진행 중 recipeId 전환 → 이전 세션 응답이 새 세션 목록을 오염시키지 않는다', async () => {
     // recipe A(첫 세션, sid=1)의 POST만 테스트가 직접 풀어줄 수 있도록 지연시킨다.
     // recipe B(둘째 세션, sid=2)는 기본 핸들러를 그대로 쓴다.

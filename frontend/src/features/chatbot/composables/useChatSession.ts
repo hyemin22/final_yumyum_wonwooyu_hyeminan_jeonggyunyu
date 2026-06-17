@@ -100,6 +100,10 @@ export function useChatSession(recipeId: MaybeRefOrGetter<number>) {
     lastSendFailure.value = null
     loading.value = true
     error.value = false
+    // recipeId 전환으로 재진입할 때 initialized를 false로 되돌려, 새 히스토리가 도착하기 전
+    // 페이지의 `loading && !initialized` 초기 로딩이 다시 보이게 한다(빈 상태 깜빡임 방지).
+    // finally에서 같은 세대일 때 다시 true로 정착한다.
+    initialized.value = false
     try {
       const session = await chatbotService.getOrCreateSession(id)
       if (mySeq !== enterSeq) return
