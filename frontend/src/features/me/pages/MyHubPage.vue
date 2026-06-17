@@ -6,7 +6,7 @@
  * 데이터는 useMeStore의 nickname/avatarUrl ref만 읽음(반응형).
  * 진입 전 전역 가드가 GET /me로 store를 수화하므로 여기서 추가 fetch·가드 없음.
  *
- * 서브 네비: 저장 → /me/saved(구현됨). 통계·내 사진·내 영상·스토리는 준비중(라우트 미연결).
+ * 서브 네비: 저장 → /me/saved(구현됨), ⚙ → /me/settings(구현됨). 통계·내 사진·내 영상·스토리는 준비중(라우트 미연결).
  * 어느 레이아웃 subtree에서도 API 호출/타이머/구독을 만들지 않는다(store ref 읽기만).
  */
 import { onMounted, nextTick, ref } from 'vue'
@@ -32,15 +32,15 @@ onMounted(async () => {
 </script>
 
 <template>
-  <!-- ⚙ 설정은 planned — 라우트 미연결, 시각적 자리만. 셸 헤더(모바일) 우측 슬롯으로 teleport. -->
+  <!-- ⚙ 설정 → /me/settings. 셸 헤더(모바일) 우측 슬롯으로 teleport. -->
   <Teleport v-if="teleportReady" :to="appHeader.teleportTarget" :disabled="!appHeader.teleportTarget">
-    <button
-      type="button"
+    <RouterLink
+      to="/me/settings"
       aria-label="설정"
-      class="rounded-full p-1 text-[length:var(--font-size-body)] text-[color:var(--color-text-muted)]"
+      class="rounded-full p-1 text-[length:var(--font-size-body)] text-[color:var(--color-text-soft)]"
     >
       ⚙
-    </button>
+    </RouterLink>
   </Teleport>
 
   <!-- ─────────────────────────── 모바일 ─────────────────────────── -->
