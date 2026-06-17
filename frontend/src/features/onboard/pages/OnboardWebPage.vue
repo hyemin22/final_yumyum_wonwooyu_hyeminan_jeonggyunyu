@@ -65,18 +65,24 @@ function cancelPreviewTimer() {
 watch(
   () => [heightCm.value, weightKg.value, targetWeightKg.value],
   () => {
-    if (!bodyValid.value || hasUserEdited.value || submitting.value) return
+    if (!bodyValid.value || submitting.value) return
+    hasUserEdited.value = false
     cancelPreviewTimer()
     previewError.value = undefined
     previewTimer = setTimeout(async () => {
       previewTimer = null
+      const height = Number(heightCm.value)
+      const weight = Number(weightKg.value)
+      const targetWeight = Number(targetWeightKg.value)
+      if (!(height > 0 && weight > 0 && targetWeight > 0) || submitting.value) return
+
       previewLoading.value = true
       try {
         const { meService } = await import('@/features/me/api')
         const preview = await meService.postGoalPreview({
-          height_cm: Number(heightCm.value),
-          weight_kg: Number(weightKg.value),
-          target_weight_kg: Number(targetWeightKg.value),
+          height_cm: height,
+          weight_kg: weight,
+          target_weight_kg: targetWeight,
         })
         if (!hasUserEdited.value && !submitting.value) {
           targetKcal.value = String(preview.target_kcal)
