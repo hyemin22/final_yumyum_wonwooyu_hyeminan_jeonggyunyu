@@ -2,7 +2,7 @@
 /**
  * 이메일 로그인 — 프로토타입: AuthV1 / WebV5
  * 라우트: /auth/login
- * 다음: /home (성공, 온보딩 미완료 시 /onboard) / /auth/forgot (mock 미구현) / /auth/signup
+ * 다음: /home (성공, 온보딩 미완료 시 /onboard) / /auth/forgot / /auth/signup
  */
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -88,13 +88,12 @@ async function onSubmit() {
       </Button>
 
       <div class="flex justify-between text-[length:var(--font-size-label)]">
-        <button
-          type="button"
+        <RouterLink
+          :to="{ name: 'auth-forgot' }"
           class="font-semibold text-[color:var(--color-text-soft)] hover:underline"
-          @click="$router.push('/auth/forgot')"
         >
           비밀번호 찾기
-        </button>
+        </RouterLink>
         <button
           type="button"
           class="font-semibold text-[color:var(--color-brand-deep)] hover:underline"

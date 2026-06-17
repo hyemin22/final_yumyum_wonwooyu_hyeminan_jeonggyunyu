@@ -61,8 +61,8 @@
 - **prototype label**: └ 비밀번호 찾기 (이메일)
 - **app component**: `AuthForgotV1`
 - **web component**: `WebAuthForgotV1`
-- **vue file**: _planned_
-- **route**: _planned_
+- **vue file**: `frontend/src/features/auth/pages/EmailForgotPage.vue` ✅
+- **route**: `/auth/forgot`
 - **behavior**: email 입력 → 발송 Button. 성공 시 안내 토스트, 재설정 화면으로 이동.
 - **QA TODO**: (페이지 PR 에서 채움)
 

@@ -3,7 +3,13 @@ import { useAuthStore } from '@/features/auth/store'
 import { useMeStore } from '@/features/me/store'
 import { isApiError } from '@/shared/services/http'
 
-const PUBLIC_ROUTES = new Set(['intro', 'auth-login', 'auth-signup', 'auth-kakao-callback'])
+const PUBLIC_ROUTES = new Set([
+  'intro',
+  'auth-login',
+  'auth-signup',
+  'auth-forgot',
+  'auth-kakao-callback',
+])
 
 export function applyAuthGuard(router: Router) {
   router.beforeEach(async (to) => {
