@@ -61,7 +61,7 @@ function makeRouter() {
       { path: '/home', name: 'home', component: { template: '<div/>' } },
       { path: '/capture', name: 'capture', component: { template: '<div/>' } },
       { path: '/recommend', name: 'recommend', component: { template: '<div/>' } },
-      { path: '/mypage', name: 'mypage', component: { template: '<div/>' } },
+      { path: '/me', name: 'me', component: { template: '<div/>' } },
     ],
   })
 }
