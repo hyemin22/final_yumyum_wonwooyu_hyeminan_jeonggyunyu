@@ -20,6 +20,9 @@ import {
   patchMealItem,
   deleteMealItem,
   searchFoodsDb,
+  getOrCreateChatSession,
+  getChatMessagesPage,
+  addChatTurn,
 } from './db'
 import type { DbUser } from './db'
 
@@ -253,5 +256,38 @@ export const handlers = [
     const cursor = url.searchParams.get('cursor')
     const limit = Math.min(parseInt(url.searchParams.get('limit') ?? '20', 10), 50)
     return HttpResponse.json(searchFoodsDb(q, cursor, limit))
+  }),
+
+  // ── 레시피 AI 챗 ─────────────────────────────────────────────────────────────
+  // 세션 get-or-create (단일 사용자 모킹 — recipeId로만 식별)
+  http.post(`${BASE}/recipes/:id/chat`, ({ params }) => {
+    const session = getOrCreateChatSession(Number(params.id))
+    return HttpResponse.json({
+      id: session.id,
+      recipe_id: session.recipe_id,
+      created_at: session.created_at,
+    })
+  }),
+
+  // 커서 히스토리 (위로 스크롤 — 더 오래된 메시지 로드)
+  http.get(`${BASE}/chat/sessions/:sid/messages`, ({ params, request }) => {
+    const url = new URL(request.url)
+    const cursor = url.searchParams.get('cursor')
+    const limit = parseInt(url.searchParams.get('limit') ?? '20', 10)
+    const page = getChatMessagesPage(Number(params.sid), cursor, limit)
+    if (!page) return problemDetail('CHAT_SESSION_NOT_FOUND', '챗 세션을 찾을 수 없습니다.', 404)
+    return HttpResponse.json(page)
+  }),
+
+  // 메시지 전송 → 어시스턴트 응답 단건 반환
+  http.post(`${BASE}/chat/sessions/:sid/messages`, async ({ params, request }) => {
+    const body = (await request.json()) as { content?: string }
+    const content = typeof body?.content === 'string' ? body.content : ''
+    if (content.trim().length === 0 || content.length > 2000) {
+      return problemDetail('INVALID_INPUT', 'content는 1~2000자여야 합니다.', 400)
+    }
+    const reply = addChatTurn(Number(params.sid), content)
+    if (!reply) return problemDetail('CHAT_SESSION_NOT_FOUND', '챗 세션을 찾을 수 없습니다.', 404)
+    return HttpResponse.json(reply)
   }),
 ]

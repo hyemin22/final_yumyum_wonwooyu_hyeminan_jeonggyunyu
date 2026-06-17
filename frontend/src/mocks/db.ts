@@ -246,8 +246,113 @@ export function searchFoodsDb(
   return { items: page, next_cursor: hasMore && last ? String(last.id) : null }
 }
 
+// ── 챗봇 세션·메시지 (recipe AI 챗) ──────────────────────────────────────────────
+export interface DbChatSession {
+  id: number
+  recipe_id: number
+  created_at: string
+}
+
+export interface DbChatMessage {
+  role: 'user' | 'assistant'
+  content: string
+  created_at: string
+}
+
+let chatSessionSeq = 0
+// 단일 사용자 모킹 — 세션은 recipeId로만 식별
+let chatSessions: Record<number, DbChatSession> = {}
+// sessionId → 시간순(오래된→최신) 메시지 배열
+let chatMessages: Record<number, DbChatMessage[]> = {}
+
+/** 결정적 타임스탬프 — 메시지 인덱스로 분 단위 증가시켜 스냅샷 안정성 보장 */
+function chatTimestamp(index: number): string {
+  const mm = String(index % 60).padStart(2, '0')
+  return `2026-06-10T13:${mm}:00`
+}
+
+/** cursor 인코딩/디코딩 — 메시지 인덱스의 불투명 base64 */
+function encodeChatCursor(index: number): string {
+  return btoa(String(index))
+}
+function decodeChatCursor(cursor: string): number | null {
+  try {
+    const n = Number(atob(cursor))
+    return Number.isInteger(n) ? n : null
+  } catch {
+    return null
+  }
+}
+
+/** recipeId로 세션을 조회하거나 없으면 생성한다(get-or-create). */
+export function getOrCreateChatSession(recipeId: number): DbChatSession {
+  const existing = chatSessions[recipeId]
+  if (existing) return existing
+  const session: DbChatSession = {
+    id: ++chatSessionSeq,
+    recipe_id: recipeId,
+    created_at: '2026-06-10T13:00:00',
+  }
+  chatSessions[recipeId] = session
+  chatMessages[session.id] = []
+  return session
+}
+
+/**
+ * 커서 기반 히스토리 페이지. cursor 없으면 최신 limit개(페이지 내 오래된→최신),
+ * cursor 있으면 그 위치 직전(더 오래된) limit개를 반환한다(위로 스크롤).
+ * next_cursor는 더 오래된 메시지가 남아 있으면 페이지 최선두 인덱스의 불투명 커서.
+ */
+export function getChatMessagesPage(
+  sessionId: number,
+  cursor?: string | null,
+  limit = 20,
+): { items: DbChatMessage[]; next_cursor: string | null } | null {
+  const list = chatMessages[sessionId]
+  if (!list) return null
+  const clamped = Math.max(1, Math.min(100, limit))
+  let end: number
+  if (cursor) {
+    const decoded = decodeChatCursor(cursor)
+    // stale/invalid cursor → 빈 페이지(검색 페이지네이션과 동일한 정책)
+    if (decoded === null) return { items: [], next_cursor: null }
+    end = decoded
+  } else {
+    end = list.length
+  }
+  const start = Math.max(0, end - clamped)
+  const items = list.slice(start, end)
+  const next_cursor = start > 0 ? encodeChatCursor(start) : null
+  return { items, next_cursor }
+}
+
+/**
+ * 사용자 메시지를 추가한 뒤 결정적 어시스턴트 응답을 덧붙이고,
+ * 어시스턴트 메시지 단건을 반환한다.
+ */
+export function addChatTurn(sessionId: number, content: string): DbChatMessage | null {
+  const list = chatMessages[sessionId]
+  if (!list) return null
+  const userMsg: DbChatMessage = {
+    role: 'user',
+    content,
+    created_at: chatTimestamp(list.length),
+  }
+  list.push(userMsg)
+  const assistantMsg: DbChatMessage = {
+    role: 'assistant',
+    content: `(모의 응답) ${content}`,
+    created_at: chatTimestamp(list.length),
+  }
+  list.push(assistantMsg)
+  return assistantMsg
+}
+
 export function resetDb() {
   currentUser = { ...DEFAULT_USER }
   meals = {}
   mealSeq = 100
+  chatSessions = {}
+  chatMessages = {}
+  chatSessionSeq = 0
 }
