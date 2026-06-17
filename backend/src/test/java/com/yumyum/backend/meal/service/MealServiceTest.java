@@ -11,6 +11,7 @@ import com.yumyum.backend.meal.dto.AddMealItemRequest;
 import com.yumyum.backend.meal.dto.MealCreateResponse;
 import com.yumyum.backend.meal.dto.MealDetailResponse;
 import com.yumyum.backend.meal.dto.MealFoodItemResponse;
+import com.yumyum.backend.meal.dto.MealSummaryResponse;
 import com.yumyum.backend.meal.dto.UpdateMealItemRequest;
 import com.yumyum.backend.meal.dto.UpdateMealRequest;
 import com.yumyum.backend.meal.mapper.FoodMapper;
