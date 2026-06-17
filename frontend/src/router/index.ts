@@ -29,6 +29,11 @@ const router = createRouter({
       component: () => import('@/features/auth/pages/EmailForgotPage.vue'),
     },
     {
+      path: '/auth/reset',
+      name: 'auth-reset',
+      component: () => import('@/features/auth/pages/EmailResetPage.vue'),
+    },
+    {
       path: '/auth/kakao/callback',
       name: 'auth-kakao-callback',
       component: () => import('@/features/auth/pages/KakaoCallbackPage.vue'),

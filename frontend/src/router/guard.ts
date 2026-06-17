@@ -8,6 +8,7 @@ const PUBLIC_ROUTES = new Set([
   'auth-login',
   'auth-signup',
   'auth-forgot',
+  'auth-reset',
   'auth-kakao-callback',
 ])
 
