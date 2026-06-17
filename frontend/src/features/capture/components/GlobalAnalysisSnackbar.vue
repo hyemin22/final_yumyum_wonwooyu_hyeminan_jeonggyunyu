@@ -59,7 +59,7 @@ function openResult() {
   <Transition name="snackbar-fade">
     <div
       v-if="state !== 'idle'"
-      class="fixed inset-x-0 z-50 px-4 pt-2"
+      class="fixed inset-x-0 z-[var(--z-snackbar)] px-4 pt-2"
       :class="
         overTabbar
           ? 'bottom-[calc(var(--tabbar-height)+max(var(--safe-area-bottom),8px))] pb-4'
