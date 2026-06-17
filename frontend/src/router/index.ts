@@ -106,6 +106,13 @@ const router = createRouter({
       // 푸시/백 페이지: 셸 헤더(뒤로 + 제목). 탭바 없음. back=router.back().
       meta: { chrome: true, variant: 'back', title: '저장한 레시피' },
     },
+    {
+      path: '/me/settings',
+      name: 'me-settings',
+      component: () => import('@/features/me/pages/SettingsHubPage.vue'),
+      // 푸시/백 페이지: 셸 헤더(뒤로 + 제목). 탭바 없음. back=router.back().
+      meta: { chrome: true, variant: 'back', title: '설정' },
+    },
   ],
 })
 

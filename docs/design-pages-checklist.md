@@ -10,7 +10,7 @@
 - 페이지 PR 시 [_followup.md 우선순위 인덱스](design-pages-spec/_followup.md#우선순위-인덱스)에서 트리거 걸린 횡단 작업(http 배선·zod·폴링 등)을 확인한다.
 - 작업 순서는 [flowchart.md](flowchart.md)의 흐름 단위로 묶어 진행(수직 슬라이스). 흐름의 마지막 페이지 PR에서 해당 spec QA TODO에 cross-page 항목(상태 전달·뒤로가기·실패 시 중단)을 채워 흐름 QA를 수행한다.
 
-**진척: 19 / 51**
+**진척: 20 / 51**
 
 ---
 
@@ -46,10 +46,10 @@
 - [x] [└ 분석 결과 수정](design-pages-spec/capture.md#photoAnalysisEdit) — `capture/components/PhotoAnalysisEditV1.vue` · `/meals/:id` (편집 모드 토글) · 배선 ✅
 - [x] [└└ 음식 추가 (검색)](design-pages-spec/capture.md#foodAdd) — `capture/components/FoodAddSheet.vue` · BottomSheet · 배선 ✅
 
-## 마이 (2 / 24)
+## 마이 (3 / 24)
 
 - [x] [월간 통계](design-pages-spec/my.md#mypage) — `me/pages/MyHubPage.vue` · `/me` · 배선 부분 ✅ (마이 허브 셸·진입 동선 / 월간통계 본구현은 `/summaries` 미구현으로 준비중)
-- [ ] [└ 설정](design-pages-spec/my.md#settings) — _planned_
+- [x] [└ 설정](design-pages-spec/my.md#settings) — `me/pages/SettingsHubPage.vue` · `/me/settings` · 배선 ✅
 - [ ] [└└ 설정 · 프로필 편집](design-pages-spec/my.md#setAccount) — _planned_
 - [ ] [└└ 설정 · 비밀번호 변경](design-pages-spec/my.md#setPassword) — _planned_
 - [ ] [└└ 설정 · 연결된 계정](design-pages-spec/my.md#setLinked) — _planned_
