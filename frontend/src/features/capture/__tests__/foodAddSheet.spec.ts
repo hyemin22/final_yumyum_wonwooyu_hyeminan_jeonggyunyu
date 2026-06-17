@@ -70,9 +70,8 @@ describe('FoodAddSheet — 검색', () => {
   it('검색어 입력(300ms 디바운스) → GET /foods/search → 결과 목록 표시', async () => {
     let calls = 0
     server.use(
-      http.get(`${BASE}/foods/search`, ({ request }) => {
+      http.get(`${BASE}/foods/search`, () => {
         calls++
-        const q = new URL(request.url).searchParams.get('q')
         return HttpResponse.json({
           items: [
             { id: 1, name: '닭가슴살', brand: null, kcal: 110, carb_g: 0, protein_g: 23, fat_g: 1 },

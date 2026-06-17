@@ -117,7 +117,7 @@ onBeforeUnmount(() => setOpen(false))
       <div
         v-if="open"
         aria-hidden="true"
-        class="fixed inset-0 z-50 bg-[var(--color-bg-overlay)]"
+        class="fixed inset-0 z-[var(--z-modal)] bg-[var(--color-bg-overlay)]"
         @click="closeOnBackdrop && emit('close')"
       />
     </Transition>
@@ -134,7 +134,7 @@ onBeforeUnmount(() => setOpen(false))
         aria-modal="true"
         :aria-label="title"
         :class="[
-          'fixed inset-x-0 bottom-0 z-50 flex flex-col rounded-t-[var(--radius-lg)] bg-[var(--color-bg-surface)] shadow-[var(--shadow-md)]',
+          'fixed inset-x-0 bottom-0 z-[var(--z-modal)] flex flex-col rounded-t-[var(--radius-lg)] bg-[var(--color-bg-surface)] shadow-[var(--shadow-md)]',
           sizeClass[size],
         ]"
         @click.stop
