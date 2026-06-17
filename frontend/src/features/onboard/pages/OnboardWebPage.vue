@@ -4,7 +4,7 @@
  * 1. 닉네임
  * 2. 신체정보 (키/체중/목표체중)
  * 3. 목표 칼로리·탄단지 (preview로 prefill, hasUserEdited로 덮어쓰기 방지)
- * 제출: PATCH /me → PATCH /me/body → POST /me/goal/preview → PUT /me/goal → POST /me/onboarding/complete
+ * 제출: PATCH /me → PATCH /me/body → PUT /me/goal → POST /me/onboarding/complete
  */
 import { ref, computed, watch, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
@@ -55,13 +55,21 @@ const bodyValid = computed(
 )
 
 let previewTimer: ReturnType<typeof setTimeout> | null = null
+
+function cancelPreviewTimer() {
+  if (!previewTimer) return
+  clearTimeout(previewTimer)
+  previewTimer = null
+}
+
 watch(
   () => [heightCm.value, weightKg.value, targetWeightKg.value],
   () => {
-    if (!bodyValid.value || hasUserEdited.value) return
-    if (previewTimer) clearTimeout(previewTimer)
+    if (!bodyValid.value || hasUserEdited.value || submitting.value) return
+    cancelPreviewTimer()
     previewError.value = undefined
     previewTimer = setTimeout(async () => {
+      previewTimer = null
       previewLoading.value = true
       try {
         const { meService } = await import('@/features/me/api')
@@ -70,14 +78,16 @@ watch(
           weight_kg: Number(weightKg.value),
           target_weight_kg: Number(targetWeightKg.value),
         })
-        if (!hasUserEdited.value) {
+        if (!hasUserEdited.value && !submitting.value) {
           targetKcal.value = String(preview.target_kcal)
           carbPct.value = String(preview.macro_carb_pct)
           proteinPct.value = String(preview.macro_protein_pct)
           fatPct.value = String(preview.macro_fat_pct)
         }
       } catch {
-        previewError.value = 'AI 추천값을 불러오지 못했어요. 직접 입력해주세요.'
+        if (!submitting.value) {
+          previewError.value = 'AI 추천값을 불러오지 못했어요. 직접 입력해주세요.'
+        }
       } finally {
         previewLoading.value = false
       }
@@ -87,11 +97,10 @@ watch(
 
 function onGoalInput() {
   hasUserEdited.value = true
+  cancelPreviewTimer()
 }
 
-onUnmounted(() => {
-  if (previewTimer) clearTimeout(previewTimer)
-})
+onUnmounted(cancelPreviewTimer)
 
 // ── 제출
 const submitting = ref(false)
@@ -111,6 +120,7 @@ const canSubmit = computed(() => {
 
 async function onSubmit() {
   if (!canSubmit.value) return
+  cancelPreviewTimer()
   formError.value = undefined
   submitting.value = true
   try {
