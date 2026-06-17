@@ -36,6 +36,11 @@ export interface PatchMeBody {
   avatar_url?: string
 }
 
+/** POST /me/avatar 응답 — 서버가 S3 키 저장 후 60분짜리 표시용 presigned URL을 반환 */
+export interface AvatarResponse {
+  url: string
+}
+
 export interface PatchBodyBody {
   height_cm?: number
   weight_kg?: number

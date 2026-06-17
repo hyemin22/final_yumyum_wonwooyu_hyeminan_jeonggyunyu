@@ -1,6 +1,7 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { useMeStore } from '../store'
+import { meService } from '../api'
 import { server } from '@/mocks/server'
 import { http, HttpResponse } from 'msw'
 
@@ -49,6 +50,21 @@ describe('meStore', () => {
 
     expect(captured).toEqual({ nickname: '새닉' })
     expect(store.nickname).toBe('새닉')
+  })
+
+  it('uploadAvatar()가 postAvatar(file)을 호출하고 응답 url을 avatarUrl에 설정한다', async () => {
+    // multipart 본문은 jsdom/undici에서 request.formData() 파싱이 불안정 → 서비스 레이어를 mock.
+    const spy = vi
+      .spyOn(meService, 'postAvatar')
+      .mockResolvedValue({ url: 'https://s3.example/avatar.jpg?presigned' })
+
+    const store = useMeStore()
+    const file = new File(['x'], 'avatar.jpg', { type: 'image/jpeg' })
+    await store.uploadAvatar(file)
+
+    expect(spy).toHaveBeenCalledWith(file)
+    expect(store.avatarUrl).toBe('https://s3.example/avatar.jpg?presigned')
+    spy.mockRestore()
   })
 
   it('updateBody()가 PATCH /me/body를 호출하고 state를 머지한다', async () => {
