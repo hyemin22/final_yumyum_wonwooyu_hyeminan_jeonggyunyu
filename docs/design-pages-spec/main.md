@@ -112,7 +112,7 @@
 - **transitions**:
   - ↔ [detailChapter](#detailChapter) · [detailNutrition](#detailNutrition) — 동일 화면 내 서브 탭(로컬 상태, 라우트 아님 — B2-3 가이드)
   - ← [feed](#feed) / [feedSearch](#feedSearch) — 뒤로 가기
-- **behavior**: 영상 플레이어(youtube-nocookie embed, `src` 교체 방식 seek — IFrame API 미사용, 잦은 seek UX가 필요해지면 전환 검토) + 탭 3종(레시피·따라 만들기·영양). 저장 토글 → `POST/DELETE /recipes/{id}/save` 응답(`is_saved`·`save_count`)으로 상태 갱신, 요청 중 중복 클릭 가드. "YouTube에서 보기" 외부 링크 상시 표기(임베드 불가 영상 fallback). _챗봇 진입 버튼은 chatbot 페이지 PR에서 추가._
+- **behavior**: 영상 플레이어(youtube-nocookie embed, `src` 교체 방식 seek — IFrame API 미사용, 잦은 seek UX가 필요해지면 전환 검토) + 탭 3종(레시피·따라 만들기·영양). 저장 토글 → `POST/DELETE /recipes/{id}/save` 응답(`is_saved`·`save_count`)으로 상태 갱신, 요청 중 중복 클릭 가드. "YouTube에서 보기" 외부 링크 상시 표기(임베드 불가 영상 fallback). 챗봇 진입은 우하단 FAB → `/recipes/:id/chat`.
 - **QA TODO**:
   - 404·서버 오류 ✅ — "찾을 수 없어요"(피드 복귀) / "불러오지 못했습니다"(다시 시도) 분기
   - 비정상 id ✅ — `/recipes/foo` 같은 비숫자 id는 API 호출 없이 404 동급 처리
@@ -160,7 +160,13 @@
 - **prototype label**: └ 츄츄츄 챗봇
 - **app component**: `ChatbotV1`
 - **web component**: `ChatbotWebV1`
-- **vue file**: _planned_
-- **route**: _planned_
-- **behavior**: 메시지 입력 + AI 응답 스트리밍. 상태: 입력중/응답중/오류/재시도.
-- **QA TODO**: (페이지 PR 에서 채움)
+- **vue file**: `frontend/src/features/chatbot/pages/ChatbotPage.vue` ✅
+- **route**: `/recipes/:id/chat`
+- **behavior**: 메시지 입력 + AI 응답(**단건 동기 JSON** — 백엔드 스트리밍 미구현, 토큰 스트리밍은 범위 외). 상태: 입력중/응답 대기중(타이핑 인디케이터)/오류/재시도. 세션은 (user,recipe) get-or-create, 내역은 cursor로 과거를 위로 로드. 진입은 상세 화면 우하단 FAB.
+- **QA TODO**:
+  - 빈 세션 ✅ — "이 레시피에 대해 무엇이든 물어보세요" 빈 상태
+  - 로딩/에러 ✅ — 초기 진입 로딩 / 세션·내역 실패 시 "다시 시도"
+  - 길이 제한 ✅ — content 2000자 초과·공백 전송 차단(백엔드 `@Size(max=2000)` 일치), 입력기 카운터
+  - 전송 실패 ✅ — 502/네트워크 시 메시지 failed 표시 + 재시도(백엔드 미저장 → 중복 없음), 409(처리중) 분류
+  - 동시 전송 ✅ — 전송 중 입력기 비활성(single-flight, 409 사전 차단)
+  - 세션 복원 ✅ — 재진입 시 대화 내역 복원, recipeId 전환 시 교차 세션 격리(통합 테스트)

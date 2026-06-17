@@ -4,11 +4,11 @@
  *
  * 명세(main.md#detail): 영상 플레이어 + 탭 3종(레시피·따라 만들기·영양) + 저장 토글.
  * 탭은 동일 화면 내 서브 탭(flowchart) — 라우트가 아닌 로컬 상태(B2-3 가이드).
- * 챕터는 탭 첫 진입 시 lazy 로드. 챗봇 진입은 chatbot 페이지 PR에서 추가.
+ * 챕터는 탭 첫 진입 시 lazy 로드. 챗봇 진입은 우하단 FAB → /recipes/:id/chat.
  */
 import { ref, watch, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { Button } from '@/shared/design-system'
+import { Button, Fab } from '@/shared/design-system'
 import { useAppHeader } from '@/shared/composables/useAppHeader'
 import { isApiError } from '@/shared/services/http'
 import { recipeService, type RecipeChapter, type RecipeDetail } from '../api'
@@ -251,6 +251,22 @@ watch(
             @seek="(sec) => (startSec = sec)"
           />
           <DetailNutritionTab v-else :nutrition="detail.nutrition" />
+        </div>
+
+        <!-- 챗봇 진입: 콘텐츠 위에 떠 있는 우하단 FAB → /recipes/:id/chat.
+             GlobalAnalysisSnackbar 와 동일하게 full-width fixed + max-w-screen-md 정렬로
+             데스크톱(중앙 정렬 본문)에서도 본문 우측 가장자리에 맞춘다. -->
+        <div class="fixed inset-x-0 bottom-0 z-50 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <div class="mx-auto flex max-w-screen-md justify-end">
+            <Fab
+              variant="brand"
+              size="lg"
+              :ariaLabel="'레시피 챗봇 열기'"
+              @click="router.push({ name: 'recipe-chat', params: { id } })"
+            >
+              💬
+            </Fab>
+          </div>
         </div>
       </template>
   </main>

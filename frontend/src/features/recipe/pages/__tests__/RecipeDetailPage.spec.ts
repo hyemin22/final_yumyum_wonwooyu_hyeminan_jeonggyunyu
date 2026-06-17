@@ -50,6 +50,7 @@ function makeRouter() {
     routes: [
       { path: '/feed', name: 'feed', component: { template: '<div/>' } },
       { path: '/recipes/:id', name: 'recipe-detail', component: RecipeDetailPage, props: true },
+      { path: '/recipes/:id/chat', name: 'recipe-chat', component: { template: '<div/>' }, props: true },
     ],
   })
 }
@@ -91,6 +92,20 @@ describe('RecipeDetailPage', () => {
     expect(wrapper.text()).toContain('88g')
     expect(wrapper.text()).toContain('14g')
     expect(wrapper.text()).toContain('10g')
+  })
+
+  it('FAB 클릭 시 해당 레시피의 챗봇 라우트로 이동한다', async () => {
+    server.use(http.get(`${BASE}/recipes/9`, () => HttpResponse.json(DETAIL)))
+
+    const router = makeRouter()
+    const wrapper = await mountDetail(router, pinia)
+
+    const fab = wrapper.findAll('button').find((b) => b.attributes('aria-label') === '레시피 챗봇 열기')
+    await fab!.trigger('click')
+    await flush()
+
+    expect(router.currentRoute.value.name).toBe('recipe-chat')
+    expect(router.currentRoute.value.params.id).toBe('9')
   })
 
   it('저장 토글 — POST 후 응답으로 is_saved·save_count를 반영하고, 재클릭 시 DELETE한다', async () => {

@@ -93,6 +93,14 @@ const router = createRouter({
       meta: { chrome: true, variant: 'back', title: '레시피 상세' },
     },
     {
+      path: '/recipes/:id/chat',
+      name: 'recipe-chat',
+      component: () => import('@/features/chatbot/pages/ChatbotPage.vue'),
+      props: true,
+      // 푸시/백 페이지: 셸 헤더(뒤로 + 제목). 탭바 없음. back=router.back().
+      meta: { chrome: true, variant: 'back', title: '츄츄츄' },
+    },
+    {
       path: '/me',
       name: 'me',
       component: () => import('@/features/me/pages/MyHubPage.vue'),
