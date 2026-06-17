@@ -58,24 +58,7 @@ function fmt(v: number | null): string {
 </script>
 
 <template>
-  <div class="flex min-h-dvh flex-col bg-[var(--color-bg)]">
-    <header
-      class="sticky top-0 z-10 flex items-center gap-3 border-b border-[var(--color-border)] bg-[var(--color-bg-surface)] px-5 py-3"
-    >
-      <button
-        type="button"
-        aria-label="홈으로"
-        class="grid size-9 place-items-center rounded-full bg-[var(--color-bg-muted)] text-[color:var(--color-text-soft)]"
-        @click="router.push('/home')"
-      >
-        ←
-      </button>
-      <h1 class="text-[length:var(--font-size-h1)] font-extrabold text-[color:var(--color-text)]">
-        분석 결과
-      </h1>
-    </header>
-
-    <main class="w-full flex-1 px-5 pt-4 pb-28 md:mx-auto md:max-w-screen-xl md:px-8">
+  <main class="w-full bg-[var(--color-bg)] px-5 pt-4 pb-8 md:mx-auto md:max-w-screen-xl md:px-8">
       <!-- 로딩·에러·비완료 상태 피드백 -->
       <div aria-live="polite">
         <p
@@ -253,6 +236,5 @@ function fmt(v: number | null): string {
           </Button>
         </div>
       </template>
-    </main>
-  </div>
+  </main>
 </template>

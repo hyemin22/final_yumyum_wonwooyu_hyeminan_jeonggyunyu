@@ -8,7 +8,7 @@
  * 준비중 영역(주간 추세·저녁 추천·최근 7일)은 mock 초기값 유지 + 배지 표시.
  */
 import { useRouter } from 'vue-router'
-import { Card, Fab, TabBar } from '@/shared/design-system'
+import { Card } from '@/shared/design-system'
 import { useHome } from '@/features/home/composables/useHome'
 
 const router = useRouter()
@@ -33,8 +33,8 @@ function macroPct(v: number, g: number) {
 
 <template>
   <!-- ─────────────────────────── 모바일 ─────────────────────────── -->
-  <div class="md:hidden flex min-h-dvh flex-col bg-[var(--color-bg)]">
-    <main class="flex-1 overflow-y-auto px-5 pt-6 pb-28">
+  <div class="md:hidden bg-[var(--color-bg)]">
+    <main class="px-5 pt-6">
       <p class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]">
         {{ headerLabel }}
       </p>
@@ -181,63 +181,11 @@ function macroPct(v: number, g: number) {
         </li>
       </ol>
     </main>
-
-    <TabBar active="home">
-      <template #fab>
-        <Fab variant="accent" size="lg" :ariaLabel="'끼니 기록'" @click="router.push('/capture')" />
-      </template>
-    </TabBar>
   </div>
 
   <!-- ─────────────────────────── 웹 ─────────────────────────── -->
-  <div class="hidden md:grid min-h-dvh grid-rows-[64px_1fr] bg-[var(--color-bg)]">
-    <header
-      class="z-10 flex items-center gap-6 border-b border-[var(--color-border)] bg-[var(--color-bg-surface)] px-8"
-    >
-      <div class="flex items-center gap-2">
-        <span
-          aria-hidden="true"
-          class="grid size-8 place-items-center rounded-[var(--radius-sm)] bg-[var(--color-brand)] font-extrabold text-[color:var(--color-text-on-brand)]"
-        >
-          n
-        </span>
-        <span class="text-[length:var(--font-size-body)] font-extrabold text-[color:var(--color-text)]">nyamnyam</span>
-      </div>
-      <nav class="flex gap-5 text-[length:var(--font-size-label)] font-semibold">
-        <RouterLink to="/home" class="text-[color:var(--color-brand-deep)]">홈</RouterLink>
-        <RouterLink to="/feed" class="text-[color:var(--color-text-soft)] hover:text-[color:var(--color-text)]">레시피</RouterLink>
-        <a class="text-[color:var(--color-text-soft)] hover:text-[color:var(--color-text)]">추천</a>
-      </nav>
-      <div
-        class="ml-4 flex flex-1 items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-bg-muted)] px-4 py-2 text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
-      >
-        <span aria-hidden="true">🔍</span>
-        <span>레시피 검색</span>
-      </div>
-      <div class="flex items-center gap-2">
-        <button
-          type="button"
-          class="rounded-[var(--radius-pill)] bg-[var(--color-accent)] px-3 py-2 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-on-accent)] shadow-[var(--shadow-accent)]"
-          @click="router.push('/capture')"
-        >
-          ＋ 끼니 기록
-        </button>
-        <button
-          type="button"
-          class="rounded-[var(--radius-pill)] border border-[var(--color-border)] px-3 py-2 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text)]"
-        >
-          ＋ 레시피 영상
-        </button>
-        <button
-          type="button"
-          class="rounded-[var(--radius-pill)] border border-[var(--color-border)] px-3 py-2 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text)]"
-        >
-          ✨ 스토리 만들기
-        </button>
-      </div>
-    </header>
-
-    <main class="overflow-y-auto px-8 py-8">
+  <div class="hidden md:block bg-[var(--color-bg)]">
+    <main class="px-8 py-8">
       <div class="mx-auto flex max-w-screen-xl flex-col gap-6">
         <section class="flex flex-col gap-1">
           <p class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]">

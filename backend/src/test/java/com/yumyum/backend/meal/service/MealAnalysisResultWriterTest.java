@@ -5,6 +5,7 @@ import com.yumyum.backend.meal.analyzer.MealAnalysisResult;
 import com.yumyum.backend.meal.domain.MealEntry;
 import com.yumyum.backend.meal.mapper.MealEntryMapper;
 import com.yumyum.backend.meal.mapper.MealFoodItemMapper;
+import com.yumyum.backend.statistics.service.SummaryAggregationService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -12,6 +13,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.*;
@@ -23,11 +25,15 @@ class MealAnalysisResultWriterTest {
 
     @Mock MealEntryMapper mealEntryMapper;
     @Mock MealFoodItemMapper mealFoodItemMapper;
+    @Mock SummaryAggregationService summaryAggregationService;
     @InjectMocks MealAnalysisResultWriter resultWriter;
 
+    // 분석 중인 테스트용 식사를 생성한다.
     private MealEntry mealEntry(long id) {
         MealEntry entry = new MealEntry();
         entry.setId(id);
+        entry.setUserId(1L);
+        entry.setEatenAt(LocalDateTime.of(2026, 6, 10, 12, 0));
         entry.setStatus("analyzing");
         return entry;
     }
@@ -45,6 +51,8 @@ class MealAnalysisResultWriterTest {
 
         verify(mealFoodItemMapper).insert(any());
         verify(mealEntryMapper).updateAnalysisResult(entry);
+        verify(summaryAggregationService).recalculateForDate(
+                1L, entry.getEatenAt().toLocalDate());
         assertThat(entry.getStatus()).isEqualTo("done");
         assertThat(entry.getKcal()).isEqualTo(350);
     }
@@ -60,6 +68,7 @@ class MealAnalysisResultWriterTest {
 
         verify(mealFoodItemMapper, never()).insert(any());
         verify(mealEntryMapper, never()).updateAnalysisResult(any());
+        verifyNoInteractions(summaryAggregationService);
     }
 
     @Test
@@ -68,5 +77,6 @@ class MealAnalysisResultWriterTest {
         resultWriter.markFailed(1L);
 
         verify(mealEntryMapper).updateStatus(1L, "failed");
+        verifyNoInteractions(summaryAggregationService);
     }
 }

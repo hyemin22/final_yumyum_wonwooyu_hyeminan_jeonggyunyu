@@ -70,7 +70,7 @@
 ### 마이 (24)
 | id | 라벨 | app | web | 구현 |
 |---|---|---|---|---|
-| `mypage` | 월간 통계 (마이 허브) | MyV1 | WebV4 | ☐ |
+| `mypage` | 월간 통계 (마이 허브) | MyV1 | WebV4 | ◐ 셸(통계 준비중) |
 | `settings` | └ 설정 | SettingsV1 | WebSettingsV1 | ☐ |
 | `setAccount` | └└ 프로필 편집 | SettingsAccountV1 | WebSettingsAccount | ☐ |
 | `setPassword` | └└ 비밀번호 변경 | SettingsPasswordV1 | WebSettingsPassword | ☐ |
@@ -123,12 +123,12 @@
 
 | # | 항목 | 프로토타입 | 현재 구현 | 영향 |
 |---|---|---|---|---|
-| 1 | **전역 헤더 고정** | 모든 앱/웹 화면 상단 헤더 고정 | 공유 레이아웃 없음(`App.vue` = RouterView+스낵바). 헤더 인라인 제각각: Feed/Detail/Saved/Search=`sticky`, Home(웹)=`grid-row`(비고정), `CaptureStep1Page`=**static(스크롤 시 사라짐)**, auth/onboard=없음 | 전 페이지 → **이슈 1** |
-| 2 | **하단 탭바 일관성** | 탑레벨 4탭 + 중앙 카메라 FAB, 항상 노출 | `TabBar.vue` 가 Home/Feed 에만 포함, `fixed` 위치 제각각 | home, feed (+미구현 추천/마이) |
-| 3 | **웹 상단 헤더 고정** | 로고+nav+검색+액션+아바타 고정 바 | `HomePage.vue` 웹 분기에서 `grid-rows-[64px_1fr]` 헤더(비고정), 페이지마다 재선언 | 전 웹 페이지 |
-| 4 | **마이 허브 진입** | 아바타 → 마이 허브(`mypage`) | 마이 허브 미구현, `/me/saved` 직접 URL 진입만 | saved |
+| 1 | **전역 헤더 고정** | 모든 앱/웹 화면 상단 헤더 고정 | ✅ 해소(#9): 공유 `AppLayout`/`AppHeader` 도입 — 라우트 `meta` 기반 크롬으로 상주 헤더 고정. 앱/웹 페이지 전부 마이그레이션, auth/onboard 만 bare 유지(인라인 제각각 헤더 제거) | ✅ |
+| 2 | **하단 탭바 일관성** | 탑레벨 4탭 + 중앙 카메라 FAB, 항상 노출 | ✅ 해소(#9): 상주 `TabBar` 가 셸 소유로 `fixed bottom-0`(`z-tabbar`) 고정 — `meta.tab`(home/feed/mypage) 라우트에서 일관 노출 | ✅ |
+| 3 | **웹 상단 헤더 고정** | 로고+nav+검색+액션+아바타 고정 바 | ✅ 해소(#9): 공유 `AppHeader` 웹 변형이 셸에서 고정 바를 단일 선언 — 페이지별 `grid-rows-[64px_1fr]` 재선언 제거 | ✅ |
+| 4 | **마이 허브 진입** | 아바타 → 마이 허브(`mypage`) | ✅ 해소(#5): 마이 허브(`/me`) 구현 — 웹 헤더 우측 아바타·모바일 TabBar 마이 탭 진입. (통계 본구현은 `/summaries` 미구현으로 준비중) | ✅ |
 
-> 1·2·3 은 동일 근본 원인(**공유 레이아웃 부재**)이라 이슈 1(전역 헤더/레이아웃)에서 함께 해소한다.
+> 1·2·3 은 동일 근본 원인(**공유 레이아웃 부재**)이었고, 이슈 #9(전역 헤더/레이아웃 — 공유 `AppLayout`/`AppHeader` 도입)에서 함께 해소했다.
 
 ## 6. 앱/웹 페이지 추출·반영 방법 (제안)
 
@@ -142,6 +142,6 @@
 
 ## 7. 관련 이슈
 
-- **#9** — 전역 헤더 항상 고정(공유 AppLayout 도입). mismatch §5 #1·#2·#3 해소.
+- **#9** ✅ — 전역 헤더 항상 고정(공유 `AppLayout`/`AppHeader` 도입, 라우트 `meta` 기반 크롬, 앱/웹 페이지 전부 마이그레이션, auth/onboard bare 유지). mismatch §5 #1·#2·#3 해소.
 - **#10** — 프로토타입(f5-standalone) UI 정합성 정렬(에픽, 본 문서 §5 기반). #9·#5 를 하위로 포함.
 - 관련 기존: **#5** 마이 허브 shell + `/me` 헤더·탭 네비(mismatch §5 #4).

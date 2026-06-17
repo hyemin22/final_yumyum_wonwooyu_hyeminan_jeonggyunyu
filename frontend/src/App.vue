@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { RouterView } from 'vue-router'
+import AppLayout from '@/layouts/AppLayout.vue'
 import GlobalAnalysisSnackbar from '@/features/capture/components/GlobalAnalysisSnackbar.vue'
 </script>
 
 <template>
-  <RouterView />
+  <AppLayout />
   <GlobalAnalysisSnackbar />
 </template>
