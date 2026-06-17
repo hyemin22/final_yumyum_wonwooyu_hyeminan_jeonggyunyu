@@ -52,6 +52,7 @@ const failureText: Record<string, string> = {
 function openResult() {
   if (id.value == null) return
   router.push(`/meals/${id.value}`)
+  reset()
 }
 </script>
 
