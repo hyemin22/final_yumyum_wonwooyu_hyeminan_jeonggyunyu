@@ -17,6 +17,11 @@ export interface KakaoLoginBody {
   redirect_uri: string
 }
 
+export interface ChangePasswordBody {
+  current_password: string
+  new_password: string
+}
+
 export const authService = {
   postEmailSignup: (body: EmailSignupBody) =>
     http.post<AuthResponse>('/auth/email/signup', body).then((r) => r.data),
@@ -24,4 +29,6 @@ export const authService = {
     http.post<AuthResponse>('/auth/email/login', body).then((r) => r.data),
   postKakaoLogin: (body: KakaoLoginBody) =>
     http.post<AuthResponse>('/auth/kakao', body).then((r) => r.data),
+  postChangePassword: (body: ChangePasswordBody) =>
+    http.post<void>('/auth/password/change', body).then((r) => r.data),
 }
