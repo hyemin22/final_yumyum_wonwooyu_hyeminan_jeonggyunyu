@@ -11,6 +11,8 @@ export interface DbUser {
   macro_protein_pct: number | null
   macro_fat_pct: number | null
   is_onboarded: boolean
+  /** 현재 비밀번호 — POST /auth/password/change 검증용(알려진 기본값) */
+  password: string
 }
 
 const DEFAULT_USER: DbUser = {
@@ -25,6 +27,7 @@ const DEFAULT_USER: DbUser = {
   macro_protein_pct: null,
   macro_fat_pct: null,
   is_onboarded: false,
+  password: 'password123',
 }
 
 export let currentUser: DbUser = { ...DEFAULT_USER }

@@ -11,14 +11,17 @@
  * meta 가 모두 unset(오늘의 모든 실 라우트)이면 wrapper div + RouterView 만 렌더 →
  * bare <RouterView/> 와 구조적으로 동일(가시 변화 0).
  */
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter, RouterView } from 'vue-router'
-import { TabBar, Fab } from '@/shared/design-system'
+import { BottomSheet, TabBar, Fab } from '@/shared/design-system'
 import AppHeader from '@/shared/design-system/AppHeader.vue'
 import { provideAppHeader } from '@/shared/composables/useAppHeader'
+import { useDeviceLayout } from '@/shared/composables/useDeviceLayout'
 
 const route = useRoute()
 const router = useRouter()
+const fabPickerOpen = ref(false)
+const { isDesktop } = useDeviceLayout()
 
 // useAppHeader provider 를 셸에 구성 — 안에서는 실 provider, 밖에서는 noop 으로 해석.
 const appHeader = provideAppHeader()
@@ -42,8 +45,20 @@ const contentClass = computed(() =>
 // 라우트 변경 시 헤더 동적 상태 초기화 — 페이지 간 stale title/action 누수 방지.
 watch(
   () => route.fullPath,
-  () => appHeader.reset(),
+  () => {
+    appHeader.reset()
+    fabPickerOpen.value = false
+  },
 )
+
+watch(isDesktop, (desktop) => {
+  if (desktop) fabPickerOpen.value = false
+})
+
+function goToCapture() {
+  fabPickerOpen.value = false
+  router.push('/capture')
+}
 </script>
 
 <template>
@@ -62,9 +77,41 @@ watch(
     >
       <TabBar :active="tabBarActive">
         <template #fab>
-          <Fab variant="accent" size="lg" :ariaLabel="'끼니 기록'" @click="router.push('/capture')" />
+          <Fab
+            variant="accent"
+            size="lg"
+            :ariaLabel="'기록 메뉴 열기'"
+            @click="fabPickerOpen = true"
+          />
         </template>
       </TabBar>
     </div>
+
+    <BottomSheet
+      :open="fabPickerOpen"
+      title="무엇을 만들까요?"
+      size="sm"
+      @close="fabPickerOpen = false"
+    >
+      <div class="flex flex-col gap-3">
+        <button
+          type="button"
+          class="flex min-h-14 w-full items-center justify-between rounded-[var(--radius-md)] bg-[var(--color-accent)] px-4 py-3 text-left font-bold text-[color:var(--color-text-on-accent)] transition-colors hover:bg-[var(--color-accent-hover)] focus-visible:outline-none focus-visible:shadow-[var(--ring-brand)]"
+          @click="goToCapture"
+        >
+          <span>끼니 기록</span>
+          <span aria-hidden="true">＋</span>
+        </button>
+
+        <button
+          type="button"
+          disabled
+          class="flex min-h-14 w-full cursor-not-allowed items-center justify-between rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg-muted)] px-4 py-3 text-left font-semibold text-[color:var(--color-text-muted)] opacity-70"
+        >
+          <span>스토리 만들기</span>
+          <span class="text-[length:var(--font-size-caption)]">준비 중</span>
+        </button>
+      </div>
+    </BottomSheet>
   </div>
 </template>

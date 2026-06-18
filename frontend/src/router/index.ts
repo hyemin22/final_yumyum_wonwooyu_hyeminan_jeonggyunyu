@@ -24,6 +24,16 @@ const router = createRouter({
       component: () => import('@/features/auth/pages/EmailSignupPage.vue'),
     },
     {
+      path: '/auth/forgot',
+      name: 'auth-forgot',
+      component: () => import('@/features/auth/pages/EmailForgotPage.vue'),
+    },
+    {
+      path: '/auth/reset',
+      name: 'auth-reset',
+      component: () => import('@/features/auth/pages/EmailResetPage.vue'),
+    },
+    {
       path: '/auth/kakao/callback',
       name: 'auth-kakao-callback',
       component: () => import('@/features/auth/pages/KakaoCallbackPage.vue'),
@@ -134,6 +144,13 @@ const router = createRouter({
       component: () => import('@/features/me/pages/GoalSettingsPage.vue'),
       // 푸시/백 페이지: 셸 헤더(뒤로 + 제목). 탭바 없음. back=router.back().
       meta: { chrome: true, variant: 'back', title: '목표 다시 설정' },
+    },
+    {
+      path: '/me/settings/password',
+      name: 'me-settings-password',
+      component: () => import('@/features/me/pages/PasswordSettingsPage.vue'),
+      // 푸시/백 페이지: 셸 헤더(뒤로 + 제목). 탭바 없음. back=router.back().
+      meta: { chrome: true, variant: 'back', title: '비밀번호 변경' },
     },
   ],
 })

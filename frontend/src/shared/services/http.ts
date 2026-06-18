@@ -117,6 +117,8 @@ const PUBLIC_AUTH_PATHS = new Set([
   '/auth/email/login',
   '/auth/token/refresh',
   '/auth/kakao',
+  '/auth/password/forgot',
+  '/auth/password/reset',
 ])
 
 /** 동시 401 N건이 refresh를 1회만 발생시키도록 모듈 레벨에서 공유하는 promise */
