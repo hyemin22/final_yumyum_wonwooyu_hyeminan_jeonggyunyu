@@ -249,7 +249,7 @@ CREATE TABLE chat_session (
     recipe_id  BIGINT    NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_chatsession_user   FOREIGN KEY (user_id)   REFERENCES users(id) ON DELETE CASCADE,
-    CONSTRAINT fk_chatsession_recipe FOREIGN KEY (recipe_id) REFERENCES recipe(id),
+    CONSTRAINT fk_chatsession_recipe FOREIGN KEY (recipe_id) REFERENCES recipe(id) ON DELETE CASCADE,
     CONSTRAINT uk_chatsession_user_recipe UNIQUE (user_id, recipe_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
