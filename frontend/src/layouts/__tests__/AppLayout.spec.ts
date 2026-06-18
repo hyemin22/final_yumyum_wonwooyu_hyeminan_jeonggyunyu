@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { setActivePinia, createPinia, type Pinia } from 'pinia'
 import { createRouter, createMemoryHistory, type Router } from 'vue-router'
 import { defineComponent, h } from 'vue'
@@ -61,7 +61,12 @@ function makeRouter(): Router {
 async function mountLayout(router: Router, pinia: Pinia, path = '/plain') {
   await router.push(path)
   await router.isReady()
-  const wrapper = mount(AppLayout, { global: { plugins: [router, pinia] } })
+  const wrapper = mount(AppLayout, {
+    global: {
+      plugins: [router, pinia],
+      stubs: { Teleport: true },
+    },
+  })
   await wrapper.vm.$nextTick()
   return wrapper
 }
@@ -185,5 +190,42 @@ describe('AppLayout', () => {
     await router.push('/plain')
     await wrapper.vm.$nextTick()
     expect(wrapper.find('[role="tablist"]').exists()).toBe(false)
+  })
+
+  it('FAB을 누르면 기록 선택 시트와 두 액션을 노출한다', async () => {
+    const wrapper = await mountLayout(makeRouter(), pinia, '/a')
+
+    await wrapper.get('button[aria-label="기록 메뉴 열기"]').trigger('click')
+
+    const dialog = wrapper.get('[role="dialog"]')
+    expect(dialog.text()).toContain('무엇을 만들까요?')
+    expect(dialog.get('button:not([disabled])').text()).toContain('끼니 기록')
+    expect(dialog.get('button[disabled]').text()).toContain('스토리 만들기')
+    expect(dialog.get('button[disabled]').text()).toContain('준비 중')
+  })
+
+  it('끼니 기록을 선택하면 시트를 닫고 /capture 로 이동한다', async () => {
+    const router = makeRouter()
+    const wrapper = await mountLayout(router, pinia, '/a')
+
+    await wrapper.get('button[aria-label="기록 메뉴 열기"]').trigger('click')
+    await wrapper.get('[role="dialog"] button:not([disabled])').trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.path).toBe('/capture')
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+  })
+
+  it('선택 시트가 열린 상태에서 라우트가 바뀌면 시트를 닫는다', async () => {
+    const router = makeRouter()
+    const wrapper = await mountLayout(router, pinia, '/a')
+
+    await wrapper.get('button[aria-label="기록 메뉴 열기"]').trigger('click')
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(true)
+
+    await router.push('/b')
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
   })
 })
