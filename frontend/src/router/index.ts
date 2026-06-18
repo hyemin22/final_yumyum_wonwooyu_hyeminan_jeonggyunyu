@@ -145,6 +145,13 @@ const router = createRouter({
       // 푸시/백 페이지: 셸 헤더(뒤로 + 제목). 탭바 없음. back=router.back().
       meta: { chrome: true, variant: 'back', title: '목표 다시 설정' },
     },
+    {
+      path: '/me/settings/password',
+      name: 'me-settings-password',
+      component: () => import('@/features/me/pages/PasswordSettingsPage.vue'),
+      // 푸시/백 페이지: 셸 헤더(뒤로 + 제목). 탭바 없음. back=router.back().
+      meta: { chrome: true, variant: 'back', title: '비밀번호 변경' },
+    },
   ],
 })
 
