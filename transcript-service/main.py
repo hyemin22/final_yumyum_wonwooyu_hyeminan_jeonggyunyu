@@ -16,12 +16,27 @@ from youtube_transcript_api._errors import (
     VideoUnavailable,
 )
 import re
+from urllib.parse import urlparse
 
 app = FastAPI(title="YouTube Transcript Service")
 
+ALLOWED_HOSTS = {"youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"}
+
 
 def extract_video_id(url: str) -> str | None:
-    """유튜브 URL에서 video_id를 추출한다."""
+    """유튜브 URL을 검증하고 video_id를 추출한다.
+
+    SSRF 방지: https + 허용된 유튜브 호스트가 아니면 거부한다.
+    이 검증을 통과하지 못하면 yt-dlp/자막 조회 어디에도 원본 url을 넘기지 않는다.
+    """
+    try:
+        parsed = urlparse(url)
+    except ValueError:
+        return None
+
+    if parsed.scheme != "https" or parsed.hostname not in ALLOWED_HOSTS:
+        return None
+
     patterns = [
         r"(?:v=|youtu\.be/|/embed/|/shorts/)([A-Za-z0-9_-]{11})",
     ]
@@ -67,10 +82,16 @@ def get_transcript(video_id: str) -> str:
 
 
 @app.get("/extract")
-async def extract(url: str = Query(..., description="유튜브 영상 URL")):
+def extract(url: str = Query(..., description="유튜브 영상 URL")):
+    # def(동기) 핸들러 — FastAPI가 스레드풀에서 실행해, 이 안의 yt_dlp/자막 조회
+    # 블로킹 호출이 asyncio 이벤트 루프(다른 요청·/health)를 막지 않게 한다.
     video_id = extract_video_id(url)
     if not video_id:
         return JSONResponse(status_code=422, content={"reason": "invalid_url"})
+
+    # SSRF 방지: 이후 모든 외부 요청(yt-dlp)은 검증된 video_id로 재구성한
+    # 정규화 URL만 사용한다 — 사용자가 보낸 원본 url 문자열은 더 이상 쓰지 않는다.
+    canonical_url = f"https://www.youtube.com/watch?v={video_id}"
 
     try:
         transcript_text = get_transcript(video_id)
@@ -83,7 +104,7 @@ async def extract(url: str = Query(..., description="유튜브 영상 URL")):
         return JSONResponse(status_code=502, content={"detail": str(e)})
 
     try:
-        meta = get_metadata(url)
+        meta = get_metadata(canonical_url)
     except Exception as e:
         # 메타 실패는 자막이 있으면 빈 값으로 허용
         meta = {"title": "", "thumbnail_url": None, "duration_sec": None}
