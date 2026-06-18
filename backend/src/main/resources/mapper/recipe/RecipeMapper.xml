@@ -513,6 +513,14 @@
         WHERE id = #{recipeId}
     </update>
 
+    <!-- 일정 시간 이상 processing에 머문 레시피를 failed로 일괄 처리한다 (워커 유실 복구) -->
+    <update id="failStaleProcessingRecipes">
+        UPDATE recipe
+        SET status = 'failed'
+        WHERE status = 'processing'
+          AND created_at &lt; DATE_SUB(NOW(), INTERVAL #{thresholdMinutes} MINUTE)
+    </update>
+
     <!-- 동일 source_url의 레시피가 이미 존재하는지 확인한다 -->
     <select id="existsBySourceUrl" resultType="boolean">
         SELECT EXISTS (

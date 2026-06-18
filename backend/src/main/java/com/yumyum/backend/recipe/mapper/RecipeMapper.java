@@ -110,4 +110,7 @@ public interface RecipeMapper {
 
     // import 완료 후 메타·영양 정보를 일괄 갱신한다.
     void updateRecipeImportResult(Recipe recipe);
+
+    // 서버 재시작 등으로 워커가 유실돼 일정 시간 이상 processing에 머문 레시피를 failed로 일괄 처리한다.
+    int failStaleProcessingRecipes(@Param("thresholdMinutes") int thresholdMinutes);
 }
