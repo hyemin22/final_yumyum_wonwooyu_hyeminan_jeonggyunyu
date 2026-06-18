@@ -118,6 +118,22 @@ export const handlers = [
     return new HttpResponse(null, { status: 204 })
   }),
 
+  // 로그인 상태 비밀번호 변경 (#15). Bearer 검증은 인터셉터에 위임(다른 보호 핸들러와 동일).
+  http.post(`${BASE}/auth/password/change`, async ({ request }) => {
+    const body = (await request.json()) as {
+      current_password?: unknown
+      new_password?: unknown
+    }
+    if (body.current_password !== currentUser.password) {
+      return problemDetail('INVALID_PASSWORD', '현재 비밀번호가 일치하지 않습니다.', 401)
+    }
+    if (typeof body.new_password !== 'string' || body.new_password.length < 8) {
+      return problemDetail('INVALID_NEW_PASSWORD', '비밀번호는 8자 이상이어야 합니다.', 422)
+    }
+    currentUser.password = body.new_password
+    return new HttpResponse(null, { status: 204 })
+  }),
+
   // ── capture ASYNC 흐름 — 실서버는 ResponseEntity.ok = 200(202 아님) ──────────
   http.post(`${BASE}/meals`, async ({ request }) => {
     let slot = 'lunch'
