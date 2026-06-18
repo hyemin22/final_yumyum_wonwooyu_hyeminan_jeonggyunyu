@@ -29,6 +29,9 @@ export const authService = {
     http.post<AuthResponse>('/auth/email/login', body).then((r) => r.data),
   postKakaoLogin: (body: KakaoLoginBody) =>
     http.post<AuthResponse>('/auth/kakao', body).then((r) => r.data),
+  // 백엔드는 refresh 토큰을 폐기하고 204(본문 없음)를 반환한다 → void
+  postLogout: (refresh: string) =>
+    http.post<void>('/auth/logout', { refresh }).then(() => undefined),
   postChangePassword: (body: ChangePasswordBody) =>
     http.post<void>('/auth/password/change', body).then((r) => r.data),
   postPasswordForgot: (body: PasswordForgotBody) =>
