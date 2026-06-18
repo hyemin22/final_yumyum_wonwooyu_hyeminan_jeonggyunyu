@@ -59,3 +59,12 @@ export interface PutGoalBody {
   macro_protein_pct: number
   macro_fat_pct: number
 }
+
+export interface PasswordForgotBody {
+  email: string
+}
+
+export interface PasswordResetBody {
+  reset_token: string
+  new_password: string
+}

@@ -1,5 +1,5 @@
 import { http } from '@/shared/services/http'
-import type { AuthResponse } from '@/shared/types/api'
+import type { AuthResponse, PasswordForgotBody, PasswordResetBody } from '@/shared/types/api'
 
 export interface EmailSignupBody {
   email: string
@@ -24,4 +24,8 @@ export const authService = {
     http.post<AuthResponse>('/auth/email/login', body).then((r) => r.data),
   postKakaoLogin: (body: KakaoLoginBody) =>
     http.post<AuthResponse>('/auth/kakao', body).then((r) => r.data),
+  postPasswordForgot: (body: PasswordForgotBody) =>
+    http.post<void>('/auth/password/forgot', body).then((r) => r.data),
+  postPasswordReset: (body: PasswordResetBody) =>
+    http.post<void>('/auth/password/reset', body).then((r) => r.data),
 }
