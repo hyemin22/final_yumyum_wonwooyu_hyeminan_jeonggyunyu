@@ -26,6 +26,15 @@ import java.util.List;
 @RequiredArgsConstructor
 public class RecipeImportResultWriter {
 
+    // GMS 출력은 길이가 보장되지 않으므로, DB 컬럼 길이(schema.sql)에 맞춰 저장 직전 잘라낸다.
+    // 한 필드가 너무 길다는 이유로 DataIntegrityViolationException이 터져 레시피 전체가
+    // failed로 떨어지는 것을 막기 위한 방어 로직.
+    private static final int TITLE_MAX = 255;            // recipe.title
+    private static final int INGREDIENT_NAME_MAX = 100;  // recipe_ingredient.name
+    private static final int INGREDIENT_UNIT_MAX = 20;   // recipe_ingredient.unit
+    private static final int STEP_TEXT_MAX = 1000;       // recipe_step.text
+    private static final int TAG_NAME_MAX = 50;           // tag.name
+
     private final RecipeMapper recipeMapper;
     private final TagMapper tagMapper;
 
@@ -37,7 +46,7 @@ public class RecipeImportResultWriter {
         // 1) 메타·영양 일괄 갱신
         Recipe update = new Recipe();
         update.setId(recipeId);
-        update.setTitle(extraction.title());
+        update.setTitle(truncate(extraction.title(), TITLE_MAX));
         update.setThumbnailUrl(extraction.thumbnailUrl());
         update.setDurationSec(extraction.durationSec());
         update.setKcal(extraction.kcal());
@@ -66,8 +75,12 @@ public class RecipeImportResultWriter {
         // 4) 태그 교체 (insertIgnore → findIds → insert)
         recipeMapper.deleteRecipeTags(recipeId);
         if (extraction.tags() != null && !extraction.tags().isEmpty()) {
-            tagMapper.insertIgnoreTags(extraction.tags());
-            List<Long> tagIds = tagMapper.findTagIdsByNames(extraction.tags());
+            // insert와 조회에 같은(truncate된) 문자열을 써야 한다 — 다르면 조회 키가 안 맞아 태그가 누락된다.
+            List<String> tagNames = extraction.tags().stream()
+                    .map(tag -> truncate(tag, TAG_NAME_MAX))
+                    .toList();
+            tagMapper.insertIgnoreTags(tagNames);
+            List<Long> tagIds = tagMapper.findTagIdsByNames(tagNames);
             if (!tagIds.isEmpty()) {
                 recipeMapper.insertRecipeTags(recipeId, tagIds);
             }
@@ -89,7 +102,8 @@ public class RecipeImportResultWriter {
             // amount는 GMS가 숫자 문자열로 반환하므로 Float으로 파싱한다.
             // 파싱 불가(예: "적당량")이면 null 처리한다.
             Float amount = parseAmountOrNull(src.amount());
-            rows.add(new RecipeIngredientReplaceRow(src.name(), amount, src.unit(), i));
+            rows.add(new RecipeIngredientReplaceRow(
+                    truncate(src.name(), INGREDIENT_NAME_MAX), amount, truncate(src.unit(), INGREDIENT_UNIT_MAX), i));
         }
         return rows;
     }
@@ -97,9 +111,17 @@ public class RecipeImportResultWriter {
     private List<RecipeStepReplaceRow> toStepRows(List<ExtractedStep> steps) {
         List<RecipeStepReplaceRow> rows = new ArrayList<>();
         for (int i = 0; i < steps.size(); i++) {
-            rows.add(new RecipeStepReplaceRow(steps.get(i).text(), i));
+            rows.add(new RecipeStepReplaceRow(truncate(steps.get(i).text(), STEP_TEXT_MAX), i));
         }
         return rows;
+    }
+
+    /** null-safe — value가 maxLen을 넘으면 잘라낸다. DB 컬럼 길이 초과로 인한 INSERT 실패를 방지한다. */
+    private static String truncate(String value, int maxLen) {
+        if (value == null || value.length() <= maxLen) {
+            return value;
+        }
+        return value.substring(0, maxLen);
     }
 
     private Float parseAmountOrNull(String amount) {

@@ -117,4 +117,47 @@ class RecipeImportResultWriterTest {
         writer.markFailed(RECIPE_ID);
         verify(recipeMapper).updateRecipeStatus(RECIPE_ID, "failed");
     }
+
+    // GMS 출력이 DB 컬럼 길이를 넘으면 INSERT 실패(DataIntegrityViolationException)로
+    // 레시피 전체가 failed로 떨어지는 대신, 저장 직전 컬럼 길이에 맞게 잘라낸다.
+    @Test
+    @DisplayName("saveResult — title/재료명/단위/단계문구/태그가 DB 컬럼 길이 초과 시 truncate")
+    void saveResult_truncatesOversizedFields() {
+        when(tagMapper.findTagIdsByNames(anyList())).thenReturn(List.of(1L));
+
+        String longTitle = "가".repeat(300);       // recipe.title VARCHAR(255)
+        String longName = "나".repeat(150);         // recipe_ingredient.name VARCHAR(100)
+        String longUnit = "다".repeat(30);          // recipe_ingredient.unit VARCHAR(20)
+        String longStepText = "라".repeat(1200);    // recipe_step.text VARCHAR(1000)
+        String longTag = "마".repeat(60);            // tag.name VARCHAR(50)
+
+        RecipeExtraction extraction = new RecipeExtraction(
+                longTitle, null, null,
+                null, null, null, null,
+                null, "medium",
+                List.of(longTag),
+                List.of(new ExtractedIngredient(longName, "1", longUnit)),
+                List.of(new ExtractedStep(longStepText))
+        );
+
+        writer.saveResult(RECIPE_ID, extraction);
+
+        ArgumentCaptor<Recipe> recipeCaptor = ArgumentCaptor.forClass(Recipe.class);
+        verify(recipeMapper).updateRecipeImportResult(recipeCaptor.capture());
+        assertThat(recipeCaptor.getValue().getTitle()).hasSize(255);
+
+        ArgumentCaptor<List<RecipeIngredientReplaceRow>> ingCaptor = ArgumentCaptor.forClass(List.class);
+        verify(recipeMapper).insertRecipeIngredients(eq(RECIPE_ID), ingCaptor.capture());
+        assertThat(ingCaptor.getValue().get(0).getName()).hasSize(100);
+        assertThat(ingCaptor.getValue().get(0).getUnit()).hasSize(20);
+
+        ArgumentCaptor<List<RecipeStepReplaceRow>> stepCaptor = ArgumentCaptor.forClass(List.class);
+        verify(recipeMapper).insertRecipeSteps(eq(RECIPE_ID), stepCaptor.capture());
+        assertThat(stepCaptor.getValue().get(0).getText()).hasSize(1000);
+
+        // insert와 조회에 동일한(잘려진) 태그 문자열을 써야 한다 — 다르면 조회가 누락된다.
+        String truncatedTag = longTag.substring(0, 50);
+        verify(tagMapper).insertIgnoreTags(List.of(truncatedTag));
+        verify(tagMapper).findTagIdsByNames(List.of(truncatedTag));
+    }
 }
