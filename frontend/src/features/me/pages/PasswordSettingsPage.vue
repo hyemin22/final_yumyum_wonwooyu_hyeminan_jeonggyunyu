@@ -4,7 +4,9 @@
  *
  * 로그인 사용자가 현재 비밀번호 확인 후 새 비밀번호로 변경한다(POST /auth/password/change).
  * 검증은 가입(EmailSignupPage)과 동일하게 복제 — 새 비번 8자+ & 확인 일치(공용 모듈 추출 없음,
- * 단일 사용처라 인라인이 더 단순). 401(현재 비번 불일치)은 현재 비번 필드 인라인 에러로 분기.
+ * 단일 사용처라 인라인이 더 단순). 현재 비번 불일치는 422 code=INVALID_PASSWORD로 분기해
+ * 현재 비번 필드 인라인 에러로 표시 — 401을 쓰지 않는다(전역 인터셉터가 401을 세션 만료로 보고
+ * refresh→logout을 트리거하므로, 단순 오타가 토큰 회전·강제 로그아웃을 유발).
  *
  * 성공 시 형제(Account/Goal SettingsPage)와 동일하게 router.back()으로 설정 허브 복귀.
  */
@@ -54,7 +56,7 @@ async function onSubmit() {
     })
     router.back()
   } catch (e: unknown) {
-    if (isApiError(e) && e.status === 401)
+    if (isApiError(e) && e.code === 'INVALID_PASSWORD')
       currentPasswordError.value = '현재 비밀번호가 일치하지 않습니다.'
     else formError.value = '비밀번호 변경에 실패했습니다. 잠시 후 다시 시도해주세요.'
   } finally {

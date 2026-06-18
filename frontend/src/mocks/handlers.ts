@@ -124,8 +124,9 @@ export const handlers = [
       current_password?: unknown
       new_password?: unknown
     }
+    // 현재 비번 불일치는 422(401 아님) — 401은 전역 인터셉터가 세션 만료로 보고 refresh/logout을 탄다.
     if (body.current_password !== currentUser.password) {
-      return problemDetail('INVALID_PASSWORD', '현재 비밀번호가 일치하지 않습니다.', 401)
+      return problemDetail('INVALID_PASSWORD', '현재 비밀번호가 일치하지 않습니다.', 422)
     }
     if (typeof body.new_password !== 'string' || body.new_password.length < 8) {
       return problemDetail('INVALID_NEW_PASSWORD', '비밀번호는 8자 이상이어야 합니다.', 422)
