@@ -255,7 +255,7 @@ class StoryServiceTest {
         entry.setCarbG(carb);
         entry.setProteinG(protein);
         entry.setFatG(fat);
-        return new MealSummaryResponse(entry, photoUrl);
+        return new MealSummaryResponse(entry, photoUrl, List.of());
     }
 
     private Story story(Long id) {

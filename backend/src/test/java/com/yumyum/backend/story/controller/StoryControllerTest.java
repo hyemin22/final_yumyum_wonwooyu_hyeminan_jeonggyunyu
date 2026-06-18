@@ -160,7 +160,7 @@ class StoryControllerTest {
         entry.setCarbG(40f);
         entry.setProteinG(20f);
         entry.setFatG(10f);
-        return new PhotoSourceResponse(new MealSummaryResponse(entry, "https://photo/1.jpg"));
+        return new PhotoSourceResponse(new MealSummaryResponse(entry, "https://photo/1.jpg", List.of()));
     }
 
     private StoryResponse storyResponse() {

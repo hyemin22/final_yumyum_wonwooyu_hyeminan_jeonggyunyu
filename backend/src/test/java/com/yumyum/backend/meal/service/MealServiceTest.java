@@ -11,11 +11,13 @@ import com.yumyum.backend.meal.dto.AddMealItemRequest;
 import com.yumyum.backend.meal.dto.MealCreateResponse;
 import com.yumyum.backend.meal.dto.MealDetailResponse;
 import com.yumyum.backend.meal.dto.MealFoodItemResponse;
+import com.yumyum.backend.meal.dto.MealSummaryResponse;
 import com.yumyum.backend.meal.dto.UpdateMealItemRequest;
 import com.yumyum.backend.meal.dto.UpdateMealRequest;
 import com.yumyum.backend.meal.mapper.FoodMapper;
 import com.yumyum.backend.meal.mapper.MealEntryMapper;
 import com.yumyum.backend.meal.mapper.MealFoodItemMapper;
+import com.yumyum.backend.meal.query.MealFoodName;
 import com.yumyum.backend.statistics.service.SummaryAggregationService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -165,6 +167,42 @@ class MealServiceTest {
         verify(photoStorage).delete("meals/1/abc.jpg");
         verify(mealAnalysisService, never()).analyze(any());
     }
+
+    // ─── getMeals ─────────────────────────────────────────────────────────
+
+    @Test
+    @DisplayName("날짜별 목록 조회 — 음식 항목이 있으면 food_names 배열에 이름이 담긴다")
+    void getMeals_음식항목있으면_food_names포함() {
+        MealEntry entry = mealEntry(1L, 1L, "done");
+        when(mealEntryMapper.findByUserAndDateRange(eq(1L), any(), any()))
+                .thenReturn(List.of(entry));
+        when(mealFoodItemMapper.findNamesByMealEntryIds(List.of(1L)))
+                .thenReturn(List.of(
+                        new MealFoodName(1L, "닭가슴살"),
+                        new MealFoodName(1L, "현미밥")));
+
+        List<MealSummaryResponse> result = mealService.getMeals(1L, LocalDate.now());
+
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).getFoodNames()).containsExactly("닭가슴살", "현미밥");
+    }
+
+    @Test
+    @DisplayName("날짜별 목록 조회 — 음식 항목이 없으면 food_names는 빈 배열이다")
+    void getMeals_음식항목없으면_food_names빈배열() {
+        MealEntry entry = mealEntry(1L, 1L, "analyzing");
+        when(mealEntryMapper.findByUserAndDateRange(eq(1L), any(), any()))
+                .thenReturn(List.of(entry));
+        when(mealFoodItemMapper.findNamesByMealEntryIds(List.of(1L)))
+                .thenReturn(List.of());
+
+        List<MealSummaryResponse> result = mealService.getMeals(1L, LocalDate.now());
+
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).getFoodNames()).isEmpty();
+    }
+
+    // ─── getMeal ──────────────────────────────────────────────────────────
 
     @Test
     @DisplayName("Register past-date meal throws MEAL_DATE_NOT_ALLOWED")
