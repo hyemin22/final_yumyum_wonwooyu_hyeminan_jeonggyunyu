@@ -35,6 +35,7 @@ class RecipeImportResultWriterTest {
     @Test
     @DisplayName("saveResult — 메타·영양 갱신, 재료·단계·태그 저장, status=review")
     void saveResult_success() {
+        when(recipeMapper.updateRecipeImportResult(any())).thenReturn(1);
         when(tagMapper.findTagIdsByNames(anyList())).thenReturn(List.of(1L, 2L));
 
         RecipeExtraction extraction = new RecipeExtraction(
@@ -94,6 +95,7 @@ class RecipeImportResultWriterTest {
     @Test
     @DisplayName("saveResult — amount 파싱 불가 시 null 허용")
     void saveResult_nonNumericAmount() {
+        when(recipeMapper.updateRecipeImportResult(any())).thenReturn(1);
         RecipeExtraction extraction = new RecipeExtraction(
                 "레시피", null, null,
                 null, null, null, null,
@@ -110,12 +112,52 @@ class RecipeImportResultWriterTest {
         assertThat(captor.getValue().get(0).getAmount()).isNull();
     }
 
-    // 추출 실패 — status="failed"
+    // 추출 실패 — status='processing'인 행만 failed로 갱신
     @Test
     @DisplayName("markFailed → status=failed")
     void markFailed() {
+        when(recipeMapper.markImportFailed(RECIPE_ID)).thenReturn(1);
+
         writer.markFailed(RECIPE_ID);
-        verify(recipeMapper).updateRecipeStatus(RECIPE_ID, "failed");
+
+        verify(recipeMapper).markImportFailed(RECIPE_ID);
+    }
+
+    // 이미 정리 스케줄러나 다른 워커가 종료 처리한 레시피라면(0건 갱신) 조용히 건너뛴다 — 예외 없음
+    @Test
+    @DisplayName("markFailed — 이미 종료된 레시피는 0건 갱신, 예외 없이 건너뜀")
+    void markFailed_alreadyResolved_noOp() {
+        when(recipeMapper.markImportFailed(RECIPE_ID)).thenReturn(0);
+
+        writer.markFailed(RECIPE_ID);
+
+        verify(recipeMapper).markImportFailed(RECIPE_ID);
+    }
+
+    // 정리 스케줄러가 이미 failed로 처리한 뒤 늦게 도착한 결과는, status='processing'이
+    // 아니므로 updateRecipeImportResult가 0건 갱신 → 재료·단계·태그까지 쓰지 않고 버려야 한다.
+    @Test
+    @DisplayName("saveResult — 이미 종료된 레시피에 늦게 온 결과는 재료·단계·태그까지 모두 버림")
+    void saveResult_alreadyResolved_discardsEntireResult() {
+        when(recipeMapper.updateRecipeImportResult(any())).thenReturn(0);
+
+        RecipeExtraction extraction = new RecipeExtraction(
+                "레시피", null, null,
+                null, null, null, null,
+                null, "medium",
+                List.of("태그"),
+                List.of(new ExtractedIngredient("재료", "1", "개")),
+                List.of(new ExtractedStep("단계"))
+        );
+
+        writer.saveResult(RECIPE_ID, extraction);
+
+        verify(recipeMapper, never()).deleteRecipeIngredients(any());
+        verify(recipeMapper, never()).insertRecipeIngredients(any(), any());
+        verify(recipeMapper, never()).deleteRecipeSteps(any());
+        verify(recipeMapper, never()).insertRecipeSteps(any(), any());
+        verify(recipeMapper, never()).deleteRecipeTags(any());
+        verifyNoInteractions(tagMapper);
     }
 
     // GMS 출력이 DB 컬럼 길이를 넘으면 INSERT 실패(DataIntegrityViolationException)로
@@ -123,6 +165,7 @@ class RecipeImportResultWriterTest {
     @Test
     @DisplayName("saveResult — title/재료명/단위/단계문구/태그가 DB 컬럼 길이 초과 시 truncate")
     void saveResult_truncatesOversizedFields() {
+        when(recipeMapper.updateRecipeImportResult(any())).thenReturn(1);
         when(tagMapper.findTagIdsByNames(anyList())).thenReturn(List.of(1L));
 
         String longTitle = "가".repeat(300);       // recipe.title VARCHAR(255)

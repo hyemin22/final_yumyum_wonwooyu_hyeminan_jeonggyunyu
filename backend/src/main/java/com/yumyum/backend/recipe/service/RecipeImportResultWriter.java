@@ -56,7 +56,14 @@ public class RecipeImportResultWriter {
         update.setCookMinutes(extraction.cookMinutes());
         update.setDifficulty(extraction.difficulty());
         update.setStatus("review");
-        recipeMapper.updateRecipeImportResult(update);
+
+        // status='processing'인 행만 갱신된다 — 정리 스케줄러가 이미 failed로 정리한 뒤
+        // 늦게 도착한 결과라면 0건 갱신되므로, 재료·단계·태그까지 쓰지 않고 결과를 버린다.
+        int affected = recipeMapper.updateRecipeImportResult(update);
+        if (affected == 0) {
+            log.warn("이미 종료(failed 등) 처리된 레시피에 늦게 도착한 import 결과를 버림: recipeId={}", recipeId);
+            return;
+        }
 
         // 2) 재료 교체 (기존 행 제거 후 새로 삽입)
         recipeMapper.deleteRecipeIngredients(recipeId);
@@ -88,11 +95,15 @@ public class RecipeImportResultWriter {
     }
 
     /**
-     * 추출 실패: status="failed"로 갱신한다.
+     * 추출 실패: status='processing'인 행만 failed로 갱신한다.
+     * 이미 정리 스케줄러나 다른 워커가 상태를 바꿔놓은 경우는 조용히 건너뛴다.
      */
     @Transactional
     public void markFailed(Long recipeId) {
-        recipeMapper.updateRecipeStatus(recipeId, "failed");
+        int affected = recipeMapper.markImportFailed(recipeId);
+        if (affected == 0) {
+            log.info("이미 종료 처리된 레시피라 failed 처리를 건너뜀: recipeId={}", recipeId);
+        }
     }
 
     private List<RecipeIngredientReplaceRow> toIngredientRows(List<ExtractedIngredient> ingredients) {

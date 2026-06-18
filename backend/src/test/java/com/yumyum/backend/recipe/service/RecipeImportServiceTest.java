@@ -37,7 +37,7 @@ class RecipeImportServiceTest {
     @Test
     @DisplayName("import 성공 → processing 상태 즉시 반환")
     void importRecipe_success() {
-        when(recipeMapper.existsBySourceUrl(anyString())).thenReturn(false);
+        when(recipeMapper.findRecipeDetailBySourceUrl(anyString())).thenReturn(null);
         doAnswer(inv -> {
             inv.getArgument(0, Recipe.class).setId(10L);
             return null;
@@ -102,11 +102,15 @@ class RecipeImportServiceTest {
         verifyNoInteractions(recipeMapper);
     }
 
-    // 동일 URL이 이미 존재하면 RECIPE_URL_DUPLICATE(409)로 거부한다
+    // 동일 URL의 기존 레시피가 review/live 등 종료된 성공 상태면 RECIPE_URL_DUPLICATE(409)로 거부한다
     @Test
-    @DisplayName("중복 URL → RECIPE_URL_DUPLICATE")
+    @DisplayName("중복 URL(이미 성공한 레시피) → RECIPE_URL_DUPLICATE")
     void importRecipe_duplicateUrl() {
-        when(recipeMapper.existsBySourceUrl("https://youtube.com/watch?v=dup")).thenReturn(true);
+        RecipeDetail existing = new RecipeDetail();
+        existing.setId(5L);
+        existing.setUploaderUserId(USER_ID);
+        existing.setStatus("review");
+        when(recipeMapper.findRecipeDetailBySourceUrl("https://youtube.com/watch?v=dup")).thenReturn(existing);
 
         RecipeImportRequest request = request("youtube", "https://youtube.com/watch?v=dup");
 
@@ -115,15 +119,61 @@ class RecipeImportServiceTest {
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.RECIPE_URL_DUPLICATE);
 
+        verify(recipeMapper, never()).deleteRecipe(any());
         verify(recipeMapper, never()).insertRecipe(any());
     }
 
-    // existsBySourceUrl 체크를 통과한 뒤에도 동시 요청이 race해 INSERT에서
+    // 동일 URL의 기존 레시피가 다른 사용자 소유의 failed라면, 본인 게 아니므로 409로 거부한다
+    @Test
+    @DisplayName("중복 URL(다른 사용자의 failed 레시피) → RECIPE_URL_DUPLICATE")
+    void importRecipe_othersFailedUrl_stillDuplicate() {
+        RecipeDetail existing = new RecipeDetail();
+        existing.setId(5L);
+        existing.setUploaderUserId(99L);  // 다른 사용자
+        existing.setStatus("failed");
+        when(recipeMapper.findRecipeDetailBySourceUrl("https://youtube.com/watch?v=dup")).thenReturn(existing);
+
+        RecipeImportRequest request = request("youtube", "https://youtube.com/watch?v=dup");
+
+        assertThatThrownBy(() -> service.importRecipe(USER_ID, request))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.RECIPE_URL_DUPLICATE);
+
+        verify(recipeMapper, never()).deleteRecipe(any());
+        verify(recipeMapper, never()).insertRecipe(any());
+    }
+
+    // 본인 소유의 failed 레시피는 재시도를 허용한다 — 기존 행을 지우고 새로 INSERT한다.
+    // (정리 스케줄러가 멈춘 작업을 failed로 바꿔놔도 사용자가 같은 URL을 다시 시도할 수 있어야 함)
+    @Test
+    @DisplayName("본인 소유 failed 레시피 재시도 → 기존 행 삭제 후 재등록")
+    void importRecipe_ownFailedUrl_retriesByDeletingAndReinserting() {
+        RecipeDetail existing = new RecipeDetail();
+        existing.setId(5L);
+        existing.setUploaderUserId(USER_ID);
+        existing.setStatus("failed");
+        when(recipeMapper.findRecipeDetailBySourceUrl("https://youtube.com/watch?v=retry")).thenReturn(existing);
+        doAnswer(inv -> {
+            inv.getArgument(0, Recipe.class).setId(11L);
+            return null;
+        }).when(recipeMapper).insertRecipe(any(Recipe.class));
+
+        RecipeImportRequest request = request("youtube", "https://youtube.com/watch?v=retry");
+        RecipeImportResponse response = service.importRecipe(USER_ID, request);
+
+        assertThat(response.getRecipeId()).isEqualTo(11L);
+        assertThat(response.getStatus()).isEqualTo("processing");
+        verify(recipeMapper).deleteRecipe(5L);
+        verify(recipeMapper).insertRecipe(any(Recipe.class));
+    }
+
+    // findRecipeDetailBySourceUrl 체크를 통과한 뒤에도 동시 요청이 race해 INSERT에서
     // DB UNIQUE 제약(uk_recipe_source_url)에 걸리는 경우 — 500이 아니라 동일하게 409로 변환돼야 한다.
     @Test
     @DisplayName("동시 요청 레이스로 INSERT가 UNIQUE 제약 위반 → RECIPE_URL_DUPLICATE(409)")
     void importRecipe_raceOnInsert_convertsToDuplicateUrl() {
-        when(recipeMapper.existsBySourceUrl(anyString())).thenReturn(false);
+        when(recipeMapper.findRecipeDetailBySourceUrl(anyString())).thenReturn(null);
         doThrow(new DataIntegrityViolationException("uk_recipe_source_url"))
                 .when(recipeMapper).insertRecipe(any(Recipe.class));
 

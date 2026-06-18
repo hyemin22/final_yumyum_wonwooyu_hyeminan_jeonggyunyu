@@ -8,6 +8,7 @@ import com.yumyum.backend.recipe.dto.RecipeImportResponse;
 import com.yumyum.backend.recipe.dto.RecipeImportStatusResponse;
 import com.yumyum.backend.recipe.mapper.RecipeMapper;
 import com.yumyum.backend.recipe.progress.RecipeImportProgress;
+import com.yumyum.backend.recipe.query.RecipeDetail;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -50,9 +51,18 @@ public class RecipeImportService {
             throw new BusinessException(ErrorCode.INVALID_INPUT);
         }
 
-        // 같은 URL이 이미 등록돼 있으면 409로 거부한다.
-        if (recipeMapper.existsBySourceUrl(request.getSourceUrl())) {
-            throw new BusinessException(ErrorCode.RECIPE_URL_DUPLICATE);
+        // 같은 URL의 기존 레시피가 있으면 처리한다.
+        // 본인 소유의 failed 레시피라면 재시도를 허용 — 기존 행을 지우고 새로 만든다.
+        // (status='processing'으로 아직 진행 중이거나, review/live로 이미 성공했거나,
+        //  다른 사람 소유라면 그대로 409.)
+        RecipeDetail existing = recipeMapper.findRecipeDetailBySourceUrl(request.getSourceUrl());
+        if (existing != null) {
+            boolean ownFailedRetry = "failed".equals(existing.getStatus())
+                    && userId.equals(existing.getUploaderUserId());
+            if (!ownFailedRetry) {
+                throw new BusinessException(ErrorCode.RECIPE_URL_DUPLICATE);
+            }
+            recipeMapper.deleteRecipe(existing.getId());
         }
 
         // recipe 행 생성 — 임시 제목, status=processing.
@@ -62,8 +72,8 @@ public class RecipeImportService {
         recipe.setSourceUrl(request.getSourceUrl());
         recipe.setTitle("(분석 중)");
         recipe.setStatus("processing");
-        // existsBySourceUrl 체크와 이 INSERT는 원자적이지 않다 — 동시 요청이 race하면
-        // DB의 uk_recipe_source_url UNIQUE 제약이 막아주므로, 그 경우도 동일하게 409로 변환한다.
+        // 위 조회(findRecipeDetailBySourceUrl)와 이 INSERT는 원자적이지 않다 — 동시 요청이
+        // race하면 DB의 uk_recipe_source_url UNIQUE 제약이 막아주므로, 그 경우도 동일하게 409로 변환한다.
         try {
             recipeMapper.insertRecipe(recipe);
         } catch (DataIntegrityViolationException e) {
@@ -95,7 +105,7 @@ public class RecipeImportService {
     @Transactional(readOnly = true)
     public RecipeImportStatusResponse getImportStatus(Long userId, Long recipeId) {
         // 소유권 확인: 없거나 다른 유저면 404
-        com.yumyum.backend.recipe.query.RecipeDetail detail = recipeMapper.findRecipeDetail(recipeId);
+        RecipeDetail detail = recipeMapper.findRecipeDetail(recipeId);
         if (detail == null || !detail.getUploaderUserId().equals(userId)) {
             throw new BusinessException(ErrorCode.RECIPE_NOT_FOUND);
         }
