@@ -61,9 +61,9 @@
 - **prototype label**: └ 비밀번호 찾기 (이메일)
 - **app component**: `AuthForgotV1`
 - **web component**: `WebAuthForgotV1`
-- **vue file**: _planned_
-- **route**: _planned_
-- **behavior**: email 입력 → 발송 Button. 성공 시 안내 토스트, 재설정 화면으로 이동.
+- **vue file**: `frontend/src/features/auth/pages/EmailForgotPage.vue` ✅
+- **route**: `/auth/forgot`
+- **behavior**: email 입력 → 발송 Button. 성공 시 인라인 '메일 확인' 안내(자동 이동 없음, 메일의 재설정 링크로 진입).
 - **QA TODO**: (페이지 PR 에서 채움)
 
 ---
@@ -74,8 +74,8 @@
 - **prototype label**: └ 비밀번호 재설정
 - **app component**: `AuthForgotV2`
 - **web component**: `WebAuthResetV1`
-- **vue file**: _planned_
-- **route**: _planned_
+- **vue file**: `frontend/src/features/auth/pages/EmailResetPage.vue` ✅
+- **route**: `/auth/reset`
 - **behavior**: 새 비번 + 확인 Input → 변경 Button. 정책 미충족 시 인라인 에러. 성공 시 로그인으로.
 - **QA TODO**: (페이지 PR 에서 채움)
 

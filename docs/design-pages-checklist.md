@@ -10,16 +10,16 @@
 - 페이지 PR 시 [_followup.md 우선순위 인덱스](design-pages-spec/_followup.md#우선순위-인덱스)에서 트리거 걸린 횡단 작업(http 배선·zod·폴링 등)을 확인한다.
 - 작업 순서는 [flowchart.md](flowchart.md)의 흐름 단위로 묶어 진행(수직 슬라이스). 흐름의 마지막 페이지 PR에서 해당 spec QA TODO에 cross-page 항목(상태 전달·뒤로가기·실패 시 중단)을 채워 흐름 QA를 수행한다.
 
-**진척: 22 / 51**
+**진척: 24 / 51**
 
 ---
 
-## AUTH · 진입 (5 / 8)
+## AUTH · 진입 (7 / 8)
 
 - [x] [진입 시작 화면](design-pages-spec/auth.md#auth) — `auth/IntroPage.vue` · `/` (콜백 `auth/KakaoCallbackPage.vue` · `/auth/kakao/callback`) · 배선 ✅
 - [x] [이메일 로그인](design-pages-spec/auth.md#authLogin) — `auth/EmailLoginPage.vue` · `/auth/login` · 배선 ✅
-- [ ] [└ 비밀번호 찾기 (이메일)](design-pages-spec/auth.md#authForgot1) — _planned_
-- [ ] [└ 비밀번호 재설정](design-pages-spec/auth.md#authForgot2) — _planned_
+- [x] [└ 비밀번호 찾기 (이메일)](design-pages-spec/auth.md#authForgot1) — `auth/EmailForgotPage.vue` · `/auth/forgot` · 배선 ✅
+- [x] [└ 비밀번호 재설정](design-pages-spec/auth.md#authForgot2) — `auth/EmailResetPage.vue` · `/auth/reset` · 배선 ✅
 - [x] [이메일 가입 STEP1](design-pages-spec/auth.md#authSignup) — `auth/EmailSignupPage.vue` · `/auth/signup` · 배선 ✅
 - [ ] [개인정보 STEP1 (닉네임)](design-pages-spec/auth.md#onboard) — `onboard/app/ProfileStepPage.vue` · `/onboard/profile` (웹 `onboard/OnboardWebPage.vue` · `/onboard`) · 배선 ✅ · ⚠ 웹 에러 경로 테스트 1건 실패(`OnboardWebPage.spec.ts`)
 - [x] [└ 앱 STEP 2 (신체정보) 📱](design-pages-spec/auth.md#onboard2) — `onboard/app/BodyStepPage.vue` · `/onboard/body` · 배선 ✅
@@ -28,7 +28,7 @@
 ## MAIN (7 / 9)
 
 - [x] [홈 · 대시보드](design-pages-spec/main.md#home) — `home/HomePage.vue` · `/home` · 배선 부분 ✅ (끼니 타임라인·영양 도넛·목표 배선 완료 / 주간 추세·저녁 추천·최근 7일은 `/summaries`·`/recommendations` 미구현으로 준비중)
-- [ ] [└ FAB 탭 시 선택 시트 📱](design-pages-spec/main.md#fabPicker) — _planned_
+- [x] [└ FAB 탭 시 선택 시트 📱](design-pages-spec/main.md#fabPicker) — `layouts/AppLayout.vue` · BottomSheet · 배선 ✅ (끼니 기록 연결 / 스토리 제작 페이지 구현 전까지 액션 비활성)
 - [x] [레시피](design-pages-spec/main.md#feed) — `recipe/pages/FeedPage.vue` · `/feed` · 배선 ✅ · ⚠ 태그 필터는 백엔드 500 버그로 E2E 보류(spec QA 참조)
 - [x] [└ 검색 (앱+웹)](design-pages-spec/main.md#feedSearch) — `recipe/pages/FeedSearchPage.vue` · `/feed/search` · 배선 ✅
 - [ ] [요리 추천](design-pages-spec/main.md#recommend) — _planned_

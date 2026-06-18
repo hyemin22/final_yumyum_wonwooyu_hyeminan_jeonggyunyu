@@ -28,6 +28,9 @@ import type { DbUser } from './db'
 
 const BASE = import.meta.env.VITE_API_BASE_URL
 
+/** baseline reset 핸들러가 204를 돌려주는 유일한 mock 토큰 — 그 외 토큰은 INVALID_RESET_TOKEN */
+const VALID_RESET_TOKEN = 'valid-reset-token'
+
 function problemDetail(code: string, detail: string, status = 422) {
   return HttpResponse.json({ code, detail }, { status })
 }
@@ -68,6 +71,26 @@ export const handlers = [
       return problemDetail('INVALID_REFRESH', 'refresh 토큰이 유효하지 않습니다.', 401)
     }
     return HttpResponse.json({ access: 'refreshed-access-token', refresh: 'rotated-refresh-token' })
+  }),
+
+  // 비밀번호 찾기 — 이메일 미존재도 204(열거 방지 계약). 변형은 테스트에서 server.use()로 오버라이드
+  http.post(`${BASE}/auth/password/forgot`, async ({ request }) => {
+    const body = (await request.json()) as { email?: string }
+    if (typeof body?.email !== 'string' || body.email.trim().length === 0) {
+      return problemDetail('INVALID_INPUT', 'email은 필수입니다.', 400)
+    }
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  // 비밀번호 재설정 — 알려진 토큰 + new_password 길이≥8이면 204, 그 외엔 INVALID_RESET_TOKEN(400)
+  http.post(`${BASE}/auth/password/reset`, async ({ request }) => {
+    const body = (await request.json()) as { reset_token?: string; new_password?: string }
+    const tokenValid = body?.reset_token === VALID_RESET_TOKEN
+    const passwordValid = typeof body?.new_password === 'string' && body.new_password.length >= 8
+    if (!tokenValid || !passwordValid) {
+      return problemDetail('INVALID_RESET_TOKEN', '재설정 토큰이 유효하지 않습니다.', 400)
+    }
+    return new HttpResponse(null, { status: 204 })
   }),
 
   http.get(`${BASE}/me`, () => {
