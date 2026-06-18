@@ -16,6 +16,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -86,6 +87,25 @@ class RecipeImportServiceTest {
                 .isEqualTo(ErrorCode.RECIPE_URL_DUPLICATE);
 
         verify(recipeMapper, never()).insertRecipe(any());
+    }
+
+    // existsBySourceUrl 체크를 통과한 뒤에도 동시 요청이 race해 INSERT에서
+    // DB UNIQUE 제약(uk_recipe_source_url)에 걸리는 경우 — 500이 아니라 동일하게 409로 변환돼야 한다.
+    @Test
+    @DisplayName("동시 요청 레이스로 INSERT가 UNIQUE 제약 위반 → RECIPE_URL_DUPLICATE(409)")
+    void importRecipe_raceOnInsert_convertsToDuplicateUrl() {
+        when(recipeMapper.existsBySourceUrl(anyString())).thenReturn(false);
+        doThrow(new DataIntegrityViolationException("uk_recipe_source_url"))
+                .when(recipeMapper).insertRecipe(any(Recipe.class));
+
+        RecipeImportRequest request = request("youtube", "https://youtube.com/watch?v=race");
+
+        assertThatThrownBy(() -> service.importRecipe(USER_ID, request))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.RECIPE_URL_DUPLICATE);
+
+        verifyNoInteractions(recipeImportWorker);
     }
 
     // 상태 조회 — DB status + 캐시 stage 합산 반환
