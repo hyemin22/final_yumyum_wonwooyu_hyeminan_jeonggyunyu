@@ -71,7 +71,7 @@ class GmsRecipeExtractorTest {
                   "choices": [{
                     "message": {
                       "role": "assistant",
-                      "content": "```json\\n{\\"title\\":\\"볶음밥\\",\\"difficulty\\":\\"easy\\",\\"tags\\":[],\\"ingredients\\":[],\\"steps\\":[]}\\n```"
+                      "content": "```json\\n{\\"title\\":\\"볶음밥\\",\\"difficulty\\":\\"easy\\",\\"tags\\":[],\\"ingredients\\":[{\\"name\\":\\"밥\\",\\"amount\\":\\"1\\",\\"unit\\":\\"공기\\"}],\\"steps\\":[{\\"text\\":\\"밥을 볶는다.\\"}]}\\n```"
                     }
                   }]
                 }
@@ -92,7 +92,7 @@ class GmsRecipeExtractorTest {
         server.expect(requestTo(BASE_URL + "/chat/completions"))
                 .andExpect(method(HttpMethod.POST))
                 .andRespond(withSuccess("""
-                        {"choices":[{"message":{"role":"assistant","content":"{\\"title\\":\\"레시피\\",\\"difficulty\\":\\"beginner\\",\\"tags\\":[],\\"ingredients\\":[],\\"steps\\":[]}"}}]}
+                        {"choices":[{"message":{"role":"assistant","content":"{\\"title\\":\\"레시피\\",\\"difficulty\\":\\"beginner\\",\\"tags\\":[],\\"ingredients\\":[{\\"name\\":\\"재료\\",\\"amount\\":\\"1\\",\\"unit\\":\\"개\\"}],\\"steps\\":[]}"}}]}
                         """, MediaType.APPLICATION_JSON));
 
         RecipeExtraction result = extractor.extract("자막", "제목");
@@ -121,6 +121,34 @@ class GmsRecipeExtractorTest {
         server.expect(requestTo(BASE_URL + "/chat/completions"))
                 .andExpect(method(HttpMethod.POST))
                 .andRespond(withServerError());
+
+        assertThatThrownBy(() -> extractor.extract("자막", "제목"))
+                .isInstanceOf(GmsRecipeExtractor.ExtractionFailedException.class);
+    }
+
+    // GMS가 is_recipe:false로 응답하면(요리 영상이 아님) ExtractionFailedException이 발생한다
+    @Test
+    @DisplayName("is_recipe:false → ExtractionFailedException")
+    void extract_notRecipe_throwsException() {
+        server.expect(requestTo(BASE_URL + "/chat/completions"))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(withSuccess("""
+                        {"choices":[{"message":{"role":"assistant","content":"{\\"is_recipe\\":false,\\"title\\":\\"노래\\",\\"tags\\":[],\\"ingredients\\":[],\\"steps\\":[]}"}}]}
+                        """, MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> extractor.extract("자막", "제목"))
+                .isInstanceOf(GmsRecipeExtractor.ExtractionFailedException.class);
+    }
+
+    // is_recipe 필드가 없는(구버전 프롬프트 호환) 응답이라도 ingredients·steps가 둘 다 비어있으면 실패로 처리한다
+    @Test
+    @DisplayName("is_recipe 필드 없음 + ingredients·steps 둘 다 빈 배열 → ExtractionFailedException")
+    void extract_missingIsRecipeFieldAndEmptyContent_throwsException() {
+        server.expect(requestTo(BASE_URL + "/chat/completions"))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(withSuccess("""
+                        {"choices":[{"message":{"role":"assistant","content":"{\\"title\\":\\"제목만 있음\\",\\"tags\\":[],\\"ingredients\\":[],\\"steps\\":[]}"}}]}
+                        """, MediaType.APPLICATION_JSON));
 
         assertThatThrownBy(() -> extractor.extract("자막", "제목"))
                 .isInstanceOf(GmsRecipeExtractor.ExtractionFailedException.class);

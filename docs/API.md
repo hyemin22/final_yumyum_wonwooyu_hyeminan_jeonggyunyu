@@ -129,6 +129,7 @@ ENT: RECIPE(uploader_user_id) + INGREDIENT/STEP
 
 **현재 지원 소스**: `youtube`만. `instagram` 등 미지원 소스는 400(INVALID_INPUT).
 **자막 필수**: 유튜브 자동자막(auto-captions)이 있는 영상만 분석 가능. 자막 없으면 status=`failed`.
+**요리 영상 판별**: 자막이 있어도 AI가 요리 과정(재료·조리 단계)을 인식하지 못하면(음악·토크 영상 등) status=`failed`.
 
 | METHOD | PATH | 설명 · 요청 본문 |
 |---|---|---|
@@ -137,7 +138,7 @@ ENT: RECIPE(uploader_user_id) + INGREDIENT/STEP
 | POST | /recipes/{recipeId}/publish | review → live 게시. review 아닌 상태 → 409(RECIPE_NOT_PUBLISHABLE) |
 | GET | /me/recipes?cursor=&limit= | 내 영상 목록 (processing·review·live·failed·저장수) — 미구현 |
 
-> **상태 흐름**: `processing`(분석 중) → `review`(완료, 유저 검토·수정) → `live`(게시). 자막 없으면 `failed`.
+> **상태 흐름**: `processing`(분석 중) → `review`(완료, 유저 검토·수정) → `live`(게시). 자막 없거나 요리 영상으로 인식되지 않으면 `failed`.
 > status(processing/review/live/failed)는 RECIPE.status에 영속.
 > `stage`(transcript/ai)는 **DB 미저장 휘발성 진행률** — 워커가 캐시에 기록, 진행 표시용.
 > review 단계 편집은 §5 레시피 편집 엔드포인트(PATCH/PUT)와 통합.

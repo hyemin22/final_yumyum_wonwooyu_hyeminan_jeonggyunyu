@@ -28,7 +28,12 @@ public class GmsRecipeExtractor implements RecipeExtractor {
             너는 요리 영상 자막에서 레시피를 추출하는 AI야.
             아래 자막을 분석해서 다음 JSON 형식으로만 응답해. 다른 텍스트는 포함하지 마.
 
+            자막이 실제 요리 과정(재료·조리 단계)을 설명하지 않는 영상(음악·토크·리뷰 등)이면
+            "is_recipe"를 false로 하고 ingredients·steps는 빈 배열로 응답해.
+            각 조리 단계(steps.text)는 200자 이내로 간결하게 작성해.
+
             {
+              "is_recipe": 요리 레시피 영상이면 true, 아니면 false,
               "title": "레시피 이름",
               "kcal": 총칼로리(정수, 없으면 null),
               "carb_g": 탄수화물g(소수, 없으면 null),
@@ -128,6 +133,13 @@ public class GmsRecipeExtractor implements RecipeExtractor {
             List<ExtractedStep> steps = parseSteps(map);
             List<String> tags = parseTags(map);
 
+            // is_recipe=false로 명시했거나, 재료·단계가 둘 다 비어있으면 요리 영상으로 보지 않는다.
+            // 필드 누락 시(구버전 프롬프트 호환) 기본값은 true — 빈 ingredients+steps만으로 판단.
+            boolean isRecipe = getBoolean(map, "is_recipe", true);
+            if (!isRecipe || (ingredients.isEmpty() && steps.isEmpty())) {
+                throw new ExtractionFailedException("레시피 영상으로 인식되지 않음");
+            }
+
             return new RecipeExtraction(
                     title,
                     null,   // thumbnail: 워커가 TranscriptResult에서 덮어씀
@@ -206,6 +218,11 @@ public class GmsRecipeExtractor implements RecipeExtractor {
         if (v instanceof Float f) return f;
         if (v instanceof Number n) return n.floatValue();
         return null;
+    }
+
+    private boolean getBoolean(Map<String, Object> map, String key, boolean defaultValue) {
+        Object v = map.get(key);
+        return v instanceof Boolean b ? b : defaultValue;
     }
 
     private String normalizeDifficulty(String raw) {
