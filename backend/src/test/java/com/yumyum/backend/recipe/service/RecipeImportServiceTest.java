@@ -73,6 +73,35 @@ class RecipeImportServiceTest {
         verifyNoInteractions(recipeMapper);
     }
 
+    // 허용된 유튜브 호스트가 아닌 URL은 SSRF 방지를 위해 INVALID_INPUT(400)으로 거부한다.
+    // 패턴(v=, /embed/ 등)만 맞으면 통과되던 문제 — 임의 호스트로 서버 요청을 유도할 수 있었음.
+    @Test
+    @DisplayName("허용되지 않은 호스트 URL → INVALID_INPUT (SSRF 방지)")
+    void importRecipe_disallowedHost_rejectsForSsrf() {
+        RecipeImportRequest request = request("youtube", "https://evil.example.com/embed/aaaaaaaaaaa");
+
+        assertThatThrownBy(() -> service.importRecipe(USER_ID, request))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.INVALID_INPUT);
+
+        verifyNoInteractions(recipeMapper);
+    }
+
+    // https가 아닌 스킴(http 등)도 거부한다
+    @Test
+    @DisplayName("https가 아닌 스킴 URL → INVALID_INPUT")
+    void importRecipe_nonHttpsScheme_rejected() {
+        RecipeImportRequest request = request("youtube", "http://www.youtube.com/watch?v=abcdefghijk");
+
+        assertThatThrownBy(() -> service.importRecipe(USER_ID, request))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.INVALID_INPUT);
+
+        verifyNoInteractions(recipeMapper);
+    }
+
     // 동일 URL이 이미 존재하면 RECIPE_URL_DUPLICATE(409)로 거부한다
     @Test
     @DisplayName("중복 URL → RECIPE_URL_DUPLICATE")

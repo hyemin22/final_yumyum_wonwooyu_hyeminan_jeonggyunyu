@@ -15,10 +15,19 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.util.Set;
+
 @Service
 @RequiredArgsConstructor
 @Transactional
 public class RecipeImportService {
+
+    // transcript-service(파이썬)도 동일하게 검증하지만, SSRF 방지를 위해 여기서도
+    // 1차로 거부한다 — 허용 호스트가 아닌 URL은 recipe 행조차 만들지 않는다.
+    private static final Set<String> ALLOWED_YOUTUBE_HOSTS =
+            Set.of("youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be");
 
     private final RecipeMapper recipeMapper;
     private final RecipeImportWorker recipeImportWorker;
@@ -33,6 +42,11 @@ public class RecipeImportService {
     public RecipeImportResponse importRecipe(Long userId, RecipeImportRequest request) {
         // 현재는 youtube만 지원한다. instagram 등 미지원 소스는 400으로 거부.
         if (!"youtube".equals(request.getSource())) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+
+        // https + 허용된 유튜브 호스트가 아니면 400으로 거부한다 (SSRF 방지).
+        if (!isAllowedYoutubeUrl(request.getSourceUrl())) {
             throw new BusinessException(ErrorCode.INVALID_INPUT);
         }
 
@@ -88,5 +102,17 @@ public class RecipeImportService {
 
         String stage = progress.getStage(recipeId);
         return new RecipeImportStatusResponse(detail.getStatus(), stage);
+    }
+
+    private boolean isAllowedYoutubeUrl(String url) {
+        try {
+            URI uri = new URI(url);
+            String host = uri.getHost();
+            return "https".equalsIgnoreCase(uri.getScheme())
+                    && host != null
+                    && ALLOWED_YOUTUBE_HOSTS.contains(host.toLowerCase());
+        } catch (URISyntaxException e) {
+            return false;
+        }
     }
 }
