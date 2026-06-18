@@ -6,7 +6,8 @@
  *
  * 진입(/me/settings/account·/goal)은 path-string 으로 라우팅 — 해당 라우트 name 은
  * 후속 커밋에서 등록되므로 named-route 링크는 렌더 시 경고를 낸다(path 는 깨끗).
- * 비밀번호 변경·연결계정·데이터 내보내기는 이번 이슈 범위 밖 — 시각적 자리(비활성)만.
+ * 비밀번호 변경은 /me/settings/password 로 연결. 연결계정·데이터 내보내기는 이번 이슈
+ * 범위 밖 — 시각적 자리(비활성)만.
  * 로그아웃은 http.ts logoutToIntro 와 동일하게 auth.logout() 후 intro(/)로 보낸다.
  */
 import { useRouter } from 'vue-router'
@@ -44,13 +45,15 @@ async function onLogout() {
           <span aria-hidden="true" class="text-[color:var(--color-text-muted)]">›</span>
         </RouterLink>
 
-        <!-- 이번 이슈 범위 밖 — 시각적 자리(비활성, 라우트 미연결). -->
-        <span
-          aria-disabled="true"
-          class="flex items-center justify-between px-5 py-4 text-[color:var(--color-text-muted)]"
+        <RouterLink
+          to="/me/settings/password"
+          class="flex items-center justify-between px-5 py-4 text-[color:var(--color-text)] hover:bg-[var(--color-bg-muted)]"
         >
-          비밀번호 변경
-        </span>
+          <span>비밀번호 변경</span>
+          <span aria-hidden="true" class="text-[color:var(--color-text-muted)]">›</span>
+        </RouterLink>
+
+        <!-- 이번 이슈 범위 밖 — 시각적 자리(비활성, 라우트 미연결). -->
         <span
           aria-disabled="true"
           class="flex items-center justify-between px-5 py-4 text-[color:var(--color-text-muted)]"
