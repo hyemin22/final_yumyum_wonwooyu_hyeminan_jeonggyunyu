@@ -42,10 +42,10 @@
 - **prototype label**: └ FAB 탭 시 선택 시트
 - **app component**: `FabPickerV1`
 - **web component**: _(앱 전용)_
-- **vue file**: _planned_
-- **route**: _planned_
-- **behavior**: BottomSheet 안에 "끼니 기록" / "스토리 만들기" 2개 액션. 백드롭/ESC 닫기. 웹은 상단 ＋ 끼니 기록 / ＋ 스토리 만들기 버튼으로 대체.
-- **QA TODO**: (페이지 PR 에서 채움)
+- **vue file**: `frontend/src/layouts/AppLayout.vue` ✅
+- **route**: 공유 레이아웃 내 BottomSheet (별도 라우트 없음)
+- **behavior**: BottomSheet 안에 "끼니 기록" / "스토리 만들기" 2개 액션. 백드롭/ESC 닫기. "끼니 기록"은 `/capture`로 이동. "스토리 만들기"는 스토리 제작 페이지 구현 전까지 비활성. 웹은 상단 ＋ 끼니 기록 / ＋ 스토리 만들기 버튼으로 대체.
+- **QA TODO**: ✅ FAB 탭 시 시트 노출 / ✅ 끼니 기록 이동 / ✅ 스토리 액션 비활성 / ✅ 라우트 이동 시 닫기
 
 ---
 

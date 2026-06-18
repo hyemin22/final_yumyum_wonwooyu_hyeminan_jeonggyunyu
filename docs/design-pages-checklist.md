@@ -28,7 +28,7 @@
 ## MAIN (7 / 9)
 
 - [x] [홈 · 대시보드](design-pages-spec/main.md#home) — `home/HomePage.vue` · `/home` · 배선 부분 ✅ (끼니 타임라인·영양 도넛·목표 배선 완료 / 주간 추세·저녁 추천·최근 7일은 `/summaries`·`/recommendations` 미구현으로 준비중)
-- [ ] [└ FAB 탭 시 선택 시트 📱](design-pages-spec/main.md#fabPicker) — _planned_
+- [x] [└ FAB 탭 시 선택 시트 📱](design-pages-spec/main.md#fabPicker) — `layouts/AppLayout.vue` · BottomSheet · 배선 ✅ (끼니 기록 연결 / 스토리 제작 페이지 구현 전까지 액션 비활성)
 - [x] [레시피](design-pages-spec/main.md#feed) — `recipe/pages/FeedPage.vue` · `/feed` · 배선 ✅ · ⚠ 태그 필터는 백엔드 500 버그로 E2E 보류(spec QA 참조)
 - [x] [└ 검색 (앱+웹)](design-pages-spec/main.md#feedSearch) — `recipe/pages/FeedSearchPage.vue` · `/feed/search` · 배선 ✅
 - [ ] [요리 추천](design-pages-spec/main.md#recommend) — _planned_
