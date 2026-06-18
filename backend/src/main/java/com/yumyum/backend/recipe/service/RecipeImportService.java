@@ -10,7 +10,7 @@ import com.yumyum.backend.recipe.mapper.RecipeMapper;
 import com.yumyum.backend.recipe.progress.RecipeImportProgress;
 import com.yumyum.backend.recipe.query.RecipeDetail;
 import lombok.RequiredArgsConstructor;
-import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -74,9 +74,11 @@ public class RecipeImportService {
         recipe.setStatus("processing");
         // 위 조회(findRecipeDetailBySourceUrl)와 이 INSERT는 원자적이지 않다 — 동시 요청이
         // race하면 DB의 uk_recipe_source_url UNIQUE 제약이 막아주므로, 그 경우도 동일하게 409로 변환한다.
+        // DuplicateKeyException만 잡는다 — 그 외 DataIntegrityViolationException(예: 컬럼 길이
+        // 초과 등 다른 원인)까지 전부 "중복 URL"로 잘못 변환하지 않기 위함.
         try {
             recipeMapper.insertRecipe(recipe);
-        } catch (DataIntegrityViolationException e) {
+        } catch (DuplicateKeyException e) {
             throw new BusinessException(ErrorCode.RECIPE_URL_DUPLICATE);
         }
 

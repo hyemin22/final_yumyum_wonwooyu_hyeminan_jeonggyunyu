@@ -17,6 +17,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -174,7 +175,7 @@ class RecipeImportServiceTest {
     @DisplayName("동시 요청 레이스로 INSERT가 UNIQUE 제약 위반 → RECIPE_URL_DUPLICATE(409)")
     void importRecipe_raceOnInsert_convertsToDuplicateUrl() {
         when(recipeMapper.findRecipeDetailBySourceUrl(anyString())).thenReturn(null);
-        doThrow(new DataIntegrityViolationException("uk_recipe_source_url"))
+        doThrow(new DuplicateKeyException("uk_recipe_source_url"))
                 .when(recipeMapper).insertRecipe(any(Recipe.class));
 
         RecipeImportRequest request = request("youtube", "https://youtube.com/watch?v=race");
@@ -183,6 +184,24 @@ class RecipeImportServiceTest {
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.RECIPE_URL_DUPLICATE);
+
+        verifyNoInteractions(recipeImportWorker);
+    }
+
+    // insertRecipe에서 UNIQUE 위반이 아닌 다른 DataIntegrityViolationException(예: 컬럼 길이
+    // 초과)이 나면, 중복 URL(409)로 잘못 변환하지 않고 그대로 전파해야 한다(→ 500).
+    @Test
+    @DisplayName("INSERT가 UNIQUE 위반이 아닌 다른 무결성 오류 → 409로 변환하지 않고 그대로 전파")
+    void importRecipe_nonDuplicateIntegrityViolation_propagatesAsIs() {
+        when(recipeMapper.findRecipeDetailBySourceUrl(anyString())).thenReturn(null);
+        doThrow(new DataIntegrityViolationException("Data too long for column"))
+                .when(recipeMapper).insertRecipe(any(Recipe.class));
+
+        RecipeImportRequest request = request("youtube", "https://youtube.com/watch?v=toolong");
+
+        assertThatThrownBy(() -> service.importRecipe(USER_ID, request))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .isNotInstanceOf(BusinessException.class);
 
         verifyNoInteractions(recipeImportWorker);
     }
