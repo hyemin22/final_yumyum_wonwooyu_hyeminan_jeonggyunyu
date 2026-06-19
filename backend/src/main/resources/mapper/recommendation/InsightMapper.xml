@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yumyum.backend.recommendation.mapper.InsightMapper">
+
+    <select id="findByUserAndScope"
+            resultType="com.yumyum.backend.recommendation.domain.Insight">
+        SELECT user_id    AS userId,
+               scope,
+               content,
+               updated_at AS updatedAt
+        FROM insight
+        WHERE user_id = #{userId}
+          AND scope = #{scope}
+    </select>
+
+    <insert id="upsert"
+            parameterType="com.yumyum.backend.recommendation.domain.Insight">
+        INSERT INTO insight (
+            user_id,
+            scope,
+            content
+        )
+        VALUES (
+            #{userId},
+            #{scope},
+            #{content}
+        )
+        ON DUPLICATE KEY UPDATE
+            content = VALUES(content)
+    </insert>
+
+</mapper>
