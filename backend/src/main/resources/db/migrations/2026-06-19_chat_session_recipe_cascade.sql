@@ -12,10 +12,11 @@
 -- 실행 방법 (1회):
 --   mysql -u<user> -p <database> < backend/src/main/resources/db/migrations/2026-06-19_chat_session_recipe_cascade.sql
 
+-- DROP과 ADD를 하나의 ALTER TABLE로 묶어 원자적으로 처리한다.
+-- 별도 문장으로 나누면 DROP 성공 후 ADD가 권한·잠금·연결 문제로 실패할 경우
+-- chat_session.recipe_id가 FK 없이 남는 위험이 있다.
 ALTER TABLE chat_session
-    DROP FOREIGN KEY fk_chatsession_recipe;
-
-ALTER TABLE chat_session
+    DROP FOREIGN KEY fk_chatsession_recipe,
     ADD CONSTRAINT fk_chatsession_recipe
-    FOREIGN KEY (recipe_id) REFERENCES recipe(id)
-    ON DELETE CASCADE;
+        FOREIGN KEY (recipe_id) REFERENCES recipe(id)
+        ON DELETE CASCADE;
