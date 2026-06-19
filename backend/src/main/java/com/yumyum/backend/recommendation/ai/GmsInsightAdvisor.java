@@ -68,6 +68,9 @@ public class GmsInsightAdvisor {
               "keywords": ["오늘 추천 검색 키워드 3개, 한 단어"],
               "insight": "지난 7일 식습관에 대한 1~2문장 인사이트"
             }
+
+            7일 기록이 없거나 너무 적어 분석할 데이터가 없으면 keywords는 빈 배열로 두고,
+            insight에는 "아직 기록이 부족해요" 같은 안내 문구를 담아.
             """;
 
     private String buildUserPrompt(InsightContext context) {
@@ -120,10 +123,11 @@ public class GmsInsightAdvisor {
 
         List<String> keywords = new ArrayList<>((List<String>) parsed.getOrDefault("keywords", List.of()));
         Object insight = parsed.get("insight");
-        if (insight == null || keywords.isEmpty()) {
-            log.error("GMS 인사이트 응답에 keywords·insight가 없습니다: {}", parsed);
+        // keywords는 비어있을 수 있다(예: 신규 유저·지난 7일 기록 없음) — insight 문구만 있으면 정상 응답으로 본다.
+        if (!(insight instanceof String text) || text.isBlank()) {
+            log.error("GMS 인사이트 응답에 insight가 없습니다: {}", parsed);
             throw new BusinessException(ErrorCode.AI_RESPONSE_FAILED);
         }
-        return new InsightResult(keywords, insight.toString());
+        return new InsightResult(keywords, text);
     }
 }
