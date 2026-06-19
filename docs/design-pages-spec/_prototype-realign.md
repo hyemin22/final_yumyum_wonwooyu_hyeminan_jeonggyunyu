@@ -1,11 +1,11 @@
 # 프로토타입(f5-standalone) 재분석 · UI 정합성
 
-기반: `docs/prototype/f5-standalone.html` 를 **브라우저로 실제 렌더링**해 검증한 결과(2026-06-15).
+기반: `docs/prototype/냠냠 프로토타입 (F5 디자인) · standalone.html` 를 **브라우저로 실제 렌더링**해 검증한 결과(2026-06-18).
 화면 캡처 ground truth: [`captures/`](captures/_index.md) · 재생성 스크립트: [`../prototype/capture-screens.mjs`](../prototype/capture-screens.mjs).
 
 ## 0. 왜 다시 분석했나
 
-- `f5-standalone.html` 은 24MB / 185줄짜리 **런타임 SPA**(`<PrototypeApp>` + `<script>` 다수, 정적 DOM 은
+- `냠냠 프로토타입 (F5 디자인) · standalone.html` 은 24MB 규모의 **런타임 SPA**(`<PrototypeApp>` + `<script>` 다수, 정적 DOM 은
   `#root` 한 칸뿐). **정적 텍스트 grep 으로는 화면을 읽을 수 없다** — 반드시 렌더링해야 한다.
 - 사용자가 지적한 불일치("헤더가 모든 페이지에서 고정 안 됨" 등)는 *문서 vs 프로토타입* 이 아니라
   **구현된 UI vs 프로토타입** 의 문제다. 그래서 프로토타입 화면을 캡처해 ground truth 로 고정하고,

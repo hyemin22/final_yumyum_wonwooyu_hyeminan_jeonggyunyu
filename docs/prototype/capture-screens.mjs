@@ -1,6 +1,6 @@
-// 프로토타입(f5-standalone.html)의 모든 앱/웹 화면을 렌더링해 PNG로 캡처한다.
+// 프로토타입(냠냠 프로토타입 (F5 디자인) · standalone.html)의 모든 앱/웹 화면을 렌더링해 PNG로 캡처한다.
 //
-// f5-standalone.html 은 런타임 SPA 라 정적 텍스트로는 화면을 읽을 수 없다.
+// standalone HTML은 런타임 SPA라 정적 텍스트로는 화면을 읽을 수 없다.
 // 브라우저로 렌더링한 뒤 런타임 전역을 이용해 화면을 순회·캡처한다.
 //   - window.ROUTES        : 화면 레지스트리(51개). { id, group, label, app, web, to }
 //   - window.__navTo(id)   : 해당 화면으로 전환
@@ -19,7 +19,7 @@ import { dirname, resolve } from 'node:path'
 import { mkdirSync } from 'node:fs'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const PROTO = 'file://' + resolve(here, 'f5-standalone.html')
+const PROTO = 'file://' + resolve(here, '냠냠 프로토타입 (F5 디자인) · standalone.html')
 const OUT = resolve(here, '../design-pages-spec/captures')
 const only = process.argv.slice(2) // 인자로 받은 id 만 캡처(없으면 전체)
 

@@ -1,10 +1,10 @@
 # 페이지 명세 — AUTH · 진입
 
-기반 프로토타입: `docs/prototype/f5-standalone.html`
+기반 프로토타입: `docs/prototype/냠냠 프로토타입 (F5 디자인) · standalone.html`
 
 ## 프로토타입 진입 방법
 
-1. `docs/prototype/f5-standalone.html` 을 브라우저로 연다.
+1. `docs/prototype/냠냠 프로토타입 (F5 디자인) · standalone.html` 을 브라우저로 연다.
 2. 좌측 사이드바에서 라벨 클릭, 또는 콘솔에서 `window.__navTo('<route.id>')` 실행.
 3. 모바일 프레임(앱) + 웹 프레임이 좌우 동시 렌더. 📱 표시는 앱 전용 (웹 프레임 없음).
 

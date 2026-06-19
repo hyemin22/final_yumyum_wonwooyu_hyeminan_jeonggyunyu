@@ -60,6 +60,113 @@ function calcPreview(height_cm: number, weight_kg: number, target_weight_kg: num
   }
 }
 
+const recommendationRecipes = [
+  {
+    id: 901,
+    title: '닭가슴살 두부 샐러드',
+    thumbnail_url: null,
+    source: 'youtube',
+    duration_sec: 510,
+    cook_minutes: 15,
+    difficulty: 'easy',
+    kcal: 420,
+    save_count: 128,
+    tags: ['고단백', '저탄수', '간단'],
+    created_at: '2026-06-18T08:00:00',
+  },
+  {
+    id: 902,
+    title: '연어 아보카도 덮밥',
+    thumbnail_url: null,
+    source: 'youtube',
+    duration_sec: 720,
+    cook_minutes: 20,
+    difficulty: 'medium',
+    kcal: 560,
+    save_count: 214,
+    tags: ['고단백', '한그릇'],
+    created_at: '2026-06-17T08:00:00',
+  },
+  {
+    id: 903,
+    title: '시금치 계란 프리타타',
+    thumbnail_url: null,
+    source: 'youtube',
+    duration_sec: 600,
+    cook_minutes: 25,
+    difficulty: 'easy',
+    kcal: 380,
+    save_count: 97,
+    tags: ['고단백', '비타민'],
+    created_at: '2026-06-16T08:00:00',
+  },
+  {
+    id: 904,
+    title: '버섯 현미 리조또',
+    thumbnail_url: null,
+    source: 'youtube',
+    duration_sec: 900,
+    cook_minutes: 35,
+    difficulty: 'medium',
+    kcal: 510,
+    save_count: 165,
+    tags: ['고섬유', '한그릇'],
+    created_at: '2026-06-15T08:00:00',
+  },
+  {
+    id: 905,
+    title: '콩고기 야채 월남쌈',
+    thumbnail_url: null,
+    source: 'youtube',
+    duration_sec: 840,
+    cook_minutes: 30,
+    difficulty: 'hard',
+    kcal: 450,
+    save_count: 142,
+    tags: ['고섬유', '저탄수'],
+    created_at: '2026-06-14T08:00:00',
+  },
+  {
+    id: 906,
+    title: '구운 채소 렌틸 스프',
+    thumbnail_url: null,
+    source: 'youtube',
+    duration_sec: 780,
+    cook_minutes: 40,
+    difficulty: 'hard',
+    kcal: 470,
+    save_count: 88,
+    tags: ['고섬유', '비타민'],
+    created_at: '2026-06-13T08:00:00',
+  },
+  {
+    id: 907,
+    title: '두부면 바질 파스타',
+    thumbnail_url: null,
+    source: 'youtube',
+    duration_sec: 660,
+    cook_minutes: 20,
+    difficulty: 'easy',
+    kcal: 430,
+    save_count: 176,
+    tags: ['고단백', '간단'],
+    created_at: '2026-06-12T08:00:00',
+  },
+  {
+    id: 908,
+    title: '밀푼유 베리 요거트 볼',
+    thumbnail_url: null,
+    source: 'youtube',
+    duration_sec: 300,
+    cook_minutes: 10,
+    difficulty: 'easy',
+    kcal: 330,
+    save_count: 231,
+    tags: ['고섬유', '간단'],
+    created_at: '2026-06-11T08:00:00',
+  },
+]
+
 export const handlers = [
   // 기본은 refresh 성공(회전 — 새 access·refresh 쌍 반환). 실패 등 변형은 테스트에서 server.use()로 오버라이드
   http.post(`${BASE}/auth/token/refresh`, async ({ request }) => {
@@ -110,6 +217,32 @@ export const handlers = [
     if (body.macro_protein_pct !== undefined) currentUser.macro_protein_pct = body.macro_protein_pct
     if (body.macro_fat_pct !== undefined) currentUser.macro_fat_pct = body.macro_fat_pct
     return HttpResponse.json({ ...currentUser })
+  }),
+
+  http.get(`${BASE}/recommendations/keywords`, () => {
+    return HttpResponse.json({
+      headline: '단백질과 식이섬유를 채워보세요',
+      description: '오늘 기록은 탄수화물에 비해 단백질과 식이섬유가 조금 부족해요.',
+      nutrients: [
+        { name: '단백질', status: 'low' },
+        { name: '식이섬유', status: 'low' },
+        { name: '탄수화물', status: 'balanced' },
+      ],
+    })
+  }),
+
+  http.get(`${BASE}/recommendations`, ({ request }) => {
+    const url = new URL(request.url)
+    const excluded = new Set(
+      (url.searchParams.get('exclude') ?? '')
+        .split(',')
+        .filter(Boolean)
+        .map(Number),
+    )
+    const limit = Math.min(Number(url.searchParams.get('limit') ?? 8), 20)
+    const available = recommendationRecipes.filter((recipe) => !excluded.has(recipe.id))
+    const items = excluded.size ? available : recommendationRecipes.slice(0, 4)
+    return HttpResponse.json({ items: items.slice(0, limit), next_cursor: null })
   }),
 
   // 실서버(ResponseEntity<Void>)와 동일하게 204 No Content

@@ -1,6 +1,6 @@
 # 프론트 페이지 구현 체크리스트
 
-기반: `docs/prototype/f5-standalone.html` · 페이지별 상세는 `docs/design-pages-spec/` 참조.
+기반: `docs/prototype/냠냠 프로토타입 (F5 디자인) · standalone.html` · 페이지별 상세는 `docs/design-pages-spec/` 참조.
 프로토타입 화면 캡처(ground truth)·UI 정합성은 [`design-pages-spec/_prototype-realign.md`](design-pages-spec/_prototype-realign.md) 참조.
 
 **범례**
@@ -10,7 +10,7 @@
 - 페이지 PR 시 [_followup.md 우선순위 인덱스](design-pages-spec/_followup.md#우선순위-인덱스)에서 트리거 걸린 횡단 작업(http 배선·zod·폴링 등)을 확인한다.
 - 작업 순서는 [flowchart.md](flowchart.md)의 흐름 단위로 묶어 진행(수직 슬라이스). 흐름의 마지막 페이지 PR에서 해당 spec QA TODO에 cross-page 항목(상태 전달·뒤로가기·실패 시 중단)을 채워 흐름 QA를 수행한다.
 
-**진척: 22 / 51**
+**진척: 23 / 51**
 
 ---
 
@@ -31,7 +31,7 @@
 - [ ] [└ FAB 탭 시 선택 시트 📱](design-pages-spec/main.md#fabPicker) — _planned_
 - [x] [레시피](design-pages-spec/main.md#feed) — `recipe/pages/FeedPage.vue` · `/feed` · 배선 ✅ · ⚠ 태그 필터는 백엔드 500 버그로 E2E 보류(spec QA 참조)
 - [x] [└ 검색 (앱+웹)](design-pages-spec/main.md#feedSearch) — `recipe/pages/FeedSearchPage.vue` · `/feed/search` · 배선 ✅
-- [ ] [요리 추천](design-pages-spec/main.md#recommend) — _planned_
+- [x] [요리 추천](design-pages-spec/main.md#recommend) — `recommend/pages/RecommendPage.vue` · `/recommend` · 배선 부분 ✅ (`/recommendations`·`/recommendations/keywords` 미구현 시 개발 환경에서 실제 레시피 목록으로 대체)
 - [x] [영상/레시피 상세](design-pages-spec/main.md#detail) — `recipe/pages/RecipeDetailPage.vue` · `/recipes/:id` · 배선 ✅ (우하단 챗봇 FAB 포함)
 - [x] [└ 따라 만들기 탭](design-pages-spec/main.md#detailChapter) — `recipe/pages/detail/DetailChapterTab.vue` · 상세 내 탭 · 배선 ✅
 - [x] [└ 영양 탭](design-pages-spec/main.md#detailNutrition) — `recipe/pages/detail/DetailNutritionTab.vue` · 상세 내 탭 · 배선 ✅ (kcal·탄단지 표시만 — 스펙 드리프트 주석 참조)

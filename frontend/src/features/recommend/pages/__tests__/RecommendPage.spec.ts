@@ -1,0 +1,230 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia, setActivePinia, type Pinia } from 'pinia'
+import { createMemoryHistory, createRouter, type Router } from 'vue-router'
+import { http, HttpResponse } from 'msw'
+import { server } from '@/mocks/server'
+import type { RecipeDifficulty, RecipeListItem } from '@/features/recipe/api'
+import RecommendPage from '../RecommendPage.vue'
+
+const BASE = 'http://localhost:3000'
+
+async function flush() {
+  await flushPromises()
+  await new Promise((resolve) => setTimeout(resolve, 100))
+  await flushPromises()
+}
+
+function recipe(
+  id: number,
+  title: string,
+  options: {
+    tags?: string[]
+    cookMinutes?: number
+    difficulty?: RecipeDifficulty
+  } = {},
+): RecipeListItem {
+  return {
+    id,
+    title,
+    thumbnail_url: null,
+    source: 'youtube',
+    duration_sec: 300,
+    cook_minutes: options.cookMinutes ?? 10,
+    difficulty: options.difficulty ?? 'easy',
+    kcal: 450,
+    save_count: id,
+    tags: options.tags ?? ['고단백'],
+    created_at: `2026-06-${String(10 + id).padStart(2, '0')}T00:00:00`,
+  }
+}
+
+function makeRouter(): Router {
+  return createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/recommend', name: 'recommend', component: RecommendPage },
+      { path: '/recipes/:id', name: 'recipe-detail', component: { template: '<div />' } },
+    ],
+  })
+}
+
+async function mountPage(router: Router, pinia: Pinia) {
+  await router.push('/recommend')
+  await router.isReady()
+  const wrapper = mount(RecommendPage, {
+    global: { plugins: [router, pinia], stubs: { Teleport: true } },
+  })
+  await flush()
+  return wrapper
+}
+
+function useInsight() {
+  server.use(
+    http.get(`${BASE}/recommendations/keywords`, () =>
+      HttpResponse.json({
+        headline: '단백질을 채워보세요',
+        description: '오늘은 단백질이 부족해요.',
+        nutrients: [{ name: '단백질', status: 'low', percent: 62 }],
+      }),
+    ),
+  )
+}
+
+describe('RecommendPage', () => {
+  let pinia: Pinia
+
+  beforeEach(() => {
+    pinia = createPinia()
+    setActivePinia(pinia)
+    useInsight()
+  })
+
+  it('새 F5 제목과 영양 분석, 추천 레시피를 렌더한다', async () => {
+    server.use(
+      http.get(`${BASE}/recommendations`, () =>
+        HttpResponse.json({
+          items: [
+            recipe(1, '닭가슴살 샐러드'),
+            recipe(2, '버섯 리조또', { cookMinutes: 30, difficulty: 'hard' }),
+          ],
+          next_cursor: null,
+        }),
+      ),
+    )
+
+    const wrapper = await mountPage(makeRouter(), pinia)
+
+    expect(wrapper.text()).toContain('요리 추천')
+    expect(wrapper.text()).toContain('오늘은 단백질이 부족해요.')
+    expect(wrapper.text()).toContain('닭가슴살 샐러드')
+    expect(wrapper.text()).toContain('버섯 리조또')
+    expect(wrapper.get('button[aria-label="레시피 검색"]').attributes('type')).toBe('button')
+  })
+
+  it('드롭다운에서 조리 시간과 복수 난이도를 선택하면 목록을 갱신한다', async () => {
+    server.use(
+      http.get(`${BASE}/recommendations`, () =>
+        HttpResponse.json({
+          items: [
+            recipe(1, '간단 샐러드'),
+            recipe(2, '오래 끓이는 수프', { cookMinutes: 50, difficulty: 'hard' }),
+          ],
+          next_cursor: null,
+        }),
+      ),
+    )
+    const wrapper = await mountPage(makeRouter(), pinia)
+
+    const filterButton = wrapper
+      .findAll('button')
+      .find((button) => button.text().trim().startsWith('필터'))!
+    await filterButton.trigger('click')
+
+    const timeGroup = wrapper.get('[role="group"][aria-label="조리시간 필터"]')
+    const difficultyGroup = wrapper.get('[role="group"][aria-label="난이도 필터"]')
+    await timeGroup.findAll('button').find((button) => button.text().includes('60분'))!.trigger('click')
+    await difficultyGroup.findAll('button').find((button) => button.text() === '어려움')!.trigger('click')
+
+    expect(wrapper.text()).toContain('오래 끓이는 수프')
+    expect(wrapper.text()).not.toContain('간단 샐러드')
+
+    await difficultyGroup.findAll('button').find((button) => button.text() === '쉬움')!.trigger('click')
+    expect(wrapper.text()).toContain('오래 끓이는 수프')
+    expect(wrapper.text()).toContain('간단 샐러드')
+  })
+
+  it('정렬 메뉴에서 조리시간 짧은순을 선택하면 카드 순서를 바꾼다', async () => {
+    server.use(
+      http.get(`${BASE}/recommendations`, () =>
+        HttpResponse.json({
+          items: [
+            recipe(1, '빠른 요리', { cookMinutes: 10 }),
+            recipe(2, '최근 느린 요리', { cookMinutes: 50 }),
+          ],
+          next_cursor: null,
+        }),
+      ),
+    )
+    const wrapper = await mountPage(makeRouter(), pinia)
+
+    expect(wrapper.findAll('[data-testid="recommendation-card"]')[0]!.text()).toContain(
+      '최근 느린 요리',
+    )
+    const sortButton = wrapper
+      .findAll('button')
+      .find((button) => button.text().includes('정렬') && button.text().includes('최신순'))!
+    await sortButton.trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text().trim().includes('조리시간 짧은 순'))!
+      .trigger('click')
+
+    expect(wrapper.findAll('[data-testid="recommendation-card"]')[0]!.text()).toContain('빠른 요리')
+  })
+
+  it('모바일에서 추천을 여섯 개씩 나누어 페이지 이동한다', async () => {
+    server.use(
+      http.get(`${BASE}/recommendations`, () =>
+        HttpResponse.json({
+          items: Array.from({ length: 7 }, (_, index) =>
+            recipe(index + 1, `추천 레시피 ${index + 1}`),
+          ),
+          next_cursor: null,
+        }),
+      ),
+    )
+    const wrapper = await mountPage(makeRouter(), pinia)
+
+    expect(wrapper.text()).toContain('추천 레시피 7')
+    expect(wrapper.text()).not.toContain('추천 레시피 1')
+
+    const next = wrapper.findAll('button').find((button) => button.text().includes('다음'))
+    await next!.trigger('click')
+
+    expect(wrapper.text()).toContain('추천 레시피 1')
+    expect(wrapper.text()).not.toContain('추천 레시피 7')
+  })
+
+  it('카드를 누르면 실제 레시피 상세로 이동한다', async () => {
+    server.use(
+      http.get(`${BASE}/recommendations`, () =>
+        HttpResponse.json({ items: [recipe(7, '연어 덮밥')], next_cursor: null }),
+      ),
+    )
+    const router = makeRouter()
+    const wrapper = await mountPage(router, pinia)
+
+    const card = wrapper.findAll('button').find((button) => button.text().includes('연어 덮밥'))
+    await card!.trigger('click')
+    await flush()
+
+    expect(router.currentRoute.value.path).toBe('/recipes/7')
+  })
+
+  it('추천 요청이 실패하면 재시도 상태를 노출한다', async () => {
+    server.use(
+      http.get(`${BASE}/recommendations`, () => HttpResponse.json({}, { status: 500 })),
+    )
+
+    const wrapper = await mountPage(makeRouter(), pinia)
+
+    expect(wrapper.text()).toContain('추천을 불러오지 못했습니다.')
+    expect(wrapper.text()).toContain('다시 시도')
+  })
+
+  it('개발 환경에서 추천 API가 404면 실제 레시피 목록을 사용한다', async () => {
+    server.use(
+      http.get(`${BASE}/recommendations`, () => HttpResponse.json({}, { status: 404 })),
+      http.get(`${BASE}/recommendations/keywords`, () => HttpResponse.json({}, { status: 404 })),
+      http.get(`${BASE}/recipes`, () =>
+        HttpResponse.json({ items: [recipe(31, '실제 레시피 추천')], next_cursor: null }),
+      ),
+    )
+
+    const wrapper = await mountPage(makeRouter(), pinia)
+
+    expect(wrapper.text()).toContain('실제 레시피 추천')
+    expect(wrapper.text()).not.toContain('추천을 불러오지 못했습니다.')
+  })
+})

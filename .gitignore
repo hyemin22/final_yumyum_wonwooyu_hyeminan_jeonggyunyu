@@ -32,3 +32,6 @@ backend/src/main/resources/db/food_insert.sql
 backend/src/main/resources/application-local.properties
 
 # Frontend
+.env
+*/.env
+**/.env

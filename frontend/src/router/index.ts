@@ -85,6 +85,12 @@ const router = createRouter({
       meta: { chrome: true, variant: 'back', search: true },
     },
     {
+      path: '/recommend',
+      name: 'recommend',
+      component: () => import('@/features/recommend/pages/RecommendPage.vue'),
+      meta: { chrome: true, tab: 'recommend' },
+    },
+    {
       path: '/recipes/:id',
       name: 'recipe-detail',
       component: () => import('@/features/recipe/pages/RecipeDetailPage.vue'),

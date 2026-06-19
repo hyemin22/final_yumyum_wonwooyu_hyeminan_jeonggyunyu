@@ -1,10 +1,10 @@
 # 페이지 명세 — MAIN
 
-기반 프로토타입: `docs/prototype/f5-standalone.html`
+기반 프로토타입: `docs/prototype/냠냠 프로토타입 (F5 디자인) · standalone.html`
 
 ## 프로토타입 진입 방법
 
-1. `docs/prototype/f5-standalone.html` 을 브라우저로 연다.
+1. `docs/prototype/냠냠 프로토타입 (F5 디자인) · standalone.html` 을 브라우저로 연다.
 2. 좌측 사이드바에서 라벨 클릭, 또는 콘솔에서 `window.__navTo('<route.id>')` 실행.
 3. 모바일 프레임(앱) + 웹 프레임이 좌우 동시 렌더. 📱 표시는 앱 전용 (웹 프레임 없음).
 
@@ -94,10 +94,10 @@
 - **prototype label**: 요리 추천
 - **app component**: `RecommendV1`
 - **web component**: `WebV6`
-- **vue file**: _planned_
-- **route**: _planned_
-- **behavior**: 오늘 부족 영양 기반 카드. 레시피 페이지와 동일한 태그·난이도·조리시간 필터 및 최신순/저장 많은 순/조리시간 짧은 순 정렬 UI 사용. 가로 스크롤 컬렉션 + 새로고침.
-- **QA TODO**: (페이지 PR 에서 채움)
+- **vue file**: `frontend/src/features/recommend/pages/RecommendPage.vue` ✅
+- **route**: `/recommend`
+- **behavior**: 최근 식단 기반 AI 영양 분석·추천 키워드·주간 영양 밸런스와 추천 영상 목록. 모바일은 2열 6개, 웹은 3열 9개 단위 페이지네이션. 조리시간(15/30/60분 이하 단일)·난이도(복수) 필터와 최신순/저장 많은 순/조리시간 짧은 순 정렬. 카드 탭 시 실제 `/recipes/:id` 상세로 이동한다.
+- **QA TODO**: ✅ 로딩·빈 목록·오류 및 재시도 / ✅ 정렬·조리시간·복수 난이도 필터 / ✅ 모바일 6개 페이지 이동 / ✅ 실제 레시피 상세 이동 / ⚠ `/recommendations`·`/recommendations/keywords` 백엔드 미구현 동안 개발 환경에서 `GET /recipes` 대체
 
 ---
 
