@@ -3,10 +3,11 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import OnboardWebPage from '../OnboardWebPage.vue'
+import type { GoalPreview } from '@/shared/types/api'
 
 const mocks = vi.hoisted(() => ({
-  postGoalPreview: vi.fn(),
-  submitAll: vi.fn(),
+  postGoalPreview: vi.fn<() => Promise<GoalPreview>>(),
+  submitAll: vi.fn<() => Promise<void>>(),
 }))
 
 vi.mock('@/features/me/api', () => ({
@@ -66,7 +67,7 @@ async function loadInitialPreview(wrapper: VueWrapper) {
   await inputs[2]!.setValue('65')
   await vi.advanceTimersByTimeAsync(300)
   await flushPromises()
-  expect(inputs[3]!.element.value).toBe('1900')
+  expect((inputs[3]!.element as HTMLInputElement).value).toBe('1900')
   return inputs
 }
 
@@ -100,10 +101,10 @@ describe('OnboardWebPage 미리보기와 제출 경합', () => {
     latePreview.resolve(preview(1200))
     await flushPromises()
 
-    expect(inputs[3]!.element.value).toBe('1900')
-    expect(inputs[4]!.element.value).toBe('50')
-    expect(inputs[5]!.element.value).toBe('25')
-    expect(inputs[6]!.element.value).toBe('25')
+    expect((inputs[3]!.element as HTMLInputElement).value).toBe('1900')
+    expect((inputs[4]!.element as HTMLInputElement).value).toBe('50')
+    expect((inputs[5]!.element as HTMLInputElement).value).toBe('25')
+    expect((inputs[6]!.element as HTMLInputElement).value).toBe('25')
     pendingSubmit.resolve()
     await flushPromises()
   })
