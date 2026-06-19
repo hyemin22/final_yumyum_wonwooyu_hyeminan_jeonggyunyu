@@ -53,28 +53,32 @@ public class RecommendationKeywordService {
         InsightResult result = gmsInsightAdvisor.generate(new InsightContext(last7Days, deficitKeyword));
 
         // 캐시 upsert는 단일 statement라 별도 트랜잭션 경계가 필요 없다.
-        // updated_at은 DB의 ON UPDATE CURRENT_TIMESTAMP로 채워지므로 응답에는 여기서 잰 시각을 그대로 쓴다(근사치로 충분).
+        // updated_at은 DB의 ON UPDATE CURRENT_TIMESTAMP(UTC)로 채워지므로, 응답에 쓸 근사치도
+        // 같은 UTC 기준으로 잡아야 한다 — 여기서 Seoul 시각을 넣으면 캐시 히트로 다시 읽었을 때와
+        // generated_at이 9시간 어긋나는 값을 반환하게 된다.
         Insight insight = new Insight();
         insight.setUserId(userId);
         insight.setScope(SCOPE_DAILY);
         insight.setContent(serialize(result));
-        insight.setUpdatedAt(LocalDateTime.now(SEOUL_ZONE));
+        insight.setUpdatedAt(LocalDateTime.now(ZoneOffset.UTC));
         insightMapper.upsert(insight);
 
         return toResponse(insight);
     }
 
-    // datasource가 serverTimezone=UTC라 DB에서 읽은 updated_at은 UTC 시각이다.
+    // datasource가 serverTimezone=UTC라 DB에서 읽은(또는 위에서 UTC로 채운) updated_at은 UTC 시각이다.
     // Seoul 날짜 경계로 변환해 비교해야 자정 부근에서 하루 차이로 잘못 캐시 적중하는 것을 막는다.
     private boolean isToday(Insight insight, LocalDate today) {
         if (insight.getUpdatedAt() == null) {
             return false;
         }
-        LocalDate updatedDateInSeoul = insight.getUpdatedAt()
-                .atZone(ZoneOffset.UTC)
+        return toSeoulDateTime(insight.getUpdatedAt()).toLocalDate().isEqual(today);
+    }
+
+    private LocalDateTime toSeoulDateTime(LocalDateTime utcDateTime) {
+        return utcDateTime.atZone(ZoneOffset.UTC)
                 .withZoneSameInstant(SEOUL_ZONE)
-                .toLocalDate();
-        return updatedDateInSeoul.isEqual(today);
+                .toLocalDateTime();
     }
 
     private String serialize(InsightResult result) {
@@ -98,6 +102,6 @@ public class RecommendationKeywordService {
         return new RecommendationKeywordsResponse(
                 (List<String>) content.get("keywords"),
                 (String) content.get("insight"),
-                insight.getUpdatedAt());
+                toSeoulDateTime(insight.getUpdatedAt()));
     }
 }
