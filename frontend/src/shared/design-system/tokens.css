@@ -107,6 +107,7 @@
 
   /* layout chrome — AppLayout/AppHeader (issue #9) */
   --tabbar-height: 64px;
+  --z-dropdown: 30;
   --z-header: 40;
   --z-tabbar: 40;
   /* 레이어 순서: modal > snackbar > tabbar/header */
