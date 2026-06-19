@@ -30,7 +30,7 @@ public class MealAnalysisService {
 
         try {
             String photoUrl = photoStorage.toUrl(entry.getPhotoUrl());
-            MealAnalysisResult result = mealAnalyzer.analyze(photoUrl);
+            MealAnalysisResult result = mealAnalyzer.analyze(mealEntryId, photoUrl);
             resultWriter.saveResult(mealEntryId, result);
         } catch (Exception e) {
             log.error("끼니 분석 실패: mealEntryId={}", mealEntryId, e);

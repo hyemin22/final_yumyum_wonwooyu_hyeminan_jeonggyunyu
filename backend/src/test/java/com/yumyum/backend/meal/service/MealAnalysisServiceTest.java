@@ -45,7 +45,7 @@ class MealAnalysisServiceTest {
 
         EstimatedFoodItem estimated = new EstimatedFoodItem("김치찌개", 300f, 350, 20f, 15f, 10f);
         MealAnalysisResult result = new MealAnalysisResult(350, 20f, 15f, 10f, List.of(estimated));
-        when(mealAnalyzer.analyze("https://s3.example.com/meals/1/abc.jpg")).thenReturn(result);
+        when(mealAnalyzer.analyze(1L, "https://s3.example.com/meals/1/abc.jpg")).thenReturn(result);
 
         mealAnalysisService.analyze(1L);
 
@@ -60,7 +60,7 @@ class MealAnalysisServiceTest {
 
         mealAnalysisService.analyze(99L);
 
-        verify(mealAnalyzer, never()).analyze(any());
+        verify(mealAnalyzer, never()).analyze(any(), any());
         verify(resultWriter, never()).saveResult(any(), any());
         verify(resultWriter, never()).markFailed(any());
     }
@@ -71,7 +71,7 @@ class MealAnalysisServiceTest {
         MealEntry entry = mealEntry(1L, "meals/1/abc.jpg");
         when(mealEntryMapper.findById(1L)).thenReturn(entry);
         when(photoStorage.toUrl("meals/1/abc.jpg")).thenReturn("https://s3.example.com/meals/1/abc.jpg");
-        when(mealAnalyzer.analyze(any())).thenThrow(new RuntimeException("분석 서버 오류"));
+        when(mealAnalyzer.analyze(any(), any())).thenThrow(new RuntimeException("분석 서버 오류"));
 
         assertThatThrownBy(() -> mealAnalysisService.analyze(1L))
                 .isInstanceOf(IllegalStateException.class);
