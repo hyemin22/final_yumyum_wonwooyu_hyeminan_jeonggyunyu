@@ -190,10 +190,38 @@ class AuthControllerTest {
     }
 
     // ─── logout ────────────────────────────────────────────────────────────
+    // bearer 불요 — refresh 토큰 자체로 본인 확인 후 폐기한다(AuthService.logout).
 
     @Test
-    @DisplayName("로그아웃 성공 → 204, authService.logout 호출 검증")
-    void logout_성공_204() throws Exception {
+    @DisplayName("Authorization 헤더 없이 로그아웃 → 204, authService.logout(refresh) 호출 검증")
+    void logout_헤더없이_성공_204() throws Exception {
+        mockMvc.perform(post("/auth/logout")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refresh\":\"some-refresh-token\"}"))
+                .andExpect(status().isNoContent());
+
+        verify(authService).logout("some-refresh-token");
+    }
+
+    @Test
+    @DisplayName("만료된 access 토큰을 굳이 같이 보내도 → 401 (JwtAuthFilter가 경로와 무관하게 처리)")
+    void logout_만료된access를첨부해도_401() throws Exception {
+        // permitAll이라도 JwtAuthFilter는 첨부된 bearer를 경로 불문 먼저 검증한다 —
+        // 그래서 클라이언트가 만료된 access를 안 보내는 게 중요하다(별도 FE 수정 사항).
+        when(jwtProvider.getClaims("expired-token")).thenThrow(ExpiredJwtException.class);
+
+        mockMvc.perform(post("/auth/logout")
+                        .header("Authorization", "Bearer expired-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refresh\":\"some-refresh-token\"}"))
+                .andExpect(status().isUnauthorized());
+
+        verify(authService, never()).logout(any());
+    }
+
+    @Test
+    @DisplayName("유효한 access 토큰을 같이 보내도 logout 자체엔 영향 없음 → 204")
+    void logout_유효한access를첨부해도_성공_204() throws Exception {
         Claims mockClaims = mock(Claims.class);
         when(jwtProvider.getClaims("valid-access")).thenReturn(mockClaims);
         when(mockClaims.get("type", String.class)).thenReturn("access");
@@ -205,20 +233,6 @@ class AuthControllerTest {
                         .content("{\"refresh\":\"some-refresh-token\"}"))
                 .andExpect(status().isNoContent());
 
-        verify(authService).logout(1L, "some-refresh-token");
-    }
-
-    @Test
-    @DisplayName("만료된 access 토큰으로 로그아웃 → 401 (JwtAuthFilter 처리)")
-    void logout_만료된토큰_401() throws Exception {
-        when(jwtProvider.getClaims("expired-token")).thenThrow(ExpiredJwtException.class);
-
-        mockMvc.perform(post("/auth/logout")
-                        .header("Authorization", "Bearer expired-token")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"refresh\":\"some-refresh-token\"}"))
-                .andExpect(status().isUnauthorized());
-
-        verify(authService, never()).logout(any(), any());
+        verify(authService).logout("some-refresh-token");
     }
 }
