@@ -109,16 +109,16 @@
 #### Main (10)
 | id | label | structure | capture | confirmed | enriched | notes |
 |---|---|---|---|---|---|---|
-| `home` | 홈 · 대시보드 | ✅ | ✅ | ☐ | ☐ | |
-| `fabPicker` | FAB 선택 시트 | ✅ | ✅ | ☐ | ☐ | 📱 web 없음 |
-| `feed` | 레시피 | ✅ | ✅ | ☐ | ☐ | |
-| `feedSearch` | 검색(앱+웹) | ✅ | ✅ | ☐ | ☐ | |
-| `searchResults` | 검색 결과 (목록) | ✅ | ✅ | ☐ | ☐ | ROUTES 신규(구 seed 없음) |
-| `recommend` | 요리 추천 | ✅ | ✅ | ☐ | ☐ | |
-| `detail` | 영상/레시피 상세 | ✅ | ✅ | ☐ | ☐ | |
-| `detailChapter` | 따라 만들기 탭 | ✅ | ✅ | ☐ | ☐ | |
-| `detailNutrition` | 영양 탭 | ✅ | ✅ | ☐ | ☐ | |
-| `chatbot` | 츄츄츄 챗봇 | ✅ | ✅ | ☐ | ☐ | |
+| `home` | 홈 · 대시보드 | ✅ | ✅ | ✅ | ✅ | 실동작 (추세·추천 FE 미배선) |
+| `fabPicker` | FAB 선택 시트 | ✅ | ✅ | ✅ | ✅ | 📱 web 없음 · 모킹(스토리 미연결) |
+| `feed` | 레시피 | ✅ | ✅ | ✅ | ✅ | 실동작 |
+| `feedSearch` | 검색(앱+웹) | ✅ | ✅ | ✅ | ✅ | 실동작 |
+| `searchResults` | 검색 결과 (목록) | ✅ | ✅ | ✅ | ✅ | ROUTES 신규 · feedSearch 페이지 통합 · 실동작 |
+| `recommend` | 요리 추천 | ✅ | ✅ | ✅ | ✅ | 미구현(planned) · `/recommend` dead-link · BE 부재 |
+| `detail` | 영상/레시피 상세 | ✅ | ✅ | ✅ | ✅ | 실동작 |
+| `detailChapter` | 따라 만들기 탭 | ✅ | ✅ | ✅ | ✅ | 실동작 · 서브탭(라우트 없음) |
+| `detailNutrition` | 영양 탭 | ✅ | ✅ | ✅ | ✅ | 실동작 · 서브탭(라우트 없음) |
+| `chatbot` | 츄츄츄 챗봇 | ✅ | ✅ | ✅ | ✅ | 실동작 |
 
 #### 기록 플로우 (6)
 | id | label | structure | capture | confirmed | enriched | notes |
