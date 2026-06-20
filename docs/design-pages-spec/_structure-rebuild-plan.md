@@ -85,7 +85,7 @@
 - [x] **Step 0** 환경 — playwright 준비 (브랜치: 사용자 결정으로 현재 `feat/yuwon/design-update-f5`에 직접 커밋 — 새 브랜치 없음. 헌장의 'develop 분기'는 전제 파일이 develop에 없어 무효)
 - [x] **Step 1** 추출 도구 — `extract-structure.mjs` 작성 + 시범 검증 (authLogin·home) — f5가 와이어프레임이라 인터랙티브는 `cursor:pointer` 어포던스로 탐지, 형제 캡 24
 - [x] **Step 2** 일괄 추출 — 전 52화면 `structure/<id>.json`·캡처(app 52 / web 42) 생성. ROUTES 51→52(`searchResults` 신규). 도구가 `ROUTES[cap]==null` 프레임(앱 전용 10화면의 "별도 화면 없음" web placeholder)을 마스킹하도록 수정 — `appWeb.web=false`·`frames.web` 미생성
-- [ ] **Step 3** 인벤토리 재정립 — `_prototype-realign.md` 신규 작성(구 develop 참조) + 구↔신 diff
+- [x] **Step 3** 인벤토리 재정립 — `_prototype-realign.md` 신규 작성. 새 ROUTES(52) 권위 인벤토리 + 구↔신 diff(`searchResults` 1건 추가, 삭제·이름변경 없음) + §2 화면별 FE/BE 상태(코드베이스 인덱스 조사) + §6 모킹/실동작 반영 정책. §3~§5 크롬·mismatch 는 구 develop realign 승계 + 스폿 캡처 재검증
 - [ ] **Step 4** 화면별 spec 작성 — 그룹 단위 루프(아래 §6.2)
 
 ### 6.2 화면별
