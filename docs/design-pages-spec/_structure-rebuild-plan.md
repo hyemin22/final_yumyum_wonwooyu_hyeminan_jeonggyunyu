@@ -133,15 +133,15 @@
 #### 마이 (24)
 | id | label | structure | capture | confirmed | enriched | notes |
 |---|---|---|---|---|---|---|
-| `mypage` | 월간 통계(마이 허브) | ✅ | ✅ | ☐ | ☐ | |
-| `settings` | 설정 | ✅ | ✅ | ☐ | ☐ | |
-| `setAccount` | 프로필 편집 | ✅ | ✅ | ☐ | ☐ | |
-| `setPassword` | 비밀번호 변경 | ✅ | ✅ | ☐ | ☐ | |
-| `setLinked` | 연결된 계정 | ✅ | ✅ | ☐ | ☐ | |
-| `setGoal` | 목표 다시 설정 | ✅ | ✅ | ☐ | ☐ | |
-| `setExport` | 데이터 내보내기 | ✅ | ✅ | ☐ | ☐ | |
-| `setTerms` | 이용약관 | ✅ | ✅ | ☐ | ☐ | |
-| `setPrivacy` | 개인정보 처리방침 | ✅ | ✅ | ☐ | ☐ | |
+| `mypage` | 월간 통계(마이 허브) | ✅ | ✅ | ✅ | ✅ | 실동작(허브 셸) · 월간 통계 FE 미배선 (`my.md`) |
+| `settings` | 설정 | ✅ | ✅ | ✅ | ✅ | 실동작(네비 허브) · 5행+로그아웃, 연결/내보내기 비활성 placeholder |
+| `setAccount` | 프로필 편집 | ✅ | ✅ | ✅ | ✅ | 실동작 (PATCH `/me` · POST `/me/avatar`) |
+| `setPassword` | 비밀번호 변경 | ✅ | ✅ | ✅ | ✅ | FE 구현됨(develop `_planned_` 정정) · **모킹**(BE `/auth/password/change` 부재, MSW) |
+| `setLinked` | 연결된 계정 | ✅ | ✅ | ✅ | ✅ | 미구현(planned) · 허브 비활성 placeholder · BE 부재 |
+| `setGoal` | 목표 다시 설정 | ✅ | ✅ | ✅ | ✅ | 실동작 (POST `/me/goal/preview` · PUT `/me/goal`) |
+| `setExport` | 데이터 내보내기 | ✅ | ✅ | ✅ | ✅ | 미구현(planned) · 허브 비활성 placeholder · BE 부재 |
+| `setTerms` | 이용약관 | ✅ | ✅ | ✅ | ✅ | 미구현(planned) · 허브 미노출 · 정적 문서(BE 불요) |
+| `setPrivacy` | 개인정보 처리방침 | ✅ | ✅ | ✅ | ✅ | 미구현(planned) · 허브 미노출 · 정적 문서(BE 불요) |
 | `photos` | 내 사진 | ✅ | ✅ | ☐ | ☐ | |
 | `saved` | 저장한 레시피 | ✅ | ✅ | ☐ | ☐ | |
 | `myVideos` | 내 영상 | ✅ | ✅ | ☐ | ☐ | |
