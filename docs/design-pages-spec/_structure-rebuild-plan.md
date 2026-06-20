@@ -82,8 +82,8 @@
 
 ### 6.1 단계(Phase)
 
-- [ ] **Step 0** 환경 — 브랜치 + playwright 준비
-- [ ] **Step 1** 추출 도구 — `extract-structure.mjs` 작성 + 시범 검증
+- [x] **Step 0** 환경 — playwright 준비 (브랜치: 사용자 결정으로 현재 `feat/yuwon/design-update-f5`에 직접 커밋 — 새 브랜치 없음. 헌장의 'develop 분기'는 전제 파일이 develop에 없어 무효)
+- [x] **Step 1** 추출 도구 — `extract-structure.mjs` 작성 + 시범 검증 (authLogin·home) — f5가 와이어프레임이라 인터랙티브는 `cursor:pointer` 어포던스로 탐지, 형제 캡 24
 - [ ] **Step 2** 일괄 추출 — `_routes.json` · `structure/<id>.json` · 캡처 전체
 - [ ] **Step 3** 인벤토리 재정립 — `_prototype-realign.md` 신규 작성(구 develop 참조) + 구↔신 diff
 - [ ] **Step 4** 화면별 spec 작성 — 그룹 단위 루프(아래 §6.2)
