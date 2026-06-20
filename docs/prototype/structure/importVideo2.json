@@ -1,0 +1,683 @@
+{
+  "id": "importVideo2",
+  "group": "마이",
+  "label": "└ 영상 가져오기 (진행 중)",
+  "appWeb": {
+    "app": true,
+    "web": true
+  },
+  "frames": {
+    "app": {
+      "outline": {
+        "tag": "div",
+        "children": [
+          {
+            "tag": "div",
+            "sel": "div.wire",
+            "cls": [
+              "wire"
+            ],
+            "children": [
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(1)",
+                "text": "9:41"
+              },
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(2)",
+                "children": [
+                  {
+                    "tag": "span",
+                    "sel": "div.wire > div:nth-of-type(2) > span",
+                    "text": "●●●"
+                  },
+                  {
+                    "tag": "svg",
+                    "sel": "div.wire > div:nth-of-type(2) > svg",
+                    "children": [
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(1)"
+                      },
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(2)"
+                      },
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(3)"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(3)",
+                "children": [
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(1)",
+                    "children": [
+                      {
+                        "tag": "span",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(1) > span",
+                        "text": "×"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(1) > div",
+                        "text": "등록 중"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(2)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div > div:nth-of-type(1)",
+                            "children": [
+                              {
+                                "tag": "svg",
+                                "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div > div:nth-of-type(1) > svg",
+                                "children": [
+                                  {
+                                    "tag": "circle",
+                                    "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div > div:nth-of-type(1) > svg > circle:nth-of-type(1)"
+                                  },
+                                  {
+                                    "tag": "circle",
+                                    "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div > div:nth-of-type(1) > svg > circle:nth-of-type(2)"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div > div:nth-of-type(1) > div",
+                                "text": "30%"
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div > div:nth-of-type(2)",
+                            "text": "등록 중입니다"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div > div:nth-of-type(3)",
+                            "text": "영상에서 레시피와 영양정보를분석하고 있어요. 잠시 다른 일 보셔도 돼요.",
+                            "children": [
+                              {
+                                "tag": "br",
+                                "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div > div:nth-of-type(3) > br"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(3)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(1)",
+                        "text": "진행 단계"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(2)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1)",
+                            "text": "✓"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2)",
+                            "text": "영상 다운로드"
+                          },
+                          {
+                            "tag": "span",
+                            "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(2) > span",
+                            "text": "완료"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(3)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(1)",
+                            "text": "✓"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(2)",
+                            "text": "오디오/자막 추출"
+                          },
+                          {
+                            "tag": "span",
+                            "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(3) > span",
+                            "text": "완료"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(4)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(1)",
+                            "text": "·"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2)",
+                            "text": "AI 레시피 분석"
+                          },
+                          {
+                            "tag": "span",
+                            "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(4) > span",
+                            "text": "진행중…"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(5)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(1)"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2)",
+                            "text": "영양정보 계산"
+                          },
+                          {
+                            "tag": "span",
+                            "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(5) > span",
+                            "text": "대기"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(6)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(6) > div:nth-of-type(1)"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(6) > div:nth-of-type(2)",
+                            "text": "게시"
+                          },
+                          {
+                            "tag": "span",
+                            "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(6) > span",
+                            "text": "대기"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(4)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(1)",
+                        "text": "취소"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2)",
+                        "text": "내 영상 목록으로"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(5)",
+                    "text": "완료되면 알림으로 알려드려요"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "interactive": [
+        {
+          "kind": "tap",
+          "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(1)",
+          "name": "취소"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2)",
+          "name": "내 영상 목록으로"
+        }
+      ],
+      "a11y": "- text: 9:41 ●●●\n- img\n- text: × 등록 중\n- img\n- text: 30% 등록 중입니다 영상에서 레시피와 영양정보를 분석하고 있어요. 잠시 다른 일 보셔도 돼요. 진행 단계 ✓ 영상 다운로드 완료 ✓ 오디오/자막 추출 완료 · AI 레시피 분석 진행중… 영양정보 계산 대기 게시 대기 취소 내 영상 목록으로 완료되면 알림으로 알려드려요"
+    },
+    "web": {
+      "outline": {
+        "tag": "div",
+        "children": [
+          {
+            "tag": "div",
+            "sel": "div",
+            "children": [
+              {
+                "tag": "div",
+                "sel": "div > div.wire",
+                "cls": [
+                  "wire"
+                ],
+                "children": [
+                  {
+                    "tag": "div",
+                    "sel": "div > div.wire > div:nth-of-type(1)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2)"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3)"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(2)",
+                        "text": "🔒 nyamnyam.app/me/videos/import"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div > div.wire > div:nth-of-type(2)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(1)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(1) > div",
+                            "text": "n"
+                          },
+                          {
+                            "tag": "span",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(1) > span",
+                            "text": "nyamnyam"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2)",
+                        "children": [
+                          {
+                            "tag": "span",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > span:nth-of-type(1)",
+                            "text": "홈"
+                          },
+                          {
+                            "tag": "span",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > span:nth-of-type(2)",
+                            "text": "레시피"
+                          },
+                          {
+                            "tag": "span",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > span:nth-of-type(3)",
+                            "text": "추천"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(3)"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(4)",
+                        "children": [
+                          {
+                            "tag": "span",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(4) > span:nth-of-type(1)",
+                            "text": "🔍"
+                          },
+                          {
+                            "tag": "span",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(4) > span:nth-of-type(2)",
+                            "text": "레시피 검색"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "sel": "div > div.wire > div:nth-of-type(2) > span:nth-of-type(1)",
+                        "text": "＋ 끼니 기록"
+                      },
+                      {
+                        "tag": "span",
+                        "sel": "div > div.wire > div:nth-of-type(2) > span:nth-of-type(2)",
+                        "text": "＋ 레시피 영상"
+                      },
+                      {
+                        "tag": "span",
+                        "sel": "div > div.wire > div:nth-of-type(2) > span:nth-of-type(3)",
+                        "text": "✨ 스토리 만들기"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(5)"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div > div.wire > div:nth-of-type(3)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll",
+                        "cls": [
+                          "wire-scroll"
+                        ],
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1)",
+                                "text": "등록 중"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(1)",
+                                    "children": [
+                                      {
+                                        "tag": "svg",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(1) > svg",
+                                        "children": [
+                                          {
+                                            "tag": "circle",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(1) > svg > circle:nth-of-type(1)"
+                                          },
+                                          {
+                                            "tag": "circle",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(1) > svg > circle:nth-of-type(2)"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(1) > div",
+                                        "text": "30%"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(2)",
+                                    "text": "등록 중입니다"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3)",
+                                    "text": "영상에서 레시피와 영양정보를 분석하고 있어요.잠시 다른 일 보셔도 돼요.",
+                                    "children": [
+                                      {
+                                        "tag": "br",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > br"
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(3)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(3) > div:nth-of-type(1)",
+                                    "text": "진행 단계"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(3) > div:nth-of-type(2)",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                        "text": "✓"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                        "text": "영상 다운로드"
+                                      },
+                                      {
+                                        "tag": "span",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(3) > div:nth-of-type(2) > span",
+                                        "text": "완료"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(3) > div:nth-of-type(3)",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(1)",
+                                        "text": "✓"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(2)",
+                                        "text": "오디오/자막 추출"
+                                      },
+                                      {
+                                        "tag": "span",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(3) > div:nth-of-type(3) > span",
+                                        "text": "완료"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(3) > div:nth-of-type(4)",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(1)",
+                                        "text": "·"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2)",
+                                        "text": "AI 레시피 분석"
+                                      },
+                                      {
+                                        "tag": "span",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(3) > div:nth-of-type(4) > span",
+                                        "text": "진행중…"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(3) > div:nth-of-type(5)",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(1)"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2)",
+                                        "text": "영양정보 계산"
+                                      },
+                                      {
+                                        "tag": "span",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(3) > div:nth-of-type(5) > span",
+                                        "text": "대기"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(3) > div:nth-of-type(6)",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(3) > div:nth-of-type(6) > div:nth-of-type(1)"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(3) > div:nth-of-type(6) > div:nth-of-type(2)",
+                                        "text": "게시"
+                                      },
+                                      {
+                                        "tag": "span",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(3) > div:nth-of-type(6) > span",
+                                        "text": "대기"
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(4)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(4) > div:nth-of-type(1)",
+                                    "text": "취소"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(4) > div:nth-of-type(2)",
+                                    "text": "내 영상 목록으로"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(5)",
+                                "text": "완료되면 알림으로 알려드려요"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "interactive": [
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(1)",
+          "name": "n nyamnyam"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > span:nth-of-type(1)",
+          "name": "홈"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > span:nth-of-type(2)",
+          "name": "레시피"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > span:nth-of-type(3)",
+          "name": "추천"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(4)",
+          "name": "🔍 레시피 검색"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > span:nth-of-type(1)",
+          "name": "＋ 끼니 기록"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > span:nth-of-type(2)",
+          "name": "＋ 레시피 영상"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > span:nth-of-type(3)",
+          "name": "✨ 스토리 만들기"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(5)",
+          "name": ""
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(4) > div:nth-of-type(1)",
+          "name": "취소"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(4) > div:nth-of-type(2)",
+          "name": "내 영상 목록으로"
+        }
+      ],
+      "a11y": "- text: 🔒 nyamnyam.app/me/videos/import n nyamnyam 홈 레시피 추천 🔍 레시피 검색 ＋ 끼니 기록 ＋ 레시피 영상 ✨ 스토리 만들기 등록 중\n- img\n- text: 30% 등록 중입니다 영상에서 레시피와 영양정보를 분석하고 있어요. 잠시 다른 일 보셔도 돼요. 진행 단계 ✓ 영상 다운로드 완료 ✓ 오디오/자막 추출 완료 · AI 레시피 분석 진행중… 영양정보 계산 대기 게시 대기 취소 내 영상 목록으로 완료되면 알림으로 알려드려요"
+    }
+  }
+}

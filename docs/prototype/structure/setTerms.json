@@ -1,0 +1,771 @@
+{
+  "id": "setTerms",
+  "group": "마이",
+  "label": "└└ 설정 · 이용약관",
+  "appWeb": {
+    "app": true,
+    "web": true
+  },
+  "frames": {
+    "app": {
+      "outline": {
+        "tag": "div",
+        "children": [
+          {
+            "tag": "div",
+            "sel": "div.wire",
+            "cls": [
+              "wire"
+            ],
+            "children": [
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(1)",
+                "text": "9:41"
+              },
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(2)",
+                "children": [
+                  {
+                    "tag": "span",
+                    "sel": "div.wire > div:nth-of-type(2) > span",
+                    "text": "●●●"
+                  },
+                  {
+                    "tag": "svg",
+                    "sel": "div.wire > div:nth-of-type(2) > svg",
+                    "children": [
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(1)"
+                      },
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(2)"
+                      },
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(3)"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(3)",
+                "children": [
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(1)",
+                    "children": [
+                      {
+                        "tag": "span",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(1) > span",
+                        "text": "←"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(1) > div",
+                        "text": "이용약관"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(2)",
+                    "cls": [
+                      "wire-scroll"
+                    ],
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(2) > div",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(2) > div > div:nth-of-type(1)",
+                            "text": "최종 업데이트 · 시행일: 2026년 3월 1일"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(2) > div > div:nth-of-type(2)",
+                            "text": "본 약관은 냠냠(이하 “서비스”)을 이용함에 있어 회사와 회원 간의 권리·의무 및 책임사항, 이용 조건과 절차를 규정합니다."
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(2) > div > div:nth-of-type(3)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(1)",
+                                "text": "제1조 (목적)"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(2)",
+                                "text": "이 약관은 회사가 제공하는 식사 기록 및 레시피 추천 서비스의 이용과 관련하여 회사와 회원의 권리, 의무, 책임사항을 규정함을 목적으로 합니다."
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(2) > div > div:nth-of-type(4)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(2) > div > div:nth-of-type(4) > div:nth-of-type(1)",
+                                "text": "제2조 (정의)"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(2) > div > div:nth-of-type(4) > div:nth-of-type(2)",
+                                "text": "“회원”이란 약관에 동의하고 계정을 생성한 이용자를 말하며, “콘텐츠”란 회원이 서비스에 등록한 사진·영상·기록 등 일체의 자료를 의미합니다."
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(2) > div > div:nth-of-type(5)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(2) > div > div:nth-of-type(5) > div:nth-of-type(1)",
+                                "text": "제3조 (약관의 효력 및 변경)"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(2) > div > div:nth-of-type(5) > div:nth-of-type(2)",
+                                "text": "회사는 관련 법령을 위배하지 않는 범위에서 약관을 변경할 수 있으며, 변경 시 적용일자와 사유를 명시하여 시행일 7일 전부터 서비스 내에 공지합니다."
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(2) > div > div:nth-of-type(6)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(2) > div > div:nth-of-type(6) > div:nth-of-type(1)",
+                                "text": "제4조 (서비스의 제공)"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(2) > div > div:nth-of-type(6) > div:nth-of-type(2)",
+                                "text": "회사는 사진 기반 식단 분석, 영양정보 자동 정리, 레시피 영상 추천 기능을 제공합니다. 일부 기능은 운영상·기술상 필요에 따라 변경되거나 중단될 수 있습니다."
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(2) > div > div:nth-of-type(7)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(2) > div > div:nth-of-type(7) > div:nth-of-type(1)",
+                                "text": "제5조 (회원의 의무)"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(2) > div > div:nth-of-type(7) > div:nth-of-type(2)",
+                                "text": "회원은 타인의 정보를 도용하거나, 서비스의 정상적인 운영을 방해하는 행위를 해서는 안 되며, 등록한 콘텐츠에 대한 권리와 책임은 회원 본인에게 있습니다."
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(2) > div > div:nth-of-type(8)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(2) > div > div:nth-of-type(8) > div:nth-of-type(1)",
+                                "text": "제6조 (책임의 한계)"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(2) > div > div:nth-of-type(8) > div:nth-of-type(2)",
+                                "text": "서비스가 제공하는 칼로리·영양정보는 참고용 추정치이며 의학적 진단을 대체하지 않습니다. 회사는 이를 근거로 한 의사결정의 결과에 대해 책임지지 않습니다."
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(2) > div > div:nth-of-type(9)",
+                            "text": "문의: privacy@nyamnyam.app"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "interactive": [
+        {
+          "kind": "tap",
+          "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(1) > span",
+          "name": "←"
+        }
+      ],
+      "a11y": "- text: 9:41 ●●●\n- img\n- text: \"← 이용약관 최종 업데이트 · 시행일: 2026년 3월 1일 본 약관은 냠냠(이하 “서비스”)을 이용함에 있어 회사와 회원 간의 권리·의무 및 책임사항, 이용 조건과 절차를 규정합니다. 제1조 (목적) 이 약관은 회사가 제공하는 식사 기록 및 레시피 추천 서비스의 이용과 관련하여 회사와 회원의 권리, 의무, 책임사항을 규정함을 목적으로 합니다. 제2조 (정의) “회원”이란 약관에 동의하고 계정을 생성한 이용자를 말하며, “콘텐츠”란 회원이 서비스에 등록한 사진·영상·기록 등 일체의 자료를 의미합니다. 제3조 (약관의 효력 및 변경) 회사는 관련 법령을 위배하지 않는 범위에서 약관을 변경할 수 있으며, 변경 시 적용일자와 사유를 명시하여 시행일 7일 전부터 서비스 내에 공지합니다. 제4조 (서비스의 제공) 회사는 사진 기반 식단 분석, 영양정보 자동 정리, 레시피 영상 추천 기능을 제공합니다. 일부 기능은 운영상·기술상 필요에 따라 변경되거나 중단될 수 있습니다. 제5조 (회원의 의무) 회원은 타인의 정보를 도용하거나, 서비스의 정상적인 운영을 방해하는 행위를 해서는 안 되며, 등록한 콘텐츠에 대한 권리와 책임은 회원 본인에게 있습니다. 제6조 (책임의 한계) 서비스가 제공하는 칼로리·영양정보는 참고용 추정치이며 의학적 진단을 대체하지 않습니다. 회사는 이를 근거로 한 의사결정의 결과에 대해 책임지지 않습니다. 문의: privacy@nyamnyam.app\""
+    },
+    "web": {
+      "outline": {
+        "tag": "div",
+        "children": [
+          {
+            "tag": "div",
+            "sel": "div",
+            "children": [
+              {
+                "tag": "div",
+                "sel": "div > div.wire",
+                "cls": [
+                  "wire"
+                ],
+                "children": [
+                  {
+                    "tag": "div",
+                    "sel": "div > div.wire > div:nth-of-type(1)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2)"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3)"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(2)",
+                        "text": "🔒 nyamnyam.app/me/settings"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div > div.wire > div:nth-of-type(2)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(1)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(1) > div",
+                            "text": "n"
+                          },
+                          {
+                            "tag": "span",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(1) > span",
+                            "text": "nyamnyam"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2)",
+                        "children": [
+                          {
+                            "tag": "span",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > span:nth-of-type(1)",
+                            "text": "홈"
+                          },
+                          {
+                            "tag": "span",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > span:nth-of-type(2)",
+                            "text": "레시피"
+                          },
+                          {
+                            "tag": "span",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > span:nth-of-type(3)",
+                            "text": "추천"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(3)"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(4)",
+                        "children": [
+                          {
+                            "tag": "span",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(4) > span:nth-of-type(1)",
+                            "text": "🔍"
+                          },
+                          {
+                            "tag": "span",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(4) > span:nth-of-type(2)",
+                            "text": "레시피 검색"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "sel": "div > div.wire > div:nth-of-type(2) > span:nth-of-type(1)",
+                        "text": "＋ 끼니 기록"
+                      },
+                      {
+                        "tag": "span",
+                        "sel": "div > div.wire > div:nth-of-type(2) > span:nth-of-type(2)",
+                        "text": "＋ 레시피 영상"
+                      },
+                      {
+                        "tag": "span",
+                        "sel": "div > div.wire > div:nth-of-type(2) > span:nth-of-type(3)",
+                        "text": "✨ 스토리 만들기"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(5)"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div > div.wire > div:nth-of-type(3)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll",
+                        "cls": [
+                          "wire-scroll"
+                        ],
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(1)",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2)",
+                                        "text": "냠냠러"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3)",
+                                        "text": "@nyamnyam_lover"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(4)",
+                                        "text": "🔥 32일 연속 기록"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(5)",
+                                        "text": "프로필 편집"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2)",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                        "children": [
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > span",
+                                            "text": "통계"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                        "children": [
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > span:nth-of-type(1)",
+                                            "text": "내 사진"
+                                          },
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > span:nth-of-type(2)",
+                                            "text": "96"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(3)",
+                                        "children": [
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(3) > span:nth-of-type(1)",
+                                            "text": "저장"
+                                          },
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(3) > span:nth-of-type(2)",
+                                            "text": "46"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(4)",
+                                        "children": [
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(4) > span:nth-of-type(1)",
+                                            "text": "내 영상"
+                                          },
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(4) > span:nth-of-type(2)",
+                                            "text": "12"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(5)",
+                                        "children": [
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(5) > span:nth-of-type(1)",
+                                            "text": "스토리"
+                                          },
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(5) > span:nth-of-type(2)",
+                                            "text": "24"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(3)",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(3) > div",
+                                        "children": [
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(3) > div > span",
+                                            "text": "설정"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(1)",
+                                    "text": "› 이용약관",
+                                    "children": [
+                                      {
+                                        "tag": "span",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(1) > span",
+                                        "text": "마이 › 설정"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(2)",
+                                    "children": [
+                                      {
+                                        "tag": "span",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(2) > span",
+                                        "text": "←"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(2) > div",
+                                        "text": "이용약관"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3)",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div",
+                                        "children": [
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div > div:nth-of-type(1)",
+                                            "text": "최종 업데이트 · 시행일: 2026년 3월 1일"
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div > div:nth-of-type(2)",
+                                            "text": "본 약관은 냠냠(이하 “서비스”)을 이용함에 있어 회사와 회원 간의 권리·의무 및 책임사항, 이용 조건과 절차를 규정합니다."
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div > div:nth-of-type(3)",
+                                            "children": [
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div > div:nth-of-type(3) > div:nth-of-type(1)",
+                                                "text": "제1조 (목적)"
+                                              },
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div > div:nth-of-type(3) > div:nth-of-type(2)",
+                                                "text": "이 약관은 회사가 제공하는 식사 기록 및 레시피 추천 서비스의 이용과 관련하여 회사와 회원의 권리, 의무, 책임사항을 규정함을 목적으로 합니다."
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div > div:nth-of-type(4)",
+                                            "children": [
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(1)",
+                                                "text": "제2조 (정의)"
+                                              },
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(2)",
+                                                "text": "“회원”이란 약관에 동의하고 계정을 생성한 이용자를 말하며, “콘텐츠”란 회원이 서비스에 등록한 사진·영상·기록 등 일체의 자료를 의미합니다."
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div > div:nth-of-type(5)",
+                                            "children": [
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div > div:nth-of-type(5) > div:nth-of-type(1)",
+                                                "text": "제3조 (약관의 효력 및 변경)"
+                                              },
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div > div:nth-of-type(5) > div:nth-of-type(2)",
+                                                "text": "회사는 관련 법령을 위배하지 않는 범위에서 약관을 변경할 수 있으며, 변경 시 적용일자와 사유를 명시하여 시행일 7일 전부터 서비스 내에 공지합니다."
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div > div:nth-of-type(6)",
+                                            "children": [
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div > div:nth-of-type(6) > div:nth-of-type(1)",
+                                                "text": "제4조 (서비스의 제공)"
+                                              },
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div > div:nth-of-type(6) > div:nth-of-type(2)",
+                                                "text": "회사는 사진 기반 식단 분석, 영양정보 자동 정리, 레시피 영상 추천 기능을 제공합니다. 일부 기능은 운영상·기술상 필요에 따라 변경되거나 중단될 수 있습니다."
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div > div:nth-of-type(7)",
+                                            "children": [
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div > div:nth-of-type(7) > div:nth-of-type(1)",
+                                                "text": "제5조 (회원의 의무)"
+                                              },
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div > div:nth-of-type(7) > div:nth-of-type(2)",
+                                                "text": "회원은 타인의 정보를 도용하거나, 서비스의 정상적인 운영을 방해하는 행위를 해서는 안 되며, 등록한 콘텐츠에 대한 권리와 책임은 회원 본인에게 있습니다."
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div > div:nth-of-type(8)",
+                                            "children": [
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div > div:nth-of-type(8) > div:nth-of-type(1)",
+                                                "text": "제6조 (콘텐츠의 저작권)"
+                                              },
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div > div:nth-of-type(8) > div:nth-of-type(2)",
+                                                "text": "회원이 등록한 콘텐츠의 저작권은 회원에게 귀속됩니다. 다만 회사는 서비스 운영·홍보를 위해 필요한 범위에서 이를 노출·이용할 수 있습니다."
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div > div:nth-of-type(9)",
+                                            "children": [
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div > div:nth-of-type(9) > div:nth-of-type(1)",
+                                                "text": "제7조 (책임의 한계)"
+                                              },
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div > div:nth-of-type(9) > div:nth-of-type(2)",
+                                                "text": "서비스가 제공하는 칼로리·영양정보는 참고용 추정치이며 의학적 진단을 대체하지 않습니다. 회사는 이를 근거로 한 의사결정의 결과에 대해 책임지지 않습니다."
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div > div:nth-of-type(10)",
+                                            "text": "문의: privacy@nyamnyam.app"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "interactive": [
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(1)",
+          "name": "n nyamnyam"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > span:nth-of-type(1)",
+          "name": "홈"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > span:nth-of-type(2)",
+          "name": "레시피"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > span:nth-of-type(3)",
+          "name": "추천"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(4)",
+          "name": "🔍 레시피 검색"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > span:nth-of-type(1)",
+          "name": "＋ 끼니 기록"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > span:nth-of-type(2)",
+          "name": "＋ 레시피 영상"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > span:nth-of-type(3)",
+          "name": "✨ 스토리 만들기"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(5)",
+          "name": ""
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(5)",
+          "name": "프로필 편집"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1)",
+          "name": "통계"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2)",
+          "name": "내 사진 96"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(3)",
+          "name": "저장 46"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(4)",
+          "name": "내 영상 12"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(5)",
+          "name": "스토리 24"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(3) > div",
+          "name": "설정"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(1) > span",
+          "name": "마이 › 설정"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(2) > span",
+          "name": "←"
+        }
+      ],
+      "a11y": "- text: \"🔒 nyamnyam.app/me/settings n nyamnyam 홈 레시피 추천 🔍 레시피 검색 ＋ 끼니 기록 ＋ 레시피 영상 ✨ 스토리 만들기 냠냠러 @nyamnyam_lover 🔥 32일 연속 기록 프로필 편집 통계 내 사진 96 저장 46 내 영상 12 스토리 24 설정 마이 › 설정 › 이용약관 ← 이용약관 최종 업데이트 · 시행일: 2026년 3월 1일 본 약관은 냠냠(이하 “서비스”)을 이용함에 있어 회사와 회원 간의 권리·의무 및 책임사항, 이용 조건과 절차를 규정합니다. 제1조 (목적) 이 약관은 회사가 제공하는 식사 기록 및 레시피 추천 서비스의 이용과 관련하여 회사와 회원의 권리, 의무, 책임사항을 규정함을 목적으로 합니다. 제2조 (정의) “회원”이란 약관에 동의하고 계정을 생성한 이용자를 말하며, “콘텐츠”란 회원이 서비스에 등록한 사진·영상·기록 등 일체의 자료를 의미합니다. 제3조 (약관의 효력 및 변경) 회사는 관련 법령을 위배하지 않는 범위에서 약관을 변경할 수 있으며, 변경 시 적용일자와 사유를 명시하여 시행일 7일 전부터 서비스 내에 공지합니다. 제4조 (서비스의 제공) 회사는 사진 기반 식단 분석, 영양정보 자동 정리, 레시피 영상 추천 기능을 제공합니다. 일부 기능은 운영상·기술상 필요에 따라 변경되거나 중단될 수 있습니다. 제5조 (회원의 의무) 회원은 타인의 정보를 도용하거나, 서비스의 정상적인 운영을 방해하는 행위를 해서는 안 되며, 등록한 콘텐츠에 대한 권리와 책임은 회원 본인에게 있습니다. 제6조 (콘텐츠의 저작권) 회원이 등록한 콘텐츠의 저작권은 회원에게 귀속됩니다. 다만 회사는 서비스 운영·홍보를 위해 필요한 범위에서 이를 노출·이용할 수 있습니다. 제7조 (책임의 한계) 서비스가 제공하는 칼로리·영양정보는 참고용 추정치이며 의학적 진단을 대체하지 않습니다. 회사는 이를 근거로 한 의사결정의 결과에 대해 책임지지 않습니다. 문의: privacy@nyamnyam.app\""
+    }
+  }
+}
