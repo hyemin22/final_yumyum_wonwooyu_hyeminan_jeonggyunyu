@@ -36,79 +36,84 @@
 
 ## 2. 화면 인벤토리 (window.ROUTES = 52, 권위 = `structure/_routes.json`)
 
-`web` 칸 `—` = 앱 전용(📱, `web:null`). `app`/`web` 은 컴포넌트명. *(FE/BE 작업 상태·반영 컬럼은 후속 커밋에서 §2 에 추가.)*
+`web` 칸 `—` = 앱 전용(📱, `web:null`). `app`/`web` 은 프로토타입 컴포넌트명(Step 4 참조 베이스).
+
+**FE/BE 상태 범례** (판정 = 코드베이스 인덱스 조사, §6.1):
+`FE` — `✅` 페이지 구현(러닝 앱에 존재) · `◐` 부분/셸/모킹전용 · `☐` 미구현.
+`BE` — `✅` 엔드포인트 구현 · `◐` 부분 · `☐` 미구현(또는 명세만) · `—` 백엔드 의존 없음(내비/정적).
+`반영` — `실동작`(FE✅ ∧ BE✅/—, 실 BE 호출) · `모킹`(그 외) · `—`(신규·미평가). 근거 주석은 §2.2.
 
 ### Auth · 진입 (8)
-| id | 라벨 | app | web |
-|---|---|---|---|
-| `auth` | 진입 (시작 화면) | AuthV2 | WebV5 |
-| `authLogin` | 이메일 로그인 | AuthV1 | WebV5 |
-| `authForgot1` | └ 비밀번호 찾기 (이메일) | AuthForgotV1 | WebAuthForgotV1 |
-| `authForgot2` | └ 비밀번호 재설정 | AuthForgotV2 | WebAuthResetV1 |
-| `authSignup` | 이메일 가입 STEP1 | AuthV3 | WebSignupStep1V1 |
-| `onboard` | 개인정보 STEP1 (닉네임) | Onboard1 | WebOnboardV1 |
-| `onboard2` | └ 앱 STEP 2 (신체정보) | Onboard2 | — |
-| `onboard3` | └ 앱 STEP 3 (목표) | Onboard3 | — |
+| id | 라벨 | app | web | FE | BE | 반영 |
+|---|---|---|---|---|---|---|
+| `auth` | 진입 (시작 화면) | AuthV2 | WebV5 | ✅ | ✅ | 실동작 |
+| `authLogin` | 이메일 로그인 | AuthV1 | WebV5 | ◐ | ✅ | 모킹 |
+| `authForgot1` | └ 비밀번호 찾기 (이메일) | AuthForgotV1 | WebAuthForgotV1 | ✅ | ☐ | 모킹 |
+| `authForgot2` | └ 비밀번호 재설정 | AuthForgotV2 | WebAuthResetV1 | ✅ | ☐ | 모킹 |
+| `authSignup` | 이메일 가입 STEP1 | AuthV3 | WebSignupStep1V1 | ✅ | ✅ | 실동작 |
+| `onboard` | 개인정보 STEP1 (닉네임) | Onboard1 | WebOnboardV1 | ✅ | ✅ | 실동작 |
+| `onboard2` | └ 앱 STEP 2 (신체정보) | Onboard2 | — | ✅ | ✅ | 실동작 |
+| `onboard3` | └ 앱 STEP 3 (목표) | Onboard3 | — | ✅ | ✅ | 실동작 |
 
 ### Main (10)
-| id | 라벨 | app | web |
-|---|---|---|---|
-| `home` | 홈 · 대시보드 (F5) | AppF5 | WebF5 |
-| `fabPicker` | └ FAB 탭 시 선택 시트 | FabPickerV1 | — |
-| `feed` | 레시피 | FeedV1 | WebV2 |
-| `feedSearch` | └ 검색 (앱+웹) | FeedSearchV1 | WebSearchV1 |
-| `searchResults` | └ 검색 결과 (목록) | FeedSearchV3 | WebSearchResultsV1 |
-| `recommend` | 요리 추천 | RecommendV1 | WebV6 |
-| `detail` | 영상/레시피 상세 | DetailV1 | WebV3 |
-| `detailChapter` | └ 따라 만들기 탭 | DetailChapterV1 | WebDetailChapter |
-| `detailNutrition` | └ 영양 탭 | DetailNutritionV1 | WebDetailNutrition |
-| `chatbot` | └ 츄츄츄 챗봇 | ChatbotV1 | ChatbotWebV1 |
+| id | 라벨 | app | web | FE | BE | 반영 |
+|---|---|---|---|---|---|---|
+| `home` | 홈 · 대시보드 (F5) | AppF5 | WebF5 | ✅ | ✅ | 실동작 |
+| `fabPicker` | └ FAB 탭 시 선택 시트 | FabPickerV1 | — | ◐ | — | 모킹 |
+| `feed` | 레시피 | FeedV1 | WebV2 | ✅ | ✅ | 실동작 |
+| `feedSearch` | └ 검색 (앱+웹) | FeedSearchV1 | WebSearchV1 | ✅ | ✅ | 실동작 |
+| `searchResults` | └ 검색 결과 (목록) | FeedSearchV3 | WebSearchResultsV1 | ◐ | ✅ | — |
+| `recommend` | 요리 추천 | RecommendV1 | WebV6 | ☐ | ☐ | 모킹 |
+| `detail` | 영상/레시피 상세 | DetailV1 | WebV3 | ✅ | ✅ | 실동작 |
+| `detailChapter` | └ 따라 만들기 탭 | DetailChapterV1 | WebDetailChapter | ✅ | ✅ | 실동작 |
+| `detailNutrition` | └ 영양 탭 | DetailNutritionV1 | WebDetailNutrition | ✅ | ✅ | 실동작 |
+| `chatbot` | └ 츄츄츄 챗봇 | ChatbotV1 | ChatbotWebV1 | ✅ | ✅ | 실동작 |
 
 ### 기록 플로우 (6)
-| id | 라벨 | app | web |
-|---|---|---|---|
-| `capture1` | STEP 1 식사+사진(1장) | CaptureV1 | CaptureWebV1 |
-| `capture2` | STEP 2 갤러리 (앱·1장) | CaptureV2 | — |
-| `capture3` | STEP 3 하단 스낵바 | CaptureV3 | CaptureWebV2 |
-| `photoAnalysis` | 사진 분석 결과 | PhotoAnalysisV1 | PhotoAnalysisWebV1 |
-| `photoAnalysisEdit` | └ 분석 결과 수정 | PhotoAnalysisEditV1 | PhotoAnalysisEditWebV1 |
-| `foodAdd` | └└ 음식 추가 (검색) | FoodAddV1 | FoodAddWebV1 |
+| id | 라벨 | app | web | FE | BE | 반영 |
+|---|---|---|---|---|---|---|
+| `capture1` | STEP 1 식사+사진(1장) | CaptureV1 | CaptureWebV1 | ✅ | ✅ | 실동작 |
+| `capture2` | STEP 2 갤러리 (앱·1장) | CaptureV2 | — | ◐ | — | 모킹 |
+| `capture3` | STEP 3 하단 스낵바 | CaptureV3 | CaptureWebV2 | ✅ | ✅ | 실동작 |
+| `photoAnalysis` | 사진 분석 결과 | PhotoAnalysisV1 | PhotoAnalysisWebV1 | ✅ | ✅ | 실동작 |
+| `photoAnalysisEdit` | └ 분석 결과 수정 | PhotoAnalysisEditV1 | PhotoAnalysisEditWebV1 | ◐ | ✅ | 모킹 |
+| `foodAdd` | └└ 음식 추가 (검색) | FoodAddV1 | FoodAddWebV1 | ✅ | ✅ | 실동작 |
 
 ### 마이 (24)
-| id | 라벨 | app | web |
-|---|---|---|---|
-| `mypage` | 월간 통계 | MyV1 | WebV4 |
-| `settings` | └ 설정 | SettingsV1 | WebSettingsV1 |
-| `setAccount` | └└ 설정 · 프로필 편집 | SettingsAccountV1 | WebSettingsAccount |
-| `setPassword` | └└ 설정 · 비밀번호 변경 | SettingsPasswordV1 | WebSettingsPassword |
-| `setLinked` | └└ 설정 · 연결된 계정 | SettingsLinkedV1 | WebSettingsLinked |
-| `setGoal` | └└ 설정 · 목표 다시 설정 | SettingsGoalV1 | WebSettingsGoal |
-| `setExport` | └└ 설정 · 데이터 내보내기 | SettingsExportV1 | WebSettingsExport |
-| `setTerms` | └└ 설정 · 이용약관 | SettingsTermsV1 | WebSettingsTerms |
-| `setPrivacy` | └└ 설정 · 개인정보 처리방침 | SettingsPrivacyV1 | WebSettingsPrivacy |
-| `photos` | 내 사진 | PhotosV1 | WebV9 |
-| `saved` | 저장한 레시피 | SavedV1 | WebV8 |
-| `myVideos` | 내 영상 | MyVideosV1 | WebMyVideosV1 |
-| `myVideoDetail` | └ 내 영상 상세 (레시피) | MyVideoDetailV1 | MyVideoDetailWebV1 |
-| `myVideoDetailChapter` | └└ 내 영상 · 따라 만들기 | MyVideoDetailChapterV1 | MyVideoDetailWebChapter |
-| `myVideoDetailNutrition` | └└ 내 영상 · 영양 | MyVideoDetailNutritionV1 | MyVideoDetailWebNutrition |
-| `importVideo` | └ 영상 가져오기 (링크 입력) | UploadV1 | WebImportV1 |
-| `importVideo2` | └ 영상 가져오기 (진행 중) | UploadV2 | WebImportV2 |
-| `importVideo3` | └ 영상 가져오기 (등록 후 수정) | UploadV3 | WebImportV3 |
-| `importEditNutrition` | └└ 칼로리·영양성분 편집 (풀스크린) | UploadV3CalEdit | — |
-| `importEditIng` | └└ 재료 편집 (풀스크린) | UploadV3IngEdit | — |
-| `importEditStep` | └└ 조리단계 편집 (풀스크린) | UploadV3StepEdit | — |
-| `storyLib` | 스토리 라이브러리 | StoryLibV1 | WebV10 |
-| `storyLibActions` | └ 스토리 꾹 누름 (액션 메뉴) | StoryLibV2 | — |
-| `shareSheet` | └ 공유 선택 (카톡/인스타) | ShareSheetV1 | ShareSheetWebV1 |
+| id | 라벨 | app | web | FE | BE | 반영 |
+|---|---|---|---|---|---|---|
+| `mypage` | 월간 통계 | MyV1 | WebV4 | ◐ | ✅ | 모킹 |
+| `settings` | └ 설정 | SettingsV1 | WebSettingsV1 | ✅ | — | 실동작 |
+| `setAccount` | └└ 설정 · 프로필 편집 | SettingsAccountV1 | WebSettingsAccount | ✅ | ◐ | 모킹 |
+| `setPassword` | └└ 설정 · 비밀번호 변경 | SettingsPasswordV1 | WebSettingsPassword | ✅ | ☐ | 모킹 |
+| `setLinked` | └└ 설정 · 연결된 계정 | SettingsLinkedV1 | WebSettingsLinked | ☐ | ☐ | 모킹 |
+| `setGoal` | └└ 설정 · 목표 다시 설정 | SettingsGoalV1 | WebSettingsGoal | ✅ | ✅ | 실동작 |
+| `setExport` | └└ 설정 · 데이터 내보내기 | SettingsExportV1 | WebSettingsExport | ☐ | ☐ | 모킹 |
+| `setTerms` | └└ 설정 · 이용약관 | SettingsTermsV1 | WebSettingsTerms | ☐ | — | 모킹 |
+| `setPrivacy` | └└ 설정 · 개인정보 처리방침 | SettingsPrivacyV1 | WebSettingsPrivacy | ☐ | — | 모킹 |
+| `photos` | 내 사진 | PhotosV1 | WebV9 | ☐ | ☐ | 모킹 |
+| `saved` | 저장한 레시피 | SavedV1 | WebV8 | ✅ | ✅ | 실동작 |
+| `myVideos` | 내 영상 | MyVideosV1 | WebMyVideosV1 | ☐ | ☐ | 모킹 |
+| `myVideoDetail` | └ 내 영상 상세 (레시피) | MyVideoDetailV1 | MyVideoDetailWebV1 | ◐ | ✅ | 모킹 |
+| `myVideoDetailChapter` | └└ 내 영상 · 따라 만들기 | MyVideoDetailChapterV1 | MyVideoDetailWebChapter | ☐ | ✅ | 모킹 |
+| `myVideoDetailNutrition` | └└ 내 영상 · 영양 | MyVideoDetailNutritionV1 | MyVideoDetailWebNutrition | ☐ | ✅ | 모킹 |
+| `importVideo` | └ 영상 가져오기 (링크 입력) | UploadV1 | WebImportV1 | ☐ | ☐ | 모킹 |
+| `importVideo2` | └ 영상 가져오기 (진행 중) | UploadV2 | WebImportV2 | ☐ | ☐ | 모킹 |
+| `importVideo3` | └ 영상 가져오기 (등록 후 수정) | UploadV3 | WebImportV3 | ☐ | ◐ | 모킹 |
+| `importEditNutrition` | └└ 칼로리·영양성분 편집 (풀스크린) | UploadV3CalEdit | — | ☐ | ✅ | 모킹 |
+| `importEditIng` | └└ 재료 편집 (풀스크린) | UploadV3IngEdit | — | ☐ | ✅ | 모킹 |
+| `importEditStep` | └└ 조리단계 편집 (풀스크린) | UploadV3StepEdit | — | ☐ | ✅ | 모킹 |
+| `storyLib` | 스토리 라이브러리 | StoryLibV1 | WebV10 | ☐ | ✅ | 모킹 |
+| `storyLibActions` | └ 스토리 꾹 누름 (액션 메뉴) | StoryLibV2 | — | ☐ | — | 모킹 |
+| `shareSheet` | └ 공유 선택 (카톡/인스타) | ShareSheetV1 | ShareSheetWebV1 | ☐ | — | 모킹 |
 
 ### 스토리 (4)
-| id | 라벨 | app | web |
-|---|---|---|---|
-| `story` | 스토리 제작 (9:16) | StoryV1 | WebV7 |
-| `storyShareSheet` | └ 공유 선택 팝업 (앱) | StoryV1ShareSheet | — |
-| `storyPick` | └ 앱 사진 선택 (최대3장) | StoryPhotoPickV1 | — |
-| `storyDone` | └ 완성 스토리 확인 (저장됨) | StoryDoneV1 | WebStoryDoneV1 |
+| id | 라벨 | app | web | FE | BE | 반영 |
+|---|---|---|---|---|---|---|
+| `story` | 스토리 제작 (9:16) | StoryV1 | WebV7 | ☐ | ✅ | 모킹 |
+| `storyShareSheet` | └ 공유 선택 팝업 (앱) | StoryV1ShareSheet | — | ☐ | — | 모킹 |
+| `storyPick` | └ 앱 사진 선택 (최대3장) | StoryPhotoPickV1 | — | ☐ | ✅ | 모킹 |
+| `storyDone` | └ 완성 스토리 확인 (저장됨) | StoryDoneV1 | WebStoryDoneV1 | ☐ | ✅ | 모킹 |
 
 ### 2.1 구↔신 변경 (diff)
 
@@ -123,3 +128,43 @@
   신 "설정 · 프로필 편집"). 구조 변경 아님 — 표기 통일.
 - **전이(to)**: 구 §2 표가 `to` 를 싣지 않아 전수 비교는 범위 밖(화면별 전이 검증은 Step 4). 본 diff 는 위 `searchResults`
   삽입으로 생긴 신규 엣지(`feedSearch→searchResults`, `searchResults→{detail, feedSearch}`)만 명시한다.
+
+### 2.2 FE/BE 상태 비고 (주요 근거)
+
+코드 근거: FE = `frontend/src/router/index.ts` + `features/*/pages|components`, BE = `backend/.../*/controller` + `docs/API.md`.
+이력 = [`_followup.md`](_followup.md).
+
+- **`authLogin`** — `EmailLoginPage` 존재·BE `POST /auth/email/login` 존재이나, 로그인은 아직 mock(`setTimeout`)으로 미연결
+  (`_followup` B6-3) → FE◐·반영 모킹. `authSignup`/`onboard*` 은 http 전환 완료 → 실동작.
+- **`authForgot1/2`·`setPassword`** — 비밀번호 찾기/재설정/변경 BE 엔드포인트 없음(auth/profile 컨트롤러 미보유) → 모킹.
+- **`searchResults`(신규)** — 전용 FE 라우트 미분리(`/feed/search` 결과 영역일 가능성). BE `GET /recipes/search` 존재.
+  반영 판정은 Step 4 화면 작업에 위임(`—`).
+- **`recommend`** — `/recommend` 라우트 미정의(콘솔 warning, `_followup`), `/recommendations` 컨트롤러 없음(API.md §6 명세만) → FE·BE 미구현.
+- **`mypage`** — 이슈 #5 로 마이 허브 셸(`/me`) 구현, 월간 통계 본구현은 준비중(`/summaries` 일부) → FE◐·반영 모킹.
+- **`capture1`/`capture3`/`photoAnalysis`/`foodAdd`** — capture 경계 zod 연동 완료(`_followup` B7-1). `capture3` 은
+  전역 분석 스낵바(`App.vue` 직속, B1-5). 끼니 기록·분석·음식추가는 `/meals`·`/foods` 연동 → 실동작.
+- **`myVideos`·`importVideo*`** — `/me/recipes`·`/my-recipes/import` 컨트롤러 없음(API.md §8 명세만) → 미구현. 단
+  import-**편집** 대상(`/recipes/{id}/nutrition·ingredients·steps`)은 존재 → `importEdit*` 의 BE✅(FE 미구현이라 모킹).
+- **`story*`** — 이미지 합성·공유는 전적으로 클라이언트 책임(API.md §10). BE 는 `photo-sources`·생성·조회만 제공.
+  FE 스토리 화면 미구현 → 모킹.
+- **`chatbot`** — 구 realign 미구현(☐)에서 신규 구현. FE(`ChatbotPage`)·BE(`/recipes/{id}/chat`, `/chat/sessions`) 존재.
+  실연동(mock-vs-real) 최종 확인은 Step 4.
+
+## 6. 앱/웹 페이지 추출·반영 방법
+
+쇼케이스 래퍼(좌측 점프 nav + 우측 다음화면 컨트롤) 안에서 **순수 앱/웹 화면만** 뽑아 우리 페이지에 반영하는 절차(구 realign §6 승계):
+
+1. **목록 확보**: `structure/_routes.json`(§2)이 단일 출처. `web` 유무로 앱전용/공통 구분, `to` 로 라우팅 흐름 파악.
+2. **캡처**: `node docs/prototype/capture-screens.mjs` — 각 화면을 `__navTo` 로 순회, `📱 APP`/`🖥 WEB` 프레임만
+   클립해 `captures/<id>-{app,web}.png` 생성(쇼케이스 크롬 자동 배제).
+3. **반영**: 캡처를 해당 Vue 페이지 구현의 ground truth 로, `ROUTES.to` 를 라우터 네비게이션 근거로. 앱전용(web 없음) 화면은 모바일 분기에서만 구현.
+
+### 6.1 FE/BE 작업 모드 반영 정책
+
+화면을 실제 동작시킬지 모킹할지는 FE·BE 완성도로 결정한다(헌장 `_structure-rebuild-plan.md §3 Step 3`):
+
+- **FE·BE 둘 다 완료(✅·✅)된 화면만 실동작** — 실 BE 호출을 유지한다(§2 `반영=실동작`).
+- 그 외(**BE만 / FE만 / 둘 다 미완**)는 **모킹**으로 둔다(§2 `반영=모킹`).
+- **백엔드 연결(모킹 화면을 실 BE 로 새로 wiring)은 이 작업 범위 외.** 모킹 화면은 모킹 상태로 유지한다.
+- 판정 근거 = §2 FE/BE 컬럼(코드베이스 인덱스 조사 — FE: 라우터/페이지 실재, BE: 컨트롤러/엔드포인트 실재 + API.md 교차).
+  화면별 실연동(mock-vs-real) 최종 확인은 Step 4 화면 작업에서 한다.
