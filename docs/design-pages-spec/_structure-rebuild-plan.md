@@ -86,7 +86,7 @@
 - [x] **Step 1** 추출 도구 — `extract-structure.mjs` 작성 + 시범 검증 (authLogin·home) — f5가 와이어프레임이라 인터랙티브는 `cursor:pointer` 어포던스로 탐지, 형제 캡 24
 - [x] **Step 2** 일괄 추출 — 전 52화면 `structure/<id>.json`·캡처(app 52 / web 42) 생성. ROUTES 51→52(`searchResults` 신규). 도구가 `ROUTES[cap]==null` 프레임(앱 전용 10화면의 "별도 화면 없음" web placeholder)을 마스킹하도록 수정 — `appWeb.web=false`·`frames.web` 미생성
 - [x] **Step 3** 인벤토리 재정립 — `_prototype-realign.md` 신규 작성. 새 ROUTES(52) 권위 인벤토리 + 구↔신 diff(`searchResults` 1건 추가, 삭제·이름변경 없음) + §2 화면별 FE/BE 상태(코드베이스 인덱스 조사) + §6 모킹/실동작 반영 정책. §3~§5 크롬·mismatch 는 구 develop realign 승계 + 스폿 캡처 재검증
-- [ ] **Step 4** 화면별 spec 작성 — 그룹 단위 루프(아래 §6.2)
+- [x] **Step 4** 화면별 spec 작성 — 그룹 단위 루프(아래 §6.2) 완료(Auth·Main·기록·마이①·마이②·스토리 6세션). 산출물 `{auth,main,capture,my,story}.md` 전 화면 `confirmed`·`enriched` ✅
 
 ### 6.2 화면별
 
@@ -161,7 +161,7 @@
 #### 스토리 (4)
 | id | label | structure | capture | confirmed | enriched | notes |
 |---|---|---|---|---|---|---|
-| `story` | 스토리 제작(9:16) | ✅ | ✅ | ☐ | ☐ | |
-| `storyShareSheet` | 공유 선택 팝업 | ✅ | ✅ | ☐ | ☐ | 📱 web 없음 |
-| `storyPick` | 앱 사진 선택(최대3장) | ✅ | ✅ | ☐ | ☐ | 📱 web 없음 |
-| `storyDone` | 완성 스토리 확인 | ✅ | ✅ | ☐ | ☐ | |
+| `story` | 스토리 제작(9:16) | ✅ | ✅ | ✅ | ✅ | 미구현(planned) · 생성 BE 실재(`POST /stories`) · 캔버스 클라 합성 |
+| `storyShareSheet` | 공유 선택 팝업 | ✅ | ✅ | ✅ | ✅ | 📱 web 없음 · 미구현(planned) · 오버레이(라우트 없음) · BE 불요(네이티브 공유) |
+| `storyPick` | 앱 사진 선택(최대3장) | ✅ | ✅ | ✅ | ✅ | 📱 web 없음 · 미구현(planned) · 소스 BE 실재(`GET /stories/photo-sources`) |
+| `storyDone` | 완성 스토리 확인 | ✅ | ✅ | ✅ | ✅ | 미구현(planned) · 상세/삭제 BE 실재(`GET`·`DELETE /stories/{id}`) |
