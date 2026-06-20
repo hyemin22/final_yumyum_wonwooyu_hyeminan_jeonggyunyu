@@ -123,12 +123,12 @@
 #### 기록 플로우 (6)
 | id | label | structure | capture | confirmed | enriched | notes |
 |---|---|---|---|---|---|---|
-| `capture1` | STEP1 식사+사진(1장) | ✅ | ✅ | ☐ | ☐ | |
-| `capture2` | STEP2 갤러리(1장) | ✅ | ✅ | ☐ | ☐ | 📱 web 없음 |
-| `capture3` | STEP3 하단 스낵바 | ✅ | ✅ | ☐ | ☐ | |
-| `photoAnalysis` | 사진 분석 결과 | ✅ | ✅ | ☐ | ☐ | |
-| `photoAnalysisEdit` | 분석 결과 수정 | ✅ | ✅ | ☐ | ☐ | |
-| `foodAdd` | 음식 추가(검색) | ✅ | ✅ | ☐ | ☐ | |
+| `capture1` | STEP1 식사+사진(1장) | ✅ | ✅ | ✅ | ✅ | 실동작 (분석 stub · 갤러리 file input 통합) |
+| `capture2` | STEP2 갤러리(1장) | ✅ | ✅ | ✅ | ✅ | 📱 web 없음 · 미구현(planned, STEP1 file input 대체) |
+| `capture3` | STEP3 하단 스낵바 | ✅ | ✅ | ✅ | ✅ | 실동작 · 전역 스낵바(App.vue 상주 · 라우트 없음) |
+| `photoAnalysis` | 사진 분석 결과 | ✅ | ✅ | ✅ | ✅ | 실동작 (분석 stub) |
+| `photoAnalysisEdit` | 분석 결과 수정 | ✅ | ✅ | ✅ | ✅ | 실동작 (§2 ◐→정정) · 편집 모드 토글(라우트 없음) |
+| `foodAdd` | 음식 추가(검색) | ✅ | ✅ | ✅ | ✅ | 실동작 · BottomSheet(라우트 없음) |
 
 #### 마이 (24)
 | id | label | structure | capture | confirmed | enriched | notes |
