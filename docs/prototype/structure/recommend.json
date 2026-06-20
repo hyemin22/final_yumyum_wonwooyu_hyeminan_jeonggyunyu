@@ -1,0 +1,1712 @@
+{
+  "id": "recommend",
+  "group": "Main",
+  "label": "요리 추천",
+  "appWeb": {
+    "app": true,
+    "web": true
+  },
+  "frames": {
+    "app": {
+      "outline": {
+        "tag": "div",
+        "children": [
+          {
+            "tag": "div",
+            "sel": "div.wire",
+            "cls": [
+              "wire"
+            ],
+            "children": [
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(1)",
+                "text": "9:41"
+              },
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(2)",
+                "children": [
+                  {
+                    "tag": "span",
+                    "sel": "div.wire > div:nth-of-type(2) > span",
+                    "text": "●●●"
+                  },
+                  {
+                    "tag": "svg",
+                    "sel": "div.wire > div:nth-of-type(2) > svg",
+                    "children": [
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(1)"
+                      },
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(2)"
+                      },
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(3)"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "sel": "div.wire > div.wire-scroll:nth-of-type(3)",
+                "cls": [
+                  "wire-scroll"
+                ],
+                "children": [
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(1)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(1) > div",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(1) > div > div:nth-of-type(1)",
+                            "text": "요리 추천"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(1) > div > div:nth-of-type(2)",
+                            "text": "최근 식단 분석 기반"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(1) > span",
+                        "text": "🔍"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > div",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > div > div:nth-of-type(1)",
+                            "children": [
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > div > div:nth-of-type(1) > span:nth-of-type(1)",
+                                "text": "✨ AI"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > div > div:nth-of-type(1) > span:nth-of-type(2)",
+                                "text": "지난 7일 분석"
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > div > div:nth-of-type(2)",
+                            "text": "해요. 오늘 저녁엔 추천.",
+                            "children": [
+                              {
+                                "tag": "strong",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > div > div:nth-of-type(2) > strong:nth-of-type(1)",
+                                "text": "단백질이 부족"
+                              },
+                              {
+                                "tag": "strong",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > div > div:nth-of-type(2) > strong:nth-of-type(2)",
+                                "text": "고단백 한식"
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > div > div:nth-of-type(3)",
+                            "text": "오늘 추천 키워드"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > div > div:nth-of-type(4)",
+                            "children": [
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > div > div:nth-of-type(4) > span:nth-of-type(1)",
+                                "text": "#고단백"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > div > div:nth-of-type(4) > span:nth-of-type(2)",
+                                "text": "#연어"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > div > div:nth-of-type(4) > span:nth-of-type(3)",
+                                "text": "#두부요리"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > div > div:nth-of-type(4) > span:nth-of-type(4)",
+                                "text": "#15분 요리"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > div > div:nth-of-type(4) > span:nth-of-type(5)",
+                                "text": "#한식"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > div > div:nth-of-type(4) > span:nth-of-type(6)",
+                                "text": "#저칼로리"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div",
+                        "children": [
+                          {
+                            "tag": "span",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div > span:nth-of-type(1)",
+                            "text": "필터",
+                            "children": [
+                              {
+                                "tag": "svg",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div > span:nth-of-type(1) > svg",
+                                "children": [
+                                  {
+                                    "tag": "path",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div > span:nth-of-type(1) > svg > path"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "span",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div > span:nth-of-type(2)"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div > div",
+                            "children": [
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div > div > span",
+                                "text": "최신순",
+                                "children": [
+                                  {
+                                    "tag": "span",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div > div > span > span:nth-of-type(1)",
+                                    "text": "정렬"
+                                  },
+                                  {
+                                    "tag": "span",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div > div > span > span:nth-of-type(2)",
+                                    "text": "▾"
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(1)",
+                        "children": [
+                          {
+                            "tag": "span",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(1) > span:nth-of-type(1)",
+                            "text": "추천 영상"
+                          },
+                          {
+                            "tag": "span",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(1) > span:nth-of-type(2)",
+                            "text": "1 / 4 페이지"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1) > div",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1) > div > div"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "span",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1) > span",
+                                    "text": "▶ 4:32"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                    "text": "닭가슴살 데리야끼 덮밥"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                    "text": "집밥백선생 · 480kcal"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > div",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > div > div"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "span",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > span",
+                                    "text": "▶ 4:32"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                    "text": "두부 스테이크"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                    "text": "home_cook · 290kcal"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(3)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1) > div",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1) > div > div"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "span",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1) > span",
+                                    "text": "▶ 4:32"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                    "text": "연어 포케볼"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                    "text": "health_kim · 610kcal"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(4)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(4) > div:nth-of-type(1)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(4) > div:nth-of-type(1) > div",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(4) > div:nth-of-type(1) > div > div"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "span",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(4) > div:nth-of-type(1) > span",
+                                    "text": "▶ 4:32"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(4) > div:nth-of-type(2)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                    "text": "계란말이 도시락"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                    "text": "chef_jun · 290kcal"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(5)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(5) > div:nth-of-type(1)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(5) > div:nth-of-type(1) > div",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(5) > div:nth-of-type(1) > div > div"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "span",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(5) > div:nth-of-type(1) > span",
+                                    "text": "▶ 4:32"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(5) > div:nth-of-type(2)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                    "text": "15분 비빔밥"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                    "text": "냠냠TV · 520kcal"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(6)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(6) > div:nth-of-type(1)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(6) > div:nth-of-type(1) > div",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(6) > div:nth-of-type(1) > div > div"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "span",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(6) > div:nth-of-type(1) > span",
+                                    "text": "▶ 4:32"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(6) > div:nth-of-type(2)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(6) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                    "text": "단호박 수프"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(6) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                    "text": "집밥백선생 · 180kcal"
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(3)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(3) > div:nth-of-type(1)",
+                            "text": "← 이전"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(3) > div:nth-of-type(2)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1)"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2)"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(3)"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(4)"
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(3) > div:nth-of-type(3)",
+                            "text": "다음 →"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5)"
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(4)",
+                "children": [
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(4) > div:nth-of-type(1)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(4) > div:nth-of-type(1) > div",
+                        "children": [
+                          {
+                            "tag": "svg",
+                            "sel": "div.wire > div:nth-of-type(4) > div:nth-of-type(1) > div > svg",
+                            "children": [
+                              {
+                                "tag": "path",
+                                "sel": "div.wire > div:nth-of-type(4) > div:nth-of-type(1) > div > svg > path:nth-of-type(1)"
+                              },
+                              {
+                                "tag": "path",
+                                "sel": "div.wire > div:nth-of-type(4) > div:nth-of-type(1) > div > svg > path:nth-of-type(2)"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "sel": "div.wire > div:nth-of-type(4) > div:nth-of-type(1) > span",
+                        "text": "홈"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(4) > div:nth-of-type(2)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(4) > div:nth-of-type(2) > div",
+                        "children": [
+                          {
+                            "tag": "svg",
+                            "sel": "div.wire > div:nth-of-type(4) > div:nth-of-type(2) > div > svg",
+                            "children": [
+                              {
+                                "tag": "rect",
+                                "sel": "div.wire > div:nth-of-type(4) > div:nth-of-type(2) > div > svg > rect"
+                              },
+                              {
+                                "tag": "path",
+                                "sel": "div.wire > div:nth-of-type(4) > div:nth-of-type(2) > div > svg > path"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "sel": "div.wire > div:nth-of-type(4) > div:nth-of-type(2) > span",
+                        "text": "레시피"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(4) > div:nth-of-type(3)"
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(4) > div:nth-of-type(4)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(4) > div:nth-of-type(4) > div",
+                        "children": [
+                          {
+                            "tag": "svg",
+                            "sel": "div.wire > div:nth-of-type(4) > div:nth-of-type(4) > div > svg",
+                            "children": [
+                              {
+                                "tag": "path",
+                                "sel": "div.wire > div:nth-of-type(4) > div:nth-of-type(4) > div > svg > path"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "sel": "div.wire > div:nth-of-type(4) > div:nth-of-type(4) > span",
+                        "text": "추천"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(4) > div:nth-of-type(5)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(4) > div:nth-of-type(5) > div",
+                        "children": [
+                          {
+                            "tag": "svg",
+                            "sel": "div.wire > div:nth-of-type(4) > div:nth-of-type(5) > div > svg",
+                            "children": [
+                              {
+                                "tag": "circle",
+                                "sel": "div.wire > div:nth-of-type(4) > div:nth-of-type(5) > div > svg > circle"
+                              },
+                              {
+                                "tag": "path",
+                                "sel": "div.wire > div:nth-of-type(4) > div:nth-of-type(5) > div > svg > path"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "sel": "div.wire > div:nth-of-type(4) > div:nth-of-type(5) > span",
+                        "text": "마이"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(4) > div:nth-of-type(6)",
+                    "children": [
+                      {
+                        "tag": "img",
+                        "sel": "div.wire > div:nth-of-type(4) > div:nth-of-type(6) > img"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "interactive": [
+        {
+          "kind": "tap",
+          "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(1) > span",
+          "name": "🔍"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div > span:nth-of-type(1)",
+          "name": "필터"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div > div > span",
+          "name": "정렬 최신순 ▾"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1)",
+          "name": "▶ 4:32 닭가슴살 데리야끼 덮밥 집밥백선생 · 480kcal"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2)",
+          "name": "▶ 4:32 두부 스테이크 home_cook · 290kcal"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(3)",
+          "name": "▶ 4:32 연어 포케볼 health_kim · 610kcal"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(4)",
+          "name": "▶ 4:32 계란말이 도시락 chef_jun · 290kcal"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(5)",
+          "name": "▶ 4:32 15분 비빔밥 냠냠TV · 520kcal"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(6)",
+          "name": "▶ 4:32 단호박 수프 집밥백선생 · 180kcal"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(3) > div:nth-of-type(1)",
+          "name": "← 이전"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(3) > div:nth-of-type(3)",
+          "name": "다음 →"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div:nth-of-type(4) > div:nth-of-type(1)",
+          "name": "홈"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div:nth-of-type(4) > div:nth-of-type(2)",
+          "name": "레시피"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div:nth-of-type(4) > div:nth-of-type(4)",
+          "name": "추천"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div:nth-of-type(4) > div:nth-of-type(5)",
+          "name": "마이"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div:nth-of-type(4) > div:nth-of-type(6)",
+          "name": ""
+        }
+      ],
+      "a11y": "- text: 9:41 ●●●\n- img\n- text: 요리 추천 최근 식단 분석 기반 🔍 ✨ AI 지난 7일 분석\n- strong: 단백질이 부족\n- text: 해요. 오늘 저녁엔\n- strong: 고단백 한식\n- text: \"추천. 오늘 추천 키워드 #고단백 #연어 #두부요리 #15분 요리 #한식 #저칼로리\"\n- img\n- text: 필터 정렬 최신순 ▾ 추천 영상 1 / 4 페이지 ▶ 4:32 닭가슴살 데리야끼 덮밥 집밥백선생 · 480kcal ▶ 4:32 두부 스테이크 home_cook · 290kcal ▶ 4:32 연어 포케볼 health_kim · 610kcal ▶ 4:32 계란말이 도시락 chef_jun · 290kcal ▶ 4:32 15분 비빔밥 냠냠TV · 520kcal ▶ 4:32 단호박 수프 집밥백선생 · 180kcal ← 이전 다음 →\n- img\n- text: 홈\n- img\n- text: 레시피\n- img\n- text: 추천\n- img\n- text: 마이\n- img \"기록\""
+    },
+    "web": {
+      "outline": {
+        "tag": "div",
+        "children": [
+          {
+            "tag": "div",
+            "sel": "div",
+            "children": [
+              {
+                "tag": "div",
+                "sel": "div > div.wire",
+                "cls": [
+                  "wire"
+                ],
+                "children": [
+                  {
+                    "tag": "div",
+                    "sel": "div > div.wire > div:nth-of-type(1)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2)"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3)"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(2)",
+                        "text": "🔒 nyamnyam.app/recommend"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div > div.wire > div:nth-of-type(2)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(1)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(1) > div",
+                            "text": "n"
+                          },
+                          {
+                            "tag": "span",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(1) > span",
+                            "text": "nyamnyam"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2)",
+                        "children": [
+                          {
+                            "tag": "span",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > span:nth-of-type(1)",
+                            "text": "홈"
+                          },
+                          {
+                            "tag": "span",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > span:nth-of-type(2)",
+                            "text": "레시피"
+                          },
+                          {
+                            "tag": "span",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > span:nth-of-type(3)",
+                            "text": "추천"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(3)"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(4)",
+                        "children": [
+                          {
+                            "tag": "span",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(4) > span:nth-of-type(1)",
+                            "text": "🔍"
+                          },
+                          {
+                            "tag": "span",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(4) > span:nth-of-type(2)",
+                            "text": "레시피 검색"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "sel": "div > div.wire > div:nth-of-type(2) > span:nth-of-type(1)",
+                        "text": "＋ 끼니 기록"
+                      },
+                      {
+                        "tag": "span",
+                        "sel": "div > div.wire > div:nth-of-type(2) > span:nth-of-type(2)",
+                        "text": "＋ 레시피 영상"
+                      },
+                      {
+                        "tag": "span",
+                        "sel": "div > div.wire > div:nth-of-type(2) > span:nth-of-type(3)",
+                        "text": "✨ 스토리 만들기"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(5)"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div > div.wire > div:nth-of-type(3)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll",
+                        "cls": [
+                          "wire-scroll"
+                        ],
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(1)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(1) > div:nth-of-type(1)",
+                                "text": "요리 추천"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(1) > div:nth-of-type(2)",
+                                "text": "최근 7일 식단 + 저장 영상 분석 기반"
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(2)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(2) > div",
+                                "text": "✨ 내 영양소 기준"
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1)",
+                                    "children": [
+                                      {
+                                        "tag": "span",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1) > span",
+                                        "text": "✨ AI 영양분석"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)",
+                                        "text": "지난 7일을 보니, 하고 네요.",
+                                        "children": [
+                                          {
+                                            "tag": "strong",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > strong:nth-of-type(1)",
+                                            "text": "단백질이 18% 부족"
+                                          },
+                                          {
+                                            "tag": "strong",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > strong:nth-of-type(2)",
+                                            "text": "오메가-3 섭취도 적"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2)",
+                                        "text": "오늘 추천 키워드"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3)",
+                                        "children": [
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3) > span:nth-of-type(1)",
+                                            "text": "#고단백"
+                                          },
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3) > span:nth-of-type(2)",
+                                            "text": "#연어"
+                                          },
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3) > span:nth-of-type(3)",
+                                            "text": "#두부요리"
+                                          },
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3) > span:nth-of-type(4)",
+                                            "text": "#15분 요리"
+                                          },
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3) > span:nth-of-type(5)",
+                                            "text": "#한식"
+                                          },
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3) > span:nth-of-type(6)",
+                                            "text": "#저칼로리"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2)",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                        "text": "이번 주 영양 밸런스"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                        "children": [
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                            "children": [
+                                              {
+                                                "tag": "span",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(1)",
+                                                "text": "단백질"
+                                              },
+                                              {
+                                                "tag": "span",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(2)",
+                                                "text": "62% · 부족"
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                            "children": [
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div"
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(3)",
+                                        "children": [
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1)",
+                                            "children": [
+                                              {
+                                                "tag": "span",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1) > span:nth-of-type(1)",
+                                                "text": "식이섬유"
+                                              },
+                                              {
+                                                "tag": "span",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1) > span:nth-of-type(2)",
+                                                "text": "78% · 보통"
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2)",
+                                            "children": [
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2) > div"
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(4)",
+                                        "children": [
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(4) > div:nth-of-type(1)",
+                                            "children": [
+                                              {
+                                                "tag": "span",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(4) > div:nth-of-type(1) > span:nth-of-type(1)",
+                                                "text": "오메가-3"
+                                              },
+                                              {
+                                                "tag": "span",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(4) > div:nth-of-type(1) > span:nth-of-type(2)",
+                                                "text": "40% · 부족"
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(4) > div:nth-of-type(2)",
+                                            "children": [
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(4) > div:nth-of-type(2) > div"
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(5)",
+                                        "children": [
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(5) > div:nth-of-type(1)",
+                                            "children": [
+                                              {
+                                                "tag": "span",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(5) > div:nth-of-type(1) > span:nth-of-type(1)",
+                                                "text": "비타민D"
+                                              },
+                                              {
+                                                "tag": "span",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(5) > div:nth-of-type(1) > span:nth-of-type(2)",
+                                                "text": "110% · 충분"
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(5) > div:nth-of-type(2)",
+                                            "children": [
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(5) > div:nth-of-type(2) > div"
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1)",
+                                        "text": "당신을 위한 추천",
+                                        "children": [
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1) > span",
+                                            "text": "총 28개"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2)",
+                                        "children": [
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div",
+                                            "children": [
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div > div:nth-of-type(1)"
+                                              },
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div > div:nth-of-type(2)"
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                        "children": [
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1)",
+                                            "children": [
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)"
+                                              },
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2)",
+                                                "text": "▶ 4:32"
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2)",
+                                            "children": [
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                                "text": "닭가슴살 데리야끼 덮밥"
+                                              },
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                                "text": "채널명 · 480 kcal"
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                        "children": [
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                            "children": [
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1)"
+                                              },
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2)",
+                                                "text": "▶ 4:32"
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                            "children": [
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                                "text": "두부 스테이크"
+                                              },
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                                "text": "채널명 · 320 kcal"
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(3)",
+                                        "children": [
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1)",
+                                            "children": [
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1)"
+                                              },
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2)",
+                                                "text": "▶ 4:32"
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2)",
+                                            "children": [
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                                "text": "연어 포케볼"
+                                              },
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                                "text": "채널명 · 420 kcal"
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(4)",
+                                        "children": [
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(4) > div:nth-of-type(1)",
+                                            "children": [
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(1)"
+                                              },
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(2)",
+                                                "text": "▶ 4:32"
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(4) > div:nth-of-type(2)",
+                                            "children": [
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                                "text": "계란말이 도시락"
+                                              },
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                                "text": "채널명 · 290 kcal"
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(5)",
+                                        "children": [
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(5) > div:nth-of-type(1)",
+                                            "children": [
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(5) > div:nth-of-type(1) > div:nth-of-type(1)"
+                                              },
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(5) > div:nth-of-type(1) > div:nth-of-type(2)",
+                                                "text": "▶ 4:32"
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(5) > div:nth-of-type(2)",
+                                            "children": [
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                                "text": "닭가슴살 샐러드"
+                                              },
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                                "text": "채널명 · 350 kcal"
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(6)",
+                                        "children": [
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(6) > div:nth-of-type(1)",
+                                            "children": [
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(6) > div:nth-of-type(1) > div:nth-of-type(1)"
+                                              },
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(6) > div:nth-of-type(1) > div:nth-of-type(2)",
+                                                "text": "▶ 4:32"
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(6) > div:nth-of-type(2)",
+                                            "children": [
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(6) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                                "text": "단호박 수프"
+                                              },
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(6) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                                "text": "채널명 · 180 kcal"
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(7)",
+                                        "children": [
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(7) > div:nth-of-type(1)",
+                                            "children": [
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(7) > div:nth-of-type(1) > div:nth-of-type(1)"
+                                              },
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(7) > div:nth-of-type(1) > div:nth-of-type(2)",
+                                                "text": "▶ 4:32"
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(7) > div:nth-of-type(2)",
+                                            "children": [
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(7) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                                "text": "병아리콩 카레"
+                                              },
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(7) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                                "text": "채널명 · 430 kcal"
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(8)",
+                                        "children": [
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(8) > div:nth-of-type(1)",
+                                            "children": [
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(8) > div:nth-of-type(1) > div:nth-of-type(1)"
+                                              },
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(8) > div:nth-of-type(1) > div:nth-of-type(2)",
+                                                "text": "▶ 4:32"
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(8) > div:nth-of-type(2)",
+                                            "children": [
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(8) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                                "text": "공기튀김 등심"
+                                              },
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(8) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                                "text": "채널명 · 380 kcal"
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(9)",
+                                        "children": [
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(9) > div:nth-of-type(1)",
+                                            "children": [
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(9) > div:nth-of-type(1) > div:nth-of-type(1)"
+                                              },
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(9) > div:nth-of-type(1) > div:nth-of-type(2)",
+                                                "text": "▶ 4:32"
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(9) > div:nth-of-type(2)",
+                                            "children": [
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(9) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                                "text": "그릴드 첨스트"
+                                              },
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(9) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                                "text": "채널명 · 420 kcal"
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(3)",
+                                    "children": [
+                                      {
+                                        "tag": "span",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(3) > span:nth-of-type(1)",
+                                        "text": "←"
+                                      },
+                                      {
+                                        "tag": "span",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(3) > span:nth-of-type(2)",
+                                        "text": "1"
+                                      },
+                                      {
+                                        "tag": "span",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(3) > span:nth-of-type(3)",
+                                        "text": "2"
+                                      },
+                                      {
+                                        "tag": "span",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(3) > span:nth-of-type(4)",
+                                        "text": "3"
+                                      },
+                                      {
+                                        "tag": "span",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(3) > span:nth-of-type(5)",
+                                        "text": "4"
+                                      },
+                                      {
+                                        "tag": "span",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(3) > span:nth-of-type(6)",
+                                        "text": "…"
+                                      },
+                                      {
+                                        "tag": "span",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(3) > span:nth-of-type(7)",
+                                        "text": "→"
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "interactive": [
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(1)",
+          "name": "n nyamnyam"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > span:nth-of-type(1)",
+          "name": "홈"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > span:nth-of-type(2)",
+          "name": "레시피"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > span:nth-of-type(3)",
+          "name": "추천"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(4)",
+          "name": "🔍 레시피 검색"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > span:nth-of-type(1)",
+          "name": "＋ 끼니 기록"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > span:nth-of-type(2)",
+          "name": "＋ 레시피 영상"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > span:nth-of-type(3)",
+          "name": "✨ 스토리 만들기"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(5)",
+          "name": ""
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div > div:nth-of-type(1) > span",
+          "name": "필터 ▾"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div > div:nth-of-type(2) > span",
+          "name": "정렬 최신순 ▾"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1)",
+          "name": "▶ 4:32 닭가슴살 데리야끼 덮밥 채널명 · 480 kcal"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2)",
+          "name": "▶ 4:32 두부 스테이크 채널명 · 320 kcal"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(3)",
+          "name": "▶ 4:32 연어 포케볼 채널명 · 420 kcal"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(4)",
+          "name": "▶ 4:32 계란말이 도시락 채널명 · 290 kcal"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(5)",
+          "name": "▶ 4:32 닭가슴살 샐러드 채널명 · 350 kcal"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(6)",
+          "name": "▶ 4:32 단호박 수프 채널명 · 180 kcal"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(7)",
+          "name": "▶ 4:32 병아리콩 카레 채널명 · 430 kcal"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(8)",
+          "name": "▶ 4:32 공기튀김 등심 채널명 · 380 kcal"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(9)",
+          "name": "▶ 4:32 그릴드 첨스트 채널명 · 420 kcal"
+        }
+      ],
+      "a11y": "- text: 🔒 nyamnyam.app/recommend n nyamnyam 홈 레시피 추천 🔍 레시피 검색 ＋ 끼니 기록 ＋ 레시피 영상 ✨ 스토리 만들기 요리 추천 최근 7일 식단 + 저장 영상 분석 기반 ✨ 내 영양소 기준 ✨ AI 영양분석 지난 7일을 보니,\n- strong: 단백질이 18% 부족\n- text: 하고\n- strong: 오메가-3 섭취도 적\n- text: \"네요. 오늘 추천 키워드 #고단백 #연어 #두부요리 #15분 요리 #한식 #저칼로리 이번 주 영양 밸런스 단백질 62% · 부족 식이섬유 78% · 보통 오메가-3 40% · 부족 비타민D 110% · 충분 당신을 위한 추천 총 28개\"\n- img\n- text: 필터 ▾ 정렬 최신순 ▾ ▶ 4:32 닭가슴살 데리야끼 덮밥 채널명 · 480 kcal ▶ 4:32 두부 스테이크 채널명 · 320 kcal ▶ 4:32 연어 포케볼 채널명 · 420 kcal ▶ 4:32 계란말이 도시락 채널명 · 290 kcal ▶ 4:32 닭가슴살 샐러드 채널명 · 350 kcal ▶ 4:32 단호박 수프 채널명 · 180 kcal ▶ 4:32 병아리콩 카레 채널명 · 430 kcal ▶ 4:32 공기튀김 등심 채널명 · 380 kcal ▶ 4:32 그릴드 첨스트 채널명 · 420 kcal ← 1 2 3 4 … →"
+    }
+  }
+}
