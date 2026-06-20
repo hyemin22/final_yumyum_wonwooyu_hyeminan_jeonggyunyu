@@ -30,7 +30,7 @@ export function useCursorList<T>(fetcher: Fetcher<T>) {
     try {
       const res = await fetcher(reset ? undefined : (nextCursor.value ?? undefined))
       if (mySeq !== seq) return
-      items.value = reset ? res.items : [...items.value, ...res.items]
+      items.value = (reset ? res.items : [...items.value, ...res.items]) as typeof items.value
       nextCursor.value = res.next_cursor
       error.value = false
     } catch {

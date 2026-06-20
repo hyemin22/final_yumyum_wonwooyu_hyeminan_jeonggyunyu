@@ -119,7 +119,7 @@ function fmt(v: number | null): string {
 
           <!-- 끼니 총 영양 카드 -->
           <section
-            class="mt-3 rounded-2xl bg-[var(--color-bg-surface)] p-4 shadow-sm"
+            class="mt-3 rounded-[16px] bg-[var(--color-bg-surface)] p-4 shadow-sm"
             aria-label="끼니 총 영양"
           >
             <h2
@@ -182,7 +182,7 @@ function fmt(v: number | null): string {
               <li
                 v-for="item in meal.items"
                 :key="item.id"
-                class="flex items-start justify-between rounded-xl bg-[var(--color-bg-surface)] p-3 shadow-sm"
+                class="flex items-start justify-between rounded-[12px] bg-[var(--color-bg-surface)] p-3 shadow-sm"
               >
                 <div class="flex-1">
                   <div class="flex items-center gap-1.5">
@@ -193,7 +193,7 @@ function fmt(v: number | null): string {
                     </span>
                     <span
                       v-if="item.isAiEstimated"
-                      class="rounded bg-[var(--color-bg-muted)] px-1.5 py-0.5 text-[10px] text-[color:var(--color-text-soft)]"
+                      class="rounded-[4px] bg-[var(--color-bg-muted)] px-1.5 py-0.5 text-[10px] text-[color:var(--color-text-soft)]"
                       aria-label="AI 추정값"
                     >
                       AI 추정
