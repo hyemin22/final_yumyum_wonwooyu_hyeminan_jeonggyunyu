@@ -57,13 +57,16 @@ await page.waitForFunction(
   () => Array.isArray(window.ROUTES) && typeof window.__navTo === 'function',
 )
 
-let routes = await page.evaluate(() => window.ROUTES.map((r) => r.id))
-if (only.length) routes = routes.filter((id) => only.includes(id))
+let routes = await page.evaluate(() => window.ROUTES)
+if (only.length) routes = routes.filter((r) => only.includes(r.id))
 
-for (const id of routes) {
+for (const route of routes) {
+  const id = route.id
   await page.evaluate((i) => window.__navTo(i), id)
   await page.waitForTimeout(700) // 화면 전환·렌더 안정화
   const found = await page.evaluate(tagFrames)
+  // ROUTES를 권위로: 컴포넌트가 없는(null) 프레임은 "별도 화면 없음" placeholder → 제외
+  for (const cap of ['app', 'web']) if (route[cap] == null) found[cap] = false
   if (found.app) await page.locator('[data-cap="app"]').screenshot({ path: `${OUT}/${id}-app.png` })
   if (found.web) await page.locator('[data-cap="web"]').screenshot({ path: `${OUT}/${id}-web.png` })
   console.log(`${id.padEnd(24)} ${found.app ? 'app' : '   '} ${found.web ? 'web' : ''}`)

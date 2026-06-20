@@ -248,6 +248,9 @@ for (const id of routes) {
   await page.waitForTimeout(700) // 화면 전환·렌더 안정화
   const found = await page.evaluate(tagFrames)
   const route = routesFull.find((r) => r.id === id) || { id }
+  // ROUTES를 권위로: app/web 컴포넌트가 없는(null) 프레임은 프로토타입의 "별도 화면 없음"
+  // placeholder다 → DOM "🖥 WEB" 캡션으로 잡혀도 제외한다(앱 전용 화면의 web 오검출 방지).
+  for (const cap of ['app', 'web']) if (route[cap] == null) found[cap] = false
   const screen = {
     id,
     group: route.group ?? null,
