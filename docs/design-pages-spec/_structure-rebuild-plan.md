@@ -84,7 +84,7 @@
 
 - [x] **Step 0** 환경 — playwright 준비 (브랜치: 사용자 결정으로 현재 `feat/yuwon/design-update-f5`에 직접 커밋 — 새 브랜치 없음. 헌장의 'develop 분기'는 전제 파일이 develop에 없어 무효)
 - [x] **Step 1** 추출 도구 — `extract-structure.mjs` 작성 + 시범 검증 (authLogin·home) — f5가 와이어프레임이라 인터랙티브는 `cursor:pointer` 어포던스로 탐지, 형제 캡 24
-- [ ] **Step 2** 일괄 추출 — `_routes.json` · `structure/<id>.json` · 캡처 전체
+- [x] **Step 2** 일괄 추출 — 전 52화면 `structure/<id>.json`·캡처(app 52 / web 42) 생성. ROUTES 51→52(`searchResults` 신규). 도구가 `ROUTES[cap]==null` 프레임(앱 전용 10화면의 "별도 화면 없음" web placeholder)을 마스킹하도록 수정 — `appWeb.web=false`·`frames.web` 미생성
 - [ ] **Step 3** 인벤토리 재정립 — `_prototype-realign.md` 신규 작성(구 develop 참조) + 구↔신 diff
 - [ ] **Step 4** 화면별 spec 작성 — 그룹 단위 루프(아래 §6.2)
 
@@ -92,75 +92,76 @@
 
 범례: `✅` 완료 · `☐` 미진행. 열 의미 — **structure**=구조 JSON 추출 · **capture**=캡처 재생성 · **confirmed**=가져갈 영역·매핑·델타 사용자 확정 · **enriched**=spec 블록 2항목 보강.
 
-> **seed 주석.** 아래 51행은 **develop 히스토리의 구 `_prototype-realign.md` §2**(2026-06-15, 구 ROUTES) 기준 last-known seed다(이 브랜치엔 그 파일이 삭제됨 — `git show develop:docs/design-pages-spec/_prototype-realign.md`). **Step 2/3에서 새 `structure/_routes.json`과 reconcile**해 추가/삭제/이름 변경을 반영하라(이 표가 새 ROUTES와 1:1이 되도록 갱신). `📱`=앱 전용(web 없음).
+> **seed 주석.** 아래 표는 본래 develop 히스토리의 구 `_prototype-realign.md` §2(2026-06-15, 구 ROUTES 51개) 기준 last-known seed였고, **Step 2에서 새 `structure/_routes.json`(52개)과 reconcile**해 1:1로 갱신했다 — 추가 `searchResults` 1행(Main), 삭제·이름변경 없음. `📱`=앱 전용(web 없음, 추출 시 `frames.web` 미생성·캡처 없음). 구 파일은 이 브랜치에서 삭제됨(`git show develop:docs/design-pages-spec/_prototype-realign.md`).
 
 #### Auth · 진입 (8)
 | id | label | structure | capture | confirmed | enriched | notes |
 |---|---|---|---|---|---|---|
-| `auth` | 진입 시작 화면 | ☐ | ☐ | ☐ | ☐ | |
+| `auth` | 진입 시작 화면 | ✅ | ✅ | ☐ | ☐ | |
 | `authLogin` | 이메일 로그인 | ✅ | ✅ | ✅ | ✅ | 수직 슬라이스 1화면 (`auth.md`) |
-| `authForgot1` | 비밀번호 찾기(이메일) | ☐ | ☐ | ☐ | ☐ | |
-| `authForgot2` | 비밀번호 재설정 | ☐ | ☐ | ☐ | ☐ | |
-| `authSignup` | 이메일 가입 STEP1 | ☐ | ☐ | ☐ | ☐ | |
-| `onboard` | 개인정보 STEP1(닉네임) | ☐ | ☐ | ☐ | ☐ | |
-| `onboard2` | 앱 STEP2(신체정보) | ☐ | ☐ | ☐ | ☐ | 📱 |
-| `onboard3` | 앱 STEP3(목표) | ☐ | ☐ | ☐ | ☐ | 📱 |
+| `authForgot1` | 비밀번호 찾기(이메일) | ✅ | ✅ | ☐ | ☐ | |
+| `authForgot2` | 비밀번호 재설정 | ✅ | ✅ | ☐ | ☐ | |
+| `authSignup` | 이메일 가입 STEP1 | ✅ | ✅ | ☐ | ☐ | |
+| `onboard` | 개인정보 STEP1(닉네임) | ✅ | ✅ | ☐ | ☐ | |
+| `onboard2` | 앱 STEP2(신체정보) | ✅ | ✅ | ☐ | ☐ | 📱 web 없음 |
+| `onboard3` | 앱 STEP3(목표) | ✅ | ✅ | ☐ | ☐ | 📱 web 없음 |
 
-#### Main (9)
+#### Main (10)
 | id | label | structure | capture | confirmed | enriched | notes |
 |---|---|---|---|---|---|---|
-| `home` | 홈 · 대시보드 | ☐ | ☐ | ☐ | ☐ | |
-| `fabPicker` | FAB 선택 시트 | ☐ | ☐ | ☐ | ☐ | 📱 |
-| `feed` | 레시피 | ☐ | ☐ | ☐ | ☐ | |
-| `feedSearch` | 검색(앱+웹) | ☐ | ☐ | ☐ | ☐ | |
-| `recommend` | 요리 추천 | ☐ | ☐ | ☐ | ☐ | |
-| `detail` | 영상/레시피 상세 | ☐ | ☐ | ☐ | ☐ | |
-| `detailChapter` | 따라 만들기 탭 | ☐ | ☐ | ☐ | ☐ | |
-| `detailNutrition` | 영양 탭 | ☐ | ☐ | ☐ | ☐ | |
-| `chatbot` | 츄츄츄 챗봇 | ☐ | ☐ | ☐ | ☐ | |
+| `home` | 홈 · 대시보드 | ✅ | ✅ | ☐ | ☐ | |
+| `fabPicker` | FAB 선택 시트 | ✅ | ✅ | ☐ | ☐ | 📱 web 없음 |
+| `feed` | 레시피 | ✅ | ✅ | ☐ | ☐ | |
+| `feedSearch` | 검색(앱+웹) | ✅ | ✅ | ☐ | ☐ | |
+| `searchResults` | 검색 결과 (목록) | ✅ | ✅ | ☐ | ☐ | ROUTES 신규(구 seed 없음) |
+| `recommend` | 요리 추천 | ✅ | ✅ | ☐ | ☐ | |
+| `detail` | 영상/레시피 상세 | ✅ | ✅ | ☐ | ☐ | |
+| `detailChapter` | 따라 만들기 탭 | ✅ | ✅ | ☐ | ☐ | |
+| `detailNutrition` | 영양 탭 | ✅ | ✅ | ☐ | ☐ | |
+| `chatbot` | 츄츄츄 챗봇 | ✅ | ✅ | ☐ | ☐ | |
 
 #### 기록 플로우 (6)
 | id | label | structure | capture | confirmed | enriched | notes |
 |---|---|---|---|---|---|---|
-| `capture1` | STEP1 식사+사진(1장) | ☐ | ☐ | ☐ | ☐ | |
-| `capture2` | STEP2 갤러리(1장) | ☐ | ☐ | ☐ | ☐ | 📱 |
-| `capture3` | STEP3 하단 스낵바 | ☐ | ☐ | ☐ | ☐ | |
-| `photoAnalysis` | 사진 분석 결과 | ☐ | ☐ | ☐ | ☐ | |
-| `photoAnalysisEdit` | 분석 결과 수정 | ☐ | ☐ | ☐ | ☐ | |
-| `foodAdd` | 음식 추가(검색) | ☐ | ☐ | ☐ | ☐ | |
+| `capture1` | STEP1 식사+사진(1장) | ✅ | ✅ | ☐ | ☐ | |
+| `capture2` | STEP2 갤러리(1장) | ✅ | ✅ | ☐ | ☐ | 📱 web 없음 |
+| `capture3` | STEP3 하단 스낵바 | ✅ | ✅ | ☐ | ☐ | |
+| `photoAnalysis` | 사진 분석 결과 | ✅ | ✅ | ☐ | ☐ | |
+| `photoAnalysisEdit` | 분석 결과 수정 | ✅ | ✅ | ☐ | ☐ | |
+| `foodAdd` | 음식 추가(검색) | ✅ | ✅ | ☐ | ☐ | |
 
 #### 마이 (24)
 | id | label | structure | capture | confirmed | enriched | notes |
 |---|---|---|---|---|---|---|
-| `mypage` | 월간 통계(마이 허브) | ☐ | ☐ | ☐ | ☐ | |
-| `settings` | 설정 | ☐ | ☐ | ☐ | ☐ | |
-| `setAccount` | 프로필 편집 | ☐ | ☐ | ☐ | ☐ | |
-| `setPassword` | 비밀번호 변경 | ☐ | ☐ | ☐ | ☐ | |
-| `setLinked` | 연결된 계정 | ☐ | ☐ | ☐ | ☐ | |
-| `setGoal` | 목표 다시 설정 | ☐ | ☐ | ☐ | ☐ | |
-| `setExport` | 데이터 내보내기 | ☐ | ☐ | ☐ | ☐ | |
-| `setTerms` | 이용약관 | ☐ | ☐ | ☐ | ☐ | |
-| `setPrivacy` | 개인정보 처리방침 | ☐ | ☐ | ☐ | ☐ | |
-| `photos` | 내 사진 | ☐ | ☐ | ☐ | ☐ | |
-| `saved` | 저장한 레시피 | ☐ | ☐ | ☐ | ☐ | |
-| `myVideos` | 내 영상 | ☐ | ☐ | ☐ | ☐ | |
-| `myVideoDetail` | 내 영상 상세 | ☐ | ☐ | ☐ | ☐ | |
-| `myVideoDetailChapter` | 내 영상 · 따라 만들기 | ☐ | ☐ | ☐ | ☐ | |
-| `myVideoDetailNutrition` | 내 영상 · 영양 | ☐ | ☐ | ☐ | ☐ | |
-| `importVideo` | 영상 가져오기(링크) | ☐ | ☐ | ☐ | ☐ | |
-| `importVideo2` | 영상 가져오기(진행 중) | ☐ | ☐ | ☐ | ☐ | |
-| `importVideo3` | 영상 가져오기(등록 후 수정) | ☐ | ☐ | ☐ | ☐ | |
-| `importEditNutrition` | 칼로리·영양 편집 | ☐ | ☐ | ☐ | ☐ | 📱 |
-| `importEditIng` | 재료 편집 | ☐ | ☐ | ☐ | ☐ | 📱 |
-| `importEditStep` | 조리단계 편집 | ☐ | ☐ | ☐ | ☐ | 📱 |
-| `storyLib` | 스토리 라이브러리 | ☐ | ☐ | ☐ | ☐ | |
-| `storyLibActions` | 스토리 꾹 누름 | ☐ | ☐ | ☐ | ☐ | 📱 |
-| `shareSheet` | 공유 선택(카톡/인스타) | ☐ | ☐ | ☐ | ☐ | |
+| `mypage` | 월간 통계(마이 허브) | ✅ | ✅ | ☐ | ☐ | |
+| `settings` | 설정 | ✅ | ✅ | ☐ | ☐ | |
+| `setAccount` | 프로필 편집 | ✅ | ✅ | ☐ | ☐ | |
+| `setPassword` | 비밀번호 변경 | ✅ | ✅ | ☐ | ☐ | |
+| `setLinked` | 연결된 계정 | ✅ | ✅ | ☐ | ☐ | |
+| `setGoal` | 목표 다시 설정 | ✅ | ✅ | ☐ | ☐ | |
+| `setExport` | 데이터 내보내기 | ✅ | ✅ | ☐ | ☐ | |
+| `setTerms` | 이용약관 | ✅ | ✅ | ☐ | ☐ | |
+| `setPrivacy` | 개인정보 처리방침 | ✅ | ✅ | ☐ | ☐ | |
+| `photos` | 내 사진 | ✅ | ✅ | ☐ | ☐ | |
+| `saved` | 저장한 레시피 | ✅ | ✅ | ☐ | ☐ | |
+| `myVideos` | 내 영상 | ✅ | ✅ | ☐ | ☐ | |
+| `myVideoDetail` | 내 영상 상세 | ✅ | ✅ | ☐ | ☐ | |
+| `myVideoDetailChapter` | 내 영상 · 따라 만들기 | ✅ | ✅ | ☐ | ☐ | |
+| `myVideoDetailNutrition` | 내 영상 · 영양 | ✅ | ✅ | ☐ | ☐ | |
+| `importVideo` | 영상 가져오기(링크) | ✅ | ✅ | ☐ | ☐ | |
+| `importVideo2` | 영상 가져오기(진행 중) | ✅ | ✅ | ☐ | ☐ | |
+| `importVideo3` | 영상 가져오기(등록 후 수정) | ✅ | ✅ | ☐ | ☐ | |
+| `importEditNutrition` | 칼로리·영양 편집 | ✅ | ✅ | ☐ | ☐ | 📱 web 없음 |
+| `importEditIng` | 재료 편집 | ✅ | ✅ | ☐ | ☐ | 📱 web 없음 |
+| `importEditStep` | 조리단계 편집 | ✅ | ✅ | ☐ | ☐ | 📱 web 없음 |
+| `storyLib` | 스토리 라이브러리 | ✅ | ✅ | ☐ | ☐ | |
+| `storyLibActions` | 스토리 꾹 누름 | ✅ | ✅ | ☐ | ☐ | 📱 web 없음 |
+| `shareSheet` | 공유 선택(카톡/인스타) | ✅ | ✅ | ☐ | ☐ | |
 
 #### 스토리 (4)
 | id | label | structure | capture | confirmed | enriched | notes |
 |---|---|---|---|---|---|---|
-| `story` | 스토리 제작(9:16) | ☐ | ☐ | ☐ | ☐ | |
-| `storyShareSheet` | 공유 선택 팝업 | ☐ | ☐ | ☐ | ☐ | 📱 |
-| `storyPick` | 앱 사진 선택(최대3장) | ☐ | ☐ | ☐ | ☐ | 📱 |
-| `storyDone` | 완성 스토리 확인 | ☐ | ☐ | ☐ | ☐ | |
+| `story` | 스토리 제작(9:16) | ✅ | ✅ | ☐ | ☐ | |
+| `storyShareSheet` | 공유 선택 팝업 | ✅ | ✅ | ☐ | ☐ | 📱 web 없음 |
+| `storyPick` | 앱 사진 선택(최대3장) | ✅ | ✅ | ☐ | ☐ | 📱 web 없음 |
+| `storyDone` | 완성 스토리 확인 | ✅ | ✅ | ☐ | ☐ | |
