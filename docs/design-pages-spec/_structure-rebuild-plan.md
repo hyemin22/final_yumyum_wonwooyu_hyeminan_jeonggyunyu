@@ -142,21 +142,21 @@
 | `setExport` | 데이터 내보내기 | ✅ | ✅ | ✅ | ✅ | 미구현(planned) · 허브 비활성 placeholder · BE 부재 |
 | `setTerms` | 이용약관 | ✅ | ✅ | ✅ | ✅ | 미구현(planned) · 허브 미노출 · 정적 문서(BE 불요) |
 | `setPrivacy` | 개인정보 처리방침 | ✅ | ✅ | ✅ | ✅ | 미구현(planned) · 허브 미노출 · 정적 문서(BE 불요) |
-| `photos` | 내 사진 | ✅ | ✅ | ☐ | ☐ | |
-| `saved` | 저장한 레시피 | ✅ | ✅ | ☐ | ☐ | |
-| `myVideos` | 내 영상 | ✅ | ✅ | ☐ | ☐ | |
-| `myVideoDetail` | 내 영상 상세 | ✅ | ✅ | ☐ | ☐ | |
-| `myVideoDetailChapter` | 내 영상 · 따라 만들기 | ✅ | ✅ | ☐ | ☐ | |
-| `myVideoDetailNutrition` | 내 영상 · 영양 | ✅ | ✅ | ☐ | ☐ | |
-| `importVideo` | 영상 가져오기(링크) | ✅ | ✅ | ☐ | ☐ | |
-| `importVideo2` | 영상 가져오기(진행 중) | ✅ | ✅ | ☐ | ☐ | |
-| `importVideo3` | 영상 가져오기(등록 후 수정) | ✅ | ✅ | ☐ | ☐ | |
-| `importEditNutrition` | 칼로리·영양 편집 | ✅ | ✅ | ☐ | ☐ | 📱 web 없음 |
-| `importEditIng` | 재료 편집 | ✅ | ✅ | ☐ | ☐ | 📱 web 없음 |
-| `importEditStep` | 조리단계 편집 | ✅ | ✅ | ☐ | ☐ | 📱 web 없음 |
-| `storyLib` | 스토리 라이브러리 | ✅ | ✅ | ☐ | ☐ | |
-| `storyLibActions` | 스토리 꾹 누름 | ✅ | ✅ | ☐ | ☐ | 📱 web 없음 |
-| `shareSheet` | 공유 선택(카톡/인스타) | ✅ | ✅ | ☐ | ☐ | |
+| `photos` | 내 사진 | ✅ | ✅ | ✅ | ✅ | 미구현(planned) · 허브 비활성 탭 · 사진 목록 전용 BE 부재(끼니 파생) (`my.md`) |
+| `saved` | 저장한 레시피 | ✅ | ✅ | ✅ | ✅ | 실동작 (`GET /me/saved`) · 정렬 query SoT · cursor 무한 스크롤 |
+| `myVideos` | 내 영상 | ✅ | ✅ | ✅ | ✅ | 미구현(planned) · 허브 비활성 탭 · `GET /me/recipes` BE 부재(API.md 스펙만) |
+| `myVideoDetail` | 내 영상 상세 | ✅ | ✅ | ✅ | ✅ | 미구현(planned) · BE 상세 `GET /recipes/{id}`·`/chapters` 실재 · `detail` 동형 |
+| `myVideoDetailChapter` | 내 영상 · 따라 만들기 | ✅ | ✅ | ✅ | ✅ | 미구현(planned) · 서브탭(라우트 없음) · `GET /recipes/{id}/chapters` 실재 |
+| `myVideoDetailNutrition` | 내 영상 · 영양 | ✅ | ✅ | ✅ | ✅ | 미구현(planned) · 서브탭(라우트 없음) · 영양 BE(`GET /recipes/{id}`) 실재 |
+| `importVideo` | 영상 가져오기(링크) | ✅ | ✅ | ✅ | ✅ | 미구현(planned) · `POST /my-recipes/import` BE 부재(develop endpoint stale 정정) |
+| `importVideo2` | 영상 가져오기(진행 중) | ✅ | ✅ | ✅ | ✅ | 미구현(planned) · ASYNC 폴링 · `GET /my-recipes/{id}/status` BE 부재 |
+| `importVideo3` | 영상 가져오기(등록 후 수정) | ✅ | ✅ | ✅ | ✅ | 미구현(planned) · 편집 BE 실재(PATCH·PUT) · `publish` 부재 · 앱 풀스크린/웹 인라인 |
+| `importEditNutrition` | 칼로리·영양 편집 | ✅ | ✅ | ✅ | ✅ | 📱 web 없음 · 미구현(planned) · `PATCH /recipes/{id}/nutrition` 실재 |
+| `importEditIng` | 재료 편집 | ✅ | ✅ | ✅ | ✅ | 📱 web 없음 · 미구현(planned) · `PUT /recipes/{id}/ingredients` 실재 |
+| `importEditStep` | 조리단계 편집 | ✅ | ✅ | ✅ | ✅ | 📱 web 없음 · 미구현(planned) · `PUT /recipes/{id}/steps` 실재 |
+| `storyLib` | 스토리 라이브러리 | ✅ | ✅ | ✅ | ✅ | 미구현(planned) · 허브 비활성 탭 · BE 목록/삭제 실재(`GET /me/stories`·`DELETE /stories/{id}`) |
+| `storyLibActions` | 스토리 꾹 누름 | ✅ | ✅ | ✅ | ✅ | 📱 web 없음 · 미구현(planned) · 오버레이(라우트 없음, foodAdd 선례) · 삭제 BE 실재 |
+| `shareSheet` | 공유 선택(카톡/인스타) | ✅ | ✅ | ✅ | ✅ | 미구현(planned) · 오버레이(라우트 없음) · BE 불요(네이티브/Web Share API) |
 
 #### 스토리 (4)
 | id | label | structure | capture | confirmed | enriched | notes |
