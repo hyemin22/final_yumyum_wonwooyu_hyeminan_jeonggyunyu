@@ -29,11 +29,20 @@ const radiusClass: Record<Radius, string> = {
   md: 'rounded-[var(--radius-md)]',
   lg: 'rounded-[var(--radius-lg)]',
 }
+
+function handleKeydown(event: KeyboardEvent) {
+  if (!props.interactive || props.as === 'button' || !['Enter', ' '].includes(event.key)) return
+
+  event.preventDefault()
+  ;(event.currentTarget as HTMLElement).click()
+}
 </script>
 
 <template>
   <component
     :is="props.as"
+    :role="interactive && as !== 'button' ? 'button' : undefined"
+    :tabindex="interactive && as !== 'button' ? 0 : undefined"
     :class="[
       variantClass[props.variant],
       radiusClass[props.radius],
@@ -41,6 +50,7 @@ const radiusClass: Record<Radius, string> = {
       interactive &&
         'cursor-pointer transition-shadow hover:shadow-[var(--shadow-md)] focus-visible:outline-none focus-visible:shadow-[var(--ring-brand)]',
     ]"
+    @keydown="handleKeydown"
   >
     <slot />
   </component>

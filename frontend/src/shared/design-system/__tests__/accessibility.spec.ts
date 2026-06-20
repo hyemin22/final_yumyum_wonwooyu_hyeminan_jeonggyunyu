@@ -1,0 +1,64 @@
+import { mount } from '@vue/test-utils'
+import { describe, expect, it, vi } from 'vitest'
+
+import Card from '../Card.vue'
+import Input from '../Input.vue'
+import TabBar from '../TabBar.vue'
+
+describe('design-system accessibility contracts', () => {
+  it('keeps every Input aria-describedby target in the DOM', () => {
+    const wrapper = mount(Input, {
+      props: { helper: 'helper text', error: 'error text' },
+    })
+
+    const input = wrapper.get('input')
+    const describedBy = input.attributes('aria-describedby')?.split(' ') ?? []
+
+    expect(describedBy).toHaveLength(2)
+    for (const id of describedBy) {
+      expect(wrapper.find(`[id="${id}"]`).exists()).toBe(true)
+    }
+    expect(wrapper.get('p[hidden]').text()).toBe('helper text')
+  })
+
+  it.each(['Enter', ' '])('activates an interactive Card with %j', async (key) => {
+    const onClick = vi.fn()
+    const wrapper = mount(Card, {
+      props: { interactive: true },
+      attrs: { onClick },
+    })
+
+    expect(wrapper.attributes('role')).toBe('button')
+    expect(wrapper.attributes('tabindex')).toBe('0')
+
+    await wrapper.trigger('keydown', { key })
+
+    expect(onClick).toHaveBeenCalledOnce()
+  })
+
+  it('uses navigation semantics and marks only the active TabBar link', () => {
+    const wrapper = mount(TabBar, {
+      props: { active: 'home' },
+      global: {
+        stubs: {
+          RouterLink: {
+            props: ['to'],
+            template: '<a :href="to"><slot /></a>',
+          },
+        },
+      },
+    })
+
+    expect(wrapper.get('nav').attributes('role')).toBeUndefined()
+
+    const links = wrapper.findAll('a')
+    expect(links.every((link) => link.attributes('role') === undefined)).toBe(true)
+    expect(links.every((link) => link.attributes('aria-selected') === undefined)).toBe(true)
+    expect(wrapper.get('a[href="/home"]').attributes('aria-current')).toBe('page')
+    expect(
+      links
+        .filter((link) => link.attributes('href') !== '/home')
+        .every((link) => link.attributes('aria-current') === undefined),
+    ).toBe(true)
+  })
+})

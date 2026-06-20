@@ -83,8 +83,9 @@ const sizeClass: Record<Size, string> = {
       {{ error }}
     </p>
     <p
-      v-else-if="helper"
+      v-if="helper"
       :id="helperId"
+      :hidden="Boolean(error)"
       class="text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
     >
       {{ helper }}
