@@ -19,6 +19,7 @@ const props = defineProps<{
   modelValue: RecipeFilterState
   tagOptions: TagCount[]
   variant?: 'chips' | 'dropdown'
+  singleDifficulty?: boolean
 }>()
 
 const emit = defineEmits<{ 'update:modelValue': [value: RecipeFilterState] }>()
@@ -54,9 +55,13 @@ function toggleTag(name: string) {
 }
 
 function toggleDifficulty(value: RecipeDifficulty) {
-  const difficulties = props.modelValue.difficulties.includes(value)
-    ? props.modelValue.difficulties.filter((d) => d !== value)
-    : [...props.modelValue.difficulties, value]
+  const difficulties = props.singleDifficulty
+    ? props.modelValue.difficulties.includes(value)
+      ? []
+      : [value]
+    : props.modelValue.difficulties.includes(value)
+      ? props.modelValue.difficulties.filter((d) => d !== value)
+      : [...props.modelValue.difficulties, value]
   emit('update:modelValue', { ...props.modelValue, difficulties })
 }
 

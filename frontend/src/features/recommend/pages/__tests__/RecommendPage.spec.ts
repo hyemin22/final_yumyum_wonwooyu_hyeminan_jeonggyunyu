@@ -63,9 +63,9 @@ function useInsight() {
   server.use(
     http.get(`${BASE}/recommendations/keywords`, () =>
       HttpResponse.json({
-        headline: '단백질을 채워보세요',
-        description: '오늘은 단백질이 부족해요.',
-        nutrients: [{ name: '단백질', status: 'low', percent: 62 }],
+        keywords: ['고단백', '저염식'],
+        insight: '오늘은 단백질이 부족해요.',
+        generated_at: '2026-06-19T09:00:00',
       }),
     ),
   )
@@ -97,22 +97,27 @@ describe('RecommendPage', () => {
 
     expect(wrapper.text()).toContain('요리 추천')
     expect(wrapper.text()).toContain('오늘은 단백질이 부족해요.')
+    expect(wrapper.text()).toContain('#고단백')
+    expect(wrapper.text()).toContain('#저염식')
+    expect(wrapper.text()).not.toContain('이번 주 영양 밸런스')
     expect(wrapper.text()).toContain('닭가슴살 샐러드')
     expect(wrapper.text()).toContain('버섯 리조또')
     expect(wrapper.get('button[aria-label="레시피 검색"]').attributes('type')).toBe('button')
   })
 
-  it('드롭다운에서 조리 시간과 복수 난이도를 선택하면 목록을 갱신한다', async () => {
+  it('필터 변경 시 max_minutes와 difficulty로 첫 페이지를 다시 요청한다', async () => {
+    const requests: string[] = []
     server.use(
-      http.get(`${BASE}/recommendations`, () =>
-        HttpResponse.json({
-          items: [
-            recipe(1, '간단 샐러드'),
-            recipe(2, '오래 끓이는 수프', { cookMinutes: 50, difficulty: 'hard' }),
-          ],
-          next_cursor: null,
-        }),
-      ),
+      http.get(`${BASE}/recommendations`, ({ request }) => {
+        const url = new URL(request.url)
+        requests.push(url.search)
+        const difficulty = url.searchParams.get('difficulty')
+        const items = [
+          recipe(1, '간단 샐러드'),
+          recipe(2, '오래 끓이는 수프', { cookMinutes: 50, difficulty: 'hard' }),
+        ].filter((item) => !difficulty || difficulty === item.difficulty)
+        return HttpResponse.json({ items, next_cursor: null })
+      }),
     )
     const wrapper = await mountPage(makeRouter(), pinia)
 
@@ -125,13 +130,18 @@ describe('RecommendPage', () => {
     const difficultyGroup = wrapper.get('[role="group"][aria-label="난이도 필터"]')
     await timeGroup.findAll('button').find((button) => button.text().includes('60분'))!.trigger('click')
     await difficultyGroup.findAll('button').find((button) => button.text() === '어려움')!.trigger('click')
+    await flush()
 
     expect(wrapper.text()).toContain('오래 끓이는 수프')
     expect(wrapper.text()).not.toContain('간단 샐러드')
+    expect(requests[requests.length - 1]).toContain('max_minutes=60')
+    expect(requests[requests.length - 1]).toContain('difficulty=hard')
 
     await difficultyGroup.findAll('button').find((button) => button.text() === '쉬움')!.trigger('click')
-    expect(wrapper.text()).toContain('오래 끓이는 수프')
+    await flush()
+    expect(wrapper.text()).not.toContain('오래 끓이는 수프')
     expect(wrapper.text()).toContain('간단 샐러드')
+    expect(requests[requests.length - 1]).toContain('difficulty=easy')
   })
 
   it('정렬 메뉴에서 조리시간 짧은순을 선택하면 카드 순서를 바꾼다', async () => {
@@ -163,27 +173,30 @@ describe('RecommendPage', () => {
     expect(wrapper.findAll('[data-testid="recommendation-card"]')[0]!.text()).toContain('빠른 요리')
   })
 
-  it('모바일에서 추천을 여섯 개씩 나누어 페이지 이동한다', async () => {
+  it('더 보기 시 next_cursor로 다음 목록을 요청하고 마지막 페이지에서 중단한다', async () => {
+    const cursors: Array<string | null> = []
     server.use(
-      http.get(`${BASE}/recommendations`, () =>
-        HttpResponse.json({
-          items: Array.from({ length: 7 }, (_, index) =>
-            recipe(index + 1, `추천 레시피 ${index + 1}`),
-          ),
-          next_cursor: null,
-        }),
-      ),
+      http.get(`${BASE}/recommendations`, ({ request }) => {
+        const cursor = new URL(request.url).searchParams.get('cursor')
+        cursors.push(cursor)
+        return cursor === 'next-page'
+          ? HttpResponse.json({ items: [recipe(2, '두 번째 추천')], next_cursor: null })
+          : HttpResponse.json({ items: [recipe(1, '첫 번째 추천')], next_cursor: 'next-page' })
+      }),
     )
     const wrapper = await mountPage(makeRouter(), pinia)
 
-    expect(wrapper.text()).toContain('추천 레시피 7')
-    expect(wrapper.text()).not.toContain('추천 레시피 1')
+    expect(wrapper.text()).toContain('첫 번째 추천')
+    expect(cursors).toEqual([null])
 
-    const next = wrapper.findAll('button').find((button) => button.text().includes('다음'))
-    await next!.trigger('click')
+    const more = wrapper.findAll('button').find((button) => button.text().includes('더 보기'))
+    await more!.trigger('click')
+    await flush()
 
-    expect(wrapper.text()).toContain('추천 레시피 1')
-    expect(wrapper.text()).not.toContain('추천 레시피 7')
+    expect(wrapper.text()).toContain('첫 번째 추천')
+    expect(wrapper.text()).toContain('두 번째 추천')
+    expect(cursors).toEqual([null, 'next-page'])
+    expect(wrapper.findAll('button').some((button) => button.text().includes('더 보기'))).toBe(false)
   })
 
   it('카드를 누르면 실제 레시피 상세로 이동한다', async () => {

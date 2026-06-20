@@ -3,53 +3,43 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Button } from '@/shared/design-system'
 import { useDeviceLayout } from '@/shared/composables/useDeviceLayout'
-import type { RecipeListItem } from '@/features/recipe/api'
 import RecipeFilterBar, {
   type RecipeFilterState,
 } from '@/features/recipe/components/RecipeFilterBar.vue'
 import RecommendationCard from '../components/RecommendationCard.vue'
 import { recommendationService, type RecommendationInsight } from '../api'
+import { useRecipeList } from '@/features/recipe/composables/useRecipeList'
 
 const router = useRouter()
 const { isDesktop } = useDeviceLayout()
 
 const insight = ref<RecommendationInsight | null>(null)
-const recommendations = ref<RecipeListItem[]>([])
-const loading = ref(false)
-const initialized = ref(false)
-const error = ref(false)
-const page = ref(1)
 const filters = ref<RecipeFilterState>({
   tags: [],
   difficulties: [],
   maxMinutes: null,
   sort: 'latest',
 })
+const {
+  items: recommendations,
+  nextCursor,
+  loading,
+  initialized,
+  error,
+  reload,
+  loadMore,
+} = useRecipeList((cursor) =>
+  recommendationService.getRecommendations({
+    cursor,
+    max_minutes: filters.value.maxMinutes ?? undefined,
+    difficulty: filters.value.difficulties[0],
+  }),
+)
 
-const keywordTags = computed(() => {
-  const counts = new Map<string, number>()
-  for (const recipe of recommendations.value) {
-    for (const tag of recipe.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1)
-  }
-  const tags = [...counts.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 6)
-    .map(([name]) => name)
-  return tags.length ? tags : ['고단백', '연어', '두부요리', '15분 요리', '한식', '저칼로리']
-})
+const keywordTags = computed(() => insight.value?.keywords ?? [])
 
 const filteredRecommendations = computed(() => {
-  const items = recommendations.value.filter((recipe) => {
-    const matchesMinutes =
-      filters.value.maxMinutes === null ||
-      (recipe.cook_minutes !== null && recipe.cook_minutes <= filters.value.maxMinutes)
-    const matchesDifficulty =
-      !filters.value.difficulties.length ||
-      (recipe.difficulty !== null && filters.value.difficulties.includes(recipe.difficulty))
-    return matchesMinutes && matchesDifficulty
-  })
-
-  return [...items].sort((a, b) => {
+  return [...recommendations.value].sort((a, b) => {
     if (filters.value.sort === 'popular') return b.save_count - a.save_count
     if (filters.value.sort === 'shortest') {
       return (a.cook_minutes ?? Number.MAX_SAFE_INTEGER) - (b.cook_minutes ?? Number.MAX_SAFE_INTEGER)
@@ -58,53 +48,21 @@ const filteredRecommendations = computed(() => {
   })
 })
 
-const pageSize = computed(() => (isDesktop.value ? 9 : 6))
-const totalPages = computed(() =>
-  Math.max(1, Math.ceil(filteredRecommendations.value.length / pageSize.value)),
-)
-const pagedRecommendations = computed(() => {
-  const start = (page.value - 1) * pageSize.value
-  return filteredRecommendations.value.slice(start, start + pageSize.value)
-})
-
-const balanceSignals = computed(() =>
-  (insight.value?.nutrients ?? []).map((nutrient) => ({
-    ...nutrient,
-    percent: nutrient.percent ?? (nutrient.status === 'low' ? 62 : 100),
-  })),
-)
-
 watch(
-  filters,
-  () => {
-    page.value = 1
-  },
-  { deep: true },
+  () => [filters.value.maxMinutes, filters.value.difficulties.join(',')],
+  () => void reload(),
 )
-
-watch([totalPages, pageSize], () => {
-  if (page.value > totalPages.value) page.value = totalPages.value
-})
 
 function resetFilters() {
   filters.value = { tags: [], difficulties: [], maxMinutes: null, sort: 'latest' }
 }
 
 async function load() {
-  loading.value = true
-  error.value = false
   try {
-    const [nextInsight, nextRecommendations] = await Promise.all([
-      recommendationService.getInsight(),
-      recommendationService.getRecommendations({ limit: 30 }),
-    ])
+    const [nextInsight] = await Promise.all([recommendationService.getInsight(), reload()])
     insight.value = nextInsight
-    recommendations.value = nextRecommendations.items
   } catch {
-    error.value = true
-  } finally {
-    loading.value = false
-    initialized.value = true
+    // 추천 목록 오류 상태는 공용 cursor composable에서 처리한다.
   }
 }
 
@@ -163,7 +121,7 @@ onMounted(load)
               </span>
             </div>
             <p class="text-[12px] leading-[1.5] text-[color:var(--color-text)]">
-              {{ insight?.description ?? '최근 식단을 분석하고 있어요.' }}
+              {{ insight?.insight ?? '최근 식단을 분석하고 있어요.' }}
             </p>
             <p
               class="mt-2.5 text-[10px] text-[color:var(--color-text-soft)] md:mt-3.5 md:text-[11px]"
@@ -186,40 +144,9 @@ onMounted(load)
             v-model="filters"
             variant="dropdown"
             :tag-options="[]"
+            single-difficulty
           />
 
-          <section
-            class="hidden rounded-[12px] border border-[var(--color-border)] bg-[var(--color-bg-surface)] p-4 md:block"
-          >
-            <h2 class="mb-2.5 text-[12px] font-semibold text-[color:var(--color-text)]">
-              이번 주 영양 밸런스
-            </h2>
-            <div v-for="signal in balanceSignals" :key="signal.name" class="mb-2.5 last:mb-0">
-              <div class="flex justify-between text-[10px]">
-                <span>{{ signal.name }}</span>
-                <span
-                  :class="
-                    signal.status === 'low'
-                      ? 'text-[#c0392b]'
-                      : 'text-[color:var(--color-accent-hover)]'
-                  "
-                >
-                  {{ signal.percent }}% · {{ signal.status === 'low' ? '부족' : '충분' }}
-                </span>
-              </div>
-              <div
-                class="mt-1 h-[5px] overflow-hidden rounded-full bg-[var(--color-border-soft)]"
-              >
-                <div
-                  class="h-full rounded-full"
-                  :class="
-                    signal.status === 'low' ? 'bg-[#c0392b]' : 'bg-[var(--color-accent)]'
-                  "
-                  :style="{ width: `${Math.min(signal.percent, 100)}%` }"
-                />
-              </div>
-            </div>
-          </section>
         </aside>
 
         <section class="mt-[18px] min-w-0 md:mt-0">
@@ -233,14 +160,12 @@ onMounted(load)
                 </small>
               </span>
             </h2>
-            <span class="text-[10px] text-[color:var(--color-text-muted)] md:hidden">
-              {{ page }} / {{ totalPages }} 페이지
-            </span>
             <RecipeFilterBar
               v-if="isDesktop"
               v-model="filters"
               variant="dropdown"
               :tag-options="[]"
+              single-difficulty
             />
           </div>
 
@@ -259,7 +184,10 @@ onMounted(load)
                 다시 시도
               </Button>
             </div>
-            <div v-else-if="initialized && !pagedRecommendations.length" class="py-12 text-center">
+            <div
+              v-else-if="initialized && !filteredRecommendations.length"
+              class="py-12 text-center"
+            >
               <p class="text-[12px] text-[color:var(--color-text-soft)]">
                 조건에 맞는 추천이 없어요.
               </p>
@@ -270,69 +198,21 @@ onMounted(load)
           </div>
 
           <div
-            v-if="pagedRecommendations.length"
+            v-if="filteredRecommendations.length"
             class="mt-2.5 grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-3"
           >
             <RecommendationCard
-              v-for="recipe in pagedRecommendations"
+              v-for="recipe in filteredRecommendations"
               :key="recipe.id"
               :recipe="recipe"
               @click="router.push(`/recipes/${recipe.id}`)"
             />
           </div>
 
-          <div
-            v-if="filteredRecommendations.length"
-            class="mt-3.5 flex items-center justify-between md:mt-[18px] md:justify-center md:gap-1"
-          >
-            <button
-              type="button"
-              :disabled="page === 1"
-              class="h-9 min-w-[84px] rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg-surface)] px-3 text-[11px] text-[color:var(--color-text-soft)] disabled:opacity-40 md:h-7 md:min-w-0 md:px-2.5"
-              @click="page -= 1"
-            >
-              ← <span class="md:hidden">이전</span>
-            </button>
-
-            <div class="flex gap-1 md:hidden" aria-hidden="true">
-              <span
-                v-for="number in totalPages"
-                :key="number"
-                class="h-[5px] rounded-full"
-                :class="
-                  number === page
-                    ? 'w-3.5 bg-[var(--color-accent)]'
-                    : 'w-[5px] bg-[var(--color-border)]'
-                "
-              />
-            </div>
-
-            <div class="hidden gap-1 md:flex">
-              <button
-                v-for="number in totalPages"
-                :key="number"
-                type="button"
-                :aria-current="number === page ? 'page' : undefined"
-                class="grid size-7 place-items-center rounded-[6px] border text-[11px] font-medium"
-                :class="
-                  number === page
-                    ? 'border-[var(--color-accent)] bg-[var(--color-accent)] font-bold text-white'
-                    : 'border-[var(--color-border)] bg-[var(--color-bg-surface)] text-[color:var(--color-text-soft)]'
-                "
-                @click="page = number"
-              >
-                {{ number }}
-              </button>
-            </div>
-
-            <button
-              type="button"
-              :disabled="page === totalPages"
-              class="h-9 min-w-[84px] rounded-[var(--radius-md)] border border-[var(--color-accent)] bg-[var(--color-accent)] px-3 text-[11px] font-semibold text-white disabled:border-[var(--color-border)] disabled:bg-[var(--color-bg-surface)] disabled:text-[color:var(--color-text-muted)] disabled:opacity-40 md:h-7 md:min-w-0 md:px-2.5"
-              @click="page += 1"
-            >
-              <span class="md:hidden">다음</span> →
-            </button>
+          <div v-if="nextCursor" class="mt-3.5 flex justify-center md:mt-[18px]">
+            <Button variant="secondary" size="sm" :disabled="loading" @click="loadMore">
+              {{ loading ? '불러오는 중…' : '더 보기' }}
+            </Button>
           </div>
         </section>
       </div>

@@ -221,28 +221,25 @@ export const handlers = [
 
   http.get(`${BASE}/recommendations/keywords`, () => {
     return HttpResponse.json({
-      headline: '단백질과 식이섬유를 채워보세요',
-      description: '오늘 기록은 탄수화물에 비해 단백질과 식이섬유가 조금 부족해요.',
-      nutrients: [
-        { name: '단백질', status: 'low' },
-        { name: '식이섬유', status: 'low' },
-        { name: '탄수화물', status: 'balanced' },
-      ],
+      keywords: ['고단백', '저염식'],
+      insight: '오늘 기록은 탄수화물에 비해 단백질과 식이섬유가 조금 부족해요.',
+      generated_at: '2026-06-19T09:00:00',
     })
   }),
 
   http.get(`${BASE}/recommendations`, ({ request }) => {
     const url = new URL(request.url)
-    const excluded = new Set(
-      (url.searchParams.get('exclude') ?? '')
-        .split(',')
-        .filter(Boolean)
-        .map(Number),
+    const cursor = Number(url.searchParams.get('cursor') ?? 0)
+    const maxMinutes = Number(url.searchParams.get('max_minutes') ?? 0)
+    const difficulty = url.searchParams.get('difficulty')
+    const available = recommendationRecipes.filter(
+      (recipe) =>
+        (!maxMinutes || recipe.cook_minutes <= maxMinutes) &&
+        (!difficulty || recipe.difficulty === difficulty),
     )
-    const limit = Math.min(Number(url.searchParams.get('limit') ?? 8), 20)
-    const available = recommendationRecipes.filter((recipe) => !excluded.has(recipe.id))
-    const items = excluded.size ? available : recommendationRecipes.slice(0, 4)
-    return HttpResponse.json({ items: items.slice(0, limit), next_cursor: null })
+    const items = available.slice(cursor, cursor + 4)
+    const nextCursor = cursor + items.length < available.length ? String(cursor + items.length) : null
+    return HttpResponse.json({ items, next_cursor: nextCursor })
   }),
 
   // 실서버(ResponseEntity<Void>)와 동일하게 204 No Content
