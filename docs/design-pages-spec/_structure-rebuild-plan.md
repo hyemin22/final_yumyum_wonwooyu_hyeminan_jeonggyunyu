@@ -97,14 +97,14 @@
 #### Auth · 진입 (8)
 | id | label | structure | capture | confirmed | enriched | notes |
 |---|---|---|---|---|---|---|
-| `auth` | 진입 시작 화면 | ✅ | ✅ | ☐ | ☐ | |
+| `auth` | 진입 시작 화면 | ✅ | ✅ | ✅ | ✅ | 실동작 |
 | `authLogin` | 이메일 로그인 | ✅ | ✅ | ✅ | ✅ | 수직 슬라이스 1화면 (`auth.md`) |
-| `authForgot1` | 비밀번호 찾기(이메일) | ✅ | ✅ | ☐ | ☐ | |
-| `authForgot2` | 비밀번호 재설정 | ✅ | ✅ | ☐ | ☐ | |
-| `authSignup` | 이메일 가입 STEP1 | ✅ | ✅ | ☐ | ☐ | |
-| `onboard` | 개인정보 STEP1(닉네임) | ✅ | ✅ | ☐ | ☐ | |
-| `onboard2` | 앱 STEP2(신체정보) | ✅ | ✅ | ☐ | ☐ | 📱 web 없음 |
-| `onboard3` | 앱 STEP3(목표) | ✅ | ✅ | ☐ | ☐ | 📱 web 없음 |
+| `authForgot1` | 비밀번호 찾기(이메일) | ✅ | ✅ | ✅ | ✅ | 모킹(BE 미구현) |
+| `authForgot2` | 비밀번호 재설정 | ✅ | ✅ | ✅ | ✅ | 모킹(BE 미구현) |
+| `authSignup` | 이메일 가입 STEP1 | ✅ | ✅ | ✅ | ✅ | 실동작 |
+| `onboard` | 개인정보 STEP1(닉네임) | ✅ | ✅ | ✅ | ✅ | 실동작 |
+| `onboard2` | 앱 STEP2(신체정보) | ✅ | ✅ | ✅ | ✅ | 📱 web 없음 · 실동작 |
+| `onboard3` | 앱 STEP3(목표) | ✅ | ✅ | ✅ | ✅ | 📱 web 없음 · 실동작 |
 
 #### Main (10)
 | id | label | structure | capture | confirmed | enriched | notes |
