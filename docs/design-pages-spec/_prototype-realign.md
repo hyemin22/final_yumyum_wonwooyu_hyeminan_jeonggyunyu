@@ -185,6 +185,12 @@
 
 ## 6. 앱/웹 페이지 추출·반영 방법
 
+> **구현 진입점 (Step 4 완료 후).** 화면을 구현할 땐 화면별 spec **[`design-pages-spec/<group>.md`](.)** 블록을 **1차 근거**로 삼는다 — 각 블록이 9불릿(app/web 컴포넌트·vue·route·transitions·behavior·QA) + **구조 요약(`../prototype/structure/<id>.json` 인용)** + **구현 매핑(가져갈 영역·`frontend/src` 경로·프로토타입 델타)**을 담는다. 그 spec이 직접 가리키는 ground truth 2종:
+> - **`captures/<id>-{app,web}.png`** — 픽셀(레이아웃·여백·색) ground truth
+> - **`../prototype/structure/<id>.json`** — DOM 아웃라인·셀렉터·인터랙티브(캡처로 안 보이는 마크업 구조)
+>
+> 즉 구현 참조 체인 = **spec md(진입점) → structure `<id>.json` + capture png(근거) → `_routes.json`의 `to`(라우팅)**. 그룹↔파일: auth·main·capture·my·story. 아래 1~3은 그 근거(캡처·구조)를 만든 추출·반영 절차다.
+
 쇼케이스 래퍼(좌측 점프 nav + 우측 다음화면 컨트롤) 안에서 **순수 앱/웹 화면만** 뽑아 우리 페이지에 반영하는 절차(구 realign §6 승계):
 
 1. **목록 확보**: `structure/_routes.json`(§2)이 단일 출처. `web` 유무로 앱전용/공통 구분, `to` 로 라우팅 흐름 파악.
