@@ -3,7 +3,6 @@ import { applyAuthGuard } from './guard'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
-  // 뒤로가기 시 목록 스크롤 복원(B2-2) — 페이지는 window 스크롤 레이아웃이어야 동작
   scrollBehavior(to, from, savedPosition) {
     return savedPosition ?? { top: 0 }
   },
@@ -22,6 +21,16 @@ const router = createRouter({
       path: '/auth/signup',
       name: 'auth-signup',
       component: () => import('@/features/auth/pages/EmailSignupPage.vue'),
+    },
+    {
+      path: '/auth/forgot',
+      name: 'auth-forgot',
+      component: () => import('@/features/auth/pages/EmailForgotPage.vue'),
+    },
+    {
+      path: '/auth/reset',
+      name: 'auth-reset',
+      component: () => import('@/features/auth/pages/EmailResetPage.vue'),
     },
     {
       path: '/auth/kakao/callback',
@@ -52,23 +61,19 @@ const router = createRouter({
       path: '/home',
       name: 'home',
       component: () => import('@/features/home/pages/HomePage.vue'),
-      // 데스크톱 웹 바 + 모바일 탭바(home). variant 없음 → 모바일 헤더 없음(프로토타입 준수).
       meta: { chrome: true, tab: 'home' },
     },
     {
       path: '/capture',
       name: 'capture',
       component: () => import('@/features/capture/pages/CaptureStep1Page.vue'),
-      // 푸시/백 페이지: 셸 헤더(뒤로 + 제목). 탭바 없음. back=router.back().
       meta: { chrome: true, variant: 'back', title: '끼니 기록' },
     },
     {
-      // #3(기록 ②)이 실제 분석 결과 페이지로 교체할 placeholder — 스낵바 "확인" 탭 대상.
       path: '/meals/:id',
       name: 'meal-result',
       component: () => import('@/features/capture/pages/MealResultPage.vue'),
       props: true,
-      // 전역 분석 스낵바에서 진입 → "뒤로"는 홈 의미. backTo로 router.push('/home') 보존.
       meta: { chrome: true, variant: 'back', title: '분석 결과', backTo: '/home' },
     },
     {
@@ -81,15 +86,19 @@ const router = createRouter({
       path: '/feed/search',
       name: 'feed-search',
       component: () => import('@/features/recipe/pages/FeedSearchPage.vue'),
-      // 검색 폼이 곧 헤더 콘텐츠 — 셸이 모바일 바를 폼 teleport 영역으로 대체(제목 없음).
       meta: { chrome: true, variant: 'back', search: true },
+    },
+    {
+      path: '/recommend',
+      name: 'recommend',
+      component: () => import('@/features/recommend/pages/RecommendPage.vue'),
+      meta: { chrome: true, tab: 'recommend' },
     },
     {
       path: '/recipes/:id',
       name: 'recipe-detail',
       component: () => import('@/features/recipe/pages/RecipeDetailPage.vue'),
       props: true,
-      // 셸 헤더 제목 = fetch된 레시피 제목(useAppHeader.setTitle). meta.title은 폴백.
       meta: { chrome: true, variant: 'back', title: '레시피 상세' },
     },
     {
@@ -97,43 +106,43 @@ const router = createRouter({
       name: 'recipe-chat',
       component: () => import('@/features/chatbot/pages/ChatbotPage.vue'),
       props: true,
-      // 푸시/백 페이지: 셸 헤더(뒤로 + 제목). 탭바 없음. back=router.back().
       meta: { chrome: true, variant: 'back', title: '츄츄츄' },
     },
     {
       path: '/me',
       name: 'me',
       component: () => import('@/features/me/pages/MyHubPage.vue'),
-      // 데스크톱 웹 바 + 모바일 헤더(title='마이' + ⚙ teleport) + 탭바(mypage).
       meta: { chrome: true, variant: 'home', title: '마이', tab: 'mypage' },
     },
     {
       path: '/me/saved',
       name: 'me-saved',
       component: () => import('@/features/me/pages/SavedRecipesPage.vue'),
-      // 푸시/백 페이지: 셸 헤더(뒤로 + 제목). 탭바 없음. back=router.back().
       meta: { chrome: true, variant: 'back', title: '저장한 레시피' },
     },
     {
       path: '/me/settings',
       name: 'me-settings',
       component: () => import('@/features/me/pages/SettingsHubPage.vue'),
-      // 푸시/백 페이지: 셸 헤더(뒤로 + 제목). 탭바 없음. back=router.back().
       meta: { chrome: true, variant: 'back', title: '설정' },
     },
     {
       path: '/me/settings/account',
       name: 'me-settings-account',
       component: () => import('@/features/me/pages/AccountSettingsPage.vue'),
-      // 푸시/백 페이지: 셸 헤더(뒤로 + 제목). 탭바 없음. back=router.back().
       meta: { chrome: true, variant: 'back', title: '프로필 편집' },
     },
     {
       path: '/me/settings/goal',
       name: 'me-settings-goal',
       component: () => import('@/features/me/pages/GoalSettingsPage.vue'),
-      // 푸시/백 페이지: 셸 헤더(뒤로 + 제목). 탭바 없음. back=router.back().
       meta: { chrome: true, variant: 'back', title: '목표 다시 설정' },
+    },
+    {
+      path: '/me/settings/password',
+      name: 'me-settings-password',
+      component: () => import('@/features/me/pages/PasswordSettingsPage.vue'),
+      meta: { chrome: true, variant: 'back', title: '비밀번호 변경' },
     },
     {
       path: '/stories/new',
@@ -155,9 +164,35 @@ const router = createRouter({
         },
       ],
     },
+    {
+      path: '/stories/:id/complete',
+      name: 'story-complete',
+      component: () => import('@/features/story/pages/StoryCompletePage.vue'),
+      props: true,
+      meta: { chrome: true, variant: 'back', title: '스토리 완료' },
+    },
+    {
+      path: '/me/stories',
+      name: 'story-library',
+      component: () => import('@/features/story/pages/StoryLibraryPage.vue'),
+      meta: { chrome: true, variant: 'back', title: '내 스토리' },
+    },
+    {
+      path: '/me/stories/:id/actions',
+      name: 'story-library-actions',
+      component: () => import('@/features/story/pages/StoryLibraryActionsPage.vue'),
+      props: true,
+      meta: { chrome: true, variant: 'back', title: '스토리 관리' },
+    },
+    {
+      path: '/me/stories/:id/share',
+      name: 'story-library-share',
+      component: () => import('@/features/story/pages/StoryLibrarySharePage.vue'),
+      props: true,
+      meta: { chrome: true, variant: 'back', title: '스토리 공유' },
+    },
   ],
 })
 
 applyAuthGuard(router)
-
 export default router

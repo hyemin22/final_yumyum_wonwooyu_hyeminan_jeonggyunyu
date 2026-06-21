@@ -1,6 +1,6 @@
 # 프로토타입 화면 캡처 (ground truth)
 
-`docs/prototype/f5-standalone.html` 을 **실제 렌더링**해 화면별 앱/웹 프레임을 클립 캡처한 것.
+`docs/prototype/냠냠 프로토타입 (F5 디자인) · standalone.html` 을 **실제 렌더링**해 화면별 앱/웹 프레임을 클립 캡처한 것.
 프로토타입은 런타임 SPA 라 정적 텍스트로 화면을 읽을 수 없어, 브라우저 렌더링 캡처가 유일한 ground truth 다.
 
 - 재생성: `node docs/prototype/capture-screens.mjs` (전체 51) · `... home feed` (일부) — 상세는 스크립트 헤더 주석.

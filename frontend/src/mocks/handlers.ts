@@ -28,6 +28,9 @@ import type { DbUser } from './db'
 
 const BASE = import.meta.env.VITE_API_BASE_URL
 
+/** baseline reset 핸들러가 204를 돌려주는 유일한 mock 토큰 — 그 외 토큰은 INVALID_RESET_TOKEN */
+const VALID_RESET_TOKEN = 'valid-reset-token'
+
 function problemDetail(code: string, detail: string, status = 422) {
   return HttpResponse.json({ code, detail }, { status })
 }
@@ -60,6 +63,113 @@ function calcPreview(height_cm: number, weight_kg: number, target_weight_kg: num
   }
 }
 
+const recommendationRecipes = [
+  {
+    id: 901,
+    title: '닭가슴살 두부 샐러드',
+    thumbnail_url: null,
+    source: 'youtube',
+    duration_sec: 510,
+    cook_minutes: 15,
+    difficulty: 'easy',
+    kcal: 420,
+    save_count: 128,
+    tags: ['고단백', '저탄수', '간단'],
+    created_at: '2026-06-18T08:00:00',
+  },
+  {
+    id: 902,
+    title: '연어 아보카도 덮밥',
+    thumbnail_url: null,
+    source: 'youtube',
+    duration_sec: 720,
+    cook_minutes: 20,
+    difficulty: 'medium',
+    kcal: 560,
+    save_count: 214,
+    tags: ['고단백', '한그릇'],
+    created_at: '2026-06-17T08:00:00',
+  },
+  {
+    id: 903,
+    title: '시금치 계란 프리타타',
+    thumbnail_url: null,
+    source: 'youtube',
+    duration_sec: 600,
+    cook_minutes: 25,
+    difficulty: 'easy',
+    kcal: 380,
+    save_count: 97,
+    tags: ['고단백', '비타민'],
+    created_at: '2026-06-16T08:00:00',
+  },
+  {
+    id: 904,
+    title: '버섯 현미 리조또',
+    thumbnail_url: null,
+    source: 'youtube',
+    duration_sec: 900,
+    cook_minutes: 35,
+    difficulty: 'medium',
+    kcal: 510,
+    save_count: 165,
+    tags: ['고섬유', '한그릇'],
+    created_at: '2026-06-15T08:00:00',
+  },
+  {
+    id: 905,
+    title: '콩고기 야채 월남쌈',
+    thumbnail_url: null,
+    source: 'youtube',
+    duration_sec: 840,
+    cook_minutes: 30,
+    difficulty: 'hard',
+    kcal: 450,
+    save_count: 142,
+    tags: ['고섬유', '저탄수'],
+    created_at: '2026-06-14T08:00:00',
+  },
+  {
+    id: 906,
+    title: '구운 채소 렌틸 스프',
+    thumbnail_url: null,
+    source: 'youtube',
+    duration_sec: 780,
+    cook_minutes: 40,
+    difficulty: 'hard',
+    kcal: 470,
+    save_count: 88,
+    tags: ['고섬유', '비타민'],
+    created_at: '2026-06-13T08:00:00',
+  },
+  {
+    id: 907,
+    title: '두부면 바질 파스타',
+    thumbnail_url: null,
+    source: 'youtube',
+    duration_sec: 660,
+    cook_minutes: 20,
+    difficulty: 'easy',
+    kcal: 430,
+    save_count: 176,
+    tags: ['고단백', '간단'],
+    created_at: '2026-06-12T08:00:00',
+  },
+  {
+    id: 908,
+    title: '밀푼유 베리 요거트 볼',
+    thumbnail_url: null,
+    source: 'youtube',
+    duration_sec: 300,
+    cook_minutes: 10,
+    difficulty: 'easy',
+    kcal: 330,
+    save_count: 231,
+    tags: ['고섬유', '간단'],
+    created_at: '2026-06-11T08:00:00',
+  },
+]
+
 export const handlers = [
   // 기본은 refresh 성공(회전 — 새 access·refresh 쌍 반환). 실패 등 변형은 테스트에서 server.use()로 오버라이드
   http.post(`${BASE}/auth/token/refresh`, async ({ request }) => {
@@ -68,6 +178,26 @@ export const handlers = [
       return problemDetail('INVALID_REFRESH', 'refresh 토큰이 유효하지 않습니다.', 401)
     }
     return HttpResponse.json({ access: 'refreshed-access-token', refresh: 'rotated-refresh-token' })
+  }),
+
+  // 비밀번호 찾기 — 이메일 미존재도 204(열거 방지 계약). 변형은 테스트에서 server.use()로 오버라이드
+  http.post(`${BASE}/auth/password/forgot`, async ({ request }) => {
+    const body = (await request.json()) as { email?: string }
+    if (typeof body?.email !== 'string' || body.email.trim().length === 0) {
+      return problemDetail('INVALID_INPUT', 'email은 필수입니다.', 400)
+    }
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  // 비밀번호 재설정 — 알려진 토큰 + new_password 길이≥8이면 204, 그 외엔 INVALID_RESET_TOKEN(400)
+  http.post(`${BASE}/auth/password/reset`, async ({ request }) => {
+    const body = (await request.json()) as { reset_token?: string; new_password?: string }
+    const tokenValid = body?.reset_token === VALID_RESET_TOKEN
+    const passwordValid = typeof body?.new_password === 'string' && body.new_password.length >= 8
+    if (!tokenValid || !passwordValid) {
+      return problemDetail('INVALID_RESET_TOKEN', '재설정 토큰이 유효하지 않습니다.', 400)
+    }
+    return new HttpResponse(null, { status: 204 })
   }),
 
   http.get(`${BASE}/me`, () => {
@@ -112,9 +242,49 @@ export const handlers = [
     return HttpResponse.json({ ...currentUser })
   }),
 
+  http.get(`${BASE}/recommendations/keywords`, () => {
+    return HttpResponse.json({
+      keywords: ['고단백', '저염식'],
+      insight: '오늘 기록은 탄수화물에 비해 단백질과 식이섬유가 조금 부족해요.',
+      generated_at: '2026-06-19T09:00:00',
+    })
+  }),
+
+  http.get(`${BASE}/recommendations`, ({ request }) => {
+    const url = new URL(request.url)
+    const cursor = Number(url.searchParams.get('cursor') ?? 0)
+    const maxMinutes = Number(url.searchParams.get('max_minutes') ?? 0)
+    const difficulty = url.searchParams.get('difficulty')
+    const available = recommendationRecipes.filter(
+      (recipe) =>
+        (!maxMinutes || recipe.cook_minutes <= maxMinutes) &&
+        (!difficulty || recipe.difficulty === difficulty),
+    )
+    const items = available.slice(cursor, cursor + 4)
+    const nextCursor = cursor + items.length < available.length ? String(cursor + items.length) : null
+    return HttpResponse.json({ items, next_cursor: nextCursor })
+  }),
+
   // 실서버(ResponseEntity<Void>)와 동일하게 204 No Content
   http.post(`${BASE}/me/onboarding/complete`, () => {
     currentUser.is_onboarded = true
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  // 로그인 상태 비밀번호 변경 (#15). Bearer 검증은 인터셉터에 위임(다른 보호 핸들러와 동일).
+  http.post(`${BASE}/auth/password/change`, async ({ request }) => {
+    const body = (await request.json()) as {
+      current_password?: unknown
+      new_password?: unknown
+    }
+    // 현재 비번 불일치는 422(401 아님) — 401은 전역 인터셉터가 세션 만료로 보고 refresh/logout을 탄다.
+    if (body.current_password !== currentUser.password) {
+      return problemDetail('INVALID_PASSWORD', '현재 비밀번호가 일치하지 않습니다.', 422)
+    }
+    if (typeof body.new_password !== 'string' || body.new_password.length < 8) {
+      return problemDetail('INVALID_NEW_PASSWORD', '비밀번호는 8자 이상이어야 합니다.', 422)
+    }
+    currentUser.password = body.new_password
     return new HttpResponse(null, { status: 204 })
   }),
 

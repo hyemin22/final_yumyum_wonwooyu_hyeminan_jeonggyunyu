@@ -14,6 +14,7 @@ function makeRouter() {
     history: createWebHistory(),
     routes: [
       { path: '/auth/login', name: 'auth-login', component: EmailLoginPage },
+      { path: '/auth/forgot', name: 'auth-forgot', component: { template: '<div/>' } },
       { path: '/onboard', name: 'onboard', component: { template: '<div/>' } },
       { path: '/home', name: 'home', component: { template: '<div/>' } },
     ],

@@ -20,6 +20,11 @@ CLAUDE.md
 /.playwright-mcp/
 /*.png
 
+# 구조 추출 도구(extract-structure.mjs) playwright 설치 산출물 (루트 한정 — 실행 의존성, 커밋 제외)
+/node_modules/
+/package.json
+/package-lock.json
+
 # dev 환경 런타임 상태 (.env.example 만 커밋, .env 는 절대 커밋하지 않음)
 .env
 .gitlab-token
@@ -32,3 +37,6 @@ backend/src/main/resources/db/food_insert.sql
 backend/src/main/resources/application-local.properties
 
 # Frontend
+.env
+*/.env
+**/.env

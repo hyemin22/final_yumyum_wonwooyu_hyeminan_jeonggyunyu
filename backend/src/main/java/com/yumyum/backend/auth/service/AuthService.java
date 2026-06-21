@@ -148,7 +148,22 @@ public class AuthService {
         return issueTokens(userId, user.getIsOnboarded());
     }
 
-    public void logout(Long userId, String refreshToken) {
+    // bearer 불요 — refresh 토큰 자체(서명 검증 JWT)로 본인 확인 후 폐기한다.
+    // access가 만료돼도 refresh가 유효하면 로그아웃이 가능해야 하기 때문 — 만료-access 로그아웃 시
+    // 401 → 프론트 인터셉터의 refresh 회전·재시도 과정에서 옛(이미 소비된) refresh가 body에
+    // 남아 새로 발급된 refresh가 폐기되지 않고 잔존하던 문제 해결.
+    public void logout(String refreshToken) {
+        Claims claims;
+        try {
+            claims = jwtProvider.getClaims(refreshToken);
+        } catch (JwtException | IllegalArgumentException e) {
+            throw new BusinessException(ErrorCode.INVALID_TOKEN);
+        }
+        if (!"refresh".equals(claims.get("type", String.class))) {
+            throw new BusinessException(ErrorCode.INVALID_TOKEN);
+        }
+
+        Long userId = Long.parseLong(claims.getSubject());
         // userId 조건을 함께 걸어 다른 유저의 토큰을 폐기하는 것을 방지
         refreshTokenMapper.deleteByTokenAndUserId(hash(refreshToken), userId);
     }

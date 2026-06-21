@@ -48,7 +48,9 @@ public class SecurityConfig {
                                 "/auth/email/signup",
                                 "/auth/email/login",
                                 "/auth/token/refresh",
-                                "/auth/kakao"
+                                "/auth/kakao",
+                                // bearer 불요 — refresh 토큰 자체로 본인 확인 후 폐기 (AuthService.logout)
+                                "/auth/logout"
                         ).permitAll()
                         .requestMatchers(
                                 HttpMethod.GET,

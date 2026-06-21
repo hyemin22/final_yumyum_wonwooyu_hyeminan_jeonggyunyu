@@ -1,0 +1,436 @@
+{
+  "id": "authSignup",
+  "group": "Auth · 진입",
+  "label": "이메일 가입 STEP1",
+  "appWeb": {
+    "app": true,
+    "web": true
+  },
+  "frames": {
+    "app": {
+      "outline": {
+        "tag": "div",
+        "children": [
+          {
+            "tag": "div",
+            "sel": "div.wire",
+            "cls": [
+              "wire"
+            ],
+            "children": [
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(1)",
+                "text": "9:41"
+              },
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(2)",
+                "children": [
+                  {
+                    "tag": "span",
+                    "sel": "div.wire > div:nth-of-type(2) > span",
+                    "text": "●●●"
+                  },
+                  {
+                    "tag": "svg",
+                    "sel": "div.wire > div:nth-of-type(2) > svg",
+                    "children": [
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(1)"
+                      },
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(2)"
+                      },
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(3)"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(3)",
+                "children": [
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(1)",
+                    "text": "← 뒤로"
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(2)",
+                    "text": "이메일로가입하기",
+                    "children": [
+                      {
+                        "tag": "br",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(2) > br"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(3)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(1)",
+                        "text": "이메일"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(2)",
+                        "text": "your@email.com"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(4)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(1)",
+                        "text": "비밀번호"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2)",
+                        "text": "••••••••"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(3)",
+                        "text": "8자 이상 · 영문/숫자 조합"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(5)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(1)",
+                        "text": "비밀번호 확인"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2)",
+                        "text": "••••••••"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(6)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(6) > div",
+                        "text": "✓"
+                      },
+                      {
+                        "tag": "span",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(6) > span",
+                        "text": "(필수) 및 에 동의합니다",
+                        "children": [
+                          {
+                            "tag": "u",
+                            "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(6) > span > u:nth-of-type(1)",
+                            "text": "서비스 이용약관"
+                          },
+                          {
+                            "tag": "u",
+                            "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(6) > span > u:nth-of-type(2)",
+                            "text": "개인정보 처리방침"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(7)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(7) > div",
+                        "text": "가입하고 시작하기 →"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "interactive": [
+        {
+          "kind": "tap",
+          "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(1)",
+          "name": "← 뒤로"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(7) > div",
+          "name": "가입하고 시작하기 →"
+        }
+      ],
+      "a11y": "- text: 9:41 ●●●\n- img\n- text: ← 뒤로 이메일로 가입하기 이메일 your@email.com 비밀번호 •••••••• 8자 이상 · 영문/숫자 조합 비밀번호 확인 •••••••• ✓ (필수) 서비스 이용약관 및 개인정보 처리방침에 동의합니다 가입하고 시작하기 →"
+    },
+    "web": {
+      "outline": {
+        "tag": "div",
+        "children": [
+          {
+            "tag": "div",
+            "sel": "div",
+            "children": [
+              {
+                "tag": "div",
+                "sel": "div > div.wire",
+                "cls": [
+                  "wire"
+                ],
+                "children": [
+                  {
+                    "tag": "div",
+                    "sel": "div > div.wire > div:nth-of-type(1)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2)"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3)"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(2)",
+                        "text": "🔒 nyamnyam.app/signup"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div > div.wire > div:nth-of-type(2)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(1)",
+                        "text": "냠냠"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2)"
+                      },
+                      {
+                        "tag": "span",
+                        "sel": "div > div.wire > div:nth-of-type(2) > span:nth-of-type(1)",
+                        "text": "이미 계정이 있나요?"
+                      },
+                      {
+                        "tag": "span",
+                        "sel": "div > div.wire > div:nth-of-type(2) > span:nth-of-type(2)",
+                        "text": "로그인"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div > div.wire > div.wire-scroll:nth-of-type(3)",
+                    "cls": [
+                      "wire-scroll"
+                    ],
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(1)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(1) > div:nth-of-type(1)",
+                                "children": [
+                                  {
+                                    "tag": "span",
+                                    "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(1) > div:nth-of-type(1) > span:nth-of-type(1)",
+                                    "text": "STEP 1 / 2"
+                                  },
+                                  {
+                                    "tag": "span",
+                                    "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(1) > div:nth-of-type(1) > span:nth-of-type(2)",
+                                    "text": "· 계정 만들기"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(1) > div:nth-of-type(2)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1)"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2)"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(2)",
+                            "text": "이메일로 시작하기"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(3)",
+                            "text": "가입에 사용할 이메일과 비밀번호를 입력해주세요"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(1)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(1)",
+                                    "text": "이메일"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(2)",
+                                    "text": "your@email.com"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(2)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                    "text": "비밀번호"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                    "text": "••••••••"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(3)",
+                                    "text": "8자 이상 · 영문/숫자 조합"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(3)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(3) > div:nth-of-type(1)",
+                                    "text": "비밀번호 확인"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(3) > div:nth-of-type(2)",
+                                    "text": "••••••••"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(4)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(4) > div",
+                                    "text": "✓"
+                                  },
+                                  {
+                                    "tag": "span",
+                                    "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(4) > span",
+                                    "text": "(필수) · 동의",
+                                    "children": [
+                                      {
+                                        "tag": "u",
+                                        "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(4) > span > u:nth-of-type(1)",
+                                        "text": "이용약관"
+                                      },
+                                      {
+                                        "tag": "u",
+                                        "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(4) > span > u:nth-of-type(2)",
+                                        "text": "개인정보 처리방침"
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(5)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(5) > div",
+                                "text": "다음 (개인정보 입력) →"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "interactive": [
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > span:nth-of-type(2)",
+          "name": "로그인"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(5) > div",
+          "name": "다음 (개인정보 입력) →"
+        }
+      ],
+      "a11y": "- text: 🔒 nyamnyam.app/signup 냠냠 이미 계정이 있나요? 로그인 STEP 1 / 2 · 계정 만들기 이메일로 시작하기 가입에 사용할 이메일과 비밀번호를 입력해주세요 이메일 your@email.com 비밀번호 •••••••• 8자 이상 · 영문/숫자 조합 비밀번호 확인 •••••••• ✓ (필수) 이용약관 · 개인정보 처리방침 동의 다음 (개인정보 입력) →"
+    }
+  }
+}
