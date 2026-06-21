@@ -3,10 +3,11 @@
 기반 프로토타입: `docs/prototype/f5-standalone.html` (런타임 SPA)
 
 > **작성 상태.** 마이 그룹 **24화면 전체 작성 완료**(Step 4 그룹 루프 5/6). **마이① settings 9화면**(`mypage` … `setPrivacy`) + **마이② 영상·스토리 15화면**(`photos` · `saved` · `myVideos` · `myVideoDetail` · `myVideoDetailChapter` · `myVideoDetailNutrition` · `importVideo` · `importVideo2` · `importVideo3` · `importEditNutrition` · `importEditIng` · `importEditStep` · `storyLib` · `storyLibActions` · `shareSheet`). 각 블록 = 9불릿 스키마 + 구조 요약 · 구현 매핑 2항목. 반영 모드(실동작/모킹/미구현)는 §2 FE/BE 컬럼 + 실 BE 컨트롤러 확인 기준 — 마이②는 `saved` 1화면만 실동작, 나머지 14화면은 **미구현(planned)**(풀 블록 + planned 표기). 진행 추적은 `_structure-rebuild-plan.md` §6.2.
+>>>>>>> develop
 
 ## 프로토타입 진입 방법
 
-1. `docs/prototype/f5-standalone.html` 을 브라우저로 연다.
+1. `docs/prototype/냠냠 프로토타입 (F5 디자인) · standalone.html` 을 브라우저로 연다.
 2. 좌측 사이드바에서 라벨 클릭, 또는 콘솔에서 `window.__navTo('<route.id>')` 실행.
 3. 모바일 프레임(앱) + 웹 프레임이 좌우 동시 렌더. 📱 표시는 앱 전용 (웹 프레임 없음).
 4. 기계 추출 근거 — 구조: `node docs/prototype/extract-structure.mjs <id>` → `docs/prototype/structure/<id>.json`(아웃라인·인터랙티브·a11y) · 캡처: `node docs/prototype/capture-screens.mjs <id>` → `docs/design-pages-spec/captures/<id>-{app,web}.png`. 레지스트리 권위는 `structure/_routes.json`(`{ id, group, label, app, web, to }`).

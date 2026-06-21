@@ -137,7 +137,7 @@ watch(
 <template>
   <main
     aria-live="polite"
-    class="w-full bg-[var(--color-bg)] md:mx-auto md:max-w-screen-md"
+    class="w-full bg-[var(--color-bg)] pb-[calc(7rem+env(safe-area-inset-bottom))] md:mx-auto md:max-w-screen-md md:pb-24"
   >
       <div v-if="loadState === 'loading'" class="mt-16 text-center text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
         불러오는 중…

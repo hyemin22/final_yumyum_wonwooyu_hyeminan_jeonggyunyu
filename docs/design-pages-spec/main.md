@@ -3,10 +3,11 @@
 기반 프로토타입: `docs/prototype/f5-standalone.html` (런타임 SPA)
 
 > **작성 상태.** Main 그룹 10화면 전부 작성 완료(Step 4 그룹 루프 2/6 — `home` · `fabPicker` · `feed` · `feedSearch` · `searchResults` · `recommend` · `detail` · `detailChapter` · `detailNutrition` · `chatbot`). 각 블록 = 9불릿 스키마 + 구조 요약 · 구현 매핑 2항목. 반영 모드(실동작/모킹)는 §2 FE/BE 컬럼 + 실 BE 컨트롤러 확인 기준. 진행 추적은 `_structure-rebuild-plan.md` §6.2.
+>>>>>>> develop
 
 ## 프로토타입 진입 방법
 
-1. `docs/prototype/f5-standalone.html` 을 브라우저로 연다.
+1. `docs/prototype/냠냠 프로토타입 (F5 디자인) · standalone.html` 을 브라우저로 연다.
 2. 좌측 사이드바에서 라벨 클릭, 또는 콘솔에서 `window.__navTo('<route.id>')` 실행.
 3. 모바일 프레임(앱) + 웹 프레임이 좌우 동시 렌더. 📱 표시는 앱 전용 (웹 프레임 없음).
 4. 기계 추출 근거 — 구조: `node docs/prototype/extract-structure.mjs <id>` → `docs/prototype/structure/<id>.json`(아웃라인·인터랙티브·a11y) · 캡처: `node docs/prototype/capture-screens.mjs <id>` → `docs/design-pages-spec/captures/<id>-{app,web}.png`. 레지스트리 권위는 `structure/_routes.json`(`{ id, group, label, app, web, to }`).
@@ -196,6 +197,14 @@
 
 - **prototype.id**: `recommend`
 - **prototype label**: 요리 추천
+<<<<<<< HEAD
+- **app component**: `RecommendV1`
+- **web component**: `WebV6`
+- **vue file**: `frontend/src/features/recommend/pages/RecommendPage.vue` ✅
+- **route**: `/recommend`
+- **behavior**: 최근 식단 기반 AI 영양 분석·추천 키워드·주간 영양 밸런스와 추천 영상 목록. 모바일은 2열 6개, 웹은 3열 9개 단위 페이지네이션. 조리시간(15/30/60분 이하 단일)·난이도(복수) 필터와 최신순/저장 많은 순/조리시간 짧은 순 정렬. 카드 탭 시 실제 `/recipes/:id` 상세로 이동한다.
+- **QA TODO**: ✅ 로딩·빈 목록·오류 및 재시도 / ✅ 정렬·조리시간·복수 난이도 필터 / ✅ 모바일 6개 페이지 이동 / ✅ 실제 레시피 상세 이동 / ⚠ `/recommendations`·`/recommendations/keywords` 백엔드 미구현 동안 개발 환경에서 `GET /recipes` 대체
+=======
 - **app component**: `RecommendV1` (ROUTES `app`)
 - **web component**: `WebV6` (ROUTES `web`)
 - **vue file**: _미구현(planned)_ — 라우트/컴포넌트 없음
@@ -217,6 +226,7 @@
   - **프로토타입 대비 델타**:
     - **전체 미구현** — 라우트·컴포넌트·BE 부재.
     - TabBar `/recommend` dead-link 정리 또는 라우트 신설 필요(후속 작업).
+>>>>>>> develop
 
 ---
 

@@ -24,7 +24,7 @@ declare module 'vue-router' {
     /** static header title. */
     title?: string
     /** which bottom TabBar tab is active; presence also means "show the tabbar". */
-    tab?: 'home' | 'feed' | 'mypage'
+    tab?: 'home' | 'feed' | 'recommend' | 'mypage'
     /** route hosts the search header. */
     search?: boolean
     /** overrides the shell back button target (default: router.back()). */

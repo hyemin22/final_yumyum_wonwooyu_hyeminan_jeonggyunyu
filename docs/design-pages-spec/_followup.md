@@ -71,15 +71,10 @@
 - **이슈 #3 추가 소비처**: `capture/components/FoodAddSheet.vue` 가 BottomSheet 의 두 번째 소비처가 됨. 동일 부채 상속(focus trap·return focus·visible 닫기 미구현).
 - **출처**: https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/
 
-### 코드 잔여 (Codex 리뷰 외)
-
-- `npm run dev` 에서 콘솔 warning 1건: `Vue Router warn: No match for "/recommend"` — TabBar `RouterLink` 가 미정의 라우트를 가리킴. 후속 카테고리 PR(MAIN recommend) 진행 시 자연 해소. (~~`/feed`~~ 레시피 흐름 PR, ~~`/mypage`~~ 마이 허브 PR(#5)에서 해소)
-
 #### 알려진 한계 — #9 셸 범위 밖 (그대로 둠)
 
 이슈 #9(공유 `AppLayout`/`AppHeader`)는 크롬만 통합했고, 다음 동선/버튼은 **의도적으로 비활성 placeholder** 로 남겼다(에픽 #10 범위).
 
-- **`추천` 탭** → 미구현 `/recommend` 라우트를 가리킴(위 콘솔 warning과 동일 원인). #9 범위 밖, as-is.
 - **MyHub `⚙` 설정 버튼** + **웹 헤더 placeholder 버튼**(검색 pill·`레시피 영상`·`스토리 만들기`) — 비기능 placeholder. 에픽 #10 에서 활성화.
 
 ---
