@@ -31,6 +31,7 @@ public enum ErrorCode {
     // 409
     EMAIL_DUPLICATE(HttpStatus.CONFLICT, "이미 가입된 이메일입니다"),
     RECIPE_URL_DUPLICATE(HttpStatus.CONFLICT, "이미 등록된 레시피 URL입니다"),
+    RECIPE_NOT_PUBLISHABLE(HttpStatus.CONFLICT, "검토(review) 상태의 레시피만 게시할 수 있습니다"),
     CHAT_IN_PROGRESS(HttpStatus.CONFLICT, "이미 답변을 생성 중입니다"),
 
     // 422

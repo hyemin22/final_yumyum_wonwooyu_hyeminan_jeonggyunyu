@@ -1,5 +1,6 @@
 package com.yumyum.backend.recipe.mapper;
 
+import com.yumyum.backend.recipe.domain.Recipe;
 import com.yumyum.backend.recipe.dto.RecipeNutritionUpdateRequest;
 import com.yumyum.backend.recipe.query.RecipeChapter;
 import com.yumyum.backend.recipe.query.RecipeDetail;
@@ -97,4 +98,24 @@ public interface RecipeMapper {
 
     // 레시피를 삭제하며 FK cascade로 연결 데이터를 함께 제거한다.
     void deleteRecipe(Long recipeId);
+
+    // 영상 import 시 레시피 행을 생성하고 생성된 id를 채운다.
+    void insertRecipe(Recipe recipe);
+
+    // 레시피 상태(status)를 갱신한다.
+    void updateRecipeStatus(@Param("recipeId") Long recipeId, @Param("status") String status);
+
+    // 동일 source_url의 기존 레시피 상세를 조회한다 (재import 가능 여부 판단용. 없으면 null).
+    RecipeDetail findRecipeDetailBySourceUrl(String sourceUrl);
+
+    // import 완료 후 메타·영양 정보를 일괄 갱신한다. status='processing'인 행만 갱신하며
+    // (이미 failed/마감된 행을 늦게 도착한 결과가 덮어쓰지 않도록), 실제 갱신된 행 수를 반환한다.
+    int updateRecipeImportResult(Recipe recipe);
+
+    // 서버 재시작 등으로 워커가 유실돼 일정 시간 이상 processing에 머문 레시피를 failed로 일괄 처리한다.
+    int failStaleProcessingRecipes(@Param("thresholdMinutes") int thresholdMinutes);
+
+    // import 실패 처리. status='processing'인 행만 failed로 바꾸며(이미 정리 스케줄러가
+    // failed로 바꿨거나 다른 워커가 review로 완료한 행은 건너뜀), 실제 갱신된 행 수를 반환한다.
+    int markImportFailed(Long recipeId);
 }

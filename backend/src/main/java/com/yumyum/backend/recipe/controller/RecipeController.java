@@ -10,6 +10,7 @@ import com.yumyum.backend.recipe.dto.RecipeSearchResponse;
 import com.yumyum.backend.recipe.dto.RecipeStepReplaceRequest;
 import com.yumyum.backend.recipe.dto.RecipeSuggestionListResponse;
 import com.yumyum.backend.recipe.service.RecipeService;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -69,7 +71,9 @@ public class RecipeController {
     }
 
     // 레시피의 기본 정보와 영양성분, 재료, 조리 단계 및 사용자별 상태를 조회한다.
+    // 토큰 없이도 live 레시피는 조회 가능하지만, OWNER 확인(review/processing 비공개 레시피·is_owner 응답)을 위해 토큰 전달 권장.
     @GetMapping("/{recipeId}")
+    @SecurityRequirement(name = "bearerAuth")
     public ResponseEntity<RecipeDetailResponse> getRecipeDetail(
             @PathVariable Long recipeId,
             @AuthenticationPrincipal Long userId) {
@@ -78,7 +82,9 @@ public class RecipeController {
     }
 
     // 레시피 영상의 재생 구간별 챕터 목록을 조회한다.
+    // 토큰 없이도 live 레시피는 조회 가능하지만, OWNER 확인을 위해 토큰 전달 권장.
     @GetMapping("/{recipeId}/chapters")
+    @SecurityRequirement(name = "bearerAuth")
     public ResponseEntity<RecipeChapterListResponse> getRecipeChapters(
             @PathVariable Long recipeId,
             @AuthenticationPrincipal Long userId) {
@@ -88,6 +94,7 @@ public class RecipeController {
 
     // OWNER가 레시피 제목과 태그를 수정한다.
     @PatchMapping("/{recipeId}")
+    @SecurityRequirement(name = "bearerAuth")
     public ResponseEntity<Void> updateRecipeMeta(
             @PathVariable Long recipeId,
             @AuthenticationPrincipal Long userId,
@@ -98,6 +105,7 @@ public class RecipeController {
 
     // OWNER가 레시피 전체 분량의 예상 영양성분을 수정한다.
     @PatchMapping("/{recipeId}/nutrition")
+    @SecurityRequirement(name = "bearerAuth")
     public ResponseEntity<Void> updateRecipeNutrition(
             @PathVariable Long recipeId,
             @AuthenticationPrincipal Long userId,
@@ -109,6 +117,7 @@ public class RecipeController {
 
     // OWNER가 레시피 재료를 요청 배열의 순서대로 전체 교체한다.
     @PutMapping("/{recipeId}/ingredients")
+    @SecurityRequirement(name = "bearerAuth")
     public ResponseEntity<Void> replaceRecipeIngredients(
             @PathVariable Long recipeId,
             @AuthenticationPrincipal Long userId,
@@ -120,6 +129,7 @@ public class RecipeController {
 
     // OWNER가 레시피 조리 단계를 요청 배열의 순서대로 전체 교체한다.
     @PutMapping("/{recipeId}/steps")
+    @SecurityRequirement(name = "bearerAuth")
     public ResponseEntity<Void> replaceRecipeSteps(
             @PathVariable Long recipeId,
             @AuthenticationPrincipal Long userId,
@@ -131,10 +141,21 @@ public class RecipeController {
 
     // OWNER가 레시피와 모든 연관 데이터를 삭제한다.
     @DeleteMapping("/{recipeId}")
+    @SecurityRequirement(name = "bearerAuth")
     public ResponseEntity<Void> deleteRecipe(
             @PathVariable Long recipeId,
             @AuthenticationPrincipal Long userId) {
         recipeService.deleteRecipe(recipeId, userId);
+        return ResponseEntity.noContent().build();
+    }
+
+    // review 상태인 내 레시피를 공개(live)한다.
+    @PostMapping("/{recipeId}/publish")
+    @SecurityRequirement(name = "bearerAuth")
+    public ResponseEntity<Void> publishRecipe(
+            @PathVariable Long recipeId,
+            @AuthenticationPrincipal Long userId) {
+        recipeService.publishRecipe(recipeId, userId);
         return ResponseEntity.noContent().build();
     }
 }

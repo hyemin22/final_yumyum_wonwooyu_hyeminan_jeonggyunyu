@@ -142,13 +142,23 @@ ENT: SAVED_RECIPE
 ENT: RECIPE(uploader_user_id) + INGREDIENT/STEP
 등록되면 일반 레시피와 동일 리소스 — 편집/삭제는 §5 통합.
 
+**현재 지원 소스**: `youtube`만. `instagram` 등 미지원 소스는 400(INVALID_INPUT).
+**자막 필수**: 유튜브 자동자막(auto-captions)이 있는 영상만 분석 가능. 자막 없으면 status=`failed`.
+**요리 영상 판별**: 자막이 있어도 AI가 요리 과정(재료·조리 단계)을 인식하지 못하면(음악·토크 영상 등) status=`failed`.
+
 | METHOD | PATH | 설명 · 요청 본문 |
 |---|---|---|
-| POST | /my-recipes/import | ASYNC 링크 등록 → { recipe_id, status:"processing" } 즉시반환 · body { source:"youtube|instagram", source_url } |
+| POST | /my-recipes/import | ASYNC 링크 등록 → { recipe_id, status:"processing" } 즉시반환 · body { source:"youtube", source_url } · 중복 URL → 409(RECIPE_URL_DUPLICATE) |
 | GET | /my-recipes/{recipeId}/status | ASYNC 등록 상태 폴링 → { status: processing/review/live/failed, stage? } |
-| GET | /me/recipes?cursor=&limit= | 내 영상 목록 (processing·review·live·failed·저장수) |
+| POST | /recipes/{recipeId}/publish | review → live 게시. review 아닌 상태 → 409(RECIPE_NOT_PUBLISHABLE) |
+| GET | /me/recipes?cursor=&limit= | 내 영상 목록 (processing·review·live·failed·저장수) — 미구현 |
 
-> status(processing/review/live/failed)는 RECIPE.status에 영속. 분석 완료 후 review에서 업로더 검토·수정을 거쳐 publish 시 live로 전환. `stage`(download/transcript/ai/nutrition/publish)는 **DB 미저장 휘발성 진행률** — 워커가 캐시에 기록, 진행 표시용. `ai_extract`는 항상 수행되므로 요청 파라미터에서 제외.
+> **상태 흐름**: `processing`(분석 중) → `review`(완료, 유저 검토·수정) → `live`(게시). 자막 없거나 요리 영상으로 인식되지 않으면 `failed`.
+> status(processing/review/live/failed)는 RECIPE.status에 영속.
+> `stage`(transcript/ai)는 **DB 미저장 휘발성 진행률** — 워커가 캐시에 기록, 진행 표시용.
+> review 단계 편집은 §5 레시피 편집 엔드포인트(PATCH/PUT)와 통합.
+> 추출 파이프라인: 파이썬 transcript-service(자막+메타) → GMS(레시피 JSON 추출) → writer(DB 저장).
+> transcript-service는 로컬/residential IP 구동 필수(클라우드 IP 봇차단 주의, README 참고).
 
 ## 9. 츄츄츄 챗봇
 ENT: CHAT_SESSION · CHAT_MESSAGE

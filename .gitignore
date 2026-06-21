@@ -36,6 +36,10 @@ backend/src/main/resources/db/food_insert.sql
 # Backend 빌드 산출물
 backend/src/main/resources/application-local.properties
 
+# transcript-service (Python) 가상환경
+transcript-service/.venv/
+transcript-service/__pycache__/
+
 # Frontend
 .env
 */.env
