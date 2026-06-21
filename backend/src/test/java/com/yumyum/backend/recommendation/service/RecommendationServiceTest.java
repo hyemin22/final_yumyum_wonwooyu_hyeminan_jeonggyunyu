@@ -105,6 +105,28 @@ class RecommendationServiceTest {
         verify(deficitKeywordResolver, never()).resolve(any());
     }
 
+    // 키워드 매칭 모드 커서는 1페이지에서 결정한 키워드를 그대로 신뢰해 재산정 없이 그 키워드로만 조회한다.
+    @Test
+    @DisplayName("키워드 모드 커서 → 키워드 재산정 없이 커서의 키워드로 조회")
+    void getRecommendations_키워드모드커서_재산정없이커서키워드로조회() {
+        RecommendationCursor cursor = new RecommendationCursor();
+        cursor.setSaveCount(40);
+        cursor.setId(2L);
+        cursor.setFallback(false);
+        cursor.setKeyword("고단백");
+        when(recommendationCursorCodec.decode("cursor")).thenReturn(cursor);
+        when(recommendationMapper.findRecommendedRecipes(any()))
+                .thenReturn(List.of(recipe(1L, 30)));
+        when(recipeMapper.findTagsByRecipeIds(any())).thenReturn(List.of());
+
+        recommendationService.getRecommendations(1L, null, null, null, "cursor", null);
+
+        ArgumentCaptor<RecommendationQuery> captor = ArgumentCaptor.forClass(RecommendationQuery.class);
+        verify(recommendationMapper).findRecommendedRecipes(captor.capture());
+        assertThat(captor.getValue().getKeyword()).isEqualTo("고단백");
+        verify(deficitKeywordResolver, never()).resolve(any());
+    }
+
     // exclude는 쉼표 구분과 반복 파라미터를 모두 지원해 ID 목록으로 파싱된다.
     @Test
     @DisplayName("exclude 파싱 → 쉼표·반복 파라미터 모두 ID 목록으로 변환")

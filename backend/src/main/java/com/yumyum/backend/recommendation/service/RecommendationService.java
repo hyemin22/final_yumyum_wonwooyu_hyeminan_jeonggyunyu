@@ -57,27 +57,31 @@ public class RecommendationService {
         validateCursor(cursor);
 
         boolean fallback;
+        String keyword;
         List<RecipeListItem> queried;
 
         if (cursor != null) {
-            // 2페이지 이후 — 1페이지에서 결정한 모드를 그대로 신뢰한다(키워드 재산정 X).
+            // 2페이지 이후 — 1페이지에서 결정한 모드와 키워드를 그대로 신뢰한다(재산정 X).
+            // 페이지마다 부족 매크로를 다시 산정하면 정렬 기준(키워드 매칭 여부)이 페이지 중간에
+            // 바뀌어 keyset pagination이 깨진다.
             fallback = cursor.isFallback();
-            queried = query(fallback ? null : deficitKeywordResolver.resolve(userId),
-                    excludeIds, maxMinutes, difficulty, cursor, limit, fallback);
+            keyword = fallback ? null : cursor.getKeyword();
+            queried = query(keyword, excludeIds, maxMinutes, difficulty, cursor, limit, fallback);
         } else {
             // 1페이지 — 부족 매크로 키워드를 산정해 모드를 결정한다.
-            String keyword = deficitKeywordResolver.resolve(userId);
+            keyword = deficitKeywordResolver.resolve(userId);
             fallback = keyword == null;
             queried = query(keyword, excludeIds, maxMinutes, difficulty, null, limit, fallback);
 
             if (!fallback && queried.isEmpty()) {
                 // 키워드 매칭 결과가 0건이면 인기순으로 전환한다(태그가 자유 텍스트라 매칭이 비는 경우 대비).
                 fallback = true;
+                keyword = null;
                 queried = query(null, excludeIds, maxMinutes, difficulty, null, limit, true);
             }
         }
 
-        return buildPage(queried, limit, fallback);
+        return buildPage(queried, limit, fallback, keyword);
     }
 
     private List<RecipeListItem> query(
@@ -97,8 +101,9 @@ public class RecommendationService {
                 : recommendationMapper.findRecommendedRecipes(query);
     }
 
-    // 초과 조회 항목을 제거하고 태그 목록과 다음 페이지 커서(폴백 모드 포함)를 조립한다.
-    private RecipeListResponse buildPage(List<RecipeListItem> queriedRecipes, int limit, boolean fallback) {
+    // 초과 조회 항목을 제거하고 태그 목록과 다음 페이지 커서(폴백 모드·키워드 포함)를 조립한다.
+    private RecipeListResponse buildPage(
+            List<RecipeListItem> queriedRecipes, int limit, boolean fallback, String keyword) {
         List<RecipeListItem> pageRecipes = new ArrayList<>(queriedRecipes);
         boolean hasNext = pageRecipes.size() > limit;
         if (hasNext) {
@@ -114,17 +119,18 @@ public class RecommendationService {
 
         String nextCursor = hasNext && !pageRecipes.isEmpty()
                 ? recommendationCursorCodec.encode(
-                        createCursor(pageRecipes.get(pageRecipes.size() - 1), fallback))
+                        createCursor(pageRecipes.get(pageRecipes.size() - 1), fallback, keyword))
                 : null;
 
         return new RecipeListResponse(items, nextCursor);
     }
 
-    private RecommendationCursor createCursor(RecipeListItem recipe, boolean fallback) {
+    private RecommendationCursor createCursor(RecipeListItem recipe, boolean fallback, String keyword) {
         RecommendationCursor cursor = new RecommendationCursor();
         cursor.setSaveCount(recipe.getSaveCount());
         cursor.setId(recipe.getId());
         cursor.setFallback(fallback);
+        cursor.setKeyword(keyword);
         return cursor;
     }
 
