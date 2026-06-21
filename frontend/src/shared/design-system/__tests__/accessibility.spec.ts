@@ -6,7 +6,7 @@ import Input from '../Input.vue'
 import TabBar from '../TabBar.vue'
 
 describe('design-system accessibility contracts', () => {
-  it('keeps every Input aria-describedby target in the DOM', () => {
+  it('prefers the error message for Input aria-describedby when both helper and error exist', () => {
     const wrapper = mount(Input, {
       props: { helper: 'helper text', error: 'error text' },
     })
@@ -14,10 +14,8 @@ describe('design-system accessibility contracts', () => {
     const input = wrapper.get('input')
     const describedBy = input.attributes('aria-describedby')?.split(' ') ?? []
 
-    expect(describedBy).toHaveLength(2)
-    for (const id of describedBy) {
-      expect(wrapper.find(`[id="${id}"]`).exists()).toBe(true)
-    }
+    expect(describedBy).toHaveLength(1)
+    expect(wrapper.find(`[id="${describedBy[0]}"]`).text()).toBe('error text')
     expect(wrapper.get('p[hidden]').text()).toBe('helper text')
   })
 
