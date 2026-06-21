@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { setActivePinia, createPinia, type Pinia } from 'pinia'
 import { createRouter, createWebHistory, type Router } from 'vue-router'
@@ -49,6 +49,7 @@ function makeRouter() {
     history: createWebHistory(),
     routes: [
       { path: '/feed', name: 'feed', component: { template: '<div/>' } },
+      { path: '/me/recipes', name: 'me-recipes', component: { template: '<div/>' } },
       { path: '/recipes/:id', name: 'recipe-detail', component: RecipeDetailPage, props: true },
       { path: '/recipes/:id/chat', name: 'recipe-chat', component: { template: '<div/>' }, props: true },
     ],
@@ -340,5 +341,124 @@ describe('RecipeDetailPage', () => {
     const iframe = wrapper.find('iframe')
     expect(iframe.attributes('src')).toContain('start=90')
     expect(iframe.attributes('src')).toContain('autoplay=1')
+  })
+
+  it('비소유자 레시피에는 수정·삭제 액션을 노출하지 않는다', async () => {
+    server.use(http.get(`${BASE}/recipes/9`, () => HttpResponse.json(DETAIL)))
+
+    const wrapper = await mountDetail(makeRouter(), pinia)
+
+    const buttons = wrapper.findAll('button').map((b) => b.text())
+    expect(buttons.some((t) => t.includes('🗑'))).toBe(false)
+    expect(buttons.some((t) => t.includes('수정'))).toBe(false)
+  })
+
+  it('소유자면 수정(비활성)·삭제를 노출하고, 삭제 확정 시 DELETE 후 뒤로 이동한다', async () => {
+    const OWNED: RecipeDetail = { ...DETAIL, is_owner: true }
+    let deleteCalled = false
+    server.use(
+      http.get(`${BASE}/recipes/9`, () => HttpResponse.json(OWNED)),
+      http.delete(`${BASE}/recipes/9`, () => {
+        deleteCalled = true
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+
+    const router = makeRouter()
+    const backSpy = vi.spyOn(router, 'back')
+    await router.push('/recipes/9')
+    // BottomSheet 가 body 로 teleport 하므로 stub 으로 인라인 렌더 → wrapper 에서 확인 버튼 탐색
+    const wrapper = mount(RecipeDetailPage, {
+      props: { id: '9' },
+      global: { plugins: [router, pinia], stubs: { teleport: true } },
+    })
+    await flush()
+
+    // 수정은 비활성 placeholder
+    const editBtn = wrapper.findAll('button').find((b) => b.text().includes('수정'))
+    expect(editBtn).toBeTruthy()
+    expect(editBtn!.attributes('disabled')).toBeDefined()
+
+    // 삭제 트리거 → 확인 시트 노출
+    const deleteTrigger = wrapper.findAll('button').find((b) => b.text().includes('🗑'))
+    await deleteTrigger!.trigger('click')
+    await flush()
+    expect(wrapper.text()).toContain('정말 삭제할까요?')
+
+    // 확인 시트의 "삭제" 확정 → DELETE 호출 + router.back()
+    const confirmBtn = wrapper.findAll('button').find((b) => b.text().trim() === '삭제')
+    await confirmBtn!.trigger('click')
+    await flush()
+
+    expect(deleteCalled).toBe(true)
+    expect(backSpy).toHaveBeenCalled()
+  })
+
+  it('딥링크(앱 내부 back 엔트리 없음)에서 삭제 시 내 영상 목록으로 replace 한다', async () => {
+    const OWNED: RecipeDetail = { ...DETAIL, is_owner: true }
+    server.use(
+      http.get(`${BASE}/recipes/9`, () => HttpResponse.json(OWNED)),
+      http.delete(`${BASE}/recipes/9`, () => new HttpResponse(null, { status: 204 })),
+    )
+
+    const router = makeRouter()
+    await router.push('/recipes/9')
+    const wrapper = mount(RecipeDetailPage, {
+      props: { id: '9' },
+      global: { plugins: [router, pinia], stubs: { teleport: true } },
+    })
+    await flush()
+
+    // 앱 내부 back 엔트리가 없는 딥링크 상황 강제(history.state.back = null)
+    window.history.replaceState({ ...window.history.state, back: null }, '')
+    const replaceSpy = vi.spyOn(router, 'replace')
+
+    await wrapper.findAll('button').find((b) => b.text().includes('🗑'))!.trigger('click')
+    await flush()
+    await wrapper.findAll('button').find((b) => b.text().trim() === '삭제')!.trigger('click')
+    await flush()
+
+    expect(replaceSpy).toHaveBeenCalledWith('/me/recipes')
+  })
+
+  it('삭제 진행 중 param 전환 시 늦게 끝난 이전 삭제가 새 화면을 오염시키지 않는다', async () => {
+    const OWNED9: RecipeDetail = { ...DETAIL, is_owner: true }
+    const OWNED5: RecipeDetail = { ...DETAIL, id: 5, title: '김치찌개 끝판왕', is_owner: true }
+    server.use(
+      http.get(`${BASE}/recipes/9`, () => HttpResponse.json(OWNED9)),
+      http.get(`${BASE}/recipes/5`, () => HttpResponse.json(OWNED5)),
+      http.delete(`${BASE}/recipes/9`, async () => {
+        await delay(80)
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+
+    const router = makeRouter()
+    const backSpy = vi.spyOn(router, 'back')
+    const replaceSpy = vi.spyOn(router, 'replace')
+    await router.push('/recipes/9')
+    const wrapper = mount(RecipeDetailPage, {
+      props: { id: '9' },
+      global: { plugins: [router, pinia], stubs: { teleport: true } },
+    })
+    await flush()
+
+    // 9 삭제 트리거 → 확인(80ms 지연 DELETE 진행 중) → 응답 전 5로 전환
+    await wrapper.findAll('button').find((b) => b.text().includes('🗑'))!.trigger('click')
+    await flush()
+    await wrapper.findAll('button').find((b) => b.text().trim() === '삭제')!.trigger('click')
+    await router.push('/recipes/5')
+    await wrapper.setProps({ id: '5' })
+    await flush()
+
+    backSpy.mockClear()
+    replaceSpy.mockClear()
+    await new Promise((r) => setTimeout(r, 120)) // 9 삭제 늦게 완료
+
+    // 5 화면에서 내비·에러 오염 없음
+    expect(backSpy).not.toHaveBeenCalled()
+    expect(replaceSpy).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('김치찌개 끝판왕')
+    expect(wrapper.text()).not.toContain('삭제에 실패')
   })
 })

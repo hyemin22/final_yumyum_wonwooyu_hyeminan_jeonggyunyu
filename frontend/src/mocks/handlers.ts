@@ -170,6 +170,124 @@ const recommendationRecipes = [
   },
 ]
 
+// 내 영상 목록(GET /me/recipes) 시드 — 레시피 항목 + import status (API.md §8).
+// status: live(게시) 다수 + processing(분석중) + failed(실패) 섞어 카드 배지 상태 재현.
+// 분석중/실패 항목은 메타(kcal·분·난이도) 미확정이라 null.
+const myVideoRecipes = [
+  {
+    id: 801,
+    title: '닭가슴살 데리야끼 덮밥',
+    thumbnail_url: null,
+    source: 'youtube',
+    duration_sec: 272,
+    cook_minutes: 15,
+    difficulty: 'easy',
+    kcal: 480,
+    save_count: 142,
+    tags: ['한식', '고단백', '15분요리'],
+    created_at: '2026-06-20T08:00:00',
+    status: 'live',
+  },
+  {
+    id: 802,
+    title: '오늘 점심 비빔밥',
+    thumbnail_url: null,
+    source: 'youtube',
+    duration_sec: 42,
+    cook_minutes: 10,
+    difficulty: 'easy',
+    kcal: 650,
+    save_count: 38,
+    tags: ['한식', '한그릇'],
+    created_at: '2026-06-19T20:00:00',
+    status: 'live',
+  },
+  {
+    id: 803,
+    title: '에어프라이어 두부 스테이크',
+    thumbnail_url: null,
+    source: 'youtube',
+    duration_sec: 372,
+    cook_minutes: null,
+    difficulty: null,
+    kcal: null,
+    save_count: 0,
+    tags: [],
+    created_at: '2026-06-19T09:00:00',
+    status: 'processing',
+  },
+  {
+    id: 804,
+    title: '간장계란밥 초간단 버전',
+    thumbnail_url: null,
+    source: 'youtube',
+    duration_sec: 188,
+    cook_minutes: 5,
+    difficulty: 'easy',
+    kcal: 420,
+    save_count: 77,
+    tags: ['한식', '간단'],
+    created_at: '2026-06-18T08:00:00',
+    status: 'live',
+  },
+  {
+    id: 805,
+    title: '버터 갈릭 새우 파스타',
+    thumbnail_url: null,
+    source: 'youtube',
+    duration_sec: 540,
+    cook_minutes: 20,
+    difficulty: 'medium',
+    kcal: 720,
+    save_count: 203,
+    tags: ['양식', '파스타'],
+    created_at: '2026-06-17T08:00:00',
+    status: 'live',
+  },
+  {
+    id: 806,
+    title: '매운 닭볶음탕',
+    thumbnail_url: null,
+    source: 'youtube',
+    duration_sec: 880,
+    cook_minutes: 40,
+    difficulty: 'hard',
+    kcal: 610,
+    save_count: 154,
+    tags: ['한식', '매운맛'],
+    created_at: '2026-06-16T08:00:00',
+    status: 'live',
+  },
+  {
+    id: 807,
+    title: '브이로그용 디저트 모음',
+    thumbnail_url: null,
+    source: 'youtube',
+    duration_sec: 95,
+    cook_minutes: null,
+    difficulty: null,
+    kcal: null,
+    save_count: 0,
+    tags: [],
+    created_at: '2026-06-15T08:00:00',
+    status: 'failed',
+  },
+  {
+    id: 808,
+    title: '저속노화 그릭요거트 볼',
+    thumbnail_url: null,
+    source: 'youtube',
+    duration_sec: 210,
+    cook_minutes: 8,
+    difficulty: 'easy',
+    kcal: 290,
+    save_count: 119,
+    tags: ['건강식', '간단'],
+    created_at: '2026-06-14T08:00:00',
+    status: 'live',
+  },
+]
+
 export const handlers = [
   // 기본은 refresh 성공(회전 — 새 access·refresh 쌍 반환). 실패 등 변형은 테스트에서 server.use()로 오버라이드
   http.post(`${BASE}/auth/token/refresh`, async ({ request }) => {
@@ -262,6 +380,18 @@ export const handlers = [
     )
     const items = available.slice(cursor, cursor + 4)
     const nextCursor = cursor + items.length < available.length ? String(cursor + items.length) : null
+    return HttpResponse.json({ items, next_cursor: nextCursor })
+  }),
+
+  // 내 영상 목록 (GET /me/recipes?cursor=&limit=) — BE 미구현, API.md §8 스펙 기준 모킹.
+  // recommendations 핸들러와 동일한 cursor 슬라이스. 정렬 없음(최신순 고정 시드 순서).
+  http.get(`${BASE}/me/recipes`, ({ request }) => {
+    const url = new URL(request.url)
+    const cursor = Number(url.searchParams.get('cursor') ?? 0)
+    const limit = Number(url.searchParams.get('limit') ?? 6)
+    const items = myVideoRecipes.slice(cursor, cursor + limit)
+    const nextCursor =
+      cursor + items.length < myVideoRecipes.length ? String(cursor + items.length) : null
     return HttpResponse.json({ items, next_cursor: nextCursor })
   }),
 

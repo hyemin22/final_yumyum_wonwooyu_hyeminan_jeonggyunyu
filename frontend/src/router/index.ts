@@ -131,6 +131,13 @@ const router = createRouter({
       meta: { chrome: true, variant: 'back', title: '저장한 레시피' },
     },
     {
+      path: '/me/recipes',
+      name: 'me-recipes',
+      component: () => import('@/features/me/pages/MyVideosPage.vue'),
+      // 내 영상 목록. saved와 동일한 푸시/백 페이지(뒤로 + 제목). 탭바 없음.
+      meta: { chrome: true, variant: 'back', title: '내 영상' },
+    },
+    {
       path: '/me/settings',
       name: 'me-settings',
       component: () => import('@/features/me/pages/SettingsHubPage.vue'),
