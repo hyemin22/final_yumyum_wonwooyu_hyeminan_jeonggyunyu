@@ -13,6 +13,9 @@ import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 @MybatisTest
@@ -59,6 +62,7 @@ class InsightMapperTest {
         insight.setUserId(1L);
         insight.setScope("daily");
         insight.setContent("{\"keywords\":[\"고단백\"]}");
+        insight.setUpdatedAt(LocalDateTime.now(ZoneOffset.UTC));
 
         insightMapper.upsert(insight);
         Insight result = insightMapper.findByUserAndScope(1L, "daily");
@@ -74,16 +78,45 @@ class InsightMapperTest {
         first.setUserId(1L);
         first.setScope("daily");
         first.setContent("old");
+        first.setUpdatedAt(LocalDateTime.now(ZoneOffset.UTC));
         insightMapper.upsert(first);
 
         Insight second = new Insight();
         second.setUserId(1L);
         second.setScope("daily");
         second.setContent("new");
+        second.setUpdatedAt(LocalDateTime.now(ZoneOffset.UTC));
         insightMapper.upsert(second);
 
         Insight result = insightMapper.findByUserAndScope(1L, "daily");
 
         assertThat(result.getContent()).isEqualTo("new");
+    }
+
+    // content가 직전과 동일해도 updated_at은 새로 넘긴 값으로 갱신된다
+    // (DB의 ON UPDATE CURRENT_TIMESTAMP는 변경된 컬럼이 없으면 발동하지 않으므로 명시적으로 써야 한다).
+    @Test
+    @DisplayName("재upsert(동일 content) → updated_at도 새 값으로 갱신")
+    void upsert_동일content_재호출_updatedAt갱신() {
+        LocalDateTime firstUpdatedAt = LocalDateTime.of(2026, 6, 20, 0, 0);
+        LocalDateTime secondUpdatedAt = firstUpdatedAt.plusHours(9);
+
+        Insight first = new Insight();
+        first.setUserId(1L);
+        first.setScope("daily");
+        first.setContent("same");
+        first.setUpdatedAt(firstUpdatedAt);
+        insightMapper.upsert(first);
+
+        Insight second = new Insight();
+        second.setUserId(1L);
+        second.setScope("daily");
+        second.setContent("same");
+        second.setUpdatedAt(secondUpdatedAt);
+        insightMapper.upsert(second);
+
+        Insight result = insightMapper.findByUserAndScope(1L, "daily");
+
+        assertThat(result.getUpdatedAt()).isEqualTo(secondUpdatedAt);
     }
 }

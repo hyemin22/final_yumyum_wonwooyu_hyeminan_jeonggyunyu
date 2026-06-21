@@ -19,15 +19,18 @@
         INSERT INTO insight (
             user_id,
             scope,
-            content
+            content,
+            updated_at
         )
         VALUES (
             #{userId},
             #{scope},
-            #{content}
+            #{content},
+            #{updatedAt}
         )
         ON DUPLICATE KEY UPDATE
-            content = VALUES(content)
+            content = VALUES(content),
+            updated_at = VALUES(updated_at)
     </insert>
 
 </mapper>
