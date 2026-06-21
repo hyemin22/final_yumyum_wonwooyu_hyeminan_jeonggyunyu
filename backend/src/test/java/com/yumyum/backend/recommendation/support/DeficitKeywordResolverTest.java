@@ -33,6 +33,17 @@ class DeficitKeywordResolverTest {
         assertThat(keyword).isNull();
     }
 
+    // soft-delete 등으로 사용자를 찾을 수 없으면 콜드스타트와 동일하게 null을 반환한다.
+    @Test
+    @DisplayName("사용자 없음 → null")
+    void resolve_사용자없음_null() {
+        when(userMapper.findById(1L)).thenReturn(null);
+
+        String keyword = resolver.resolve(1L);
+
+        assertThat(keyword).isNull();
+    }
+
     // 목표는 있지만 오늘 일간 통계가 없으면(미기록) null을 반환한다.
     @Test
     @DisplayName("오늘 기록 없음 → null")

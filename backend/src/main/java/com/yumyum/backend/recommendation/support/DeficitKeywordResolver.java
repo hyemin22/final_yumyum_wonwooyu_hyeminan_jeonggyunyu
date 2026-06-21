@@ -28,7 +28,8 @@ public class DeficitKeywordResolver {
 
     public String resolve(Long userId) {
         User user = userMapper.findById(userId);
-        if (user.getTargetKcal() == null
+        if (user == null
+                || user.getTargetKcal() == null
                 || user.getMacroCarbPct() == null
                 || user.getMacroProteinPct() == null
                 || user.getMacroFatPct() == null) {
