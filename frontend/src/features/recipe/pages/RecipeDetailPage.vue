@@ -6,7 +6,7 @@
  * 탭은 동일 화면 내 서브 탭(flowchart) — 라우트가 아닌 로컬 상태(B2-3 가이드).
  * 챕터는 탭 첫 진입 시 lazy 로드. 챗봇 진입은 우하단 FAB → /recipes/:id/chat.
  */
-import { ref, watch, computed, onMounted, nextTick } from 'vue'
+import { ref, watch, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { Button, Fab, BottomSheet } from '@/shared/design-system'
 import { useAppHeader } from '@/shared/composables/useAppHeader'
@@ -153,26 +153,33 @@ async function toggleSave() {
 const shareMessage = ref<string | null>(null)
 let shareTimer: ReturnType<typeof setTimeout> | undefined
 
+function flashShare(message: string) {
+  shareMessage.value = message
+  clearTimeout(shareTimer)
+  shareTimer = setTimeout(() => (shareMessage.value = null), 2000)
+}
+
 async function shareRecipe() {
   if (!detail.value) return
   const url = window.location.href
   if (navigator.share) {
     try {
       await navigator.share({ title: detail.value.title, url })
-    } catch {
-      // 사용자 취소(AbortError) 등 — 무시
+      return
+    } catch (e) {
+      // 사용자 취소(AbortError)는 조용히 종료. 그 외 실패는 클립보드 폴백으로 내려감.
+      if (e instanceof DOMException && e.name === 'AbortError') return
     }
-    return
   }
   try {
     await navigator.clipboard.writeText(url)
-    shareMessage.value = '링크를 복사했어요'
+    flashShare('링크를 복사했어요')
   } catch {
-    shareMessage.value = '링크를 복사하지 못했어요'
+    flashShare('링크를 복사하지 못했어요')
   }
-  clearTimeout(shareTimer)
-  shareTimer = setTimeout(() => (shareMessage.value = null), 2000)
 }
+
+onUnmounted(() => clearTimeout(shareTimer))
 
 // ── 소유자 액션(내 영상 상세, my.md#myVideoDetail) ───────────────────────────────
 // is_owner 인 레시피에서만 노출. 수정(✎)은 importVideo3 편집 허브(#23) 미구현이라 준비중 placeholder.
@@ -286,12 +293,26 @@ watch(
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             allowfullscreen
           />
-          <img
-            v-else-if="detail.thumbnail_url"
-            :src="detail.thumbnail_url"
-            :alt="detail.title"
-            class="size-full object-cover"
-          />
+          <!-- 임베드 불가(비-YouTube·ID 추출 실패) 시 원본으로 나가는 escape hatch. -->
+          <a
+            v-else-if="detail.source_url"
+            :href="detail.source_url"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="relative grid size-full place-items-center"
+          >
+            <img
+              v-if="detail.thumbnail_url"
+              :src="detail.thumbnail_url"
+              :alt="detail.title"
+              class="absolute inset-0 size-full object-cover"
+            />
+            <span
+              class="relative rounded-full bg-[var(--color-bg-overlay)] px-4 py-2 text-[length:var(--font-size-label)] font-bold text-white"
+            >
+              ▶ 원본 영상 보기
+            </span>
+          </a>
         </div>
 
         <section class="flex flex-col gap-3 px-5 pt-4">
