@@ -173,6 +173,12 @@ usage:
 
 이 표를 보고 Input.vue를 같은 형식으로 채울 수 있어야 한다(anatomy=container+label+field+helper+error, states에 error 상태 추가 등). 그것이 component contract가 "데이터"라는 말의 실전 의미다.
 
+### 4.3 atomic 접근성 계약
+
+- **Input** — `helper`와 `error`가 함께 있으면 `aria-describedby`가 두 ID를 모두 참조하며, helper 노드는 error 상태에서도 DOM에 유지해 참조가 끊기지 않게 한다.
+- **Card** — `interactive`인 비-button 카드는 `role="button"`과 `tabindex="0"`을 가지며 Enter/Space로 기존 click 동작을 실행한다. `as="button"`은 브라우저의 기본 키보드 동작을 그대로 사용한다.
+- **TabBar** — 화면 이동용 하단 바는 ARIA tabs가 아니라 `<nav>`로 표현하고, 현재 경로 링크에 `aria-current="page"`를 사용한다.
+
 ---
 
 ## 5. Vue 3 + Tailwind v4 적용
