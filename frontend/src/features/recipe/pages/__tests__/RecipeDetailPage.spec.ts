@@ -125,12 +125,13 @@ describe('RecipeDetailPage', () => {
     const saveButton = wrapper.findAll('button').find((b) => b.text().includes('저장'))
     await saveButton!.trigger('click')
     await flush()
-    expect(saveButton!.text()).toContain('25')
+    // 저장수는 제목행 🔖 pill 로 분리됨 — 버튼은 aria-pressed 만 토글.
+    expect(wrapper.text()).toContain('🔖 25')
     expect(saveButton!.attributes('aria-pressed')).toBe('true')
 
     await saveButton!.trigger('click')
     await flush()
-    expect(saveButton!.text()).toContain('24')
+    expect(wrapper.text()).toContain('🔖 24')
     expect(saveButton!.attributes('aria-pressed')).toBe('false')
   })
 
@@ -234,7 +235,7 @@ describe('RecipeDetailPage', () => {
     await saveButton!.trigger('click')
     await flush()
     expect(deleteCalled).toBe(true)
-    expect(saveButton!.text()).toContain('2')
+    expect(wrapper.text()).toContain('🔖 2')
   })
 
   it('저장 응답이 param 변경 후 늦게 도착해도 새 레시피 detail을 오염시키지 않는다', async () => {
@@ -267,8 +268,8 @@ describe('RecipeDetailPage', () => {
     // 5번 detail이 9번 응답(save_count 99)으로 오염되지 않음
     expect(wrapper.text()).toContain('김치찌개 끝판왕')
     const btnFinal = wrapper.findAll('button').find((b) => b.text().includes('저장'))
-    expect(btnFinal!.text()).toContain('3')
-    expect(btnFinal!.text()).not.toContain('99')
+    expect(wrapper.text()).toContain('🔖 3')
+    expect(wrapper.text()).not.toContain('🔖 99')
     expect(btnFinal!.attributes('aria-pressed')).toBe('true')
   })
 
