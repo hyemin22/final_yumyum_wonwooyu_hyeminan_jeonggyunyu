@@ -81,55 +81,58 @@ function drawCoverImage(
 
 function drawOverlay(ctx: CanvasRenderingContext2D, options: StoryCanvasOverlayOptions = {}): void {
   const topInset = 56
-  const sideInset = 48
-  const bottomInset = 84
+  const sideInset = 56
+  const bottomInset = 60
   const dateLabel = options.dateLabel ?? 'DATE'
-  const brandLabel = options.brandLabel ?? 'YUMYUM'
-  const totalKcalLabel = options.totalKcalLabel ?? '0 kcal'
-  const carbLabel = options.macroLabels?.carb ?? 'C'
-  const proteinLabel = options.macroLabels?.protein ?? 'P'
-  const fatLabel = options.macroLabels?.fat ?? 'F'
+  const brandLabel = options.brandLabel ?? 'NYAMNYAM'
+  const totalKcalLabel = options.totalKcalLabel ?? '0'
+  const carbLabel = options.macroLabels?.carb ?? '0g 탄수'
+  const proteinLabel = options.macroLabels?.protein ?? '0g 단백'
+  const fatLabel = options.macroLabels?.fat ?? '0g 지방'
 
   ctx.save()
 
   const gradient = ctx.createLinearGradient(0, 0, 0, STORY_CANVAS_HEIGHT)
-  gradient.addColorStop(0, 'rgba(0, 0, 0, 0.18)')
-  gradient.addColorStop(0.45, 'rgba(0, 0, 0, 0)')
-  gradient.addColorStop(1, 'rgba(0, 0, 0, 0.5)')
+  gradient.addColorStop(0, 'rgba(0, 0, 0, 0.60)')
+  gradient.addColorStop(0.25, 'rgba(0, 0, 0, 0.10)')
+  gradient.addColorStop(0.55, 'rgba(0, 0, 0, 0.15)')
+  gradient.addColorStop(1, 'rgba(0, 0, 0, 0.88)')
   ctx.fillStyle = gradient
   ctx.fillRect(0, 0, STORY_CANVAS_WIDTH, STORY_CANVAS_HEIGHT)
 
   ctx.fillStyle = 'rgba(255, 255, 255, 0.96)'
-  ctx.font = '700 34px sans-serif'
+  ctx.font = '600 24px Pretendard, sans-serif'
   ctx.textBaseline = 'top'
   ctx.fillText(dateLabel, sideInset, topInset)
 
-  ctx.textAlign = 'right'
-  ctx.fillText(brandLabel, STORY_CANVAS_WIDTH - sideInset, topInset)
+  const kcalTop = STORY_CANVAS_HEIGHT - 340
+  ctx.font = '900 154px "Helvetica Neue", Arial, sans-serif'
+  ctx.fillText(totalKcalLabel, sideInset, kcalTop)
+  ctx.font = '500 28px Pretendard, sans-serif'
+  ctx.fillStyle = 'rgba(255,255,255,.72)'
+  ctx.fillText('KCAL · TODAY', sideInset, kcalTop + 156)
 
-  ctx.textAlign = 'left'
-  ctx.font = '700 72px sans-serif'
-  ctx.fillText(totalKcalLabel, sideInset, STORY_CANVAS_HEIGHT - bottomInset - 116)
-
-  const macroTop = STORY_CANVAS_HEIGHT - bottomInset
+  const macroTop = kcalTop + 222
   const macroWidth = STORY_CANVAS_WIDTH - sideInset * 2
   const segmentWidth = macroWidth / 3
+  const labels = [carbLabel, proteinLabel, fatLabel]
+  labels.forEach((label, index) => {
+    const match = label.match(/^([^ ]+)\s*(.*)$/)
+    const value = match?.[1] ?? label
+    const name = match?.[2] ?? ''
+    const x = sideInset + segmentWidth * index
+    ctx.font = '800 42px Pretendard, sans-serif'
+    ctx.fillStyle = index === 1 ? '#f5821f' : 'rgba(255,255,255,.96)'
+    ctx.fillText(value, x, macroTop)
+    ctx.font = '500 18px Pretendard, sans-serif'
+    ctx.fillStyle = 'rgba(255,255,255,.65)'
+    ctx.fillText(name, x, macroTop + 52)
+  })
 
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.24)'
-  ctx.fillRect(sideInset, macroTop, macroWidth, 24)
-
-  ctx.fillStyle = '#F6B26B'
-  ctx.fillRect(sideInset, macroTop, segmentWidth, 24)
-  ctx.fillStyle = '#93C47D'
-  ctx.fillRect(sideInset + segmentWidth, macroTop, segmentWidth, 24)
-  ctx.fillStyle = '#76A5D8'
-  ctx.fillRect(sideInset + segmentWidth * 2, macroTop, segmentWidth, 24)
-
-  ctx.font = '600 24px sans-serif'
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.96)'
-  ctx.fillText(carbLabel, sideInset, macroTop + 36)
-  ctx.fillText(proteinLabel, sideInset + segmentWidth, macroTop + 36)
-  ctx.fillText(fatLabel, sideInset + segmentWidth * 2, macroTop + 36)
+  ctx.textAlign = 'right'
+  ctx.font = '500 18px Pretendard, sans-serif'
+  ctx.fillStyle = 'rgba(255,255,255,.48)'
+  ctx.fillText(brandLabel, STORY_CANVAS_WIDTH - sideInset, STORY_CANVAS_HEIGHT - bottomInset)
 
   ctx.restore()
 }

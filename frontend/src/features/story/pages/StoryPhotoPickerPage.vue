@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { Button, Card } from '@/shared/design-system'
 import { useDeviceLayout } from '@/shared/composables/useDeviceLayout'
 import StoryPhotoGrid from '../components/StoryPhotoGrid.vue'
 import { useStoryDraft } from '../composables/useStoryDraft'
@@ -9,93 +8,135 @@ import { useStoryDraft } from '../composables/useStoryDraft'
 const router = useRouter()
 const { isDesktop } = useDeviceLayout()
 const draftStore = useStoryDraft()
-
 const selectedCount = computed(() => draftStore.draft.value.selectedPhotoIds.length)
-const isSelectionFull = computed(() => selectedCount.value >= 3)
-const isEmpty = computed(() => draftStore.photoSources.value.length === 0)
+const selectedItems = computed(() => draftStore.selectedPhotoSources.value)
 
-function closePicker() {
+function close() {
   void router.push({ name: 'story-create' })
 }
 
-function goNext() {
-  if (selectedCount.value === 0) return
-  void router.push({ name: 'story-draft-share' })
-}
-
 onMounted(() => {
-  if (isDesktop.value) {
-    void router.replace({ name: 'story-create' })
-  }
+  if (isDesktop.value) void router.replace({ name: 'story-create' })
 })
 </script>
 
 <template>
-  <Card radius="lg" class="space-y-4 p-5">
-    <div class="flex items-start justify-between gap-3">
-      <div>
-        <h2 class="text-[length:var(--font-size-h2)] font-bold text-[color:var(--color-text)]">
-          끼니 사진 선택
-        </h2>
-        <p class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]">
-          최대 3장까지 선택되며, 누른 순서가 스토리 배치 순서가 됩니다.
+  <section class="fixed inset-0 z-40 flex flex-col bg-white text-[#23301a] md:hidden">
+    <header
+      class="flex h-[52px] shrink-0 items-center gap-2.5 border-b border-[#23301a]/[.07] px-3.5"
+    >
+      <button type="button" class="text-[20px]" aria-label="닫기" @click="close">×</button>
+      <h1 class="flex-1 text-center text-[13px] font-bold">사진 선택</h1>
+      <button
+        type="button"
+        class="text-[11px] font-bold text-[#f5821f] disabled:opacity-40"
+        :disabled="selectedCount === 0"
+        @click="close"
+      >
+        다음 →
+      </button>
+    </header>
+
+    <div class="story-scroll min-h-0 flex-1 overflow-y-auto pb-24">
+      <div class="px-[18px] pt-3">
+        <h2 class="text-[13px] font-bold">스토리에 넣을 사진</h2>
+        <p class="mt-0.5 text-[10px] text-[#a7ad9c]">
+          오늘 내가 올린 식단 사진 중 <b class="text-[#f5821f]">최대 3장</b>
         </p>
       </div>
-      <Button variant="ghost" @click="closePicker">닫기</Button>
+
+      <div class="px-[18px] pt-2.5">
+        <div
+          class="flex items-center gap-2 rounded-[8px] border border-[#f5821f] bg-[#ffe8d0] px-2.5 py-2 text-[11px] font-bold text-[#f5821f]"
+        >
+          <span>💡</span><span>선택한 순서대로 스토리에 배치됩니다</span>
+        </div>
+      </div>
+
+      <div class="px-[18px] pt-3">
+        <div class="mb-1.5 flex items-center justify-between text-[10px]">
+          <span class="text-[#a7ad9c]">선택 순서</span
+          ><strong class="text-[#f5821f]">{{ selectedCount }} / 3</strong>
+        </div>
+        <div v-if="selectedItems.length" class="grid grid-cols-3 gap-1.5">
+          <button
+            v-for="(item, index) in selectedItems"
+            :key="item.mealEntryId"
+            type="button"
+            class="relative overflow-hidden rounded-[8px] border-2 border-[#f5821f]"
+            @click="draftStore.togglePhotoSelection(item.mealEntryId)"
+          >
+            <img :src="item.photoUrl" alt="" class="aspect-[4/3] w-full object-cover" />
+            <span
+              class="absolute left-1 top-1 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-[#f5821f] text-[10px] font-bold text-white"
+              >{{ index + 1 }}</span
+            >
+            <span
+              class="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-black/50 text-[11px] text-white"
+              >×</span
+            >
+            <span
+              class="absolute bottom-1 left-1 rounded-[4px] bg-black/60 px-1.5 py-0.5 text-[9px] text-white"
+              >{{ item.slotLabel || item.slot }}</span
+            >
+          </button>
+        </div>
+        <div
+          v-else
+          class="flex h-[72px] items-center justify-center rounded-[8px] border border-dashed border-[#23301a]/15 text-[10px] text-[#a7ad9c]"
+        >
+          사진을 선택해주세요
+        </div>
+      </div>
+
+      <div class="px-[18px] pt-[18px]">
+        <h3 class="mb-2 text-[11px] font-bold">{{ draftStore.draft.value.date }}</h3>
+        <p v-if="draftStore.loadingSources.value" class="py-12 text-center text-xs text-[#a7ad9c]">
+          사진을 불러오는 중...
+        </p>
+        <div
+          v-else-if="draftStore.photoSources.value.length === 0"
+          class="rounded-[12px] bg-[#eef2e6] px-5 py-12 text-center"
+        >
+          <p class="text-[14px] font-bold">선택할 수 있는 사진이 없어요</p>
+          <p class="mt-1 text-[11px] text-[#6a7360]">먼저 식단 사진을 기록해주세요.</p>
+        </div>
+        <StoryPhotoGrid
+          v-else
+          :items="draftStore.photoSources.value"
+          :selected-photo-ids="draftStore.draft.value.selectedPhotoIds"
+          :columns="3"
+          @toggle="draftStore.togglePhotoSelection"
+        />
+        <p
+          v-if="selectedCount >= 3"
+          class="mt-3 text-center text-[11px] font-semibold text-[#f5821f]"
+        >
+          최대 3장까지 선택할 수 있어요.
+        </p>
+      </div>
     </div>
 
-    <p
-      v-if="draftStore.loadingSources.value"
-      class="text-[length:var(--font-size-body)] text-[color:var(--color-text-soft)]"
+    <footer
+      class="absolute inset-x-0 bottom-0 border-t border-[#23301a]/[.07] bg-white px-[18px] pb-4 pt-3"
     >
-      사진 목록을 불러오는 중입니다.
-    </p>
-
-    <Card
-      v-else-if="isEmpty"
-      variant="muted"
-      radius="lg"
-      class="flex min-h-[220px] items-center justify-center p-6"
-    >
-      <p class="text-center text-[length:var(--font-size-body)] text-[color:var(--color-text-soft)]">
-        선택 가능한 사진이 아직 없습니다. 날짜를 바꾸거나 분석 완료된 끼니를 먼저 확인해 주세요.
-      </p>
-    </Card>
-
-    <template v-else>
-      <div class="rounded-[var(--radius-md)] bg-[var(--color-bg-muted)] px-4 py-3">
-        <p class="text-[length:var(--font-size-body)] font-semibold text-[color:var(--color-text)]">
-          {{ selectedCount }}장 선택됨
-        </p>
-        <p class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]">
-          선택 순서가 그대로 스토리 상단부터 배치됩니다.
-        </p>
-        <p
-          v-if="selectedCount === 0"
-          class="mt-2 text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]"
-        >
-          아직 선택한 사진이 없습니다.
-        </p>
-        <p
-          v-else-if="isSelectionFull"
-          class="mt-2 text-[length:var(--font-size-caption)] font-semibold text-[color:var(--color-brand-deep)]"
-        >
-          최대 3장까지 선택되었습니다. 다른 사진을 고르려면 먼저 하나를 해제해 주세요.
-        </p>
-      </div>
-
-      <StoryPhotoGrid
-        :items="draftStore.photoSources.value"
-        :selected-photo-ids="draftStore.draft.value.selectedPhotoIds"
-        @toggle="draftStore.togglePhotoSelection"
-      />
-
-      <div class="grid gap-3 md:grid-cols-2">
-        <Button variant="secondary" size="lg" @click="draftStore.clearSelection()">선택 초기화</Button>
-        <Button size="lg" :disabled="selectedCount === 0" @click="goNext">
-          공유 화면으로 이동
-        </Button>
-      </div>
-    </template>
-  </Card>
+      <button
+        type="button"
+        class="h-11 w-full rounded-[8px] bg-[#f5821f] text-[13px] font-bold text-white disabled:bg-[#d8d8d2]"
+        :disabled="selectedCount === 0"
+        @click="close"
+      >
+        스토리 만들기 →
+      </button>
+    </footer>
+  </section>
 </template>
+
+<style scoped>
+.story-scroll::-webkit-scrollbar {
+  display: none;
+}
+.story-scroll {
+  scrollbar-width: none;
+}
+</style>
