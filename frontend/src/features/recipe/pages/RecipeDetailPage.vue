@@ -413,6 +413,7 @@ watch(
             v-else-if="tab === 'chapter'"
             :chapters="chapters"
             :error="chaptersError"
+            :current-start-sec="startSec"
             @seek="(sec) => (startSec = sec)"
           />
           <DetailNutritionTab v-else :nutrition="detail.nutrition" />
