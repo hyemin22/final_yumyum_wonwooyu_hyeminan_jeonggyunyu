@@ -144,10 +144,10 @@
 | `setPrivacy` | 개인정보 처리방침 | ✅ | ✅ | ✅ | ✅ | 미구현(planned) · 허브 미노출 · 정적 문서(BE 불요) |
 | `photos` | 내 사진 | ✅ | ✅ | ✅ | ✅ | 미구현(planned) · 허브 비활성 탭 · 사진 목록 전용 BE 부재(끼니 파생) (`my.md`) |
 | `saved` | 저장한 레시피 | ✅ | ✅ | ✅ | ✅ | 실동작 (`GET /me/saved`) · 정렬 query SoT · cursor 무한 스크롤 |
-| `myVideos` | 내 영상 | ✅ | ✅ | ✅ | ✅ | 미구현(planned) · 허브 비활성 탭 · `GET /me/recipes` BE 부재(API.md 스펙만) |
-| `myVideoDetail` | 내 영상 상세 | ✅ | ✅ | ✅ | ✅ | 미구현(planned) · BE 상세 `GET /recipes/{id}`·`/chapters` 실재 · `detail` 동형 |
-| `myVideoDetailChapter` | 내 영상 · 따라 만들기 | ✅ | ✅ | ✅ | ✅ | 미구현(planned) · 서브탭(라우트 없음) · `GET /recipes/{id}/chapters` 실재 |
-| `myVideoDetailNutrition` | 내 영상 · 영양 | ✅ | ✅ | ✅ | ✅ | 미구현(planned) · 서브탭(라우트 없음) · 영양 BE(`GET /recipes/{id}`) 실재 |
+| `myVideos` | 내 영상 | ✅ | ✅ | ✅ | ✅ | FE 구현됨(#22, develop `_planned_` 정정) · **모킹**(`GET /me/recipes` BE 부재, MSW) · `/me/recipes` · status 배지 · 가져오기 CTA 준비중 |
+| `myVideoDetail` | 내 영상 상세 | ✅ | ✅ | ✅ | ✅ | 실동작(#22) · `RecipeDetailPage`(`detail`) 재사용 + is_owner 액션(🗑삭제 `DELETE /recipes/{id}` 실배선 · ✎수정 준비중 #23) |
+| `myVideoDetailChapter` | 내 영상 · 따라 만들기 | ✅ | ✅ | ✅ | ✅ | 실동작(#22) · `DetailChapterTab` 재사용 · 서브탭(라우트 없음) · `GET /recipes/{id}/chapters` |
+| `myVideoDetailNutrition` | 내 영상 · 영양 | ✅ | ✅ | ✅ | ✅ | 실동작(#22) · `DetailNutritionTab` 재사용 · 서브탭(라우트 없음) · 영양 `GET /recipes/{id}` |
 | `importVideo` | 영상 가져오기(링크) | ✅ | ✅ | ✅ | ✅ | 미구현(planned) · `POST /my-recipes/import` BE 부재(develop endpoint stale 정정) |
 | `importVideo2` | 영상 가져오기(진행 중) | ✅ | ✅ | ✅ | ✅ | 미구현(planned) · ASYNC 폴링 · `GET /my-recipes/{id}/status` BE 부재 |
 | `importVideo3` | 영상 가져오기(등록 후 수정) | ✅ | ✅ | ✅ | ✅ | 미구현(planned) · 편집 BE 실재(PATCH·PUT) · `publish` 부재 · 앱 풀스크린/웹 인라인 |
