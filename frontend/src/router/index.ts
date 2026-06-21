@@ -135,6 +135,26 @@ const router = createRouter({
       // 푸시/백 페이지: 셸 헤더(뒤로 + 제목). 탭바 없음. back=router.back().
       meta: { chrome: true, variant: 'back', title: '목표 다시 설정' },
     },
+    {
+      path: '/stories/new',
+      name: 'story-create',
+      component: () => import('@/features/story/pages/StoryEditorPage.vue'),
+      meta: { chrome: true, variant: 'back', title: '스토리 만들기' },
+      children: [
+        {
+          path: 'photos',
+          name: 'story-photo-picker',
+          component: () => import('@/features/story/pages/StoryPhotoPickerPage.vue'),
+          meta: { chrome: true, variant: 'back', title: '사진 선택' },
+        },
+        {
+          path: 'share',
+          name: 'story-draft-share',
+          component: () => import('@/features/story/pages/StoryDraftSharePage.vue'),
+          meta: { chrome: true, variant: 'back', title: '스토리 공유' },
+        },
+      ],
+    },
   ],
 })
 
