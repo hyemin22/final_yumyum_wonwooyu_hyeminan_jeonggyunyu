@@ -133,7 +133,15 @@ function onBack() {
           "
           >레시피</RouterLink
         >
-        <a class="text-[color:var(--color-text-soft)] hover:text-[color:var(--color-text)]">추천</a>
+        <RouterLink
+          to="/recommend"
+          :class="
+            activeTab === 'recommend'
+              ? 'text-[color:var(--color-brand-deep)]'
+              : 'text-[color:var(--color-text-soft)] hover:text-[color:var(--color-text)]'
+          "
+          >추천</RouterLink
+        >
       </nav>
       <div
         class="ml-4 flex flex-1 items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-bg-muted)] px-4 py-2 text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"

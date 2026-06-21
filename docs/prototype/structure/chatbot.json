@@ -1,0 +1,768 @@
+{
+  "id": "chatbot",
+  "group": "Main",
+  "label": "└ 츄츄츄 챗봇",
+  "appWeb": {
+    "app": true,
+    "web": true
+  },
+  "frames": {
+    "app": {
+      "outline": {
+        "tag": "div",
+        "children": [
+          {
+            "tag": "div",
+            "sel": "div.wire",
+            "cls": [
+              "wire"
+            ],
+            "children": [
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(1)",
+                "text": "9:41"
+              },
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(2)",
+                "children": [
+                  {
+                    "tag": "span",
+                    "sel": "div.wire > div:nth-of-type(2) > span",
+                    "text": "●●●"
+                  },
+                  {
+                    "tag": "svg",
+                    "sel": "div.wire > div:nth-of-type(2) > svg",
+                    "children": [
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(1)"
+                      },
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(2)"
+                      },
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(3)"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(3)",
+                "children": [
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(1)",
+                    "children": [
+                      {
+                        "tag": "span",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(1) > span",
+                        "text": "‹"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1)",
+                        "children": [
+                          {
+                            "tag": "span",
+                            "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1) > span",
+                            "text": "💬"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1)",
+                            "text": "츄츄츄"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2)",
+                            "text": "닭가슴살 데리야끼 · 영상 도우미"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "button",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(1) > button",
+                        "text": "삭제",
+                        "children": [
+                          {
+                            "tag": "span",
+                            "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(1) > button > span",
+                            "text": "🗑"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(2)",
+                    "cls": [
+                      "wire-scroll"
+                    ],
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(2) > div:nth-of-type(1)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1)",
+                            "text": "💬"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2)",
+                            "text": "안녕하세요! 츄츄츄예요 🍳 이 영상 (닭가슴살 데리야끼)에 대해 무엇이든 물어보세요."
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(2) > div:nth-of-type(2)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(2) > div:nth-of-type(2) > div",
+                            "text": "데리야끼 소스 대신 다른 소스로 만들면 어떤가요?"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(2) > div:nth-of-type(3)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1)",
+                            "text": "💬"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2)",
+                            "text": "간장 + 꿀 + 미림 1:1:1 비율로 대체할 수 있어요. 단맛은 비슷하지만 색이 조금 옅어집니다."
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(2) > div:nth-of-type(4)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(2) > div:nth-of-type(4) > div",
+                            "text": "닭가슴살 부드럽게 만드는 팁?"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(2) > div:nth-of-type(5)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(2) > div:nth-of-type(5) > div:nth-of-type(1)",
+                            "text": "💬"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(2) > div:nth-of-type(5) > div:nth-of-type(2)",
+                            "text": "· 결 반대로 자르기 · 우유에 20분 재우기 · 굽기 전 소금 살짝 3가지 조합이 가장 효과 좋아요."
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(3)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(1)",
+                        "text": "영상에 대해 물어보세요…"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(2)",
+                        "text": "↑"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "interactive": [
+        {
+          "kind": "button",
+          "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(1) > button",
+          "name": "🗑 삭제"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(1) > span",
+          "name": "‹"
+        }
+      ],
+      "a11y": "- text: 9:41 ●●●\n- img\n- text: ‹ 💬 츄츄츄 닭가슴살 데리야끼 · 영상 도우미\n- button \"🗑 삭제\"\n- text: 💬 안녕하세요! 츄츄츄예요 🍳 이 영상 (닭가슴살 데리야끼)에 대해 무엇이든 물어보세요. 데리야끼 소스 대신 다른 소스로 만들면 어떤가요? 💬 간장 + 꿀 + 미림 1:1:1 비율로 대체할 수 있어요. 단맛은 비슷하지만 색이 조금 옅어집니다. 닭가슴살 부드럽게 만드는 팁? 💬 · 결 반대로 자르기 · 우유에 20분 재우기 · 굽기 전 소금 살짝 3가지 조합이 가장 효과 좋아요. 영상에 대해 물어보세요… ↑"
+    },
+    "web": {
+      "outline": {
+        "tag": "div",
+        "children": [
+          {
+            "tag": "div",
+            "sel": "div",
+            "children": [
+              {
+                "tag": "div",
+                "sel": "div > div.wire",
+                "cls": [
+                  "wire"
+                ],
+                "children": [
+                  {
+                    "tag": "div",
+                    "sel": "div > div.wire > div:nth-of-type(1)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2)"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3)"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(2)",
+                        "text": "🔒 nyamnyam.app/recipe/teriyaki-chicken"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div > div.wire > div:nth-of-type(2)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(1)",
+                        "text": "냠냠"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2)",
+                        "children": [
+                          {
+                            "tag": "span",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > span:nth-of-type(1)",
+                            "text": "홈"
+                          },
+                          {
+                            "tag": "span",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > span:nth-of-type(2)",
+                            "text": "레시피"
+                          },
+                          {
+                            "tag": "span",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > span:nth-of-type(3)",
+                            "text": "추천"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(3)"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(4)"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div > div.wire > div:nth-of-type(3)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1)",
+                        "cls": [
+                          "wire-scroll"
+                        ],
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(1)",
+                            "text": "레시피 / 한식"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1)",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)",
+                                        "children": [
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)"
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2)",
+                                            "text": "영상 플레이어"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2)",
+                                        "text": "▶"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2)",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                        "children": [
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > div",
+                                            "text": "닭가슴살 데리야끼 덮밥"
+                                          },
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > span",
+                                            "text": "🔖 142"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                        "text": "집밥백선생 · 4:32 · 조회 12.4만"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(3)",
+                                        "children": [
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(3) > span:nth-of-type(1)",
+                                            "text": "480 kcal"
+                                          },
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(3) > span:nth-of-type(2)",
+                                            "text": "단백 32g"
+                                          },
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(3) > span:nth-of-type(3)",
+                                            "text": "15분"
+                                          },
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(3) > span:nth-of-type(4)",
+                                            "text": "난이도: 쉬움"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(4)",
+                                        "children": [
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(4) > div:nth-of-type(1)",
+                                            "text": "🔖 레시피 저장"
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(4) > div:nth-of-type(2)",
+                                            "text": "↗ 공유"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1)",
+                                        "text": "레시피"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2)",
+                                        "text": "따라 만들기"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(3)",
+                                        "text": "영양"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                        "children": [
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(1)",
+                                            "text": "✨ AI 요약"
+                                          },
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(2)",
+                                            "text": "영상에서 자동추출"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                        "text": "재료 (1인분)"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(3)",
+                                        "text": "· 닭가슴살 150g· 양파 1/2개· 데리야끼 소스 3큰술· 밥 1공기, 쪽파, 통깨",
+                                        "children": [
+                                          {
+                                            "tag": "br",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(3) > br:nth-of-type(1)"
+                                          },
+                                          {
+                                            "tag": "br",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(3) > br:nth-of-type(2)"
+                                          },
+                                          {
+                                            "tag": "br",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(3) > br:nth-of-type(3)"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(4)",
+                                        "text": "만드는 법"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(5)",
+                                        "children": [
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(5) > div:nth-of-type(1)",
+                                            "text": "1"
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(5) > div:nth-of-type(2)",
+                                            "text": "닭가슴살을 한입 크기로 자른다"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(6)",
+                                        "children": [
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(6) > div:nth-of-type(1)",
+                                            "text": "2"
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(6) > div:nth-of-type(2)",
+                                            "text": "팬에 기름을 두르고 노릇하게 굽는다"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(7)",
+                                        "children": [
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(7) > div:nth-of-type(1)",
+                                            "text": "3"
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(7) > div:nth-of-type(2)",
+                                            "text": "데리야끼 소스를 넣고 졸인다"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(8)",
+                                        "children": [
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(8) > div:nth-of-type(1)",
+                                            "text": "4"
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(8) > div:nth-of-type(2)",
+                                            "text": "밥 위에 올리고 쪽파, 통깨로 마무리"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(3) > div:nth-of-type(2)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1)",
+                                "text": "💬"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                    "text": "츄츄츄"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                    "text": "영상 도우미"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "button",
+                                "sel": "div > div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1) > button",
+                                "text": "삭제",
+                                "children": [
+                                  {
+                                    "tag": "span",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1) > button > span",
+                                    "text": "🗑"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div > div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1) > span",
+                                "text": "×"
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div.wire-scroll:nth-of-type(2)",
+                            "cls": [
+                              "wire-scroll"
+                            ],
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div.wire-scroll:nth-of-type(2) > div:nth-of-type(1)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div.wire-scroll:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1)",
+                                    "text": "💬"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div.wire-scroll:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2)",
+                                    "text": "안녕하세요! 츄츄츄예요 🍳 이 영상 (닭가슴살 데리야끼)에 대해 무엇이든 물어보세요."
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div.wire-scroll:nth-of-type(2) > div:nth-of-type(2)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div.wire-scroll:nth-of-type(2) > div:nth-of-type(2) > div",
+                                    "text": "데리야끼 소스 대신 다른 소스로 만들면 어떤가요?"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div.wire-scroll:nth-of-type(2) > div:nth-of-type(3)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div.wire-scroll:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1)",
+                                    "text": "💬"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div.wire-scroll:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2)",
+                                    "text": "간장 + 꿀 + 미림 1:1:1 비율로 대체할 수 있어요. 단맛은 비슷하지만 색이 조금 옅어집니다."
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div.wire-scroll:nth-of-type(2) > div:nth-of-type(4)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div.wire-scroll:nth-of-type(2) > div:nth-of-type(4) > div",
+                                    "text": "닭가슴살 부드럽게 만드는 팁?"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div.wire-scroll:nth-of-type(2) > div:nth-of-type(5)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div.wire-scroll:nth-of-type(2) > div:nth-of-type(5) > div:nth-of-type(1)",
+                                    "text": "💬"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div.wire-scroll:nth-of-type(2) > div:nth-of-type(5) > div:nth-of-type(2)",
+                                    "text": "· 결 반대로 자르기 · 우유에 20분 재우기 · 굽기 전 소금 살짝 3가지 조합이 가장 효과 좋아요."
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(3)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1)",
+                                "text": "영상에 대해 물어보세요…"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2)",
+                                "text": "↑"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "interactive": [
+        {
+          "kind": "button",
+          "sel": "div > div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1) > button",
+          "name": "🗑 삭제"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(4) > div:nth-of-type(1)",
+          "name": "🔖 레시피 저장"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(4) > div:nth-of-type(2)",
+          "name": "↗ 공유"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1)",
+          "name": "레시피"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2)",
+          "name": "따라 만들기"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(3)",
+          "name": "영양"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1) > span",
+          "name": "×"
+        }
+      ],
+      "a11y": "- text: \"🔒 nyamnyam.app/recipe/teriyaki-chicken 냠냠 홈 레시피 추천 레시피 / 한식 영상 플레이어 ▶ 닭가슴살 데리야끼 덮밥 🔖 142 집밥백선생 · 4:32 · 조회 12.4만 480 kcal 단백 32g 15분 난이도: 쉬움 🔖 레시피 저장 ↗ 공유 레시피 따라 만들기 영양 ✨ AI 요약 영상에서 자동추출 재료 (1인분) · 닭가슴살 150g · 양파 1/2개 · 데리야끼 소스 3큰술 · 밥 1공기, 쪽파, 통깨 만드는 법 1 닭가슴살을 한입 크기로 자른다 2 팬에 기름을 두르고 노릇하게 굽는다 3 데리야끼 소스를 넣고 졸인다 4 밥 위에 올리고 쪽파, 통깨로 마무리 💬 츄츄츄 영상 도우미\"\n- button \"🗑 삭제\"\n- text: × 💬 안녕하세요! 츄츄츄예요 🍳 이 영상 (닭가슴살 데리야끼)에 대해 무엇이든 물어보세요. 데리야끼 소스 대신 다른 소스로 만들면 어떤가요? 💬 간장 + 꿀 + 미림 1:1:1 비율로 대체할 수 있어요. 단맛은 비슷하지만 색이 조금 옅어집니다. 닭가슴살 부드럽게 만드는 팁? 💬 · 결 반대로 자르기 · 우유에 20분 재우기 · 굽기 전 소금 살짝 3가지 조합이 가장 효과 좋아요. 영상에 대해 물어보세요… ↑"
+    }
+  }
+}

@@ -1,0 +1,460 @@
+{
+  "id": "storyPick",
+  "group": "스토리",
+  "label": "└ 앱 사진 선택 (최대3장)",
+  "appWeb": {
+    "app": true,
+    "web": false
+  },
+  "frames": {
+    "app": {
+      "outline": {
+        "tag": "div",
+        "children": [
+          {
+            "tag": "div",
+            "sel": "div.wire",
+            "cls": [
+              "wire"
+            ],
+            "children": [
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(1)",
+                "text": "9:41"
+              },
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(2)",
+                "children": [
+                  {
+                    "tag": "span",
+                    "sel": "div.wire > div:nth-of-type(2) > span",
+                    "text": "●●●"
+                  },
+                  {
+                    "tag": "svg",
+                    "sel": "div.wire > div:nth-of-type(2) > svg",
+                    "children": [
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(1)"
+                      },
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(2)"
+                      },
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(3)"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "sel": "div.wire > div.wire-scroll:nth-of-type(3)",
+                "cls": [
+                  "wire-scroll"
+                ],
+                "children": [
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(1)",
+                    "children": [
+                      {
+                        "tag": "span",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(1) > span:nth-of-type(1)",
+                        "text": "×"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(1) > div",
+                        "text": "사진 선택"
+                      },
+                      {
+                        "tag": "span",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(1) > span:nth-of-type(2)",
+                        "text": "다음 →"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1)",
+                        "text": "스토리에 넣을 사진"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2)",
+                        "text": "오늘 내가 올린 식단 사진 중",
+                        "children": [
+                          {
+                            "tag": "b",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > b",
+                            "text": "최대 3장"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div",
+                        "children": [
+                          {
+                            "tag": "span",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div > span:nth-of-type(1)",
+                            "text": "💡"
+                          },
+                          {
+                            "tag": "span",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div > span:nth-of-type(2)",
+                            "text": "선택한 순서대로 스토리에 배치됩니다"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(1)",
+                        "children": [
+                          {
+                            "tag": "span",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(1) > span:nth-of-type(1)",
+                            "text": "선택 순서"
+                          },
+                          {
+                            "tag": "span",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(1) > span:nth-of-type(2)",
+                            "text": "3 / 3"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2)",
+                                    "text": "아침"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2)",
+                                "text": "1"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(3)",
+                                "text": "×"
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1)"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2)",
+                                    "text": "점심"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                "text": "2"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(3)",
+                                "text": "×"
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(3)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1)"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2)",
+                                    "text": "저녁"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2)",
+                                "text": "3"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(3)",
+                                "text": "×"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(1)",
+                        "text": "오늘 (5월 15일)"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(1)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1) > div"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2)"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(3)",
+                                "text": "1"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(4)",
+                                "text": "아침"
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(2)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > div"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                "text": "아점"
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(3)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1) > div"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2)"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(3)",
+                                "text": "2"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(4)",
+                                "text": "점심"
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(4)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(4) > div:nth-of-type(1)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(4) > div:nth-of-type(1) > div"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(4) > div:nth-of-type(2)",
+                                "text": "간식"
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(5)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(5) > div:nth-of-type(1)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(5) > div:nth-of-type(1) > div"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(5) > div:nth-of-type(2)"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(5) > div:nth-of-type(3)",
+                                "text": "3"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(5) > div:nth-of-type(4)",
+                                "text": "저녁"
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(6)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(6) > div:nth-of-type(1)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(6) > div:nth-of-type(1) > div"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(6) > div:nth-of-type(2)",
+                                "text": "야식"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(6)"
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(4)",
+                "children": [
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(4) > div",
+                    "text": "스토리 만들기 →"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "interactive": [
+        {
+          "kind": "tap",
+          "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(1) > span:nth-of-type(1)",
+          "name": "×"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(1) > span:nth-of-type(2)",
+          "name": "다음 →"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div:nth-of-type(4) > div",
+          "name": "스토리 만들기 →"
+        }
+      ],
+      "a11y": "- text: 9:41 ●●●\n- img\n- text: × 사진 선택 다음 → 스토리에 넣을 사진 오늘 내가 올린 식단 사진 중 최대 3장 💡 선택한 순서대로 스토리에 배치됩니다 선택 순서 3 / 3 아침 1 × 점심 2 × 저녁 3 × 오늘 (5월 15일) 1 아침 아점 2 점심 간식 3 저녁 야식 스토리 만들기 →"
+    }
+  }
+}

@@ -25,6 +25,7 @@ const flush = (ms = 400) => new Promise<void>((r) => setTimeout(r, ms))
 class IOStub implements IntersectionObserver {
   root = null
   rootMargin = ''
+  readonly scrollMargin = ''
   thresholds = []
   observe() {}
   unobserve() {}
@@ -160,11 +161,12 @@ describe('FoodAddSheet — 음식 선택', () => {
     await addBtn.trigger('click')
     await flush(100)
 
-    expect(wrapper.emitted('added')).toBeTruthy()
+    const addedEvents = wrapper.emitted('added')
+    expect(addedEvents).toBeTruthy()
     expect(wrapper.emitted('close')).toBeTruthy()
 
     // 추가된 항목 검증
-    const addedItem = (wrapper.emitted('added') as unknown[][])[0][0] as { name: string; grams: number }
+    const addedItem = addedEvents![0]![0] as { name: string; grams: number }
     expect(addedItem.name).toBe('닭가슴살')
     expect(addedItem.grams).toBe(100) // 기본 100g
   })

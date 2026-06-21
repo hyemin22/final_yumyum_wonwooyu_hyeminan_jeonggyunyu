@@ -178,18 +178,22 @@ describe('AppLayout', () => {
     const router = makeRouter()
     const wrapper = await mountLayout(router, pinia, '/a')
 
-    const tablist = wrapper.find('[role="tablist"]')
-    expect(tablist.exists()).toBe(true)
+    const tabBar = wrapper.find('nav[aria-label="주요 탭"]')
+    expect(tabBar.exists()).toBe(true)
 
-    // tab='home' → 홈 탭 aria-selected.
-    const selected = tablist.findAll('[role="tab"]').filter((t) => t.attributes('aria-selected') === 'true')
-    expect(selected.length).toBe(1)
-    expect(tablist.find('[role="tab"][aria-selected="true"]').text()).toContain('홈')
+    // tab='home' → 홈 링크만 현재 페이지로 표시.
+    expect(tabBar.find('a[href="/home"]').attributes('aria-current')).toBe('page')
+    expect(
+      tabBar
+        .findAll('a')
+        .filter((link) => link.attributes('href') !== '/home')
+        .every((link) => link.attributes('aria-current') === undefined),
+    ).toBe(true)
 
     // tab 이 없는 라우트로 이동하면 TabBar 사라짐.
     await router.push('/plain')
     await wrapper.vm.$nextTick()
-    expect(wrapper.find('[role="tablist"]').exists()).toBe(false)
+    expect(wrapper.find('nav[aria-label="주요 탭"]').exists()).toBe(false)
   })
 
   it('FAB을 누르면 기록 선택 시트와 두 액션을 노출한다', async () => {

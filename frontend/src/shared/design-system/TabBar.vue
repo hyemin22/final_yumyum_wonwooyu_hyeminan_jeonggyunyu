@@ -27,7 +27,6 @@ withDefaults(
 
 <template>
   <nav
-    role="tablist"
     aria-label="주요 탭"
     class="relative flex h-16 items-center justify-around border-t border-[var(--color-border)] bg-[var(--color-bg-surface)] px-4 pt-1 pb-[max(env(safe-area-inset-bottom),8px)]"
   >
@@ -35,8 +34,7 @@ withDefaults(
       v-for="tab in tabs"
       :key="tab.key"
       :to="tab.to"
-      role="tab"
-      :aria-selected="active === tab.key"
+      :aria-current="active === tab.key ? 'page' : undefined"
       :class="[
         'flex flex-1 flex-col items-center justify-center gap-1 text-[length:var(--font-size-caption)] font-semibold transition-colors',
         active === tab.key ? 'text-[color:var(--color-brand-deep)]' : 'text-[color:var(--color-text-muted)]',

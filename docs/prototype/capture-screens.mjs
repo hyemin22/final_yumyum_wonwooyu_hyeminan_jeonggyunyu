@@ -1,6 +1,6 @@
-// 프로토타입(f5-standalone.html)의 모든 앱/웹 화면을 렌더링해 PNG로 캡처한다.
+// 프로토타입(냠냠 프로토타입 (F5 디자인) · standalone.html)의 모든 앱/웹 화면을 렌더링해 PNG로 캡처한다.
 //
-// f5-standalone.html 은 런타임 SPA 라 정적 텍스트로는 화면을 읽을 수 없다.
+// standalone HTML은 런타임 SPA라 정적 텍스트로는 화면을 읽을 수 없다.
 // 브라우저로 렌더링한 뒤 런타임 전역을 이용해 화면을 순회·캡처한다.
 //   - window.ROUTES        : 화면 레지스트리(51개). { id, group, label, app, web, to }
 //   - window.__navTo(id)   : 해당 화면으로 전환
@@ -19,7 +19,7 @@ import { dirname, resolve } from 'node:path'
 import { mkdirSync } from 'node:fs'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const PROTO = 'file://' + resolve(here, 'f5-standalone.html')
+const PROTO = 'file://' + resolve(here, '냠냠 프로토타입 (F5 디자인) · standalone.html')
 const OUT = resolve(here, '../design-pages-spec/captures')
 const only = process.argv.slice(2) // 인자로 받은 id 만 캡처(없으면 전체)
 
@@ -57,13 +57,16 @@ await page.waitForFunction(
   () => Array.isArray(window.ROUTES) && typeof window.__navTo === 'function',
 )
 
-let routes = await page.evaluate(() => window.ROUTES.map((r) => r.id))
-if (only.length) routes = routes.filter((id) => only.includes(id))
+let routes = await page.evaluate(() => window.ROUTES)
+if (only.length) routes = routes.filter((r) => only.includes(r.id))
 
-for (const id of routes) {
+for (const route of routes) {
+  const id = route.id
   await page.evaluate((i) => window.__navTo(i), id)
   await page.waitForTimeout(700) // 화면 전환·렌더 안정화
   const found = await page.evaluate(tagFrames)
+  // ROUTES를 권위로: 컴포넌트가 없는(null) 프레임은 "별도 화면 없음" placeholder → 제외
+  for (const cap of ['app', 'web']) if (route[cap] == null) found[cap] = false
   if (found.app) await page.locator('[data-cap="app"]').screenshot({ path: `${OUT}/${id}-app.png` })
   if (found.web) await page.locator('[data-cap="web"]').screenshot({ path: `${OUT}/${id}-web.png` })
   console.log(`${id.padEnd(24)} ${found.app ? 'app' : '   '} ${found.web ? 'web' : ''}`)

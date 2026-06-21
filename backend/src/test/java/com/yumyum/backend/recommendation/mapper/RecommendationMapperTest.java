@@ -1,0 +1,109 @@
+package com.yumyum.backend.recommendation.mapper;
+
+import com.yumyum.backend.recipe.query.RecipeListItem;
+import com.yumyum.backend.recommendation.query.RecommendationQuery;
+import com.yumyum.backend.recommendation.support.RecommendationCursor;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.mybatis.spring.boot.test.autoconfigure.MybatisTest;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.jdbc.Sql;
+import org.testcontainers.containers.MySQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@MybatisTest
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@Testcontainers(disabledWithoutDocker = true)
+@Sql(scripts = {
+        "classpath:sql/recommendation-mapper-schema.sql",
+        "classpath:sql/recommendation-mapper-data.sql"
+})
+class RecommendationMapperTest {
+
+    @Container
+    private static final MySQLContainer<?> MYSQL =
+            new MySQLContainer<>("mysql:8.4")
+                    .withDatabaseName("recommendation_mapper_test")
+                    .withUsername("test")
+                    .withPassword("test");
+
+    @Autowired
+    private RecommendationMapper recommendationMapper;
+
+    @DynamicPropertySource
+    static void configureDatasource(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", MYSQL::getJdbcUrl);
+        registry.add("spring.datasource.username", MYSQL::getUsername);
+        registry.add("spring.datasource.password", MYSQL::getPassword);
+        registry.add("spring.datasource.driver-class-name", MYSQL::getDriverClassName);
+    }
+
+    // 태그 또는 제목에 키워드가 부분일치하는 공개 레시피만 인기순으로 조회한다(review 상태 제외).
+    @Test
+    @DisplayName("키워드 매칭 → 태그·제목에 포함된 공개 레시피를 인기순으로 조회")
+    void findRecommendedRecipes_keyword_returnsMatchingRecipesByPopularity() {
+        RecommendationQuery query = new RecommendationQuery(
+                "고단백", null, null, null, null, 20);
+
+        List<RecipeListItem> result = recommendationMapper.findRecommendedRecipes(query);
+
+        assertThat(result)
+                .extracting(RecipeListItem::getId)
+                .containsExactly(2L, 3L, 1L, 6L);
+    }
+
+    // exclude 목록에 포함된 레시피는 키워드 매칭 결과에서도 제외한다.
+    @Test
+    @DisplayName("exclude 필터 → 제외 목록의 레시피는 결과에서 빠짐")
+    void findRecommendedRecipes_exclude_removesExcludedRecipes() {
+        RecommendationQuery query = new RecommendationQuery(
+                "고단백", List.of(2L), null, null, null, 20);
+
+        List<RecipeListItem> result = recommendationMapper.findRecommendedRecipes(query);
+
+        assertThat(result)
+                .extracting(RecipeListItem::getId)
+                .containsExactly(3L, 1L, 6L);
+    }
+
+    // 키워드 없이 조회하면 공개 레시피 전체를 인기순으로 조회한다(폴백 모드).
+    @Test
+    @DisplayName("폴백 조회 → 키워드 매칭 없이 공개 레시피 전체를 인기순으로 조회")
+    void findPopularFallback_returnsAllLiveRecipesByPopularity() {
+        RecommendationQuery query = new RecommendationQuery(
+                null, null, null, null, null, 20);
+
+        List<RecipeListItem> result = recommendationMapper.findPopularFallback(query);
+
+        assertThat(result)
+                .extracting(RecipeListItem::getId)
+                .containsExactly(4L, 2L, 3L, 1L, 6L);
+    }
+
+    // 저장 수와 ID로 구성된 커서 이후의 레시피만 폴백 조회에서 가져온다.
+    @Test
+    @DisplayName("폴백 조회 커서 → 동일 저장 수의 다음 ID부터 조회")
+    void findPopularFallback_cursor_returnsNextRecipes() {
+        RecommendationCursor cursor = new RecommendationCursor();
+        cursor.setSaveCount(30);
+        cursor.setId(2L);
+        cursor.setFallback(true);
+
+        RecommendationQuery query = new RecommendationQuery(
+                null, null, null, null, cursor, 20);
+
+        List<RecipeListItem> result = recommendationMapper.findPopularFallback(query);
+
+        assertThat(result)
+                .extracting(RecipeListItem::getId)
+                .containsExactly(3L, 1L, 6L);
+    }
+}

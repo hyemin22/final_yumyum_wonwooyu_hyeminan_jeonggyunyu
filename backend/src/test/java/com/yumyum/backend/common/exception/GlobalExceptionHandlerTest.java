@@ -54,8 +54,14 @@ class GlobalExceptionHandlerTest {
     @MockitoBean
     private com.yumyum.backend.chat.service.ChatService chatService;
 
-    // StatisticsController·StatisticsStatsController가 공통으로 의존하는데 누락돼 있던 mock —
-    // 전체 컨트롤러 스캔(@WebMvcTest, 인자 없음) 시 빈 생성 순서에 따라서만 드러나던 기존 갭을 보강
+    @MockitoBean
+    private com.yumyum.backend.recommendation.service.RecommendationService recommendationService;
+
+    @MockitoBean
+    private com.yumyum.backend.recommendation.service.RecommendationKeywordService recommendationKeywordService;
+
+    // StatisticsController·StatisticsStatsController가 공통으로 의존 — 이번 추천 컨트롤러 추가로
+    // 전체 컨트롤러 스캔 순서가 바뀌며 기존에 빠져 있던 누락이 드러나 함께 보강했다.
     @MockitoBean
     private com.yumyum.backend.statistics.service.StatisticsQueryService statisticsQueryService;
 

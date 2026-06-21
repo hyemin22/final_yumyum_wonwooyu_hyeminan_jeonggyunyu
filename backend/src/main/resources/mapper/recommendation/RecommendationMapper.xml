@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yumyum.backend.recommendation.mapper.RecommendationMapper">
+
+    <!-- 난이도·조리시간·제외 목록·인기순 복합 커서 — 키워드 매칭 유무와 무관하게 공통으로 적용한다 -->
+    <sql id="commonFilters">
+        <if test="difficulty != null">
+            AND r.difficulty = #{difficulty}
+        </if>
+
+        <if test="maxMinutes != null">
+            AND r.cook_minutes IS NOT NULL
+            AND r.cook_minutes &lt;= #{maxMinutes}
+        </if>
+
+        <if test="excludeRecipeIds != null and !excludeRecipeIds.isEmpty()">
+            AND r.id NOT IN
+            <foreach collection="excludeRecipeIds" item="excludeId"
+                     open="(" separator="," close=")">
+                #{excludeId}
+            </foreach>
+        </if>
+
+        <!-- 추천은 인기순(popular) 고정 정렬이라 RecipeMapper의 popular 분기와 동일한 복합 커서를 쓴다 -->
+        <if test="cursor != null">
+            AND (
+                r.save_count &lt; #{cursor.saveCount}
+                OR (
+                    r.save_count = #{cursor.saveCount}
+                    AND r.id &lt; #{cursor.id}
+                )
+            )
+        </if>
+    </sql>
+
+    <select id="findRecommendedRecipes"
+            parameterType="com.yumyum.backend.recommendation.query.RecommendationQuery"
+            resultType="com.yumyum.backend.recipe.query.RecipeListItem">
+        SELECT r.id,
+               r.title,
+               r.thumbnail_url AS thumbnailUrl,
+               r.source,
+               r.duration_sec  AS durationSec,
+               r.cook_minutes  AS cookMinutes,
+               r.difficulty,
+               r.kcal,
+               r.save_count    AS saveCount,
+               r.created_at    AS createdAt
+        FROM recipe r
+        WHERE r.status = 'live'
+
+        <!-- 부족 매크로 키워드를 태그 또는 제목에 부분일치로 매칭한다.
+             import 시 태그가 AI 자유생성 텍스트라 정확매칭이 비기 쉬워 LIKE로 완화한다. -->
+        AND (
+            r.title LIKE CONCAT('%', #{keyword}, '%')
+            OR r.id IN (
+                SELECT rt.recipe_id
+                FROM recipe_tag rt
+                JOIN tag t ON t.id = rt.tag_id
+                WHERE t.name LIKE CONCAT('%', #{keyword}, '%')
+            )
+        )
+
+        <include refid="commonFilters"/>
+
+        ORDER BY r.save_count DESC, r.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="findPopularFallback"
+            parameterType="com.yumyum.backend.recommendation.query.RecommendationQuery"
+            resultType="com.yumyum.backend.recipe.query.RecipeListItem">
+        SELECT r.id,
+               r.title,
+               r.thumbnail_url AS thumbnailUrl,
+               r.source,
+               r.duration_sec  AS durationSec,
+               r.cook_minutes  AS cookMinutes,
+               r.difficulty,
+               r.kcal,
+               r.save_count    AS saveCount,
+               r.created_at    AS createdAt
+        FROM recipe r
+        WHERE r.status = 'live'
+
+        <include refid="commonFilters"/>
+
+        ORDER BY r.save_count DESC, r.id DESC
+        LIMIT #{limit}
+    </select>
+
+</mapper>

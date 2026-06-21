@@ -106,7 +106,7 @@ function handleFoodAdded(item: MealItem) {
       <p
         v-if="errorItemId !== null"
         role="alert"
-        class="mb-3 rounded-xl bg-[var(--color-bg-surface)] px-4 py-2 text-center text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]"
+        class="mb-3 rounded-[12px] bg-[var(--color-bg-surface)] px-4 py-2 text-center text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]"
       >
         수정에 실패했습니다. 다시 시도해 주세요.
       </p>
@@ -117,7 +117,7 @@ function handleFoodAdded(item: MealItem) {
       <li
         v-for="item in items"
         :key="item.id"
-        class="flex items-start gap-3 rounded-xl bg-[var(--color-bg-surface)] p-3 shadow-sm"
+        class="flex items-start gap-3 rounded-[12px] bg-[var(--color-bg-surface)] p-3 shadow-sm"
       >
         <div class="flex-1">
           <div class="flex items-center gap-1.5">
@@ -128,7 +128,7 @@ function handleFoodAdded(item: MealItem) {
             </span>
             <span
               v-if="item.isAiEstimated"
-              class="rounded bg-[var(--color-bg-muted)] px-1.5 py-0.5 text-[10px] text-[color:var(--color-text-soft)]"
+              class="rounded-[4px] bg-[var(--color-bg-muted)] px-1.5 py-0.5 text-[10px] text-[color:var(--color-text-soft)]"
               aria-label="AI 추정값"
             >
               AI 추정
@@ -142,7 +142,7 @@ function handleFoodAdded(item: MealItem) {
               :aria-label="`${item.name} grams`"
               :value="gramsInput[item.id]"
               :disabled="savingId === item.id"
-              class="w-20 rounded border border-[var(--color-border)] bg-[var(--color-bg)] px-2 py-0.5 text-[length:var(--font-size-caption)] text-[color:var(--color-text)] disabled:opacity-50"
+              class="w-20 rounded-[4px] border border-[var(--color-border)] bg-[var(--color-bg)] px-2 py-0.5 text-[length:var(--font-size-caption)] text-[color:var(--color-text)] disabled:opacity-50"
               @input="gramsInput[item.id] = ($event.target as HTMLInputElement).value"
               @blur="handleGramsBlur(item.id)"
             />
@@ -157,7 +157,7 @@ function handleFoodAdded(item: MealItem) {
           type="button"
           :aria-label="`${item.name} 삭제`"
           :disabled="savingId === item.id"
-          class="shrink-0 rounded-lg px-2 py-1 text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)] hover:bg-[var(--color-bg-muted)] disabled:opacity-50"
+          class="shrink-0 rounded-[8px] px-2 py-1 text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)] hover:bg-[var(--color-bg-muted)] disabled:opacity-50"
           @click="handleDelete(item.id)"
         >
           삭제
@@ -176,7 +176,7 @@ function handleFoodAdded(item: MealItem) {
     <!-- ⊕ 음식 추가 — FoodAddSheet 진입점 -->
     <button
       type="button"
-      class="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-[var(--color-border)] py-3 text-[length:var(--font-size-body)] text-[color:var(--color-text-soft)] hover:bg-[var(--color-bg-muted)]"
+      class="mt-4 flex w-full items-center justify-center gap-1.5 rounded-[12px] border border-dashed border-[var(--color-border)] py-3 text-[length:var(--font-size-body)] text-[color:var(--color-text-soft)] hover:bg-[var(--color-bg-muted)]"
       @click="showFoodAdd = true"
     >
       ⊕ 음식 추가
