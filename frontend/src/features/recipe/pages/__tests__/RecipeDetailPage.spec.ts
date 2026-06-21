@@ -89,7 +89,7 @@ describe('RecipeDetailPage', () => {
     await nutritionTab!.trigger('click')
     await flush()
 
-    expect(wrapper.text()).toContain('510 kcal')
+    expect(wrapper.text()).toContain('510kcal')
     expect(wrapper.text()).toContain('88g')
     expect(wrapper.text()).toContain('14g')
     expect(wrapper.text()).toContain('10g')
