@@ -1,0 +1,904 @@
+{
+  "id": "foodAdd",
+  "group": "기록 플로우",
+  "label": "└└ 음식 추가 (검색)",
+  "appWeb": {
+    "app": true,
+    "web": true
+  },
+  "frames": {
+    "app": {
+      "outline": {
+        "tag": "div",
+        "children": [
+          {
+            "tag": "div",
+            "sel": "div.wire",
+            "cls": [
+              "wire"
+            ],
+            "children": [
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(1)",
+                "text": "9:41"
+              },
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(2)",
+                "children": [
+                  {
+                    "tag": "span",
+                    "sel": "div.wire > div:nth-of-type(2) > span",
+                    "text": "●●●"
+                  },
+                  {
+                    "tag": "svg",
+                    "sel": "div.wire > div:nth-of-type(2) > svg",
+                    "children": [
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(1)"
+                      },
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(2)"
+                      },
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(3)"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "sel": "div.wire > div.wire-scroll:nth-of-type(3)",
+                "cls": [
+                  "wire-scroll"
+                ],
+                "children": [
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(1)",
+                    "children": [
+                      {
+                        "tag": "span",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(1) > span:nth-of-type(1)",
+                        "text": "×"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(1) > div",
+                        "text": "음식 추가"
+                      },
+                      {
+                        "tag": "span",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(1) > span:nth-of-type(2)",
+                        "text": "완료"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1)",
+                        "children": [
+                          {
+                            "tag": "span",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(1)",
+                            "text": "🔍"
+                          },
+                          {
+                            "tag": "span",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(2)",
+                            "text": "김치",
+                            "children": [
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(2) > span"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2)",
+                        "text": "음식명 / 브랜드명으로 검색"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(1)",
+                        "text": "자주 먹은 음식"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(2)",
+                        "children": [
+                          {
+                            "tag": "span",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(2) > span:nth-of-type(1)",
+                            "text": "＋ 밥 1공기"
+                          },
+                          {
+                            "tag": "span",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(2) > span:nth-of-type(2)",
+                            "text": "＋ 계란후라이"
+                          },
+                          {
+                            "tag": "span",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(2) > span:nth-of-type(3)",
+                            "text": "＋ 아메리카노"
+                          },
+                          {
+                            "tag": "span",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(2) > span:nth-of-type(4)",
+                            "text": "＋ 닭가슴살"
+                          },
+                          {
+                            "tag": "span",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(2) > span:nth-of-type(5)",
+                            "text": "＋ 바나나"
+                          },
+                          {
+                            "tag": "span",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(2) > span:nth-of-type(6)",
+                            "text": "＋ 아보카도"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(1)",
+                        "text": "검색 결과 (12)"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1)"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                    "children": [
+                                      {
+                                        "tag": "span",
+                                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(1)"
+                                      },
+                                      {
+                                        "tag": "span",
+                                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(2)",
+                                        "text": "김치"
+                                      },
+                                      {
+                                        "tag": "span",
+                                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(3)",
+                                        "text": "찌개"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                    "text": "1인분 (300g) · 220 kcal"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1) > span",
+                                "text": "＋ 추가"
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1)"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                    "children": [
+                                      {
+                                        "tag": "span",
+                                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(1)"
+                                      },
+                                      {
+                                        "tag": "span",
+                                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(2)",
+                                        "text": "김치"
+                                      },
+                                      {
+                                        "tag": "span",
+                                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(3)",
+                                        "text": "볶음밥"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                    "text": "1공기 (250g) · 480 kcal"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2) > span",
+                                "text": "＋ 추가"
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(3)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1)"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                    "children": [
+                                      {
+                                        "tag": "span",
+                                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(1)"
+                                      },
+                                      {
+                                        "tag": "span",
+                                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(2)",
+                                        "text": "김치"
+                                      },
+                                      {
+                                        "tag": "span",
+                                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(3)",
+                                        "text": "전"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                    "text": "1장 (120g) · 240 kcal"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(3) > span",
+                                "text": "＋ 추가"
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(4)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(4) > div:nth-of-type(1)"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(4) > div:nth-of-type(2)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                    "children": [
+                                      {
+                                        "tag": "span",
+                                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(1)",
+                                        "text": "묵은지"
+                                      },
+                                      {
+                                        "tag": "span",
+                                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(2)",
+                                        "text": "김치"
+                                      },
+                                      {
+                                        "tag": "span",
+                                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(3)",
+                                        "text": "찜"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                    "text": "1인분 (350g) · 320 kcal"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(4) > span",
+                                "text": "＋ 추가"
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(5)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(5) > div:nth-of-type(1)"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(5) > div:nth-of-type(2)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                    "children": [
+                                      {
+                                        "tag": "span",
+                                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(1)",
+                                        "text": "배추"
+                                      },
+                                      {
+                                        "tag": "span",
+                                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(2)",
+                                        "text": "김치"
+                                      },
+                                      {
+                                        "tag": "span",
+                                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(3)"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                    "text": "한 접시 (50g) · 15 kcal"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(5) > span",
+                                "text": "＋ 추가"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5)"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "interactive": [
+        {
+          "kind": "tap",
+          "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(1) > span:nth-of-type(1)",
+          "name": "×"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(1) > span:nth-of-type(2)",
+          "name": "완료"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1) > span",
+          "name": "＋ 추가"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2) > span",
+          "name": "＋ 추가"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(3) > span",
+          "name": "＋ 추가"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(4) > span",
+          "name": "＋ 추가"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(5) > span",
+          "name": "＋ 추가"
+        }
+      ],
+      "a11y": "- text: 9:41 ●●●\n- img\n- text: × 음식 추가 완료 🔍 김치 음식명 / 브랜드명으로 검색 자주 먹은 음식 ＋ 밥 1공기 ＋ 계란후라이 ＋ 아메리카노 ＋ 닭가슴살 ＋ 바나나 ＋ 아보카도 검색 결과 (12) 김치찌개 1인분 (300g) · 220 kcal ＋ 추가 김치볶음밥 1공기 (250g) · 480 kcal ＋ 추가 김치전 1장 (120g) · 240 kcal ＋ 추가 묵은지 김치찜 1인분 (350g) · 320 kcal ＋ 추가 배추김치 한 접시 (50g) · 15 kcal ＋ 추가"
+    },
+    "web": {
+      "outline": {
+        "tag": "div",
+        "children": [
+          {
+            "tag": "div",
+            "sel": "div",
+            "children": [
+              {
+                "tag": "div",
+                "sel": "div > div.wire",
+                "cls": [
+                  "wire"
+                ],
+                "children": [
+                  {
+                    "tag": "div",
+                    "sel": "div > div.wire > div:nth-of-type(1)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2)"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3)"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(2)",
+                        "text": "🔒 nyamnyam.app/meal/.../edit"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div > div.wire > div:nth-of-type(2)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(2) > div",
+                        "text": "분석 결과 수정"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div > div.wire > div:nth-of-type(3)"
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div > div.wire > div:nth-of-type(4)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(1)",
+                        "children": [
+                          {
+                            "tag": "span",
+                            "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(1) > span:nth-of-type(1)",
+                            "text": "음식 추가"
+                          },
+                          {
+                            "tag": "span",
+                            "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(1) > span:nth-of-type(2)",
+                            "text": "×"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(2)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(2) > div",
+                            "children": [
+                              {
+                                "tag": "span",
+                                "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(2) > div > span:nth-of-type(1)",
+                                "text": "🔍"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(2) > div > span:nth-of-type(2)",
+                                "text": "김치",
+                                "children": [
+                                  {
+                                    "tag": "span",
+                                    "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(2) > div > span:nth-of-type(2) > span"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(2) > div > span:nth-of-type(3)"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(2) > div > span:nth-of-type(4)",
+                                "text": "음식명 / 브랜드"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3)",
+                        "cls": [
+                          "wire-scroll"
+                        ],
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(1)",
+                            "text": "검색 결과 (12)"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1)"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                    "children": [
+                                      {
+                                        "tag": "span",
+                                        "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(1)",
+                                        "text": "김치"
+                                      },
+                                      {
+                                        "tag": "span",
+                                        "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(2)",
+                                        "text": "찌개"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                    "text": "1인분 (300g) · 220 kcal"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > span",
+                                "text": "＋ 추가"
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(1)"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(2)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                    "children": [
+                                      {
+                                        "tag": "span",
+                                        "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(1)",
+                                        "text": "김치"
+                                      },
+                                      {
+                                        "tag": "span",
+                                        "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(2)",
+                                        "text": "볶음밥"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                    "text": "1공기 (250g) · 480 kcal"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > span",
+                                "text": "＋ 추가"
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(1)"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                    "children": [
+                                      {
+                                        "tag": "span",
+                                        "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(1)",
+                                        "text": "김치"
+                                      },
+                                      {
+                                        "tag": "span",
+                                        "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(2)",
+                                        "text": "전"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                    "text": "1장 (120g) · 240 kcal"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > span",
+                                "text": "＋ 추가"
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(1)"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                    "children": [
+                                      {
+                                        "tag": "span",
+                                        "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(1)",
+                                        "text": "김치"
+                                      },
+                                      {
+                                        "tag": "span",
+                                        "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(2)",
+                                        "text": "지 김치찜"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                    "text": "1인분 (350g) · 320 kcal"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > span",
+                                "text": "＋ 추가"
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(6)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(6) > div:nth-of-type(1)"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(6) > div:nth-of-type(2)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(6) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                    "children": [
+                                      {
+                                        "tag": "span",
+                                        "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(6) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(1)",
+                                        "text": "김치"
+                                      },
+                                      {
+                                        "tag": "span",
+                                        "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(6) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(2)",
+                                        "text": "김치"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(6) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                    "text": "한 접시 (50g) · 15 kcal"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(6) > span",
+                                "text": "＋ 추가"
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(7)",
+                            "text": "자주 먹은 음식"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(8)",
+                            "children": [
+                              {
+                                "tag": "span",
+                                "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(8) > span:nth-of-type(1)",
+                                "text": "＋ 밥 1공기"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(8) > span:nth-of-type(2)",
+                                "text": "＋ 계란후라이"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(8) > span:nth-of-type(3)",
+                                "text": "＋ 아메리카노"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(8) > span:nth-of-type(4)",
+                                "text": "＋ 닭가슴살"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(8) > span:nth-of-type(5)",
+                                "text": "＋ 바나나"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "interactive": [
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(1) > span:nth-of-type(2)",
+          "name": "×"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > span",
+          "name": "＋ 추가"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > span",
+          "name": "＋ 추가"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > span",
+          "name": "＋ 추가"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > span",
+          "name": "＋ 추가"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(6) > span",
+          "name": "＋ 추가"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(8) > span:nth-of-type(1)",
+          "name": "＋ 밥 1공기"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(8) > span:nth-of-type(2)",
+          "name": "＋ 계란후라이"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(8) > span:nth-of-type(3)",
+          "name": "＋ 아메리카노"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(8) > span:nth-of-type(4)",
+          "name": "＋ 닭가슴살"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(4) > div.wire-scroll:nth-of-type(3) > div:nth-of-type(8) > span:nth-of-type(5)",
+          "name": "＋ 바나나"
+        }
+      ],
+      "a11y": "- text: 🔒 nyamnyam.app/meal/.../edit 분석 결과 수정 음식 추가 × 🔍 김치 음식명 / 브랜드 검색 결과 (12) 김치찌개 1인분 (300g) · 220 kcal ＋ 추가 김치볶음밥 1공기 (250g) · 480 kcal ＋ 추가 김치전 1장 (120g) · 240 kcal ＋ 추가 김치지 김치찜 1인분 (350g) · 320 kcal ＋ 추가 김치김치 한 접시 (50g) · 15 kcal ＋ 추가 자주 먹은 음식 ＋ 밥 1공기 ＋ 계란후라이 ＋ 아메리카노 ＋ 닭가슴살 ＋ 바나나"
+    }
+  }
+}

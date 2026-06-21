@@ -1,0 +1,318 @@
+{
+  "id": "authForgot1",
+  "group": "Auth · 진입",
+  "label": "└ 비밀번호 찾기 (이메일)",
+  "appWeb": {
+    "app": true,
+    "web": true
+  },
+  "frames": {
+    "app": {
+      "outline": {
+        "tag": "div",
+        "children": [
+          {
+            "tag": "div",
+            "sel": "div.wire",
+            "cls": [
+              "wire"
+            ],
+            "children": [
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(1)",
+                "text": "9:41"
+              },
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(2)",
+                "children": [
+                  {
+                    "tag": "span",
+                    "sel": "div.wire > div:nth-of-type(2) > span",
+                    "text": "●●●"
+                  },
+                  {
+                    "tag": "svg",
+                    "sel": "div.wire > div:nth-of-type(2) > svg",
+                    "children": [
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(1)"
+                      },
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(2)"
+                      },
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(3)"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(3)",
+                "children": [
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(1)",
+                    "text": "← 로그인으로"
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(2)",
+                    "text": "비밀번호를잊으셨나요?",
+                    "children": [
+                      {
+                        "tag": "br",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(2) > br"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(3)",
+                    "text": "가입할 때 사용한 이메일을 입력하시면재설정 링크를 보내드려요",
+                    "children": [
+                      {
+                        "tag": "br",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(3) > br"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(4)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(1)",
+                        "text": "이메일"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2)",
+                        "text": "your@email.com"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(5)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(5) > div",
+                        "text": "재설정 링크 받기"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(6)",
+                    "text": "카카오로 가입했나요?",
+                    "children": [
+                      {
+                        "tag": "span",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(6) > span",
+                        "text": "카카오로 로그인"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "interactive": [
+        {
+          "kind": "tap",
+          "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(1)",
+          "name": "← 로그인으로"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(5) > div",
+          "name": "재설정 링크 받기"
+        }
+      ],
+      "a11y": "- text: 9:41 ●●●\n- img\n- text: ← 로그인으로 비밀번호를 잊으셨나요? 가입할 때 사용한 이메일을 입력하시면 재설정 링크를 보내드려요 이메일 your@email.com 재설정 링크 받기 카카오로 가입했나요? 카카오로 로그인"
+    },
+    "web": {
+      "outline": {
+        "tag": "div",
+        "children": [
+          {
+            "tag": "div",
+            "sel": "div",
+            "children": [
+              {
+                "tag": "div",
+                "sel": "div > div.wire",
+                "cls": [
+                  "wire"
+                ],
+                "children": [
+                  {
+                    "tag": "div",
+                    "sel": "div > div.wire > div:nth-of-type(1)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2)"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3)"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(2)",
+                        "text": "🔒 nyamnyam.app/login/reset"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div > div.wire > div:nth-of-type(2)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(1)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1)",
+                            "text": "냠냠"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                "text": "ACCOUNT · RECOVERY"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                "text": "비밀번호를잊으셨나요?",
+                                "children": [
+                                  {
+                                    "tag": "br",
+                                    "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > br"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(3)",
+                                "text": "가입에 사용한 이메일로 재설정 링크를 보내드려요. 카카오로 가입했다면 카카오로 로그인하세요."
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(3)",
+                            "text": "NYAMNYAM · 2026"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2)",
+                        "children": [
+                          {
+                            "tag": "span",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > span",
+                            "text": "← 로그인으로"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1)",
+                            "text": "비밀번호 찾기"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2)",
+                            "text": "가입할 때 사용한 이메일을 입력해주세요"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(3)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1)",
+                                "text": "이메일"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2)",
+                                "text": "your@email.com"
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(4)",
+                            "text": "재설정 링크 받기"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(5)",
+                            "text": "카카오로 가입했나요?",
+                            "children": [
+                              {
+                                "tag": "span",
+                                "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(5) > span",
+                                "text": "카카오로 로그인"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "interactive": [
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > span",
+          "name": "← 로그인으로"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(4)",
+          "name": "재설정 링크 받기"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(5) > span",
+          "name": "카카오로 로그인"
+        }
+      ],
+      "a11y": "- text: 🔒 nyamnyam.app/login/reset 냠냠 ACCOUNT · RECOVERY 비밀번호를 잊으셨나요? 가입에 사용한 이메일로 재설정 링크를 보내드려요. 카카오로 가입했다면 카카오로 로그인하세요. NYAMNYAM · 2026 ← 로그인으로 비밀번호 찾기 가입할 때 사용한 이메일을 입력해주세요 이메일 your@email.com 재설정 링크 받기 카카오로 가입했나요? 카카오로 로그인"
+    }
+  }
+}

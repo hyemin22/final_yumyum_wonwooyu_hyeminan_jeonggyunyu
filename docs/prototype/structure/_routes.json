@@ -1,0 +1,578 @@
+[
+  {
+    "id": "auth",
+    "group": "Auth · 진입",
+    "label": "진입 (시작 화면)",
+    "app": "AuthV2",
+    "web": "WebV5",
+    "to": [
+      "authLogin",
+      "authSignup",
+      "home"
+    ]
+  },
+  {
+    "id": "authLogin",
+    "group": "Auth · 진입",
+    "label": "이메일 로그인",
+    "app": "AuthV1",
+    "web": "WebV5",
+    "to": [
+      "home",
+      "authForgot1"
+    ]
+  },
+  {
+    "id": "authForgot1",
+    "group": "Auth · 진입",
+    "label": "└ 비밀번호 찾기 (이메일)",
+    "app": "AuthForgotV1",
+    "web": "WebAuthForgotV1",
+    "to": [
+      "authForgot2",
+      "authLogin"
+    ]
+  },
+  {
+    "id": "authForgot2",
+    "group": "Auth · 진입",
+    "label": "└ 비밀번호 재설정",
+    "app": "AuthForgotV2",
+    "web": "WebAuthResetV1",
+    "to": [
+      "authLogin"
+    ]
+  },
+  {
+    "id": "authSignup",
+    "group": "Auth · 진입",
+    "label": "이메일 가입 STEP1",
+    "app": "AuthV3",
+    "web": "WebSignupStep1V1",
+    "to": [
+      "onboard"
+    ]
+  },
+  {
+    "id": "onboard",
+    "group": "Auth · 진입",
+    "label": "개인정보 STEP1 (닉네임)",
+    "app": "Onboard1",
+    "web": "WebOnboardV1",
+    "to": [
+      "onboard2",
+      "home"
+    ]
+  },
+  {
+    "id": "onboard2",
+    "group": "Auth · 진입",
+    "label": "└ 앱 STEP 2 (신체정보)",
+    "app": "Onboard2",
+    "web": null,
+    "to": [
+      "onboard3"
+    ]
+  },
+  {
+    "id": "onboard3",
+    "group": "Auth · 진입",
+    "label": "└ 앱 STEP 3 (목표)",
+    "app": "Onboard3",
+    "web": null,
+    "to": [
+      "home"
+    ]
+  },
+  {
+    "id": "home",
+    "group": "Main",
+    "label": "홈 · 대시보드 (F5)",
+    "app": "AppF5",
+    "web": "WebF5",
+    "to": [
+      "fabPicker",
+      "capture1",
+      "recommend",
+      "feed",
+      "mypage",
+      "story"
+    ]
+  },
+  {
+    "id": "fabPicker",
+    "group": "Main",
+    "label": "└ FAB 탭 시 선택 시트",
+    "app": "FabPickerV1",
+    "web": null,
+    "to": [
+      "capture1",
+      "story"
+    ]
+  },
+  {
+    "id": "feed",
+    "group": "Main",
+    "label": "레시피",
+    "app": "FeedV1",
+    "web": "WebV2",
+    "to": [
+      "feedSearch",
+      "detail"
+    ]
+  },
+  {
+    "id": "feedSearch",
+    "group": "Main",
+    "label": "└ 검색 (앱+웹)",
+    "app": "FeedSearchV1",
+    "web": "WebSearchV1",
+    "to": [
+      "searchResults",
+      "feed"
+    ]
+  },
+  {
+    "id": "searchResults",
+    "group": "Main",
+    "label": "└ 검색 결과 (목록)",
+    "app": "FeedSearchV3",
+    "web": "WebSearchResultsV1",
+    "to": [
+      "detail",
+      "feedSearch"
+    ]
+  },
+  {
+    "id": "recommend",
+    "group": "Main",
+    "label": "요리 추천",
+    "app": "RecommendV1",
+    "web": "WebV6",
+    "to": [
+      "detail"
+    ]
+  },
+  {
+    "id": "detail",
+    "group": "Main",
+    "label": "영상/레시피 상세",
+    "app": "DetailV1",
+    "web": "WebV3",
+    "to": [
+      "detailChapter",
+      "detailNutrition",
+      "chatbot"
+    ]
+  },
+  {
+    "id": "detailChapter",
+    "group": "Main",
+    "label": "└ 따라 만들기 탭",
+    "app": "DetailChapterV1",
+    "web": "WebDetailChapter",
+    "to": [
+      "detail",
+      "detailNutrition"
+    ]
+  },
+  {
+    "id": "detailNutrition",
+    "group": "Main",
+    "label": "└ 영양 탭",
+    "app": "DetailNutritionV1",
+    "web": "WebDetailNutrition",
+    "to": [
+      "detail",
+      "detailChapter"
+    ]
+  },
+  {
+    "id": "chatbot",
+    "group": "Main",
+    "label": "└ 츄츄츄 챗봇",
+    "app": "ChatbotV1",
+    "web": "ChatbotWebV1",
+    "to": [
+      "detail"
+    ]
+  },
+  {
+    "id": "capture1",
+    "group": "기록 플로우",
+    "label": "STEP 1 식사+사진(1장)",
+    "app": "CaptureV1",
+    "web": "CaptureWebV1",
+    "to": [
+      "capture2",
+      "capture3"
+    ]
+  },
+  {
+    "id": "capture2",
+    "group": "기록 플로우",
+    "label": "STEP 2 갤러리 (앱·1장)",
+    "app": "CaptureV2",
+    "web": null,
+    "to": [
+      "capture3"
+    ]
+  },
+  {
+    "id": "capture3",
+    "group": "기록 플로우",
+    "label": "STEP 3 하단 스낵바",
+    "app": "CaptureV3",
+    "web": "CaptureWebV2",
+    "to": [
+      "photoAnalysis",
+      "home"
+    ]
+  },
+  {
+    "id": "photoAnalysis",
+    "group": "기록 플로우",
+    "label": "사진 분석 결과",
+    "app": "PhotoAnalysisV1",
+    "web": "PhotoAnalysisWebV1",
+    "to": [
+      "photoAnalysisEdit",
+      "home"
+    ]
+  },
+  {
+    "id": "photoAnalysisEdit",
+    "group": "기록 플로우",
+    "label": "└ 분석 결과 수정",
+    "app": "PhotoAnalysisEditV1",
+    "web": "PhotoAnalysisEditWebV1",
+    "to": [
+      "foodAdd",
+      "photoAnalysis"
+    ]
+  },
+  {
+    "id": "foodAdd",
+    "group": "기록 플로우",
+    "label": "└└ 음식 추가 (검색)",
+    "app": "FoodAddV1",
+    "web": "FoodAddWebV1",
+    "to": [
+      "photoAnalysisEdit"
+    ]
+  },
+  {
+    "id": "mypage",
+    "group": "마이",
+    "label": "월간 통계",
+    "app": "MyV1",
+    "web": "WebV4",
+    "to": [
+      "photos",
+      "saved",
+      "myVideos",
+      "storyLib",
+      "settings"
+    ]
+  },
+  {
+    "id": "settings",
+    "group": "마이",
+    "label": "└ 설정",
+    "app": "SettingsV1",
+    "web": "WebSettingsV1",
+    "to": [
+      "setAccount",
+      "setPassword",
+      "setLinked",
+      "setGoal",
+      "setExport",
+      "setTerms",
+      "setPrivacy",
+      "mypage"
+    ]
+  },
+  {
+    "id": "setAccount",
+    "group": "마이",
+    "label": "└└ 설정 · 프로필 편집",
+    "app": "SettingsAccountV1",
+    "web": "WebSettingsAccount",
+    "to": [
+      "settings"
+    ]
+  },
+  {
+    "id": "setPassword",
+    "group": "마이",
+    "label": "└└ 설정 · 비밀번호 변경",
+    "app": "SettingsPasswordV1",
+    "web": "WebSettingsPassword",
+    "to": [
+      "settings"
+    ]
+  },
+  {
+    "id": "setLinked",
+    "group": "마이",
+    "label": "└└ 설정 · 연결된 계정",
+    "app": "SettingsLinkedV1",
+    "web": "WebSettingsLinked",
+    "to": [
+      "settings"
+    ]
+  },
+  {
+    "id": "setGoal",
+    "group": "마이",
+    "label": "└└ 설정 · 목표 다시 설정",
+    "app": "SettingsGoalV1",
+    "web": "WebSettingsGoal",
+    "to": [
+      "settings"
+    ]
+  },
+  {
+    "id": "setExport",
+    "group": "마이",
+    "label": "└└ 설정 · 데이터 내보내기",
+    "app": "SettingsExportV1",
+    "web": "WebSettingsExport",
+    "to": [
+      "settings"
+    ]
+  },
+  {
+    "id": "setTerms",
+    "group": "마이",
+    "label": "└└ 설정 · 이용약관",
+    "app": "SettingsTermsV1",
+    "web": "WebSettingsTerms",
+    "to": [
+      "settings"
+    ]
+  },
+  {
+    "id": "setPrivacy",
+    "group": "마이",
+    "label": "└└ 설정 · 개인정보 처리방침",
+    "app": "SettingsPrivacyV1",
+    "web": "WebSettingsPrivacy",
+    "to": [
+      "settings"
+    ]
+  },
+  {
+    "id": "photos",
+    "group": "마이",
+    "label": "내 사진",
+    "app": "PhotosV1",
+    "web": "WebV9",
+    "to": [
+      "mypage"
+    ]
+  },
+  {
+    "id": "saved",
+    "group": "마이",
+    "label": "저장한 레시피",
+    "app": "SavedV1",
+    "web": "WebV8",
+    "to": [
+      "detail",
+      "mypage"
+    ]
+  },
+  {
+    "id": "myVideos",
+    "group": "마이",
+    "label": "내 영상",
+    "app": "MyVideosV1",
+    "web": "WebMyVideosV1",
+    "to": [
+      "myVideoDetail",
+      "importVideo",
+      "mypage"
+    ]
+  },
+  {
+    "id": "myVideoDetail",
+    "group": "마이",
+    "label": "└ 내 영상 상세 (레시피)",
+    "app": "MyVideoDetailV1",
+    "web": "MyVideoDetailWebV1",
+    "to": [
+      "myVideoDetailChapter",
+      "myVideoDetailNutrition",
+      "importVideo3",
+      "myVideos"
+    ]
+  },
+  {
+    "id": "myVideoDetailChapter",
+    "group": "마이",
+    "label": "└└ 내 영상 · 따라 만들기",
+    "app": "MyVideoDetailChapterV1",
+    "web": "MyVideoDetailWebChapter",
+    "to": [
+      "myVideoDetail",
+      "myVideoDetailNutrition",
+      "importVideo3"
+    ]
+  },
+  {
+    "id": "myVideoDetailNutrition",
+    "group": "마이",
+    "label": "└└ 내 영상 · 영양",
+    "app": "MyVideoDetailNutritionV1",
+    "web": "MyVideoDetailWebNutrition",
+    "to": [
+      "myVideoDetail",
+      "myVideoDetailChapter",
+      "importVideo3"
+    ]
+  },
+  {
+    "id": "importVideo",
+    "group": "마이",
+    "label": "└ 영상 가져오기 (링크 입력)",
+    "app": "UploadV1",
+    "web": "WebImportV1",
+    "to": [
+      "importVideo2"
+    ]
+  },
+  {
+    "id": "importVideo2",
+    "group": "마이",
+    "label": "└ 영상 가져오기 (진행 중)",
+    "app": "UploadV2",
+    "web": "WebImportV2",
+    "to": [
+      "importVideo3",
+      "myVideos"
+    ]
+  },
+  {
+    "id": "importVideo3",
+    "group": "마이",
+    "label": "└ 영상 가져오기 (등록 후 수정)",
+    "app": "UploadV3",
+    "web": "WebImportV3",
+    "to": [
+      "importEditNutrition",
+      "importEditIng",
+      "importEditStep",
+      "myVideos"
+    ]
+  },
+  {
+    "id": "importEditNutrition",
+    "group": "마이",
+    "label": "└└ 칼로리·영양성분 편집 (풀스크린)",
+    "app": "UploadV3CalEdit",
+    "web": null,
+    "to": [
+      "importVideo3"
+    ]
+  },
+  {
+    "id": "importEditIng",
+    "group": "마이",
+    "label": "└└ 재료 편집 (풀스크린)",
+    "app": "UploadV3IngEdit",
+    "web": null,
+    "to": [
+      "importVideo3"
+    ]
+  },
+  {
+    "id": "importEditStep",
+    "group": "마이",
+    "label": "└└ 조리단계 편집 (풀스크린)",
+    "app": "UploadV3StepEdit",
+    "web": null,
+    "to": [
+      "importVideo3"
+    ]
+  },
+  {
+    "id": "storyLib",
+    "group": "마이",
+    "label": "스토리 라이브러리",
+    "app": "StoryLibV1",
+    "web": "WebV10",
+    "to": [
+      "storyLibActions",
+      "story",
+      "mypage"
+    ]
+  },
+  {
+    "id": "storyLibActions",
+    "group": "마이",
+    "label": "└ 스토리 꾹 누름 (액션 메뉴)",
+    "app": "StoryLibV2",
+    "web": null,
+    "to": [
+      "shareSheet",
+      "story",
+      "storyLib"
+    ]
+  },
+  {
+    "id": "shareSheet",
+    "group": "마이",
+    "label": "└ 공유 선택 (카톡/인스타)",
+    "app": "ShareSheetV1",
+    "web": "ShareSheetWebV1",
+    "to": [
+      "storyLib"
+    ]
+  },
+  {
+    "id": "story",
+    "group": "스토리",
+    "label": "스토리 제작 (9:16)",
+    "app": "StoryV1",
+    "web": "WebV7",
+    "to": [
+      "storyShareSheet",
+      "storyPick",
+      "storyDone",
+      "storyLib"
+    ]
+  },
+  {
+    "id": "storyShareSheet",
+    "group": "스토리",
+    "label": "└ 공유 선택 팝업 (앱)",
+    "app": "StoryV1ShareSheet",
+    "web": null,
+    "to": [
+      "story",
+      "storyLib"
+    ]
+  },
+  {
+    "id": "storyPick",
+    "group": "스토리",
+    "label": "└ 앱 사진 선택 (최대3장)",
+    "app": "StoryPhotoPickV1",
+    "web": null,
+    "to": [
+      "story"
+    ]
+  },
+  {
+    "id": "storyDone",
+    "group": "스토리",
+    "label": "└ 완성 스토리 확인 (저장됨)",
+    "app": "StoryDoneV1",
+    "web": "WebStoryDoneV1",
+    "to": [
+      "storyShareSheet",
+      "storyLib"
+    ]
+  }
+]

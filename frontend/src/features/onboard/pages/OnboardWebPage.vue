@@ -129,6 +129,8 @@ async function onSubmit() {
   cancelPreviewTimer()
   formError.value = undefined
   submitting.value = true
+  previewLoading.value = false
+  previewError.value = undefined
   try {
     await submitAll({
       nickname: nickname.value.trim(),

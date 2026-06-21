@@ -1,0 +1,594 @@
+{
+  "id": "onboard",
+  "group": "Auth · 진입",
+  "label": "개인정보 STEP1 (닉네임)",
+  "appWeb": {
+    "app": true,
+    "web": true
+  },
+  "frames": {
+    "app": {
+      "outline": {
+        "tag": "div",
+        "children": [
+          {
+            "tag": "div",
+            "sel": "div.wire",
+            "cls": [
+              "wire"
+            ],
+            "children": [
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(1)",
+                "text": "9:41"
+              },
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(2)",
+                "children": [
+                  {
+                    "tag": "span",
+                    "sel": "div.wire > div:nth-of-type(2) > span",
+                    "text": "●●●"
+                  },
+                  {
+                    "tag": "svg",
+                    "sel": "div.wire > div:nth-of-type(2) > svg",
+                    "children": [
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(1)"
+                      },
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(2)"
+                      },
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(3)"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(3)",
+                "children": [
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(1)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1)"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2)"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(3)"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(2)",
+                    "text": "STEP 1 / 3"
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(3)",
+                    "text": "어떻게 불러드릴까요?"
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(4)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(1)",
+                        "text": "닉네임"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2)",
+                        "text": "냠냠러"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(3)",
+                        "text": "2-10자 · 한글/영문/숫자"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(5)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(5) > div",
+                        "text": "다음 →"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "interactive": [
+        {
+          "kind": "tap",
+          "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(5) > div",
+          "name": "다음 →"
+        }
+      ],
+      "a11y": "- text: 9:41 ●●●\n- img\n- text: STEP 1 / 3 어떻게 불러드릴까요? 닉네임 냠냠러 2-10자 · 한글/영문/숫자 다음 →"
+    },
+    "web": {
+      "outline": {
+        "tag": "div",
+        "children": [
+          {
+            "tag": "div",
+            "sel": "div",
+            "children": [
+              {
+                "tag": "div",
+                "sel": "div > div.wire",
+                "cls": [
+                  "wire"
+                ],
+                "children": [
+                  {
+                    "tag": "div",
+                    "sel": "div > div.wire > div:nth-of-type(1)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2)"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3)"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(2)",
+                        "text": "🔒 nyamnyam.app/onboarding"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div > div.wire > div:nth-of-type(2)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(1)",
+                        "text": "냠냠"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2)"
+                      },
+                      {
+                        "tag": "span",
+                        "sel": "div > div.wire > div:nth-of-type(2) > span",
+                        "text": "로그아웃"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div > div.wire > div.wire-scroll:nth-of-type(3)",
+                    "cls": [
+                      "wire-scroll"
+                    ],
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(1)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(1) > div:nth-of-type(1)",
+                                "children": [
+                                  {
+                                    "tag": "span",
+                                    "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(1) > div:nth-of-type(1) > span:nth-of-type(1)",
+                                    "text": "STEP 2 / 2"
+                                  },
+                                  {
+                                    "tag": "span",
+                                    "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(1) > div:nth-of-type(1) > span:nth-of-type(2)",
+                                    "text": "· 회원가입 거의 끝났어요"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(1) > div:nth-of-type(2)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1)"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2)"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(2)",
+                            "text": "냠냠을 시작하기 전에"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(3)",
+                            "text": "목표 칼로리·탄단지를 자동으로 계산하기 위해 필요해요"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(1)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(1)",
+                                    "text": "닉네임"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(2)",
+                                    "text": "냠냠러"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(3)",
+                                    "text": "2-10자 · 한글/영문/숫자"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(2)"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(3)",
+                                "text": "신체정보 · 목표"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(4)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(4) > div:nth-of-type(1)",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(1)",
+                                        "text": "키"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(2)",
+                                        "children": [
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(2) > span:nth-of-type(1)",
+                                            "text": "172"
+                                          },
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(2) > span:nth-of-type(2)",
+                                            "text": "cm"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(4) > div:nth-of-type(2)",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                        "text": "현재 몸무게"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                        "children": [
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2) > span:nth-of-type(1)",
+                                            "text": "68"
+                                          },
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2) > span:nth-of-type(2)",
+                                            "text": "kg"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(4) > div:nth-of-type(3)",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(4) > div:nth-of-type(3) > div:nth-of-type(1)",
+                                        "text": "목표 체중"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(4) > div:nth-of-type(3) > div:nth-of-type(2)",
+                                        "children": [
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(4) > div:nth-of-type(3) > div:nth-of-type(2) > span:nth-of-type(1)",
+                                            "text": "62"
+                                          },
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(4) > div:nth-of-type(3) > div:nth-of-type(2) > span:nth-of-type(2)",
+                                            "text": "kg"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(5)"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(6)",
+                                "text": "일일 목표 칼로리"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(7)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(7) > div",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(7) > div > div:nth-of-type(1)",
+                                        "text": "1,720"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(7) > div > div:nth-of-type(2)",
+                                        "text": "kcal"
+                                      },
+                                      {
+                                        "tag": "span",
+                                        "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(7) > div > span",
+                                        "text": "✎ 클릭하여 수정"
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(8)",
+                                "children": [
+                                  {
+                                    "tag": "span",
+                                    "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(8) > span:nth-of-type(1)",
+                                    "text": "탄단지 · 그램과 비율 각각 수정"
+                                  },
+                                  {
+                                    "tag": "span",
+                                    "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(8) > span:nth-of-type(2)",
+                                    "text": "추천값으로 리셋"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(9)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(9) > div:nth-of-type(1)",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(9) > div:nth-of-type(1) > div:nth-of-type(1)",
+                                        "text": "탄수화물"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(9) > div:nth-of-type(1) > div:nth-of-type(2)",
+                                        "text": "215",
+                                        "children": [
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(9) > div:nth-of-type(1) > div:nth-of-type(2) > span",
+                                            "text": "g"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(9) > div:nth-of-type(1) > div:nth-of-type(3)",
+                                        "text": "50",
+                                        "children": [
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(9) > div:nth-of-type(1) > div:nth-of-type(3) > span",
+                                            "text": "%"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(9) > div:nth-of-type(2)",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(9) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                        "text": "단백질"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(9) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                        "text": "129",
+                                        "children": [
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(9) > div:nth-of-type(2) > div:nth-of-type(2) > span",
+                                            "text": "g"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(9) > div:nth-of-type(2) > div:nth-of-type(3)",
+                                        "text": "30",
+                                        "children": [
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(9) > div:nth-of-type(2) > div:nth-of-type(3) > span",
+                                            "text": "%"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(9) > div:nth-of-type(3)",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(9) > div:nth-of-type(3) > div:nth-of-type(1)",
+                                        "text": "지방"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(9) > div:nth-of-type(3) > div:nth-of-type(2)",
+                                        "text": "38",
+                                        "children": [
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(9) > div:nth-of-type(3) > div:nth-of-type(2) > span",
+                                            "text": "g"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(9) > div:nth-of-type(3) > div:nth-of-type(3)",
+                                        "text": "20",
+                                        "children": [
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(9) > div:nth-of-type(3) > div:nth-of-type(3) > span",
+                                            "text": "%"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(10)",
+                                "text": "✨ · 하나만 수정해도 나머지가 자동 재계산돼요.",
+                                "children": [
+                                  {
+                                    "tag": "strong",
+                                    "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(10) > strong",
+                                    "text": "그램 ↔ 비율 자동 연동"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(5)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(5) > div:nth-of-type(1)",
+                                "text": "나중에"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(5) > div:nth-of-type(2)",
+                                "text": "시작하기 →"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "interactive": [
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(5) > div:nth-of-type(1)",
+          "name": "나중에"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div.wire-scroll:nth-of-type(3) > div > div:nth-of-type(5) > div:nth-of-type(2)",
+          "name": "시작하기 →"
+        }
+      ],
+      "a11y": "- text: 🔒 nyamnyam.app/onboarding 냠냠 로그아웃 STEP 2 / 2 · 회원가입 거의 끝났어요 냠냠을 시작하기 전에 목표 칼로리·탄단지를 자동으로 계산하기 위해 필요해요 닉네임 냠냠러 2-10자 · 한글/영문/숫자 신체정보 · 목표 키 172 cm 현재 몸무게 68 kg 목표 체중 62 kg 일일 목표 칼로리 1,720 kcal ✎ 클릭하여 수정 탄단지 · 그램과 비율 각각 수정 추천값으로 리셋 탄수화물 215g 50% 단백질 129g 30% 지방 38g 20% ✨\n- strong: 그램 ↔ 비율 자동 연동\n- text: · 하나만 수정해도 나머지가 자동 재계산돼요. 나중에 시작하기 →"
+    }
+  }
+}

@@ -28,6 +28,9 @@ import type { DbUser } from './db'
 
 const BASE = import.meta.env.VITE_API_BASE_URL
 
+/** baseline reset 핸들러가 204를 돌려주는 유일한 mock 토큰 — 그 외 토큰은 INVALID_RESET_TOKEN */
+const VALID_RESET_TOKEN = 'valid-reset-token'
+
 function problemDetail(code: string, detail: string, status = 422) {
   return HttpResponse.json({ code, detail }, { status })
 }
@@ -177,6 +180,26 @@ export const handlers = [
     return HttpResponse.json({ access: 'refreshed-access-token', refresh: 'rotated-refresh-token' })
   }),
 
+  // 비밀번호 찾기 — 이메일 미존재도 204(열거 방지 계약). 변형은 테스트에서 server.use()로 오버라이드
+  http.post(`${BASE}/auth/password/forgot`, async ({ request }) => {
+    const body = (await request.json()) as { email?: string }
+    if (typeof body?.email !== 'string' || body.email.trim().length === 0) {
+      return problemDetail('INVALID_INPUT', 'email은 필수입니다.', 400)
+    }
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  // 비밀번호 재설정 — 알려진 토큰 + new_password 길이≥8이면 204, 그 외엔 INVALID_RESET_TOKEN(400)
+  http.post(`${BASE}/auth/password/reset`, async ({ request }) => {
+    const body = (await request.json()) as { reset_token?: string; new_password?: string }
+    const tokenValid = body?.reset_token === VALID_RESET_TOKEN
+    const passwordValid = typeof body?.new_password === 'string' && body.new_password.length >= 8
+    if (!tokenValid || !passwordValid) {
+      return problemDetail('INVALID_RESET_TOKEN', '재설정 토큰이 유효하지 않습니다.', 400)
+    }
+    return new HttpResponse(null, { status: 204 })
+  }),
+
   http.get(`${BASE}/me`, () => {
     return HttpResponse.json({ ...currentUser })
   }),
@@ -245,6 +268,23 @@ export const handlers = [
   // 실서버(ResponseEntity<Void>)와 동일하게 204 No Content
   http.post(`${BASE}/me/onboarding/complete`, () => {
     currentUser.is_onboarded = true
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  // 로그인 상태 비밀번호 변경 (#15). Bearer 검증은 인터셉터에 위임(다른 보호 핸들러와 동일).
+  http.post(`${BASE}/auth/password/change`, async ({ request }) => {
+    const body = (await request.json()) as {
+      current_password?: unknown
+      new_password?: unknown
+    }
+    // 현재 비번 불일치는 422(401 아님) — 401은 전역 인터셉터가 세션 만료로 보고 refresh/logout을 탄다.
+    if (body.current_password !== currentUser.password) {
+      return problemDetail('INVALID_PASSWORD', '현재 비밀번호가 일치하지 않습니다.', 422)
+    }
+    if (typeof body.new_password !== 'string' || body.new_password.length < 8) {
+      return problemDetail('INVALID_NEW_PASSWORD', '비밀번호는 8자 이상이어야 합니다.', 422)
+    }
+    currentUser.password = body.new_password
     return new HttpResponse(null, { status: 204 })
   }),
 
