@@ -117,6 +117,8 @@ const PUBLIC_AUTH_PATHS = new Set([
   '/auth/email/login',
   '/auth/token/refresh',
   '/auth/kakao',
+  '/auth/password/forgot',
+  '/auth/password/reset',
 ])
 
 /** 동시 401 N건이 refresh를 1회만 발생시키도록 모듈 레벨에서 공유하는 promise */
@@ -158,6 +160,8 @@ function refreshAccessToken(): Promise<string> {
   return refreshInFlight
 }
 
+// 자동(401) 로그아웃은 서버 refresh가 이미 무효/소비 상태이므로 postLogout을 호출하지 않는다 —
+// 서버 폐기는 사용자-주도 로그아웃(SettingsHubPage.onLogout)에서만 수행한다.
 async function logoutToIntro(): Promise<void> {
   try {
     const [{ useAuthStore }, { default: router }] = await Promise.all([

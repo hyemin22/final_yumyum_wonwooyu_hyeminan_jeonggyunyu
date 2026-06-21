@@ -1,0 +1,1219 @@
+{
+  "id": "settings",
+  "group": "마이",
+  "label": "└ 설정",
+  "appWeb": {
+    "app": true,
+    "web": true
+  },
+  "frames": {
+    "app": {
+      "outline": {
+        "tag": "div",
+        "children": [
+          {
+            "tag": "div",
+            "sel": "div.wire",
+            "cls": [
+              "wire"
+            ],
+            "children": [
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(1)",
+                "text": "9:41"
+              },
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(2)",
+                "children": [
+                  {
+                    "tag": "span",
+                    "sel": "div.wire > div:nth-of-type(2) > span",
+                    "text": "●●●"
+                  },
+                  {
+                    "tag": "svg",
+                    "sel": "div.wire > div:nth-of-type(2) > svg",
+                    "children": [
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(1)"
+                      },
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(2)"
+                      },
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(3)"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "sel": "div.wire > div.wire-scroll:nth-of-type(3)",
+                "cls": [
+                  "wire-scroll"
+                ],
+                "children": [
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(1)",
+                    "children": [
+                      {
+                        "tag": "span",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(1) > span",
+                        "text": "←"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(1) > div",
+                        "text": "설정"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > div",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > div > div:nth-of-type(1)"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > div > div:nth-of-type(2)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > div > div:nth-of-type(2) > div:nth-of-type(1)",
+                                "text": "냠냠러"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > div > div:nth-of-type(2) > div:nth-of-type(2)",
+                                "text": "nyamnyam@email.com"
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "span",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > div > span",
+                            "children": [
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > div > span > span",
+                                "text": "편집"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(1)",
+                        "text": "계정"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(2)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(2) > div",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(2) > div > div",
+                                "text": "👤"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(2) > div > span:nth-of-type(1)",
+                                "text": "프로필 편집"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(2) > div > span:nth-of-type(2)",
+                                "text": "›"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(3)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(3) > div",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(3) > div > div",
+                                "text": "🔒"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(3) > div > span:nth-of-type(1)",
+                                "text": "비밀번호 변경"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(3) > div > span:nth-of-type(2)",
+                                "text": "›"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(4)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(4) > div",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(4) > div > div",
+                                "text": "🔗"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(4) > div > span:nth-of-type(1)",
+                                "text": "연결된 계정"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(4) > div > span:nth-of-type(2)",
+                                "text": "카카오"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(4) > div > span:nth-of-type(3)",
+                                "text": "›"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(5)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(5) > div",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(5) > div > div",
+                                "text": "🎯"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(5) > div > span:nth-of-type(1)",
+                                "text": "목표 다시 설정"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(5) > div > span:nth-of-type(2)",
+                                "text": "-3kg"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(5) > div > span:nth-of-type(3)",
+                                "text": "›"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(1)",
+                        "text": "알림"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1)",
+                            "text": "🔔"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2) > div",
+                                "text": "식사 시간 리마인더"
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(3)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(3) > div"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(3)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(3) > div:nth-of-type(1)",
+                            "text": "📊"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(3) > div:nth-of-type(2)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(3) > div:nth-of-type(2) > div",
+                                "text": "주간 리포트"
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(3) > div:nth-of-type(3)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(3) > div:nth-of-type(3) > div"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(1)",
+                        "text": "데이터 · 개인정보"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div > div",
+                                "text": "🔐"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div > span:nth-of-type(1)",
+                                "text": "공개 범위"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div > span:nth-of-type(2)",
+                                "text": "친구만"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(2) > div > span:nth-of-type(3)",
+                                "text": "›"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(3)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(3) > div",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(3) > div > div",
+                                "text": "⬇"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(3) > div > span:nth-of-type(1)",
+                                "text": "내 데이터 내보내기"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(3) > div > span:nth-of-type(2)",
+                                "text": "›"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(4)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(4) > div",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(4) > div > div",
+                                "text": "🗑"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(4) > div > span:nth-of-type(1)",
+                                "text": "기록 삭제"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(4) > div > span:nth-of-type(2)",
+                                "text": "›"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(6)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(6) > div:nth-of-type(1)",
+                        "text": "앱 정보"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(6) > div:nth-of-type(2)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(6) > div:nth-of-type(2) > div",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(6) > div:nth-of-type(2) > div > div",
+                                "text": "ℹ"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(6) > div:nth-of-type(2) > div > span:nth-of-type(1)",
+                                "text": "버전"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(6) > div:nth-of-type(2) > div > span:nth-of-type(2)",
+                                "text": "v1.0.2"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(6) > div:nth-of-type(2) > div > span:nth-of-type(3)",
+                                "text": "›"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(6) > div:nth-of-type(3)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(6) > div:nth-of-type(3) > div",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(6) > div:nth-of-type(3) > div > div",
+                                "text": "📄"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(6) > div:nth-of-type(3) > div > span:nth-of-type(1)",
+                                "text": "이용약관"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(6) > div:nth-of-type(3) > div > span:nth-of-type(2)",
+                                "text": "›"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(6) > div:nth-of-type(4)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(6) > div:nth-of-type(4) > div",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(6) > div:nth-of-type(4) > div > div",
+                                "text": "🛡"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(6) > div:nth-of-type(4) > div > span:nth-of-type(1)",
+                                "text": "개인정보 처리방침"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(6) > div:nth-of-type(4) > div > span:nth-of-type(2)",
+                                "text": "›"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(7)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(7) > div:nth-of-type(1)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(7) > div:nth-of-type(1) > div",
+                            "children": [
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(7) > div:nth-of-type(1) > div > span:nth-of-type(1)",
+                                "text": "로그아웃"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(7) > div:nth-of-type(1) > div > span:nth-of-type(2)",
+                                "text": "›"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(7) > div:nth-of-type(2)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(7) > div:nth-of-type(2) > div",
+                            "children": [
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(7) > div:nth-of-type(2) > div > span:nth-of-type(1)",
+                                "text": "회원 탈퇴"
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(7) > div:nth-of-type(2) > div > span:nth-of-type(2)",
+                                "text": "›"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(8)"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "interactive": [
+        {
+          "kind": "tap",
+          "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(1) > span",
+          "name": "←"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(2) > div > span",
+          "name": "편집"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(2)",
+          "name": "👤 프로필 편집 ›"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(3)",
+          "name": "🔒 비밀번호 변경 ›"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(4)",
+          "name": "🔗 연결된 계정 카카오 ›"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(3) > div:nth-of-type(5)",
+          "name": "🎯 목표 다시 설정 -3kg ›"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(3)",
+          "name": "⬇ 내 데이터 내보내기 ›"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(4)",
+          "name": "🗑 기록 삭제 ›"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(6) > div:nth-of-type(3)",
+          "name": "📄 이용약관 ›"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(6) > div:nth-of-type(4)",
+          "name": "🛡 개인정보 처리방침 ›"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(7) > div:nth-of-type(1)",
+          "name": "로그아웃 ›"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div.wire-scroll:nth-of-type(3) > div:nth-of-type(7) > div:nth-of-type(2)",
+          "name": "회원 탈퇴 ›"
+        }
+      ],
+      "a11y": "- text: 9:41 ●●●\n- img\n- text: ← 설정 냠냠러 nyamnyam@email.com 편집 계정 👤 프로필 편집 › 🔒 비밀번호 변경 › 🔗 연결된 계정 카카오 › 🎯 목표 다시 설정 -3kg › 알림 🔔 식사 시간 리마인더 📊 주간 리포트 데이터 · 개인정보 🔐 공개 범위 친구만 › ⬇ 내 데이터 내보내기 › 🗑 기록 삭제 › 앱 정보 ℹ 버전 v1.0.2 › 📄 이용약관 › 🛡 개인정보 처리방침 › 로그아웃 › 회원 탈퇴 ›"
+    },
+    "web": {
+      "outline": {
+        "tag": "div",
+        "children": [
+          {
+            "tag": "div",
+            "sel": "div",
+            "children": [
+              {
+                "tag": "div",
+                "sel": "div > div.wire",
+                "cls": [
+                  "wire"
+                ],
+                "children": [
+                  {
+                    "tag": "div",
+                    "sel": "div > div.wire > div:nth-of-type(1)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2)"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3)"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(2)",
+                        "text": "🔒 nyamnyam.app/me/settings"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div > div.wire > div:nth-of-type(2)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(1)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(1) > div",
+                            "text": "n"
+                          },
+                          {
+                            "tag": "span",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(1) > span",
+                            "text": "nyamnyam"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2)",
+                        "children": [
+                          {
+                            "tag": "span",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > span:nth-of-type(1)",
+                            "text": "홈"
+                          },
+                          {
+                            "tag": "span",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > span:nth-of-type(2)",
+                            "text": "레시피"
+                          },
+                          {
+                            "tag": "span",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > span:nth-of-type(3)",
+                            "text": "추천"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(3)"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(4)",
+                        "children": [
+                          {
+                            "tag": "span",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(4) > span:nth-of-type(1)",
+                            "text": "🔍"
+                          },
+                          {
+                            "tag": "span",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(4) > span:nth-of-type(2)",
+                            "text": "레시피 검색"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "sel": "div > div.wire > div:nth-of-type(2) > span:nth-of-type(1)",
+                        "text": "＋ 끼니 기록"
+                      },
+                      {
+                        "tag": "span",
+                        "sel": "div > div.wire > div:nth-of-type(2) > span:nth-of-type(2)",
+                        "text": "＋ 레시피 영상"
+                      },
+                      {
+                        "tag": "span",
+                        "sel": "div > div.wire > div:nth-of-type(2) > span:nth-of-type(3)",
+                        "text": "✨ 스토리 만들기"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(5)"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div > div.wire > div:nth-of-type(3)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll",
+                        "cls": [
+                          "wire-scroll"
+                        ],
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(1)",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2)",
+                                        "text": "냠냠러"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3)",
+                                        "text": "@nyamnyam_lover"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(4)",
+                                        "text": "🔥 32일 연속 기록"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(5)",
+                                        "text": "프로필 편집"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2)",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                        "children": [
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > span",
+                                            "text": "통계"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                        "children": [
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > span:nth-of-type(1)",
+                                            "text": "내 사진"
+                                          },
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > span:nth-of-type(2)",
+                                            "text": "96"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(3)",
+                                        "children": [
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(3) > span:nth-of-type(1)",
+                                            "text": "저장"
+                                          },
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(3) > span:nth-of-type(2)",
+                                            "text": "46"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(4)",
+                                        "children": [
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(4) > span:nth-of-type(1)",
+                                            "text": "내 영상"
+                                          },
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(4) > span:nth-of-type(2)",
+                                            "text": "12"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(5)",
+                                        "children": [
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(5) > span:nth-of-type(1)",
+                                            "text": "스토리"
+                                          },
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(5) > span:nth-of-type(2)",
+                                            "text": "24"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(3)",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(3) > div",
+                                        "children": [
+                                          {
+                                            "tag": "span",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(3) > div > span",
+                                            "text": "설정"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(1)",
+                                    "text": "마이 › 설정"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(2)",
+                                    "text": "설정"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3)",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1)",
+                                        "children": [
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1)",
+                                            "children": [
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)",
+                                                "text": "계정"
+                                              },
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2)"
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2)",
+                                            "children": [
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                                "text": "데이터 · 개인정보"
+                                              },
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2)"
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2)",
+                                        "children": [
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                            "children": [
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1)",
+                                                "text": "알림"
+                                              },
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2)"
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                            "children": [
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                                "text": "화면"
+                                              },
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2)"
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(3)",
+                                            "children": [
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1)",
+                                                "text": "앱 정보"
+                                              },
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2)"
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(4)",
+                                            "children": [
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(4) > div:nth-of-type(1)",
+                                                "text": "계정 관리"
+                                              },
+                                              {
+                                                "tag": "div",
+                                                "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(4) > div:nth-of-type(2)"
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "interactive": [
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(1)",
+          "name": "n nyamnyam"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > span:nth-of-type(1)",
+          "name": "홈"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > span:nth-of-type(2)",
+          "name": "레시피"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > span:nth-of-type(3)",
+          "name": "추천"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(4)",
+          "name": "🔍 레시피 검색"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > span:nth-of-type(1)",
+          "name": "＋ 끼니 기록"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > span:nth-of-type(2)",
+          "name": "＋ 레시피 영상"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > span:nth-of-type(3)",
+          "name": "✨ 스토리 만들기"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(5)",
+          "name": ""
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(5)",
+          "name": "프로필 편집"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1)",
+          "name": "통계"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2)",
+          "name": "내 사진 96"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(3)",
+          "name": "저장 46"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(4)",
+          "name": "내 영상 12"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(5)",
+          "name": "스토리 24"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(1) > div:nth-of-type(3) > div",
+          "name": "설정"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1)",
+          "name": "프로필 편집 ›"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2)",
+          "name": "비밀번호 변경 ›"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(3)",
+          "name": "연결된 계정 카카오 ›"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(4)",
+          "name": "목표 다시 설정 -3kg ›"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > div > div:nth-of-type(1)",
+          "name": "전체"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > div > div:nth-of-type(2)",
+          "name": "친구만"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > div > div:nth-of-type(3)",
+          "name": "비공개"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2)",
+          "name": "내 데이터 내보내기 ›"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(3)",
+          "name": "기록 삭제 ›"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2)",
+          "name": ""
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2)",
+          "name": ""
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div > div:nth-of-type(2)",
+          "name": ""
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2)",
+          "name": "이용약관 ›"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(3)",
+          "name": "개인정보 처리방침 ›"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1)",
+          "name": "로그아웃 ›"
+        },
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(3) > div.wire-scroll > div > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2)",
+          "name": "회원 탈퇴 ›"
+        }
+      ],
+      "a11y": "- text: 🔒 nyamnyam.app/me/settings n nyamnyam 홈 레시피 추천 🔍 레시피 검색 ＋ 끼니 기록 ＋ 레시피 영상 ✨ 스토리 만들기 냠냠러 @nyamnyam_lover 🔥 32일 연속 기록 프로필 편집 통계 내 사진 96 저장 46 내 영상 12 스토리 24 설정 마이 › 설정 설정 계정 프로필 편집 › 비밀번호 변경 › 연결된 계정 카카오 › 목표 다시 설정 -3kg › 데이터 · 개인정보 공개 범위 전체 친구만 비공개 내 데이터 내보내기 › 기록 삭제 › 알림 식사 시간 리마인더 아침·점심·저녁 식사 시간에 알림 주간 리포트 매주 일요일 한 주 요약 화면 다크 모드 앱 정보 버전 v1.0.2 이용약관 › 개인정보 처리방침 › 계정 관리 로그아웃 › 회원 탈퇴 ›"
+    }
+  }
+}

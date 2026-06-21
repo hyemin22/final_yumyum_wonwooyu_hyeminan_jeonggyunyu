@@ -32,9 +32,7 @@ defineOptions({ inheritAttrs: false })
 const uid = useId()
 const helperId = computed(() => (props.helper ? `${uid}-helper` : undefined))
 const errorId = computed(() => (props.error ? `${uid}-error` : undefined))
-const describedby = computed(() =>
-  [errorId.value, helperId.value].filter(Boolean).join(' ') || undefined,
-)
+const describedby = computed(() => errorId.value ?? helperId.value)
 
 const sizeClass: Record<Size, string> = {
   md: 'h-11 px-3 text-[length:var(--font-size-body)]',
@@ -83,8 +81,9 @@ const sizeClass: Record<Size, string> = {
       {{ error }}
     </p>
     <p
-      v-else-if="helper"
+      v-if="helper"
       :id="helperId"
+      :hidden="Boolean(error)"
       class="text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
     >
       {{ helper }}

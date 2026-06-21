@@ -56,6 +56,12 @@ export const useMeStore = defineStore('me', () => {
     _applyMe(data)
   }
 
+  // POST /me/avatar 응답(presigned url)을 그대로 store에 반영 — 별도 GET /me 재수화 불필요.
+  async function uploadAvatar(file: File) {
+    const res = await meService.postAvatar(file)
+    avatarUrl.value = res.url
+  }
+
   async function updateBody(body: PatchBodyBody) {
     const data = await meService.patchBody(body)
     _applyMe(data)
@@ -101,6 +107,7 @@ export const useMeStore = defineStore('me', () => {
     hydrated,
     hydrate,
     updateProfile,
+    uploadAvatar,
     updateBody,
     updateGoal,
     completeOnboarding,

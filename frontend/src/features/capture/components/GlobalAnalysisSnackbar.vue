@@ -4,8 +4,8 @@
  * App.vue에 상주 마운트되어 라우트 전환을 가로질러 분석 진행을 보여준다(제품 요구: "진행 중 가시화").
  * STEP1이 POST /meals를 끝내고 store.enqueue({id,status})하면 폴링만 이어받는다(useAsyncJob.resume).
  */
-import { watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, watch } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useCaptureStore } from '../store'
 import { captureApi } from '../api'
@@ -14,8 +14,14 @@ import { useAsyncJob } from '@/shared/composables/useAsyncJob'
 const props = withDefaults(defineProps<{ intervalMs?: number }>(), { intervalMs: 1500 })
 
 const router = useRouter()
+const route = useRoute()
 const store = useCaptureStore()
 const { pending } = storeToRefs(store)
+
+// 탭 라우트(home/feed/mypage)에선 상주 탭바(z-tabbar=40, bottom-0)가 깔려 있어,
+// 스낵바를 탭바 footprint(높이+safe-area)만큼 띄워 탭 탭을 가리지 않게 한다.
+// 탭바가 이미 safe-area 를 소비하므로, 띄울 땐 스낵바 자체 bottom padding 은 1rem 으로 환원(이중 계산 방지).
+const overTabbar = computed(() => Boolean(route.meta.tab))
 
 // capture는 페이지에서 POST를 끝내고 폴링만 이어받으므로 resume만 사용한다(postFn은 계약상 전달).
 const { state, id, reason, resume, stop, reset } = useAsyncJob(
@@ -46,6 +52,7 @@ const failureText: Record<string, string> = {
 function openResult() {
   if (id.value == null) return
   router.push(`/meals/${id.value}`)
+  reset()
 }
 </script>
 
@@ -53,7 +60,12 @@ function openResult() {
   <Transition name="snackbar-fade">
     <div
       v-if="state !== 'idle'"
-      class="fixed inset-x-0 bottom-0 z-50 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2"
+      class="fixed inset-x-0 z-[var(--z-snackbar)] px-4 pt-2"
+      :class="
+        overTabbar
+          ? 'bottom-[calc(var(--tabbar-height)+max(var(--safe-area-bottom),8px))] pb-4'
+          : 'bottom-0 pb-[max(1rem,env(safe-area-inset-bottom))]'
+      "
     >
       <div
         class="mx-auto flex max-w-screen-md items-center gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-bg-surface)] px-4 py-3 shadow-[var(--shadow-brand)]"

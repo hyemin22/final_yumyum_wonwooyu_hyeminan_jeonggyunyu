@@ -31,8 +31,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -102,8 +104,21 @@ public class MealService {
     public List<MealSummaryResponse> getMeals(Long userId, LocalDate date) {
         LocalDateTime start = date.atStartOfDay();
         LocalDateTime end = start.plusDays(1);
-        return mealEntryMapper.findByUserAndDateRange(userId, start, end).stream()
-                .map(entry -> new MealSummaryResponse(entry, resolvePhotoUrl(entry)))
+        List<MealEntry> entries = mealEntryMapper.findByUserAndDateRange(userId, start, end);
+        if (entries.isEmpty()) {
+            return List.of();
+        }
+        List<Long> mealIds = entries.stream().map(MealEntry::getId).toList();
+        Map<Long, List<String>> namesByMeal = mealFoodItemMapper.findNamesByMealEntryIds(mealIds)
+                .stream()
+                .collect(Collectors.groupingBy(
+                        row -> row.mealEntryId(),
+                        Collectors.mapping(row -> row.name(), Collectors.toList())));
+        return entries.stream()
+                .map(entry -> new MealSummaryResponse(
+                        entry,
+                        resolvePhotoUrl(entry),
+                        namesByMeal.getOrDefault(entry.getId(), List.of())))
                 .toList();
     }
 
@@ -141,10 +156,12 @@ public class MealService {
                 deletedUserId, deletedDate);
 
         String photoKey = entry.getPhotoUrl();
-        if (photoKey == null) {
-            return;
-        }
-        // DB 삭제가 롤백되면 사진은 남겨야 하므로 커밋된 경우에만 S3에서 삭제.
+        // AI 분석 원본 응답(raw)도 사진과 같은 키 규칙(GmsMealAnalyzer)으로 저장되므로 같이 정리한다.
+        // 분석 중인 끼니를 삭제하면 비동기 분석이 삭제 이후 raw를 다시 쓰는 레이스가 남지만,
+        // meal_entry row가 이미 없어 해당 raw는 고아 객체로만 남고 데이터 정합성에는 영향이 없다.
+        String rawResponseKey = "meals/ai-raw/" + mealId + ".json";
+
+        // DB 삭제가 롤백되면 S3 자원은 남겨야 하므로 커밋된 경우에만 삭제.
         // 이미 DB 삭제는 끝난 뒤이므로, S3 삭제 실패가 API 응답을 500으로 만들지 않도록 로그만 남김
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
@@ -153,19 +170,25 @@ public class MealService {
                     if (status != TransactionSynchronization.STATUS_COMMITTED) {
                         return;
                     }
-                    deletePhotoQuietly(photoKey);
+                    deleteStorageQuietly(rawResponseKey);
+                    if (photoKey != null) {
+                        deleteStorageQuietly(photoKey);
+                    }
                 }
             });
         } else {
-            deletePhotoQuietly(photoKey);
+            deleteStorageQuietly(rawResponseKey);
+            if (photoKey != null) {
+                deleteStorageQuietly(photoKey);
+            }
         }
     }
 
-    private void deletePhotoQuietly(String photoKey) {
+    private void deleteStorageQuietly(String key) {
         try {
-            photoStorage.delete(photoKey);
+            photoStorage.delete(key);
         } catch (RuntimeException e) {
-            log.error("끼니 삭제 후 S3 사진 삭제 실패 (정리 필요): photoKey={}", photoKey, e);
+            log.error("끼니 삭제 후 S3 자원 삭제 실패 (정리 필요): key={}", key, e);
         }
     }
 
@@ -253,14 +276,14 @@ public class MealService {
         mealEntryMapper.updateFields(entry);
     }
 
-    // 식사 변경 날짜의 일간·주간·월간 통계를 다시 계산한다.
+    // Recalculates statistics for the meal's eaten date after item changes.
     private void recalculateStatistics(MealEntry entry) {
         summaryAggregationService.recalculateForDate(
                 entry.getUserId(),
                 entry.getEatenAt().toLocalDate());
     }
 
-    // 사용자 요청으로 오늘이 아닌 식사를 등록하거나 변경하지 못하도록 검사한다.
+    // Verifies that the meal date is today in the service timezone before mutation.
     private void validateCurrentDate(LocalDateTime eatenAt) {
         LocalDate today = LocalDate.now(SEOUL_ZONE);
         if (!eatenAt.toLocalDate().equals(today)) {

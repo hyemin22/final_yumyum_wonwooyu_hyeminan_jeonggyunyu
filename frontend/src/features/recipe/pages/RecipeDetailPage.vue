@@ -4,11 +4,12 @@
  *
  * 명세(main.md#detail): 영상 플레이어 + 탭 3종(레시피·따라 만들기·영양) + 저장 토글.
  * 탭은 동일 화면 내 서브 탭(flowchart) — 라우트가 아닌 로컬 상태(B2-3 가이드).
- * 챕터는 탭 첫 진입 시 lazy 로드. 챗봇 진입은 chatbot 페이지 PR에서 추가.
+ * 챕터는 탭 첫 진입 시 lazy 로드. 챗봇 진입은 우하단 FAB → /recipes/:id/chat.
  */
-import { onMounted, ref, watch, computed } from 'vue'
+import { ref, watch, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { Button } from '@/shared/design-system'
+import { Button, Fab } from '@/shared/design-system'
+import { useAppHeader } from '@/shared/composables/useAppHeader'
 import { isApiError } from '@/shared/services/http'
 import { recipeService, type RecipeChapter, type RecipeDetail } from '../api'
 import { extractYoutubeId, embedUrl } from '../youtube'
@@ -19,13 +20,19 @@ import DetailNutritionTab from './detail/DetailNutritionTab.vue'
 const props = defineProps<{ id: string }>()
 
 const router = useRouter()
+const appHeader = useAppHeader()
 
 const numericId = computed(() => (/^\d+$/.test(props.id) ? Number(props.id) : null))
 
 const detail = ref<RecipeDetail | null>(null)
 const loadState = ref<'loading' | 'ready' | 'notfound' | 'error'>('loading')
 
+// /recipes/:id 는 같은 컴포넌트를 재사용한다 — param 변경 시 재마운트되지 않으므로
+// 늦게 도착한 이전 id 응답이 새 id 상태를 덮지 않도록 seq 가드(useCursorList 패턴).
+let seq = 0
+
 async function load() {
+  const mySeq = ++seq
   // 비숫자 id는 API 호출 없이 차단
   if (numericId.value === null) {
     loadState.value = 'notfound'
@@ -33,14 +40,22 @@ async function load() {
   }
   loadState.value = 'loading'
   try {
-    detail.value = await recipeService.getRecipeDetail(numericId.value)
+    const d = await recipeService.getRecipeDetail(numericId.value)
+    if (mySeq !== seq) return
+    detail.value = d
     loadState.value = 'ready'
   } catch (e: unknown) {
+    if (mySeq !== seq) return
     loadState.value = isApiError(e) && e.status === 404 ? 'notfound' : 'error'
   }
 }
 
-onMounted(load)
+// 셸 헤더 동적 제목 = fetch된 레시피 제목. fetch 후(async) 세팅이라
+// AppLayout 의 라우트 변경 reset 이후에 적용된다(동기 set 은 reset 에 덮일 수 있음).
+watch(
+  () => detail.value?.title,
+  (t) => appHeader.setTitle(t ?? null),
+)
 
 // ── 플레이어 ──────────────────────────────────────────────────────────────────
 const videoId = computed(() =>
@@ -66,10 +81,14 @@ const chaptersError = ref(false)
 
 watch(tab, async (value) => {
   if (value !== 'chapter' || chapters.value !== null || numericId.value === null) return
+  const reqId = numericId.value // fetch 중 param 변경 시 이전 id 챕터가 새 화면에 남지 않게 캡처
   chaptersError.value = false // 탭 재진입 재시도 — 이전 실패 상태가 성공 응답을 가리지 않게 초기화
   try {
-    chapters.value = (await recipeService.getChapters(numericId.value)).items
+    const items = (await recipeService.getChapters(reqId)).items
+    if (reqId !== numericId.value) return
+    chapters.value = items
   } catch {
+    if (reqId !== numericId.value) return
     chaptersError.value = true
   }
 })
@@ -79,43 +98,47 @@ const saving = ref(false)
 
 async function toggleSave() {
   if (!detail.value || saving.value || numericId.value === null) return
+  const targetId = numericId.value // 응답 적용 전 같은 레시피인지 검증 — param 변경 race 차단
   saving.value = true
   try {
     const res = detail.value.is_saved
-      ? await recipeService.deleteSave(numericId.value)
-      : await recipeService.postSave(numericId.value)
+      ? await recipeService.deleteSave(targetId)
+      : await recipeService.postSave(targetId)
+    if (detail.value?.id !== targetId) return // 이동 후 늦게 도착한 응답이 새 레시피를 덮지 않게
     detail.value.is_saved = res.is_saved
     detail.value.save_count = res.save_count
   } catch {
     // 실패 시 기존 상태 유지 — 다음 클릭으로 재시도
   } finally {
-    saving.value = false
+    if (numericId.value === targetId) saving.value = false // 이동했으면 새 레시피 saving 을 건드리지 않음
   }
 }
+
+// raw param(props.id) 변경마다 per-recipe 상태를 초기화 후 재로드. immediate 로 초기 진입(onMounted 대체)도 커버.
+// numericId 가 아닌 raw param 을 감시 — '9'→'09' 처럼 숫자는 같아도 라우트가 바뀌면
+// AppLayout 이 헤더를 reset 하므로(fullPath 감시), 재로드로 title 을 다시 세팅해야 한다.
+// 모든 reset 대상 ref·함수가 선언된 이후에 등록해야 immediate 콜백이 TDZ 에 걸리지 않는다.
+watch(
+  () => props.id,
+  () => {
+    detail.value = null
+    loadState.value = 'loading'
+    chapters.value = null
+    chaptersError.value = false
+    tab.value = 'recipe'
+    startSec.value = 0
+    saving.value = false // 이전 레시피 저장 요청이 새 레시피 버튼을 막지 않게 초기화
+    load()
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
-  <div class="flex min-h-dvh flex-col bg-[var(--color-bg)]">
-    <header
-      class="sticky top-0 z-10 flex items-center gap-2 border-b border-[var(--color-border)] bg-[var(--color-bg-surface)] px-3 py-2"
-    >
-      <button
-        type="button"
-        aria-label="뒤로 가기"
-        class="grid size-9 place-items-center rounded-full text-[color:var(--color-text-soft)]"
-        @click="router.back()"
-      >
-        <span aria-hidden="true">←</span>
-      </button>
-      <p class="line-clamp-1 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text)]">
-        {{ detail?.title ?? '레시피 상세' }}
-      </p>
-    </header>
-
-    <main
-      aria-live="polite"
-      class="w-full flex-1 pb-12 md:mx-auto md:max-w-screen-md"
-    >
+  <main
+    aria-live="polite"
+    class="w-full bg-[var(--color-bg)] pb-[calc(7rem+env(safe-area-inset-bottom))] md:mx-auto md:max-w-screen-md md:pb-24"
+  >
       <div v-if="loadState === 'loading'" class="mt-16 text-center text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
         불러오는 중…
       </div>
@@ -229,7 +252,22 @@ async function toggleSave() {
           />
           <DetailNutritionTab v-else :nutrition="detail.nutrition" />
         </div>
+
+        <!-- 챗봇 진입: 콘텐츠 위에 떠 있는 우하단 FAB → /recipes/:id/chat.
+             GlobalAnalysisSnackbar 와 동일하게 full-width fixed + max-w-screen-md 정렬로
+             데스크톱(중앙 정렬 본문)에서도 본문 우측 가장자리에 맞춘다. -->
+        <div class="fixed inset-x-0 bottom-0 z-50 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <div class="mx-auto flex max-w-screen-md justify-end">
+            <Fab
+              variant="brand"
+              size="lg"
+              :ariaLabel="'레시피 챗봇 열기'"
+              @click="router.push({ name: 'recipe-chat', params: { id } })"
+            >
+              💬
+            </Fab>
+          </div>
+        </div>
       </template>
-    </main>
-  </div>
+  </main>
 </template>

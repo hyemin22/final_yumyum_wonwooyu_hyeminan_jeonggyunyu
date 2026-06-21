@@ -364,11 +364,44 @@ class AuthServiceTest {
     }
 
     // ─── logout ────────────────────────────────────────────────────────────
+    // bearer 불요 — refresh 토큰 자체(서명 검증 JWT)로 본인 확인 후 폐기한다.
 
     @Test
     void logout_성공() {
-        authService.logout(1L, "some-refresh-token");
+        when(jwtProvider.getClaims("some-refresh-token")).thenReturn(claims);
+        when(claims.get("type", String.class)).thenReturn("refresh");
+        when(claims.getSubject()).thenReturn("1");
+
+        authService.logout("some-refresh-token");
+
         verify(refreshTokenMapper).deleteByTokenAndUserId(hash("some-refresh-token"), 1L);
+    }
+
+    // 서명 검증 실패(위조·깨진 JWT) → INVALID_TOKEN, 폐기 시도 안 함
+    @Test
+    void logout_유효하지않은JWT_INVALID_TOKEN() {
+        when(jwtProvider.getClaims("garbage")).thenThrow(new JwtException("invalid"));
+
+        assertThatThrownBy(() -> authService.logout("garbage"))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.INVALID_TOKEN);
+
+        verify(refreshTokenMapper, never()).deleteByTokenAndUserId(any(), any());
+    }
+
+    // access 토큰을 refresh 자리에 잘못 넣어 보낸 경우 → INVALID_TOKEN, 폐기 시도 안 함
+    @Test
+    void logout_access토큰을refresh자리에보냄_INVALID_TOKEN() {
+        when(jwtProvider.getClaims("access-token")).thenReturn(claims);
+        when(claims.get("type", String.class)).thenReturn("access");
+
+        assertThatThrownBy(() -> authService.logout("access-token"))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.INVALID_TOKEN);
+
+        verify(refreshTokenMapper, never()).deleteByTokenAndUserId(any(), any());
     }
 
     // ─── 헬퍼 ──────────────────────────────────────────────────────────────

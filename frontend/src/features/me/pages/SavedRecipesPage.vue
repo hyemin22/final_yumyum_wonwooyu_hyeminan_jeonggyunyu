@@ -59,24 +59,7 @@ useIntersectionObserver(sentinel, (entries) => {
 </script>
 
 <template>
-  <div class="flex min-h-dvh flex-col bg-[var(--color-bg)]">
-    <header
-      class="sticky top-0 z-10 flex items-center gap-2 border-b border-[var(--color-border)] bg-[var(--color-bg-surface)] px-3 py-2"
-    >
-      <button
-        type="button"
-        aria-label="뒤로 가기"
-        class="grid size-9 place-items-center rounded-full text-[color:var(--color-text-soft)]"
-        @click="router.back()"
-      >
-        <span aria-hidden="true">←</span>
-      </button>
-      <p class="text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text)]">
-        저장한 레시피
-      </p>
-    </header>
-
-    <main class="w-full flex-1 px-5 pt-4 pb-12 md:mx-auto md:max-w-screen-xl md:px-8">
+  <main class="w-full bg-[var(--color-bg)] px-5 pt-4 md:mx-auto md:max-w-screen-xl md:px-8">
       <div class="flex">
         <select
           aria-label="정렬"
@@ -136,6 +119,5 @@ useIntersectionObserver(sentinel, (entries) => {
       >
         더 불러오는 중…
       </p>
-    </main>
-  </div>
+  </main>
 </template>

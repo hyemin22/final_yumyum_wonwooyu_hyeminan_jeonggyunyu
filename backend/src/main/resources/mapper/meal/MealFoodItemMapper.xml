@@ -22,6 +22,15 @@
         ORDER BY id
     </select>
 
+    <select id="findNamesByMealEntryIds" resultType="com.yumyum.backend.meal.query.MealFoodName">
+        SELECT meal_entry_id AS mealEntryId, name
+        FROM meal_food_item
+        WHERE name IS NOT NULL
+          AND meal_entry_id IN
+          <foreach item="id" collection="mealEntryIds" open="(" separator="," close=")">#{id}</foreach>
+        ORDER BY meal_entry_id, id
+    </select>
+
     <update id="update">
         UPDATE meal_food_item
         SET name      = #{name},

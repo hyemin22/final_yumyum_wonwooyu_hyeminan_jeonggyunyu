@@ -1,6 +1,6 @@
 # 프론트 페이지 구현 체크리스트
 
-기반: `docs/prototype/f5-standalone.html` · 페이지별 상세는 `docs/design-pages-spec/` 참조.
+기반: `docs/prototype/냠냠 프로토타입 (F5 디자인) · standalone.html` · 페이지별 상세는 `docs/design-pages-spec/` 참조.
 프로토타입 화면 캡처(ground truth)·UI 정합성은 [`design-pages-spec/_prototype-realign.md`](design-pages-spec/_prototype-realign.md) 참조.
 
 **범례**
@@ -10,32 +10,32 @@
 - 페이지 PR 시 [_followup.md 우선순위 인덱스](design-pages-spec/_followup.md#우선순위-인덱스)에서 트리거 걸린 횡단 작업(http 배선·zod·폴링 등)을 확인한다.
 - 작업 순서는 [flowchart.md](flowchart.md)의 흐름 단위로 묶어 진행(수직 슬라이스). 흐름의 마지막 페이지 PR에서 해당 spec QA TODO에 cross-page 항목(상태 전달·뒤로가기·실패 시 중단)을 채워 흐름 QA를 수행한다.
 
-**진척: 19 / 51**
+**진척: 24 / 51**
 
 ---
 
-## AUTH · 진입 (5 / 8)
+## AUTH · 진입 (7 / 8)
 
 - [x] [진입 시작 화면](design-pages-spec/auth.md#auth) — `auth/IntroPage.vue` · `/` (콜백 `auth/KakaoCallbackPage.vue` · `/auth/kakao/callback`) · 배선 ✅
 - [x] [이메일 로그인](design-pages-spec/auth.md#authLogin) — `auth/EmailLoginPage.vue` · `/auth/login` · 배선 ✅
-- [ ] [└ 비밀번호 찾기 (이메일)](design-pages-spec/auth.md#authForgot1) — _planned_
-- [ ] [└ 비밀번호 재설정](design-pages-spec/auth.md#authForgot2) — _planned_
+- [x] [└ 비밀번호 찾기 (이메일)](design-pages-spec/auth.md#authForgot1) — `auth/EmailForgotPage.vue` · `/auth/forgot` · 배선 ✅
+- [x] [└ 비밀번호 재설정](design-pages-spec/auth.md#authForgot2) — `auth/EmailResetPage.vue` · `/auth/reset` · 배선 ✅
 - [x] [이메일 가입 STEP1](design-pages-spec/auth.md#authSignup) — `auth/EmailSignupPage.vue` · `/auth/signup` · 배선 ✅
 - [ ] [개인정보 STEP1 (닉네임)](design-pages-spec/auth.md#onboard) — `onboard/app/ProfileStepPage.vue` · `/onboard/profile` (웹 `onboard/OnboardWebPage.vue` · `/onboard`) · 배선 ✅ · ⚠ 웹 에러 경로 테스트 1건 실패(`OnboardWebPage.spec.ts`)
 - [x] [└ 앱 STEP 2 (신체정보) 📱](design-pages-spec/auth.md#onboard2) — `onboard/app/BodyStepPage.vue` · `/onboard/body` · 배선 ✅
 - [x] [└ 앱 STEP 3 (목표) 📱](design-pages-spec/auth.md#onboard3) — `onboard/app/GoalStepPage.vue` · `/onboard/goal` · 배선 ✅
 
-## MAIN (6 / 9)
+## MAIN (7 / 9)
 
 - [x] [홈 · 대시보드](design-pages-spec/main.md#home) — `home/HomePage.vue` · `/home` · 배선 부분 ✅ (끼니 타임라인·영양 도넛·목표 배선 완료 / 주간 추세·저녁 추천·최근 7일은 `/summaries`·`/recommendations` 미구현으로 준비중)
-- [ ] [└ FAB 탭 시 선택 시트 📱](design-pages-spec/main.md#fabPicker) — _planned_
+- [x] [└ FAB 탭 시 선택 시트 📱](design-pages-spec/main.md#fabPicker) — `layouts/AppLayout.vue` · BottomSheet · 배선 ✅ (끼니 기록 연결 / 스토리 제작 페이지 구현 전까지 액션 비활성)
 - [x] [레시피](design-pages-spec/main.md#feed) — `recipe/pages/FeedPage.vue` · `/feed` · 배선 ✅ · ⚠ 태그 필터는 백엔드 500 버그로 E2E 보류(spec QA 참조)
 - [x] [└ 검색 (앱+웹)](design-pages-spec/main.md#feedSearch) — `recipe/pages/FeedSearchPage.vue` · `/feed/search` · 배선 ✅
-- [ ] [요리 추천](design-pages-spec/main.md#recommend) — _planned_
-- [x] [영상/레시피 상세](design-pages-spec/main.md#detail) — `recipe/pages/RecipeDetailPage.vue` · `/recipes/:id` · 배선 ✅ (챗봇 진입 제외 — chatbot 페이지 미구현)
+- [x] [요리 추천](design-pages-spec/main.md#recommend) — `recommend/pages/RecommendPage.vue` · `/recommend` · 배선 부분 ✅ (`/recommendations`·`/recommendations/keywords` 미구현 시 개발 환경에서 실제 레시피 목록으로 대체)
+- [x] [영상/레시피 상세](design-pages-spec/main.md#detail) — `recipe/pages/RecipeDetailPage.vue` · `/recipes/:id` · 배선 ✅ (우하단 챗봇 FAB 포함)
 - [x] [└ 따라 만들기 탭](design-pages-spec/main.md#detailChapter) — `recipe/pages/detail/DetailChapterTab.vue` · 상세 내 탭 · 배선 ✅
 - [x] [└ 영양 탭](design-pages-spec/main.md#detailNutrition) — `recipe/pages/detail/DetailNutritionTab.vue` · 상세 내 탭 · 배선 ✅ (kcal·탄단지 표시만 — 스펙 드리프트 주석 참조)
-- [ ] [└ 츄츄츄 챗봇](design-pages-spec/main.md#chatbot) — _planned_
+- [x] [└ 츄츄츄 챗봇](design-pages-spec/main.md#chatbot) — `chatbot/pages/ChatbotPage.vue` · `/recipes/:id/chat` · 배선 ✅
 
 ## 기록 플로우 (5 / 6)
 
@@ -46,14 +46,14 @@
 - [x] [└ 분석 결과 수정](design-pages-spec/capture.md#photoAnalysisEdit) — `capture/components/PhotoAnalysisEditV1.vue` · `/meals/:id` (편집 모드 토글) · 배선 ✅
 - [x] [└└ 음식 추가 (검색)](design-pages-spec/capture.md#foodAdd) — `capture/components/FoodAddSheet.vue` · BottomSheet · 배선 ✅
 
-## 마이 (2 / 24)
+## 마이 (5 / 24)
 
 - [x] [월간 통계](design-pages-spec/my.md#mypage) — `me/pages/MyHubPage.vue` · `/me` · 배선 부분 ✅ (마이 허브 셸·진입 동선 / 월간통계 본구현은 `/summaries` 미구현으로 준비중)
-- [ ] [└ 설정](design-pages-spec/my.md#settings) — _planned_
-- [ ] [└└ 설정 · 프로필 편집](design-pages-spec/my.md#setAccount) — _planned_
+- [x] [└ 설정](design-pages-spec/my.md#settings) — `me/pages/SettingsHubPage.vue` · `/me/settings` · 배선 ✅
+- [x] [└└ 설정 · 프로필 편집](design-pages-spec/my.md#setAccount) — `me/pages/AccountSettingsPage.vue` · `/me/settings/account` · 배선 ✅
 - [ ] [└└ 설정 · 비밀번호 변경](design-pages-spec/my.md#setPassword) — _planned_
 - [ ] [└└ 설정 · 연결된 계정](design-pages-spec/my.md#setLinked) — _planned_
-- [ ] [└└ 설정 · 목표 다시 설정](design-pages-spec/my.md#setGoal) — _planned_
+- [x] [└└ 설정 · 목표 다시 설정](design-pages-spec/my.md#setGoal) — `me/pages/GoalSettingsPage.vue` · `/me/settings/goal` · 배선 ✅
 - [ ] [└└ 설정 · 데이터 내보내기](design-pages-spec/my.md#setExport) — _planned_
 - [ ] [└└ 설정 · 이용약관](design-pages-spec/my.md#setTerms) — _planned_
 - [ ] [└└ 설정 · 개인정보 처리방침](design-pages-spec/my.md#setPrivacy) — _planned_

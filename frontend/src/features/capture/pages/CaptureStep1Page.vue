@@ -94,24 +94,7 @@ async function onSubmit() {
 </script>
 
 <template>
-  <div class="min-h-dvh bg-[var(--color-bg)]">
-    <header
-      class="flex items-center gap-3 border-b border-[var(--color-border)] bg-[var(--color-bg-surface)] px-5 py-4"
-    >
-      <button
-        type="button"
-        :aria-label="'뒤로'"
-        class="text-[length:var(--font-size-h2)] font-bold text-[color:var(--color-text)]"
-        @click="router.back()"
-      >
-        ←
-      </button>
-      <h1 class="text-[length:var(--font-size-h2)] font-extrabold text-[color:var(--color-text)]">
-        끼니 기록
-      </h1>
-    </header>
-
-    <main class="mx-auto flex max-w-screen-md flex-col gap-6 px-5 py-6">
+  <main class="mx-auto flex max-w-screen-md flex-col gap-6 bg-[var(--color-bg)] px-5 py-6">
       <Card variant="surface" radius="lg" class="flex flex-col gap-4 p-5">
         <fieldset class="flex flex-col gap-2">
           <legend
@@ -222,6 +205,5 @@ async function onSubmit() {
           등록
         </Button>
       </div>
-    </main>
-  </div>
+  </main>
 </template>

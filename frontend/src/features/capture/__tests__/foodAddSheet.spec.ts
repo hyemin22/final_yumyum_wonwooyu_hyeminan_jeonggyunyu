@@ -25,6 +25,7 @@ const flush = (ms = 400) => new Promise<void>((r) => setTimeout(r, ms))
 class IOStub implements IntersectionObserver {
   root = null
   rootMargin = ''
+  readonly scrollMargin = ''
   thresholds = []
   observe() {}
   unobserve() {}
@@ -70,9 +71,8 @@ describe('FoodAddSheet — 검색', () => {
   it('검색어 입력(300ms 디바운스) → GET /foods/search → 결과 목록 표시', async () => {
     let calls = 0
     server.use(
-      http.get(`${BASE}/foods/search`, ({ request }) => {
+      http.get(`${BASE}/foods/search`, () => {
         calls++
-        const q = new URL(request.url).searchParams.get('q')
         return HttpResponse.json({
           items: [
             { id: 1, name: '닭가슴살', brand: null, kcal: 110, carb_g: 0, protein_g: 23, fat_g: 1 },
@@ -161,11 +161,12 @@ describe('FoodAddSheet — 음식 선택', () => {
     await addBtn.trigger('click')
     await flush(100)
 
-    expect(wrapper.emitted('added')).toBeTruthy()
+    const addedEvents = wrapper.emitted('added')
+    expect(addedEvents).toBeTruthy()
     expect(wrapper.emitted('close')).toBeTruthy()
 
     // 추가된 항목 검증
-    const addedItem = (wrapper.emitted('added') as unknown[][])[0][0] as { name: string; grams: number }
+    const addedItem = addedEvents![0]![0] as { name: string; grams: number }
     expect(addedItem.name).toBe('닭가슴살')
     expect(addedItem.grams).toBe(100) // 기본 100g
   })

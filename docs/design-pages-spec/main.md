@@ -1,12 +1,23 @@
-# 페이지 명세 — MAIN
+# 페이지 명세 — MAIN · 홈/탐색/상세
 
-기반 프로토타입: `docs/prototype/f5-standalone.html`
+기반 프로토타입: `docs/prototype/f5-standalone.html` (런타임 SPA)
+
+> **작성 상태.** Main 그룹 10화면 전부 작성 완료(Step 4 그룹 루프 2/6 — `home` · `fabPicker` · `feed` · `feedSearch` · `searchResults` · `recommend` · `detail` · `detailChapter` · `detailNutrition` · `chatbot`). 각 블록 = 9불릿 스키마 + 구조 요약 · 구현 매핑 2항목. 반영 모드(실동작/모킹)는 §2 FE/BE 컬럼 + 실 BE 컨트롤러 확인 기준. 진행 추적은 `_structure-rebuild-plan.md` §6.2.
+>>>>>>> develop
 
 ## 프로토타입 진입 방법
 
-1. `docs/prototype/f5-standalone.html` 을 브라우저로 연다.
+1. `docs/prototype/냠냠 프로토타입 (F5 디자인) · standalone.html` 을 브라우저로 연다.
 2. 좌측 사이드바에서 라벨 클릭, 또는 콘솔에서 `window.__navTo('<route.id>')` 실행.
 3. 모바일 프레임(앱) + 웹 프레임이 좌우 동시 렌더. 📱 표시는 앱 전용 (웹 프레임 없음).
+4. 기계 추출 근거 — 구조: `node docs/prototype/extract-structure.mjs <id>` → `docs/prototype/structure/<id>.json`(아웃라인·인터랙티브·a11y) · 캡처: `node docs/prototype/capture-screens.mjs <id>` → `docs/design-pages-spec/captures/<id>-{app,web}.png`. 레지스트리 권위는 `structure/_routes.json`(`{ id, group, label, app, web, to }`).
+
+## 카테고리 공통 규약
+
+- **앱 셸**: 영속 헤더 + 하단 TabBar(`frontend/src/layouts/AppLayout.vue` — 네비마다 언마운트 안 됨). TabBar 4탭(홈/레시피/추천/마이) + 중앙 accent FAB(→ [fabPicker](#fabpicker) BottomSheet) + 우측 아바타. 크롬은 opt-in: `meta.chrome`면 헤더, `meta.tab`면 TabBar.
+- **웹 공통 헤더**: 로고(`n nyamnyam`) + nav(홈·레시피·추천) + `🔍 레시피 검색` + 액션(`＋ 끼니 기록` · `＋ 레시피 영상` · `✨ 스토리 만들기`) + 우측 아바타(→ `/me`).
+- **웹 split/전용 레이아웃 미구현(공통 델타)**: 프로토타입 web은 화면별 전용 구성(좌 히어로/영상 + 우 패널 등)이나, 현 구현은 **단일 반응형 컬럼**(앱/웹 공용, 화면 폭으로 grid 열 수만 조절 `grid-cols-2 → md:3 → lg:4`). 화면별 델타에서 재언급.
+- **상태 = 라우트 query 단일 진실 소스(B2-3)**: 필터·정렬·검색어를 `?tags=&difficulties=&max_minutes=&sort=&q=`로 표현(기본값 생략) → 뒤로가기·새로고침 복원이 store 없이 해결.
 
 ---
 
@@ -14,25 +25,39 @@
 
 - **prototype.id**: `home`
 - **prototype label**: 홈 · 대시보드 (F5)
-- **app component**: `AppF5`
-- **web component**: `WebF5`
+- **app component**: `AppF5` (ROUTES `app`)
+- **web component**: `WebF5` (ROUTES `web`)
 - **vue file**: `frontend/src/features/home/pages/HomePage.vue` ✅
-- **route**: `/home`
+- **route**: `/home` (`name: home`)
 - **transitions**:
-  - → [fabPicker](#fabPicker) — 하단 accent FAB 탭 (앱)
-  - → [capture1](capture.md#capture1) — 미기록 끼니 ＋ 기록 / FAB [끼니 기록]
-  - → [recommend](#recommend) — 바텀탭 [추천] · 상단 nav
+  - → [fabPicker](#fabpicker) — 하단 accent FAB 탭 (앱, BottomSheet)
+  - → [capture1](capture.md#capture1) — 미기록 끼니 `＋ 기록` / FAB [끼니 기록] → `/capture`
+  - → 끼니 상세 — 타임라인 카드 탭 → `/meals/:id`
   - → [feed](#feed) — 바텀탭 [레시피]
-  - → [mypage](my.md#mypage) — 바텀탭 [마이]
-  - → [story](../design-pages-spec/story.md#story) — ＋ 스토리 만들기
-- **behavior**: 모바일: 상단 인사 + 영양 도넛 + 끼니 타임라인 카드 + TabBar(4탭) + accent FAB. 웹: 좌측 nav + 상단 검색 + 2-column(영양 합계/추세 / 타임라인 + AI 추천). 미기록 끼니에 ＋ 기록 액션.
+  - → [mypage](my.md#mypage) — 바텀탭 [마이] · 웹 우측 아바타
+  - → [recommend](#recommend) — 바텀탭 [추천] · 웹 nav (⚠ 라우트 미구현 dead-link — [recommend](#recommend) 참조)
+  - → [story](story.md#story) — 웹 `✨ 스토리 만들기` CTA
+  - (프로토타입 ROUTES `to`: `fabPicker` · `capture1` · `recommend` · `feed` · `mypage` · `story`)
+- **behavior**: 모바일 — 날짜/타이틀 + 영양 도넛(끼니 합산 / 목표) + 끼니 타임라인 카드 + 미기록 끼니 `＋ 기록` 액션. 데이터 = `GET /me`(목표) + `GET /meals?date=`(`useHome` 컴포저블), 도넛은 끼니 합산·null 방어. 카드 탭 → `/meals/:id`(음식명은 목록 API 미제공[이슈 #11]으로 상세 이동 후 확인). 웹 — 좌측 nav + 2-column(오늘 합계 도넛 / 타임라인). FAB·TabBar 는 셸(`AppLayout`)이 소유.
 - **QA TODO**:
-  - ✅ 로딩 상태 (isLoading 분기 + 스켈레톤/텍스트)
-  - ✅ 빈 끼니 상태 (0건 빈 상태 + 기록 유도)
-  - ✅ 도넛 재계산 (`GET /me` 목표 + 끼니 합산, null 방어)
-  - ✅ 타임라인 카드 — 사진 썸네일(photoUrl, null 시 미표시) + 끼니 라벨 + 카드 탭→`/meals/:id` 상세 이동. 음식명은 목록 API 미제공(이슈 #11)으로 상세 이동 후 확인.
-  - ⬜ 날짜 이동 — 이슈 #4 범위 외, 추후 작업
-  - ⬜ 주간 추세·저녁 추천·최근 7일 — `/summaries`·`/recommendations` 백엔드 구현 시 배선
+  - 로딩/빈 상태 ✅ — `isLoading` 분기 + 스켈레톤, 0건 빈 상태 + 기록 유도
+  - 도넛 재계산 ✅ — `GET /me` 목표 + 끼니 합산, null 방어
+  - 타임라인 카드 ✅ — 사진 썸네일(`photoUrl`, null 시 미표시) + 끼니 라벨 + 카드 탭 상세 이동
+  - 날짜 이동 ⬜ — 이슈 #4 범위 외
+  - 주간 추세·저녁 추천 ⬜ — `/summaries`(BE 존재) · `/recommendations`(BE 부재) FE 미배선
+  - **반영=실동작** — `GET /me`·`/meals`(`ProfileController`·`MealController`) 실재. 주간 추이·AI 추천은 FE 미배선.
+- **구조 요약** (추출 `docs/prototype/structure/home.json` · 캡처 `captures/home-{app,web}.png`):
+  - **app 아웃라인**: 상태바(`9:41`) → `5월 15일 목요일` / "오늘의 식사 타임라인"(h1) → 영양 도넛(`1,220 /1,800` · 탄수 142/220 · 단백 64/110 · 지방 42/60) → 타임라인(`08:20` 아침 · 320kcal 아보카도 토스트 & 라떼 / `12:45` 점심 · 720kcal 연어 포케 보울 / `15:30 지금` 저녁 · 미기록 `＋ 기록`) → AI 추천("단백질 18% 부족 — 저녁으로 채워볼까요?" 닭가슴살 데리야끼 덮밥 `▶`) → TabBar(홈 · 레시피 · [FAB] · 추천 · 마이 · 아바타).
+  - **web 아웃라인**: 크롬(`🔒 nyamnyam.app/home`) → 공통 헤더 → `5월 15일 목요일` / "오늘의 기록"(h1) → 2-col(오늘 합계 도넛 `1,220 / 1,800 kcal` 탄단지 / 이번 주 추이 · 칼로리 달성률 …).
+  - **인터랙티브(tap)**: app 9 — 도넛 카드 / 끼니 카드 2 / `＋ 기록` / AI 추천 카드 / TabBar 4 + 아바타. web — nav 3 / 검색 / CTA 3 / 아바타.
+- **구현 매핑**:
+  - **가져갈 영역**: 영양 도넛(합계/목표) + 끼니 타임라인 카드 + 미기록 `＋ 기록` 액션.
+  - **frontend 경로**: 뷰 `features/home/pages/HomePage.vue` · 컴포저블 `features/home/composables/useHome.ts`(`GET /me`·`GET /meals?date=`) · 셸 `layouts/AppLayout.vue`(TabBar · FAB).
+  - **프로토타입 대비 델타**:
+    - **주간 추이·칼로리 달성률 차트 미구현** — `/summaries`(BE 존재) FE 미배선(정적/미표시).
+    - **AI 저녁 추천 카드 미구현** — `/recommendations` BE 부재 → 미반영.
+    - 타임라인 음식명은 목록 API 미제공 → 카드엔 끼니 라벨·썸네일만, 음식명은 상세에서.
+    - 웹 split(2-col 합계/추세) 부분 구현(단일 반응형 흐름).
 
 ---
 
@@ -40,12 +65,32 @@
 
 - **prototype.id**: `fabPicker`
 - **prototype label**: └ FAB 탭 시 선택 시트
-- **app component**: `FabPickerV1`
-- **web component**: _(앱 전용)_
-- **vue file**: _planned_
-- **route**: _planned_
-- **behavior**: BottomSheet 안에 "끼니 기록" / "스토리 만들기" 2개 액션. 백드롭/ESC 닫기. 웹은 상단 ＋ 끼니 기록 / ＋ 스토리 만들기 버튼으로 대체.
-- **QA TODO**: (페이지 PR 에서 채움)
+- **app component**: `FabPickerV1` (ROUTES `app`)
+- **web component**: _(앱 전용 — `appWeb.web=false`)_
+- **vue file**: `frontend/src/layouts/AppLayout.vue` ✅ (셸 내 `BottomSheet`)
+- **route**: 공유 레이아웃 내 BottomSheet (별도 라우트 없음)
+- **transitions**:
+  - → [capture1](capture.md#capture1) — "끼니 기록" → `/capture` (시트 닫고 이동)
+  - → [story](story.md#story) — "스토리 만들기" (현재 비활성 "준비 중" — 미연결)
+  - (프로토타입 ROUTES `to`: `capture1` · `story`)
+- **behavior**: TabBar 중앙 accent FAB(`@click=fabPickerOpen=true`) → `BottomSheet`(title "무엇을 만들까요?") 노출. 액션 2개: **"끼니 기록"**(accent 버튼 → `goToCapture()` → `/capture`), **"스토리 만들기"**(`disabled`, "준비 중" — 스토리 진입 미연결). 라우트 변경(`route.fullPath` watch)·데스크톱 전환(`isDesktop` watch) 시 자동 닫힘. 웹은 시트 대신 헤더 CTA(`＋ 끼니 기록`·`✨ 스토리 만들기`)로 대체(TabBar/FAB `md:hidden`).
+- **QA TODO**:
+  - FAB 탭 시 시트 노출 ✅
+  - 끼니 기록 이동 ✅ — 시트 닫고 `/capture`
+  - 스토리 액션 비활성 ✅ — `disabled` + "준비 중"
+  - 라우트/데스크톱 전환 시 닫기 ✅
+  - **반영=모킹** — FE◐(스토리 액션 미연결), BE 의존 없음(`—`).
+- **구조 요약** (추출 `docs/prototype/structure/fabPicker.json` · 캡처 `captures/fabPicker-app.png` · 📱 앱 전용):
+  - **app 아웃라인**: 상태바 → (배경 홈 흐림: `오늘 5월 15일` · `+`) → 시트("무엇을 할까요?") → `📷 사진 기록`("한 끼 사진 등록 · AI 분석" `›`) → `✨ 스토리 만들기`("오늘 식단 → 인스타 스토리용 이미지" `›`) → TabBar(홈 · 레시피 · 추천 · 마이 · 아바타).
+  - **인터랙티브(tap)**: app 2(시트) — 사진 기록 / 스토리 만들기 (+ 배경 TabBar).
+- **구현 매핑**:
+  - **가져갈 영역**: 액션 시트 — 끼니 기록 버튼(accent) + 스토리 만들기 버튼(보조).
+  - **frontend 경로**: 셸 `layouts/AppLayout.vue`(`fabPickerOpen` · `goToCapture`) · 컴포넌트 `shared/design-system`(`BottomSheet` · `Fab` · `TabBar`).
+  - **프로토타입 대비 델타**:
+    - 시트 제목: 프로토타입 "무엇을 할까요?" → 구현 "무엇을 만들까요?".
+    - "사진 기록" 라벨 → 구현 "끼니 기록"(둘 다 `/capture`).
+    - **스토리 만들기 미연결** — `disabled` + "준비 중"(스토리 제작 페이지 진입 미배선).
+    - 웹 전용 화면 없음 → 헤더 CTA 로 대체.
 
 ---
 
@@ -53,19 +98,31 @@
 
 - **prototype.id**: `feed`
 - **prototype label**: 레시피
-- **app component**: `FeedV1`
-- **web component**: `WebV2`
+- **app component**: `FeedV1` (ROUTES `app`)
+- **web component**: `WebV2` (ROUTES `web`)
 - **vue file**: `frontend/src/features/recipe/pages/FeedPage.vue` ✅
-- **route**: `/feed`
+- **route**: `/feed` (`name: feed`)
 - **transitions**:
-  - → [feedSearch](#feedSearch) — 상단 검색 버튼
-  - → [detail](#detail) — 카드 탭
-- **behavior**: 태그 + 난이도(복수 선택) + 조리시간(15/30/60분 이하 단일 선택) 필터와 최신순/저장 많은 순/조리시간 짧은 순 정렬. 필터 간 AND, 난이도 내부 OR, 태그 내부 AND. 무한 스크롤 카드 그리드와 cursor 페이지네이션(`?cursor=&limit=`). 앱·웹은 같은 API를 사용하고 화면 폭에 따라 카드 열 수만 조절(단일 반응형 레이아웃, `grid-cols-2 → md:3 → lg:4`). 상단 검색 진입. **필터·정렬 상태는 라우트 query가 단일 진실 소스**(B2-3 가이드 — `?tags=&difficulties=&max_minutes=&sort=`, 기본값 생략) → 뒤로가기·새로고침 복원이 store 없이 해결.
+  - → [feedSearch](#feedsearch) — 상단 검색(셸 헤더 `🔍`)
+  - → [detail](#detail) — 카드 탭 → `/recipes/:id`
+  - (프로토타입 ROUTES `to`: `feedSearch` · `detail`)
+- **behavior**: 태그 + 난이도(복수) + 조리시간(15/30/60분 단일) 필터와 최신순/저장 많은 순/조리시간 짧은 순 정렬. 필터 간 AND, 난이도 내부 OR, 태그 내부 AND. 무한 스크롤 카드 그리드 + cursor 페이지네이션(`?cursor=&limit=`). `useRecipeList` + `GET /recipes`(`recipeService.getRecipes`) + `GET /tags?limit=8`(인기 태그). 앱·웹 같은 API, 화면 폭으로 카드 열 수만 조절(단일 반응형 `grid-cols-2 → md:3 → lg:4`). **필터·정렬 = 라우트 query 단일 진실 소스**(`?tags=&difficulties=&max_minutes=&sort=`).
 - **QA TODO**:
-  - 목록 로딩/빈/에러 상태 ✅ — `aria-live="polite"` 영역, 에러 시 "다시 시도" 버튼. reload 실패 시 이전 필터의 stale 목록을 비워 에러를 드러냄(조용한 실패 방지)
-  - 무한 스크롤 ✅ — IntersectionObserver 센티널 + next_cursor, single-flight·stale 응답 폐기(요청 시퀀스 id) 가드
-  - ⚠ 백엔드 버그: `?tags=` 필터가 500(`RecipeMapper.xml`의 `#{tags.size}` — MyBatis가 List `size` 프로퍼티 해석 불가). 프런트는 에러 상태로 우아하게 처리, 백엔드 수정 후 E2E 재확인 필요
-  - 비로그인 공개 탐색: 백엔드 GET은 permitAll이지만 프런트 가드는 feed를 로그인 뒤에 둠(flowchart상 홈 허브 진입). 공유 링크·익명 탐색 허용 여부는 **제품 결정 필요** — 허용 시 PUBLIC_ROUTES 또는 route meta 예외 처리
+  - 목록 로딩/빈/에러 ✅ — `aria-live="polite"`, 에러 시 "다시 시도", reload 실패 시 stale 목록 비워 에러 노출
+  - 무한 스크롤 ✅ — IntersectionObserver 센티널 + `next_cursor`, single-flight · stale 응답 폐기(요청 시퀀스 id)
+  - ⚠ 백엔드 버그 — `?tags=` 필터 500(`RecipeMapper.xml` `#{tags.size}` MyBatis 해석 불가). FE 는 에러 상태로 우아 처리, BE 수정 후 E2E 재확인
+  - 비로그인 공개 탐색 — BE GET 은 permitAll 이나 FE 가드는 feed 를 로그인 뒤에 둠. 공유 링크·익명 탐색은 **제품 결정 필요**
+  - **반영=실동작** — `GET /recipes`·`GET /tags`(`RecipeController`·`TagController`) 실재.
+- **구조 요약** (추출 `docs/prototype/structure/feed.json` · 캡처 `captures/feed-{app,web}.png`):
+  - **app 아웃라인**: 상태바 → `레시피` / `🔍` → `필터` · `정렬 최신순 ▾` → 2-col 카드 그리드(집밥 김치찌개 `🔖 142` / 연어 포케 84 / 파스타 51 / 치즈 토스트 27 / 아보카도 토스트 38 / 비빔밥 그릇 220 / 샐러드 볼 312 / 디저트 96) → TabBar.
+  - **web 아웃라인**: 공통 헤더 → `레시피` → `필터 ▾` · `정렬 최신순 ▾` → 카드 그리드(레시피 제목 #1·#7·#14·#2 … 카드 hover `▶ 영상`·`🔖 저장` + `🔖 142`).
+  - **인터랙티브(tap)**: app — `🔍` / 필터 / 정렬 / 카드 8 / TabBar. web — nav·검색·CTA + 카드 그리드.
+- **구현 매핑**:
+  - **가져갈 영역**: FilterBar(태그·난이도·조리시간) + 정렬 드롭다운 + 카드 그리드 + 무한 스크롤.
+  - **frontend 경로**: 뷰 `FeedPage.vue` · 컴포저블 `features/recipe/composables/useRecipeList.ts` · 컴포넌트 `features/recipe/components/RecipeCard.vue`·`RecipeFilterBar.vue` · API `recipeService.getRecipes`·`getTags` · query `features/recipe/filterQuery`.
+  - **프로토타입 대비 델타**:
+    - 웹 split 미구현(단일 반응형 그리드).
+    - 카드 hover 액션(`▶ 영상`·`🔖 저장`)은 프로토타입 web 표현 — 구현은 카드 탭 진입 + 상세 저장.
 
 ---
 
@@ -73,18 +130,66 @@
 
 - **prototype.id**: `feedSearch`
 - **prototype label**: └ 검색 (앱+웹)
-- **app component**: `FeedSearchV1`
-- **web component**: `WebSearchV1`
+- **app component**: `FeedSearchV1` (ROUTES `app`)
+- **web component**: `WebSearchV1` (ROUTES `web`)
 - **vue file**: `frontend/src/features/recipe/pages/FeedSearchPage.vue` ✅
-- **route**: `/feed/search`
+- **route**: `/feed/search` (`name: feed-search`)
 - **transitions**:
-  - → [detail](#detail) — 결과 카드 탭
-  - → [feed](#feed) — 뒤로 가기 · 인기 태그 칩(`/feed?tags=`) · 빈 결과 복귀 버튼
-- **behavior**: 제목 검색 Input + 실제 공개 레시피 제목 자동완성(최대 5개, 동일 제목 공개 레시피 수 표시) + 관련 태그 + 인기 태그. 입력 디바운스 300ms. 자동완성 선택 또는 검색 실행 후 해당 문구를 포함하는 레시피 카드 목록 표시(검색어는 `?q=`가 진실 소스). 검색과 태그·난이도·조리시간 필터 및 정렬을 동시에 적용(feed와 FilterBar 공유, 태그 칩은 related_tags 우선). 빈 결과 → 안내 + 피드 복귀 버튼(_recommend 구현 시 추천 영상 유도로 연결_).
+  - → [searchResults](#searchresults) — 검색 실행/자동완성 선택 시 같은 페이지 결과 렌더(`?q=`)
+  - → [detail](#detail) — 결과 카드 탭 → `/recipes/:id`
+  - → [feed](#feed) — 뒤로 · 인기 태그 칩(`/feed?tags=`)
+  - (프로토타입 ROUTES `to`: `searchResults` · `feed`)
+- **behavior**: 검색 폼은 셸 헤더 검색 영역으로 teleport(`useAppHeader`, `teleportReady` 가드로 초기 마운트 race 회피). 제목 검색 `Input` + 디바운스 300ms 자동완성(최대 5개, `match_count` "N개" 표시) + 인기 태그(검색 전). 검색어 `?q=` 진실 소스. blank 입력은 suggestions 억제(BE blank q = 400). 자동완성 선택/검색 실행 → 결과(아래 [searchResults](#searchresults)).
 - **QA TODO**:
-  - blank 입력 ✅ — 백엔드가 blank q를 400 처리하므로 suggestions 호출 억제 + 보류 중 디바운스 폐기 + 기존 제안 초기화
-  - 제안 stale 응답 ✅ — 시퀀스 가드로 입력이 바뀐 뒤 도착한 제안 폐기, 방금 제출한 검색어는 재제안 안 함(드롭다운 재출현 방지)
-  - 검색 실패 ✅ — 에러 문구 + 다시 시도, 자동완성 실패는 조용히 무시(검색 자체는 가능)
+  - blank 입력 ✅ — suggestions 호출 억제 + 보류 디바운스 폐기 + 제안 초기화
+  - 제안 stale 응답 ✅ — 시퀀스 가드(`suggestSeq`), 방금 제출한 검색어는 재제안 안 함(드롭다운 재출현 방지)
+  - 검색 실패 ✅ — 검색 자체 에러 + 다시 시도, 자동완성 실패는 조용히 무시
+  - **반영=실동작** — `GET /recipes/search/suggestions`·`GET /tags`(`RecipeController`·`TagController`) 실재.
+- **구조 요약** (추출 `docs/prototype/structure/feedSearch.json` · 캡처 `captures/feedSearch-{app,web}.png`):
+  - **app 아웃라인**: 상태바 → `‹` 검색바(`🔍` `#고단백 ✕` `김치` 입력 · `취소`) → "레시피 이름 · 키워드 매칭" → 자동완성(`🔍 김치찌개 12.4k` / 김치볶음밥 8.7k / 김치전 5.2k) → "태그 · 탭하여 추가" → 인기 `# 한식 32k` · 집밥 18k · 발효음식 2.1k.
+  - **web 아웃라인**: 공통 헤더 → 검색바("영상 제목 + #태그 동시 검색" + `검색`, `#고단백` 칩) → "영상 제목 매칭"(김치찌개 정식 12.4k / 김치볶음밥 5분 만에 8.7k / 김치전 황금레시피 5.2k / 묵은지 김치찜 3.1k) → "관련 #태그"(한식·집밥·발효음식·국물요리·매운맛) → "인기 #태그"(한식·다이어트·고단백·저탄수·홈베이킹·비건·15분요리·샐러드).
+  - **인터랙티브(tap)**: app — `‹` / 취소 / 자동완성 3 / 인기 태그 3. web — nav·검색바·검색 버튼 / 자동완성 4 / 관련·인기 태그.
+- **구현 매핑**:
+  - **가져갈 영역**: 검색 `Input` + 자동완성 드롭다운(키워드 + match_count) + 인기 태그 칩.
+  - **frontend 경로**: 뷰 `FeedSearchPage.vue` · 컴포저블 `useAppHeader`(헤더 teleport) · API `recipeService.getSuggestions`·`getTags` · query `features/recipe/filterQuery`.
+  - **프로토타입 대비 델타**:
+    - 웹 split 미구현(단일 반응형).
+    - 활성 태그 칩(`#고단백`)은 검색바 인라인이 아니라 결과 화면 FilterBar 로 흡수.
+    - 자동완성 count 표기: 프로토타입 `12.4k`(조회수 느낌) → 구현 "N개"(동일 제목 공개 레시피 수 `match_count`).
+
+---
+
+### searchResults — 검색 결과 (목록)
+
+- **prototype.id**: `searchResults`
+- **prototype label**: └ 검색 결과 (목록)
+- **app component**: `FeedSearchV3` (ROUTES `app`)
+- **web component**: `WebSearchResultsV1` (ROUTES `web`)
+- **vue file**: `frontend/src/features/recipe/pages/FeedSearchPage.vue` ✅ (feedSearch 와 **공유** — `?q=` 결과 상태)
+- **route**: `/feed/search` (`name: feed-search`) — **별도 라우트 없음**, `?q=` 있으면 결과 렌더
+- **transitions**:
+  - → [detail](#detail) — 결과 카드 탭 → `/recipes/:id`
+  - → [feedSearch](#feedsearch) — 검색어 변경/`?q=` 비움(같은 페이지 검색 전 상태)
+  - → [feed](#feed) — 빈 결과 "피드로 돌아가기"
+  - (프로토타입 ROUTES `to`: `detail` · `feedSearch`)
+- **behavior**: feedSearch 페이지의 **결과 상태**. `submittedQ`(`?q=`) 있으면 `recipeService.searchRecipes(q, { tags, difficulties, maxMinutes, sort, cursor })`(`useRecipeList`) 호출 → 결과 그리드(`grid-cols-2 → md:3 → lg:4`) + `'{q}' 검색 결과 N건`(`match_count`) + `RecipeFilterBar`(related_tags 우선) + 무한 스크롤(센티널). 빈 결과 → 안내 + "피드로 돌아가기"(추천 구현 시 추천 영상 유도). 검색 실패 → "검색에 실패했습니다." + 다시 시도. 필터 변경은 `router.replace`로 query 갱신(검색어 유지).
+- **QA TODO**:
+  - 결과 카운트·필터 동시 적용 ✅ — `match_count` 표기 + FilterBar(related_tags)
+  - 빈 결과 ✅ — 안내 + 피드 복귀
+  - 검색 실패 ✅ — 에러 + 다시 시도(stale 목록 폐기)
+  - 무한 스크롤 ✅ — 시퀀스 가드 + `next_cursor`
+  - **반영=실동작** — `GET /recipes/search`(`RecipeController`) 실재로 결과 렌더. (§2 FE`◐`는 **별도 화면 미구현** 기준 — 기능은 feedSearch 페이지에서 실 API 동작이므로 실동작으로 정정.)
+- **구조 요약** (추출 `docs/prototype/structure/searchResults.json` · 캡처 `captures/searchResults-{app,web}.png`):
+  - **app 아웃라인**: 상태바 → `‹` 검색바(`🔍 #저칼로리 ✕ #15분요리 ✕ 파스타`) → "파스타" + 태그 2개 · `6건` / `인기순` `최신순` → 2-col 결과(크림 파스타 / 봉골레 파스타 / 미트볼 파스타 / 오일 파스타 / 토마토 파스타 / 카르보나라, 각 `🔖`) → TabBar.
+  - **web 아웃라인**: 크롬(`🔒 …/feed/search?q=김치`) → 공통 헤더 → 브레드크럼("레시피 › 검색" `다시 검색`) / "'김치' 검색 결과 28건" `#고단백` → `필터 ▾` `🔍` `정렬 최신순 ▾` → 영상 결과 카드(찌개 정식 `@chef_jun · 420kcal · 20분` / 참치 죽 `@morning_eats · 300kcal · 18분` / 리조또 `@fusion · 470kcal · 20분` …).
+  - **인터랙티브(tap)**: app — `‹` / 결과 카드 6 / TabBar. web — nav·검색·필터·정렬 / 결과 카드.
+- **구현 매핑**:
+  - **가져갈 영역**: 결과 카드 그리드 + 검색 결과 카운트 + FilterBar + 무한 스크롤.
+  - **frontend 경로**: 뷰 `FeedSearchPage.vue`(feedSearch 공유) · 컴포저블 `useRecipeList` · API `recipeService.searchRecipes` · 컴포넌트 `RecipeCard.vue`·`RecipeFilterBar.vue`.
+  - **프로토타입 대비 델타**:
+    - **별도 화면 미구현** — 프로토타입은 독립 결과 화면(`FeedSearchV3`/`WebSearchResultsV1`, 활성 태그 칩 · 인기순/최신순 토글 · "N건")이나 구현은 feedSearch 페이지에 결과 통합(별도 라우트 없음).
+    - 웹 브레드크럼("레시피 › 검색")·결과 카드의 작성자/조회수 메타 표현 미반영(`RecipeCard` 공용).
+    - 정렬: 프로토타입 인기순/최신순 → 구현은 feed 와 동일 정렬셋(최신순/저장많은순/조리시간짧은순).
 
 ---
 
@@ -92,12 +197,36 @@
 
 - **prototype.id**: `recommend`
 - **prototype label**: 요리 추천
+<<<<<<< HEAD
 - **app component**: `RecommendV1`
 - **web component**: `WebV6`
-- **vue file**: _planned_
-- **route**: _planned_
-- **behavior**: 오늘 부족 영양 기반 카드. 레시피 페이지와 동일한 태그·난이도·조리시간 필터 및 최신순/저장 많은 순/조리시간 짧은 순 정렬 UI 사용. 가로 스크롤 컬렉션 + 새로고침.
-- **QA TODO**: (페이지 PR 에서 채움)
+- **vue file**: `frontend/src/features/recommend/pages/RecommendPage.vue` ✅
+- **route**: `/recommend`
+- **behavior**: 최근 식단 기반 AI 영양 분석·추천 키워드·주간 영양 밸런스와 추천 영상 목록. 모바일은 2열 6개, 웹은 3열 9개 단위 페이지네이션. 조리시간(15/30/60분 이하 단일)·난이도(복수) 필터와 최신순/저장 많은 순/조리시간 짧은 순 정렬. 카드 탭 시 실제 `/recipes/:id` 상세로 이동한다.
+- **QA TODO**: ✅ 로딩·빈 목록·오류 및 재시도 / ✅ 정렬·조리시간·복수 난이도 필터 / ✅ 모바일 6개 페이지 이동 / ✅ 실제 레시피 상세 이동 / ⚠ `/recommendations`·`/recommendations/keywords` 백엔드 미구현 동안 개발 환경에서 `GET /recipes` 대체
+=======
+- **app component**: `RecommendV1` (ROUTES `app`)
+- **web component**: `WebV6` (ROUTES `web`)
+- **vue file**: _미구현(planned)_ — 라우트/컴포넌트 없음
+- **route**: _미구현_ — TabBar `/recommend` 링크는 있으나 라우트 미정의(**dead-link**)
+- **transitions**:
+  - → [detail](#detail) — (계획) 추천 카드 탭 → `/recipes/:id`
+  - (프로토타입 ROUTES `to`: `detail`)
+- **behavior**: **미구현.** 프로토타입 — 최근 7일 식단/저장 영상 분석 기반 추천: 부족 영양소 진단("단백질 18% 부족") + 추천 키워드(`#고단백 #연어 #두부요리 …`) + 이번 주 영양 밸런스(단백질 62%·식이섬유 78%·오메가-3 40%·비타민D 110%) + 추천 영상 그리드(페이지네이션) + 레시피 페이지와 동일한 태그·난이도·조리시간 필터·정렬. 현 상태 — **BE `/recommendations` 부재**(§5 백엔드 연결 범위 외) + FE 라우트/컴포넌트 미구현 → TabBar [추천] 진입 시 dead-link.
+- **QA TODO**:
+  - (페이지 구현 PR 에서 작성)
+  - **반영=모킹/미구현** — FE☐ · BE☐. 추천 알고리즘 엔드포인트 부재로 빌드 시 모킹 전제.
+- **구조 요약** (추출 `docs/prototype/structure/recommend.json` · 캡처 `captures/recommend-{app,web}.png`):
+  - **app 아웃라인**: 상태바 → "요리 추천 · 최근 식단 분석 기반" `🔍` → "✨ AI 지난 7일 분석" — **단백질이 부족**해요, 오늘 저녁엔 **고단백 한식** 추천 → 추천 키워드(`#고단백 #연어 #두부요리 #15분 요리 #한식 #저칼로리`) → `필터` · `정렬 최신순 ▾` · "추천 영상 1 / 4 페이지" → 영상 그리드(닭가슴살 데리야끼 480kcal / 두부 스테이크 290kcal / 연어 포케볼 610kcal / 계란말이 도시락 / 15분 비빔밥 / 단호박 수프) → `← 이전` `다음 →` → TabBar.
+  - **web 아웃라인**: 크롬(`🔒 …/recommend`) → 공통 헤더 → "요리 추천 · 최근 7일 식단 + 저장 영상 분석 기반" → "✨ AI 영양분석" — **단백질이 18% 부족**·**오메가-3 섭취도 적**네요 + 추천 키워드 → "이번 주 영양 밸런스"(단백질 62%·식이섬유 78%·오메가-3 40%·비타민D 110%) → "당신을 위한 추천 총 28개" → `필터 ▾` `정렬` + 영상 그리드(9+) → 페이지네이션 `← 1 2 3 4 … →`.
+  - **인터랙티브(tap)**: app — `🔍` / 필터 / 정렬 / 추천 영상 6 / 이전·다음 / TabBar. web — 헤더 / 필터·정렬 / 영상 9 / 페이지.
+- **구현 매핑**:
+  - **가져갈 영역**: 영양 진단 배너 + 추천 키워드 칩 + 이번 주 영양 밸런스 + 추천 영상 그리드 + 필터/정렬(feed FilterBar 재사용) + 페이지네이션.
+  - **frontend 경로**: 빌드 시 신설(예: `features/recommend/...`) · FilterBar 는 `features/recipe/components/RecipeFilterBar.vue` 재사용 · 영양 진단은 `/summaries` 또는 신규 `/recommendations` 의존.
+  - **프로토타입 대비 델타**:
+    - **전체 미구현** — 라우트·컴포넌트·BE 부재.
+    - TabBar `/recommend` dead-link 정리 또는 라우트 신설 필요(후속 작업).
+>>>>>>> develop
 
 ---
 
@@ -105,23 +234,33 @@
 
 - **prototype.id**: `detail`
 - **prototype label**: 영상/레시피 상세
-- **app component**: `DetailV1`
-- **web component**: `WebV3`
+- **app component**: `DetailV1` (ROUTES `app`)
+- **web component**: `WebV3` (ROUTES `web`)
 - **vue file**: `frontend/src/features/recipe/pages/RecipeDetailPage.vue` ✅
-- **route**: `/recipes/:id`
+- **route**: `/recipes/:id` (`name: recipe-detail`, `props: true`)
 - **transitions**:
-  - ↔ [detailChapter](#detailChapter) · [detailNutrition](#detailNutrition) — 동일 화면 내 서브 탭(로컬 상태, 라우트 아님 — B2-3 가이드)
-  - ← [feed](#feed) / [feedSearch](#feedSearch) — 뒤로 가기
-- **behavior**: 영상 플레이어(youtube-nocookie embed, `src` 교체 방식 seek — IFrame API 미사용, 잦은 seek UX가 필요해지면 전환 검토) + 탭 3종(레시피·따라 만들기·영양). 저장 토글 → `POST/DELETE /recipes/{id}/save` 응답(`is_saved`·`save_count`)으로 상태 갱신, 요청 중 중복 클릭 가드. "YouTube에서 보기" 외부 링크 상시 표기(임베드 불가 영상 fallback). _챗봇 진입 버튼은 chatbot 페이지 PR에서 추가._
+  - ↔ [detailChapter](#detailchapter) · [detailNutrition](#detailnutrition) — 동일 화면 내 서브 탭(로컬 `tab` ref, 라우트 아님 — B2-3)
+  - → [chatbot](#chatbot) — 우하단 FAB `💬` → `/recipes/:id/chat`(`name: recipe-chat`)
+  - ← [feed](#feed) / [feedSearch](#feedsearch) — 뒤로 가기
+  - (프로토타입 ROUTES `to`: `detailChapter` · `detailNutrition` · `chatbot`)
+- **behavior**: 영상 플레이어(youtube-nocookie embed, `embedUrl(videoId, startSec)` src 교체 방식 seek — IFrame API 미사용) + 탭 3종(레시피·따라 만들기·영양, 로컬 `tab` ref). 저장 토글 `♥/♡` → `POST/DELETE /recipes/{id}/save` 응답(`is_saved`·`save_count`)으로 갱신, `saving` 가드. "YouTube에서 보기 ↗" 외부 링크 상시(임베드 불가 fallback). 비숫자 id(`/recipes/foo`)는 API 호출 없이 notfound. `/recipes/:id` 는 같은 컴포넌트 재사용 → raw param(`props.id`) watch + seq 가드로 stale 응답·헤더 title 복구.
 - **QA TODO**:
   - 404·서버 오류 ✅ — "찾을 수 없어요"(피드 복귀) / "불러오지 못했습니다"(다시 시도) 분기
-  - 비정상 id ✅ — `/recipes/foo` 같은 비숫자 id는 API 호출 없이 404 동급 처리
-  - 저장 실패 ✅ — 기존 상태 유지, 재클릭으로 재시도
-  - cross-page(흐름 QA, 2026-06-12 실 백엔드 E2E):
-    - feed 필터 → 검색 진입 시 필터는 승계하지 않음(검색은 독립 컨텍스트로 시작) — 의도된 명세
-    - search → detail → 뒤로: `?q=` 복원·결과 재조회·입력값 복원 확인 ✅
-    - feed → detail → 뒤로: 필터·정렬 query 복원 확인 ✅ · ⚠ 스크롤 위치는 미복원 — 목록이 비동기 재조회라 savedPosition 적용 시점에 페이지 높이가 부족(브라우저가 0으로 클램프). `<KeepAlive>` 도입이 후속 과제(_followup B2-2)
-    - 실패 시 중단 ✅ — 목록/검색/상세 각 단계 에러 상태에서 다음 단계 진입 경로 없음(카드 미렌더)
+  - 비정상 id ✅ — 비숫자 id 는 404 동급
+  - 저장 실패 ✅ — 기존 상태 유지, 재클릭 재시도 · param 변경 race 차단(`targetId` 검증)
+  - cross-page ✅ — feed/search query 복원(2026-06-12 실 BE E2E), ⚠ 스크롤 위치 미복원(`<KeepAlive>` followup B2-2)
+  - **반영=실동작** — `GET /recipes/:id`·`POST/DELETE /recipes/:id/save`(`RecipeController`·`SavedRecipeController`) 실재.
+- **구조 요약** (추출 `docs/prototype/structure/detail.json` · 캡처 `captures/detail-{app,web}.png`):
+  - **app 아웃라인**: `←` → 영상 플레이어(`▶`) → "닭가슴살 데리야끼 덮밥" `🔖 142` · 집밥백선생 · 4:32 · 조회 12.4만 · 480 kcal · 단백 32g · 15분 → `🔖 레시피 저장` · `↗ 공유` → 탭(`레시피` · `따라 만들기` · `영양`) → ✨ AI 요약(재료 1인분 · 만드는 법 1~4) → `💬 츄츄츄` FAB.
+  - **web 아웃라인**: 공통 헤더 → "레시피 / 한식" → 좌 영상 + 우 정보(동일 메타 · 난이도: 쉬움) → 동일 탭 + 재료/만드는 법.
+  - **인터랙티브(tap)**: app — `←` / 저장 / 공유 / 탭 3 / `💬 츄츄츄`. web — 헤더 / 저장 / 공유 / 탭 3 / 챗봇.
+- **구현 매핑**:
+  - **가져갈 영역**: 영상 iframe + 저장 토글(♥/♡ + count) + YouTube 외부 링크 + 탭 3 + 챗봇 FAB.
+  - **frontend 경로**: 뷰 `RecipeDetailPage.vue` · 탭 `pages/detail/{DetailRecipeTab,DetailChapterTab,DetailNutritionTab}.vue` · API `recipeService.getRecipeDetail`·`postSave`/`deleteSave`·`getChapters` · 유틸 `features/recipe/youtube`(`extractYoutubeId`·`embedUrl`) · 헤더 `useAppHeader.setTitle` · 컴포넌트 `shared/design-system`(`Fab`·`Button`).
+  - **프로토타입 대비 델타**:
+    - 웹 split(좌 영상 / 우 정보) 미구현(단일 반응형 컬럼 `max-w-screen-md`).
+    - `↗ 공유` — 외부 공유 시트 대신 "YouTube에서 보기 ↗" 외부 링크.
+    - AI 요약 "영상에서 자동추출" 라벨 표현 차이(`DetailRecipeTab` 재료/만드는 법).
 
 ---
 
@@ -129,14 +268,29 @@
 
 - **prototype.id**: `detailChapter`
 - **prototype label**: └ 따라 만들기 탭
-- **app component**: `DetailChapterV1`
-- **web component**: `WebDetailChapter`
+- **app component**: `DetailChapterV1` (ROUTES `app`)
+- **web component**: `WebDetailChapter` (ROUTES `web`)
 - **vue file**: `frontend/src/features/recipe/pages/detail/DetailChapterTab.vue` ✅
 - **route**: `/recipes/:id` 내 서브 탭(라우트 없음)
-- **behavior**: 챕터 리스트(시점·제목). 탭 첫 진입 시 `GET /recipes/{id}/chapters` lazy 로드. 챕터 탭 → 영상 seek(embed `?start=&autoplay=1` src 교체).
+- **transitions**:
+  - ↔ [detail](#detail) · [detailNutrition](#detailnutrition) — 동일 화면 서브 탭
+  - 챕터 클릭 → 영상 seek(부모 `startSec` ← `@seek` emit, embed `?start=` src 교체)
+  - (프로토타입 ROUTES `to`: `detail` · `detailNutrition`)
+- **behavior**: 탭 첫 진입 시 부모(`RecipeDetailPage`)가 `GET /recipes/{id}/chapters` lazy 로드(`reqId` 캡처로 param 변경 race 차단). 챕터 리스트(시점·제목) → 클릭 시 `seek(sec)` emit → 부모가 `startSec` 갱신 → embed src 교체(해당 시점부터 재생). 같은 챕터 연속 클릭은 src 불변으로 무동작.
 - **QA TODO**:
-  - 로딩/빈/실패 상태 ✅ — "불러오는 중…" / "아직 챕터가 준비되지 않았어요" / "불러오지 못했습니다"
-  - seek ✅ — 챕터 클릭 시 해당 시점부터 재생(2026-06-12 실 영상 E2E). 같은 챕터 연속 클릭은 src 불변으로 무동작(수용)
+  - 로딩/빈/실패 ✅ — "불러오는 중…" / "아직 챕터가 준비되지 않았어요" / "불러오지 못했습니다"(탭 재진입 재시도 시 `chaptersError` 초기화)
+  - seek ✅ — 챕터 클릭 시 해당 시점 재생(2026-06-12 실 영상 E2E)
+  - **반영=실동작** — `GET /recipes/:id/chapters`(`RecipeController`) 실재.
+- **구조 요약** (추출 `docs/prototype/structure/detailChapter.json` · 캡처 `captures/detailChapter-{app,web}.png`):
+  - **app 아웃라인**: `←` → 영상(재생중 `▶ CH 2. 팬에 노릇하게 굽기 0:38 / 4:32`) → 레시피 메타 → `🔖 레시피 저장` · `↗ 공유` → 탭 → "챕터를 탭하면 위 영상이 해당 구간으로 이동해요" → 챕터(`0:15` 1. 닭가슴살 손질+양념 / `1:20` 2. 팬에 노릇하게 굽기 `▶ 재생중` / `2:45` 3. 소스 졸이기 / `3:40` 4. 마무리) → `💬 츄츄츄`.
+  - **web 아웃라인**: 공통 헤더 → 좌 영상(네이티브 컨트롤 `⏸ ⏭ ⚙ ⛶`, 챕터 마커 `1:20 2:45 3:40`) → 우 "챕터를 클릭하면 왼쪽 영상이 …" + 동일 챕터 4.
+  - **인터랙티브(tap)**: app — `←` / 저장 / 공유 / 탭 3 / 챕터 4. web — + 영상 컨트롤·챕터 마커.
+- **구현 매핑**:
+  - **가져갈 영역**: 챕터 리스트(시점·제목) + 영상 seek 연동.
+  - **frontend 경로**: 뷰 `pages/detail/DetailChapterTab.vue`(props `chapters`·`error`, emit `seek`) · 부모 `recipeService.getChapters` · 유틸 `youtube.embedUrl`(startSec).
+  - **프로토타입 대비 델타**:
+    - 웹 split(좌 영상 / 우 챕터) 미구현(단일 컬럼).
+    - 영상 네이티브 컨트롤(`⏸⏭⚙⛶`)·챕터 마커 대신 src 교체 seek(IFrame API 미사용).
 
 ---
 
@@ -144,13 +298,27 @@
 
 - **prototype.id**: `detailNutrition`
 - **prototype label**: └ 영양 탭
-- **app component**: `DetailNutritionV1`
-- **web component**: `WebDetailNutrition`
+- **app component**: `DetailNutritionV1` (ROUTES `app`)
+- **web component**: `WebDetailNutrition` (ROUTES `web`)
 - **vue file**: `frontend/src/features/recipe/pages/detail/DetailNutritionTab.vue` ✅
 - **route**: `/recipes/:id` 내 서브 탭(라우트 없음)
-- **behavior**: kcal·탄단지 표시(상세 응답 `nutrition` 소비, null은 `—`). ⚠ **스펙-API 드리프트**: 원 명세의 미량성분·`base_amount_g` 기준 grams 재계산은 백엔드 상세 응답에 해당 데이터가 없어 구현 불가 — 백엔드 확장 시 재계산 UI를 추가한다(현재는 "AI 분석 추정치" 안내 문구로 대체).
+- **transitions**:
+  - ↔ [detail](#detail) · [detailChapter](#detailchapter) — 동일 화면 서브 탭
+  - (프로토타입 ROUTES `to`: `detail` · `detailChapter`)
+- **behavior**: 상세 응답 `nutrition`(props) 소비 — kcal·탄단지 + 1일 권장량 대비 % 표시, null 은 `—`. ⚠ **스펙-API 드리프트**: 원 명세의 미량성분·`base_amount_g` 기준 grams 재계산은 BE 상세 응답에 데이터가 없어 미구현(BE 확장 시 재계산 UI 추가; 현재는 "AI 분석 추정치" 안내로 대체).
 - **QA TODO**:
-  - null 필드 ✅ — kcal·탄단지 null이면 `—` 표기(레이아웃 유지)
+  - null 필드 ✅ — kcal·탄단지 null 이면 `—`(레이아웃 유지)
+  - **반영=실동작** — 상세 응답 `nutrition`(`GET /recipes/:id`, `RecipeController`) 실재.
+- **구조 요약** (추출 `docs/prototype/structure/detailNutrition.json` · 캡처 `captures/detailNutrition-{app,web}.png`):
+  - **app 아웃라인**: `←` → 영상 플레이어 → 레시피 메타(480 kcal · 단백 32g · 15분) → `🔖 레시피 저장` · `↗ 공유` → 탭 → "1인분 영양성분 · 1일 권장량 대비 %"(칼로리 480kcal 24% / 탄수 52g 17% / 단백 32g 58% / 지방 14g 22%) → "* 성인 1일 권장량(2,000kcal) 기준" → `💬 츄츄츄`.
+  - **web 아웃라인**: 공통 헤더 → "레시피 / 한식" → 좌 영상 + 우 정보(난이도: 쉬움) → 동일 영양성분 표.
+  - **인터랙티브(tap)**: app — `←` / 저장 / 공유 / 탭 3. web — 헤더 / 저장 / 공유 / 탭 3.
+- **구현 매핑**:
+  - **가져갈 영역**: kcal·탄단지 표 + 1일 권장량 % + 안내 문구.
+  - **frontend 경로**: 뷰 `pages/detail/DetailNutritionTab.vue`(props `nutrition`).
+  - **프로토타입 대비 델타**:
+    - **미량성분·grams 재계산 미구현** — BE 응답에 `base_amount_g`·미량성분 부재.
+    - 웹 split 미구현(단일 컬럼).
 
 ---
 
@@ -158,9 +326,29 @@
 
 - **prototype.id**: `chatbot`
 - **prototype label**: └ 츄츄츄 챗봇
-- **app component**: `ChatbotV1`
-- **web component**: `ChatbotWebV1`
-- **vue file**: _planned_
-- **route**: _planned_
-- **behavior**: 메시지 입력 + AI 응답 스트리밍. 상태: 입력중/응답중/오류/재시도.
-- **QA TODO**: (페이지 PR 에서 채움)
+- **app component**: `ChatbotV1` (ROUTES `app`)
+- **web component**: `ChatbotWebV1` (ROUTES `web`)
+- **vue file**: `frontend/src/features/chatbot/pages/ChatbotPage.vue` ✅
+- **route**: `/recipes/:id/chat` (`name: recipe-chat`, `props: true`)
+- **transitions**:
+  - ← [detail](#detail) — 상세 우하단 FAB `💬` 진입 · 뒤로 복귀
+  - (프로토타입 ROUTES `to`: `detail`)
+- **behavior**: 메시지 입력 + AI 응답(**단건 동기 JSON** — 백엔드 스트리밍 미구현, 토큰 스트리밍 범위 외). 세션 = (user, recipe) get-or-create(`POST /recipes/:id/chat`), 내역은 cursor 로 과거를 위로 로드(`GET /chat/sessions/:id/messages`), 전송(`POST /chat/sessions/:id/messages`). `useChatSession` 컴포저블. 상태: 입력중 / 응답 대기(타이핑 인디케이터) / 오류 / 재시도.
+- **QA TODO**:
+  - 빈 세션 ✅ — "이 레시피에 대해 무엇이든 물어보세요" 빈 상태
+  - 로딩/에러 ✅ — 초기 진입 로딩 / 세션·내역 실패 시 "다시 시도"
+  - 길이 제한 ✅ — content 2000자 초과·공백 차단(BE `@Size(max=2000)` 일치), 카운터
+  - 전송 실패 ✅ — 502/네트워크 시 failed 표시 + 재시도(BE 미저장 → 중복 없음), 409(처리중) 분류
+  - 동시 전송 ✅ — 전송 중 입력기 비활성(single-flight)
+  - 세션 복원 ✅ — 재진입 시 내역 복원, `recipeId` 전환 시 교차 세션 격리
+  - **반영=실동작** — `POST /recipes/:id/chat`·`GET/POST /chat/sessions/:id/messages`(`ChatSessionController`·`ChatMessageController`) 실재.
+- **구조 요약** (추출 `docs/prototype/structure/chatbot.json` · 캡처 `captures/chatbot-{app,web}.png`):
+  - **app 아웃라인**: `‹` `💬 츄츄츄` "닭가슴살 데리야끼 · 영상 도우미" `🗑 삭제` → 대화(인사 "안녕하세요! 츄츄츄예요 🍳 …" + 유저 질문 / `💬` AI 응답 버블 교차) → 입력 "영상에 대해 물어보세요…" `↑`.
+  - **web 아웃라인**: 레시피 상세 위 오버레이 패널(`×` 닫기) — 동일 대화 + 입력.
+  - **인터랙티브(tap)**: app — `‹` / `🗑 삭제` / 전송 `↑`. web — `×` 닫기 / 삭제 / 전송.
+- **구현 매핑**:
+  - **가져갈 영역**: 메시지 리스트(유저/AI 버블) + 입력 컴포저(전송·카운터) + 세션 헤더.
+  - **frontend 경로**: 뷰 `features/chatbot/pages/ChatbotPage.vue` · 컴포저블 `features/chatbot/composables/useChatSession.ts` · API `chatbotService.getOrCreateSession`·`getMessages`·`sendMessage`.
+  - **프로토타입 대비 델타**:
+    - 웹: 프로토타입은 상세 위 **오버레이 패널**이나 구현은 전용 라우트 전체 페이지(`/recipes/:id/chat`).
+    - **세션 삭제(`🗑`) 미반영** — 챗 삭제 BE 엔드포인트 부재(프로토타입 표현).

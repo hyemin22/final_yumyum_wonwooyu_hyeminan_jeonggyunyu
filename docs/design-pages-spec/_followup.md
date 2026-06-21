@@ -55,7 +55,9 @@
 
 #### Item 4 — 모바일/웹 동거 분리 (HomePage 외 후속 페이지 패턴)
 
-- **깨질 지점**: 한 페이지 안에서 `md:hidden` / `hidden md:grid` 로 두 레이아웃을 동시 mount. mock 단계에선 무해하지만 후속 페이지가 layout subtree 에서 API 호출 컴포넌트를 넣는 순간 숨겨진 쪽도 lifecycle 정상 실행되어 fetch·event listener 중복. 모바일 전용 풀스크린 step 처럼 back-stack 분리가 필요한 화면은 CSS 분기로 표현 불가.
+> **상태: 부분 해소(#9) — 헤더/크롬만.** 공유 `AppLayout`/`AppHeader`(이슈 #9)가 헤더·탭바·웹 상단 바를 셸 소유로 끌어올려, 페이지가 더는 헤더를 듀얼 트리로 안고 있지 않다. **그러나 page BODY 의 `md:hidden`(모바일) ↔ `hidden md:block`(웹) 동거 패턴은 Home/MyHub 본문에 그대로 남아 있다** — 아래 "깨질 지점"은 BODY 에 한해 유효(미해소).
+
+- **깨질 지점**: 한 페이지 BODY 안에서 `md:hidden` / `hidden md:block` 으로 두 레이아웃을 동시 mount. mock 단계에선 무해하지만 후속 페이지가 layout subtree 에서 API 호출 컴포넌트를 넣는 순간 숨겨진 쪽도 lifecycle 정상 실행되어 fetch·event listener 중복. 모바일 전용 풀스크린 step 처럼 back-stack 분리가 필요한 화면은 CSS 분기로 표현 불가.
 - **권장 fix**: route 는 공유하되 `HomeMobile.vue` / `HomeDesktop.vue` 로 분리, viewport composable 로 한쪽만 `v-if` mount + dynamic import 로 chunk 분리. 모바일 전용 back-stack 이 필요한 페이지에 한해 child route 추가.
 - **출처**: https://vuejs.org/guide/essentials/conditional.html#v-if-vs-v-show, https://router.vuejs.org/guide/essentials/named-views
 
@@ -69,9 +71,11 @@
 - **이슈 #3 추가 소비처**: `capture/components/FoodAddSheet.vue` 가 BottomSheet 의 두 번째 소비처가 됨. 동일 부채 상속(focus trap·return focus·visible 닫기 미구현).
 - **출처**: https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/
 
-### 코드 잔여 (Codex 리뷰 외)
+#### 알려진 한계 — #9 셸 범위 밖 (그대로 둠)
 
-- `npm run dev` 에서 콘솔 warning 1건: `Vue Router warn: No match for "/recommend"` — TabBar `RouterLink` 가 미정의 라우트를 가리킴. 후속 카테고리 PR(MAIN recommend) 진행 시 자연 해소. (~~`/feed`~~ 레시피 흐름 PR, ~~`/mypage`~~ 마이 허브 PR(#5)에서 해소)
+이슈 #9(공유 `AppLayout`/`AppHeader`)는 크롬만 통합했고, 다음 동선/버튼은 **의도적으로 비활성 placeholder** 로 남겼다(에픽 #10 범위).
+
+- **MyHub `⚙` 설정 버튼** + **웹 헤더 placeholder 버튼**(검색 pill·`레시피 영상`·`스토리 만들기`) — 비기능 placeholder. 에픽 #10 에서 활성화.
 
 ---
 
