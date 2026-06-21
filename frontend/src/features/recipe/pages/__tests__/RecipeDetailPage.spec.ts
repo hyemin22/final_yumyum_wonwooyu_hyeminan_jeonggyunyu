@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { setActivePinia, createPinia, type Pinia } from 'pinia'
 import { createRouter, createWebHistory, type Router } from 'vue-router'
@@ -340,5 +340,56 @@ describe('RecipeDetailPage', () => {
     const iframe = wrapper.find('iframe')
     expect(iframe.attributes('src')).toContain('start=90')
     expect(iframe.attributes('src')).toContain('autoplay=1')
+  })
+
+  it('비소유자 레시피에는 수정·삭제 액션을 노출하지 않는다', async () => {
+    server.use(http.get(`${BASE}/recipes/9`, () => HttpResponse.json(DETAIL)))
+
+    const wrapper = await mountDetail(makeRouter(), pinia)
+
+    const buttons = wrapper.findAll('button').map((b) => b.text())
+    expect(buttons.some((t) => t.includes('🗑'))).toBe(false)
+    expect(buttons.some((t) => t.includes('수정'))).toBe(false)
+  })
+
+  it('소유자면 수정(비활성)·삭제를 노출하고, 삭제 확정 시 DELETE 후 뒤로 이동한다', async () => {
+    const OWNED: RecipeDetail = { ...DETAIL, is_owner: true }
+    let deleteCalled = false
+    server.use(
+      http.get(`${BASE}/recipes/9`, () => HttpResponse.json(OWNED)),
+      http.delete(`${BASE}/recipes/9`, () => {
+        deleteCalled = true
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+
+    const router = makeRouter()
+    const backSpy = vi.spyOn(router, 'back')
+    await router.push('/recipes/9')
+    // BottomSheet 가 body 로 teleport 하므로 stub 으로 인라인 렌더 → wrapper 에서 확인 버튼 탐색
+    const wrapper = mount(RecipeDetailPage, {
+      props: { id: '9' },
+      global: { plugins: [router, pinia], stubs: { teleport: true } },
+    })
+    await flush()
+
+    // 수정은 비활성 placeholder
+    const editBtn = wrapper.findAll('button').find((b) => b.text().includes('수정'))
+    expect(editBtn).toBeTruthy()
+    expect(editBtn!.attributes('disabled')).toBeDefined()
+
+    // 삭제 트리거 → 확인 시트 노출
+    const deleteTrigger = wrapper.findAll('button').find((b) => b.text().includes('🗑'))
+    await deleteTrigger!.trigger('click')
+    await flush()
+    expect(wrapper.text()).toContain('정말 삭제할까요?')
+
+    // 확인 시트의 "삭제" 확정 → DELETE 호출 + router.back()
+    const confirmBtn = wrapper.findAll('button').find((b) => b.text().trim() === '삭제')
+    await confirmBtn!.trigger('click')
+    await flush()
+
+    expect(deleteCalled).toBe(true)
+    expect(backSpy).toHaveBeenCalled()
   })
 })

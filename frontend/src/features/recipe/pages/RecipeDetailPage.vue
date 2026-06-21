@@ -8,7 +8,7 @@
  */
 import { ref, watch, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { Button, Fab } from '@/shared/design-system'
+import { Button, Fab, BottomSheet } from '@/shared/design-system'
 import { useAppHeader } from '@/shared/composables/useAppHeader'
 import { isApiError } from '@/shared/services/http'
 import { recipeService, type RecipeChapter, type RecipeDetail } from '../api'
@@ -114,6 +114,27 @@ async function toggleSave() {
   }
 }
 
+// ── 소유자 액션(내 영상 상세, my.md#myVideoDetail) ───────────────────────────────
+// is_owner 인 레시피에서만 노출. 수정(✎)은 importVideo3 편집 허브(#23) 미구현이라 준비중 placeholder.
+// 삭제(🗑)는 DELETE /recipes/{id}(BE 실재) → 확인 시트 → 성공 시 router.back()(목록 복귀 시 재마운트 재조회).
+const confirmingDelete = ref(false)
+const deleting = ref(false)
+const deleteError = ref<string | null>(null)
+
+async function confirmDelete() {
+  if (numericId.value === null || deleting.value) return
+  deleting.value = true
+  deleteError.value = null
+  try {
+    await recipeService.deleteRecipe(numericId.value)
+    router.back()
+  } catch {
+    deleteError.value = '삭제에 실패했어요. 잠시 후 다시 시도해주세요.'
+  } finally {
+    deleting.value = false
+  }
+}
+
 // raw param(props.id) 변경마다 per-recipe 상태를 초기화 후 재로드. immediate 로 초기 진입(onMounted 대체)도 커버.
 // numericId 가 아닌 raw param 을 감시 — '9'→'09' 처럼 숫자는 같아도 라우트가 바뀌면
 // AppLayout 이 헤더를 reset 하므로(fullPath 감시), 재로드로 title 을 다시 세팅해야 한다.
@@ -128,6 +149,9 @@ watch(
     tab.value = 'recipe'
     startSec.value = 0
     saving.value = false // 이전 레시피 저장 요청이 새 레시피 버튼을 막지 않게 초기화
+    confirmingDelete.value = false // 레시피 전환 시 이전 삭제 확인 시트가 남지 않게 초기화
+    deleting.value = false
+    deleteError.value = null
     load()
   },
   { immediate: true },
@@ -217,6 +241,27 @@ watch(
               #{{ tag }}
             </span>
           </div>
+
+          <!-- 소유자 전용 액션(내 영상 상세) — 수정(준비중, #23)·삭제. is_owner 일 때만 노출. -->
+          <div v-if="detail.is_owner" class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled
+              aria-disabled="true"
+              title="준비중"
+              class="flex items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-bg-surface)] px-3 py-1 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-muted)] opacity-60"
+            >
+              ✎ 수정 (준비중)
+            </button>
+            <button
+              type="button"
+              :disabled="deleting"
+              class="flex items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-bg-surface)] px-3 py-1 text-[length:var(--font-size-label)] font-semibold text-red-500 disabled:opacity-50"
+              @click="confirmingDelete = true"
+            >
+              🗑 삭제
+            </button>
+          </div>
         </section>
 
         <div
@@ -268,6 +313,40 @@ watch(
             </Fab>
           </div>
         </div>
+
+        <!-- 삭제 확인 시트(소유자 액션). 되돌릴 수 없는 작업이라 한 번 더 확인. -->
+        <BottomSheet
+          :open="confirmingDelete"
+          title="영상 삭제"
+          size="sm"
+          @close="confirmingDelete = false"
+        >
+          <div class="flex flex-col gap-4">
+            <p class="text-[length:var(--font-size-body)] text-[color:var(--color-text-soft)]">
+              이 영상을 삭제하면 되돌릴 수 없어요. 정말 삭제할까요?
+            </p>
+            <p
+              v-if="deleteError"
+              aria-live="polite"
+              class="text-[length:var(--font-size-label)] text-red-500"
+            >
+              {{ deleteError }}
+            </p>
+            <div class="flex gap-2">
+              <Button
+                variant="secondary"
+                class="flex-1"
+                :disabled="deleting"
+                @click="confirmingDelete = false"
+              >
+                취소
+              </Button>
+              <Button variant="primary" class="flex-1" :loading="deleting" @click="confirmDelete">
+                삭제
+              </Button>
+            </div>
+          </div>
+        </BottomSheet>
       </template>
   </main>
 </template>
