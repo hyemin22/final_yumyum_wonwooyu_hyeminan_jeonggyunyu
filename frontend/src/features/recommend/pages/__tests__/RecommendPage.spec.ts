@@ -144,13 +144,13 @@ describe('RecommendPage', () => {
     expect(requests[requests.length - 1]).toContain('difficulty=easy')
   })
 
-  it('정렬 메뉴에서 조리시간 짧은순을 선택하면 카드 순서를 바꾼다', async () => {
+  it('정렬 컨트롤 없이 백엔드가 반환한 추천 순서를 유지한다', async () => {
     server.use(
       http.get(`${BASE}/recommendations`, () =>
         HttpResponse.json({
           items: [
-            recipe(1, '빠른 요리', { cookMinutes: 10 }),
             recipe(2, '최근 느린 요리', { cookMinutes: 50 }),
+            recipe(1, '빠른 요리', { cookMinutes: 10 }),
           ],
           next_cursor: null,
         }),
@@ -158,19 +158,40 @@ describe('RecommendPage', () => {
     )
     const wrapper = await mountPage(makeRouter(), pinia)
 
-    expect(wrapper.findAll('[data-testid="recommendation-card"]')[0]!.text()).toContain(
-      '최근 느린 요리',
-    )
-    const sortButton = wrapper
-      .findAll('button')
-      .find((button) => button.text().includes('정렬') && button.text().includes('최신순'))!
-    await sortButton.trigger('click')
-    await wrapper
-      .findAll('button')
-      .find((button) => button.text().trim().includes('조리시간 짧은 순'))!
-      .trigger('click')
+    expect(wrapper.findAll('[data-testid="recommendation-card"]')[0]!.text()).toContain('최근 느린 요리')
+    expect(wrapper.find('[aria-label="정렬"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('조리시간 짧은 순')
+  })
 
-    expect(wrapper.findAll('[data-testid="recommendation-card"]')[0]!.text()).toContain('빠른 요리')
+  it('인사이트가 502면 추천 목록을 유지하고 인사이트만 다시 요청한다', async () => {
+    let attempts = 0
+    server.use(
+      http.get(`${BASE}/recommendations`, () =>
+        HttpResponse.json({ items: [recipe(1, '정상 추천')], next_cursor: null }),
+      ),
+      http.get(`${BASE}/recommendations/keywords`, () => {
+        attempts += 1
+        return attempts === 1
+          ? HttpResponse.json({}, { status: 502 })
+          : HttpResponse.json({
+              keywords: ['재시도 성공'],
+              insight: '분석을 다시 불러왔어요.',
+              generated_at: '2026-06-19T09:00:00',
+            })
+      }),
+    )
+
+    const wrapper = await mountPage(makeRouter(), pinia)
+
+    expect(wrapper.text()).toContain('정상 추천')
+    expect(wrapper.text()).toContain('AI 분석을 불러오지 못했어요.')
+    const retry = wrapper.findAll('button').find((button) => button.text().includes('분석 다시 시도'))!
+    await retry.trigger('click')
+    await flush()
+
+    expect(wrapper.text()).toContain('분석을 다시 불러왔어요.')
+    expect(wrapper.text()).toContain('#재시도 성공')
+    expect(attempts).toBe(2)
   })
 
   it('더 보기 시 next_cursor로 다음 목록을 요청하고 마지막 페이지에서 중단한다', async () => {

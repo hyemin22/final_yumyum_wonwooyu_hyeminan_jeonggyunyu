@@ -20,6 +20,7 @@ const props = defineProps<{
   tagOptions: TagCount[]
   variant?: 'chips' | 'dropdown'
   singleDifficulty?: boolean
+  showSort?: boolean
 }>()
 
 const emit = defineEmits<{ 'update:modelValue': [value: RecipeFilterState] }>()
@@ -175,7 +176,7 @@ const chipOff =
         </div>
       </div>
 
-      <div class="relative ml-auto">
+      <div v-if="showSort !== false" class="relative ml-auto">
         <button
           type="button"
           :aria-expanded="menu === 'sort'"
@@ -328,6 +329,7 @@ const chipOff =
       </div>
 
       <select
+        v-if="showSort !== false"
         aria-label="정렬"
         :value="modelValue.sort"
         class="ml-auto rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-bg-surface)] px-2 py-1 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text)]"

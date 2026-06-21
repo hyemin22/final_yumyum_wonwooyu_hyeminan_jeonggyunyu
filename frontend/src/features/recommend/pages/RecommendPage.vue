@@ -14,6 +14,8 @@ const router = useRouter()
 const { isDesktop } = useDeviceLayout()
 
 const insight = ref<RecommendationInsight | null>(null)
+const insightLoading = ref(true)
+const insightError = ref(false)
 const filters = ref<RecipeFilterState>({
   tags: [],
   difficulties: [],
@@ -38,15 +40,7 @@ const {
 
 const keywordTags = computed(() => insight.value?.keywords ?? [])
 
-const filteredRecommendations = computed(() => {
-  return [...recommendations.value].sort((a, b) => {
-    if (filters.value.sort === 'popular') return b.save_count - a.save_count
-    if (filters.value.sort === 'shortest') {
-      return (a.cook_minutes ?? Number.MAX_SAFE_INTEGER) - (b.cook_minutes ?? Number.MAX_SAFE_INTEGER)
-    }
-    return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-  })
-})
+const filteredRecommendations = computed(() => recommendations.value)
 
 watch(
   () => [filters.value.maxMinutes, filters.value.difficulties.join(',')],
@@ -57,16 +51,23 @@ function resetFilters() {
   filters.value = { tags: [], difficulties: [], maxMinutes: null, sort: 'latest' }
 }
 
-async function load() {
+async function loadInsight() {
+  insightLoading.value = true
+  insightError.value = false
   try {
-    const [nextInsight] = await Promise.all([recommendationService.getInsight(), reload()])
-    insight.value = nextInsight
+    insight.value = await recommendationService.getInsight()
   } catch {
-    // 추천 목록 오류 상태는 공용 cursor composable에서 처리한다.
+    insight.value = null
+    insightError.value = true
+  } finally {
+    insightLoading.value = false
   }
 }
 
-onMounted(load)
+onMounted(() => {
+  void loadInsight()
+  void reload()
+})
 </script>
 
 <template>
@@ -121,14 +122,33 @@ onMounted(load)
               </span>
             </div>
             <p class="text-[12px] leading-[1.5] text-[color:var(--color-text)]">
-              {{ insight?.insight ?? '최근 식단을 분석하고 있어요.' }}
+              {{
+                insightLoading
+                  ? '최근 식단을 분석하고 있어요.'
+                  : insightError
+                    ? 'AI 분석을 불러오지 못했어요.'
+                    : insight?.insight
+              }}
             </p>
+            <Button
+              v-if="insightError"
+              class="mt-2"
+              variant="secondary"
+              size="sm"
+              @click="loadInsight"
+            >
+              분석 다시 시도
+            </Button>
             <p
+              v-if="keywordTags.length"
               class="mt-2.5 text-[10px] text-[color:var(--color-text-soft)] md:mt-3.5 md:text-[11px]"
             >
               오늘 추천 키워드
             </p>
-            <div class="mt-1 flex flex-wrap gap-1 md:mt-1.5 md:gap-1.5">
+            <div
+              v-if="keywordTags.length"
+              class="mt-1 flex flex-wrap gap-1 md:mt-1.5 md:gap-1.5"
+            >
               <span
                 v-for="tag in keywordTags"
                 :key="tag"
@@ -145,6 +165,7 @@ onMounted(load)
             variant="dropdown"
             :tag-options="[]"
             single-difficulty
+            :show-sort="false"
           />
 
         </aside>
@@ -166,6 +187,7 @@ onMounted(load)
               variant="dropdown"
               :tag-options="[]"
               single-difficulty
+              :show-sort="false"
             />
           </div>
 
@@ -180,7 +202,7 @@ onMounted(load)
               <p class="text-[12px] text-[color:var(--color-text-soft)]">
                 추천을 불러오지 못했습니다.
               </p>
-              <Button class="mt-3" variant="secondary" size="sm" @click="load">
+              <Button class="mt-3" variant="secondary" size="sm" @click="reload">
                 다시 시도
               </Button>
             </div>
