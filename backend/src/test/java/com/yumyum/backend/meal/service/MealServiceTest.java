@@ -327,6 +327,33 @@ class MealServiceTest {
         verify(photoStorage).delete("meals/1/abc.jpg");
     }
 
+    // AI 원본 응답(meals/ai-raw/{id}.json)도 사진과 같은 S3 정리 대상이므로,
+    // 사진이 없는 끼니(텍스트 직접 입력 등)를 삭제해도 항상 정리되어야 한다.
+    @Test
+    @DisplayName("Delete meal deletes AI raw response regardless of photo")
+    void deleteMeal_deletesRawResponse() {
+        MealEntry entry = mealEntry(1L, 1L, "done");
+        when(mealEntryMapper.findById(1L)).thenReturn(entry);
+
+        mealService.deleteMeal(1L, 1L);
+
+        verify(photoStorage).delete("meals/ai-raw/1.json");
+    }
+
+    @Test
+    @DisplayName("Delete meal does not propagate raw response delete failure")
+    void deleteMeal_rawResponseDeleteFails_doesNotPropagate() {
+        MealEntry entry = mealEntry(1L, 1L, "done");
+        when(mealEntryMapper.findById(1L)).thenReturn(entry);
+        doThrow(new RuntimeException("S3 error"))
+                .when(photoStorage).delete("meals/ai-raw/1.json");
+
+        assertThatCode(() -> mealService.deleteMeal(1L, 1L))
+                .doesNotThrowAnyException();
+
+        verify(mealEntryMapper).delete(1L);
+    }
+
     @Test
     @DisplayName("Delete meal does not propagate photo delete failure")
     void deleteMeal_photoDeleteFails_doesNotPropagate() {
