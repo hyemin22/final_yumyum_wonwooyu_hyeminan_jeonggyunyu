@@ -10,7 +10,7 @@
 - 페이지 PR 시 [_followup.md 우선순위 인덱스](design-pages-spec/_followup.md#우선순위-인덱스)에서 트리거 걸린 횡단 작업(http 배선·zod·폴링 등)을 확인한다.
 - 작업 순서는 [flowchart.md](flowchart.md)의 흐름 단위로 묶어 진행(수직 슬라이스). 흐름의 마지막 페이지 PR에서 해당 spec QA TODO에 cross-page 항목(상태 전달·뒤로가기·실패 시 중단)을 채워 흐름 QA를 수행한다.
 
-**진척: 26 / 51**
+**진척: 28 / 51**
 
 ---
 
@@ -25,7 +25,7 @@
 - [x] [└ 앱 STEP 2 (신체정보) 📱](design-pages-spec/auth.md#onboard2) — `onboard/app/BodyStepPage.vue` · `/onboard/body` · 배선 ✅
 - [x] [└ 앱 STEP 3 (목표) 📱](design-pages-spec/auth.md#onboard3) — `onboard/app/GoalStepPage.vue` · `/onboard/goal` · 배선 ✅
 
-## MAIN (7 / 9)
+## MAIN (9 / 9)
 
 - [x] [홈 · 대시보드](design-pages-spec/main.md#home) — `home/HomePage.vue` · `/home` · 배선 부분 ✅ (끼니 타임라인·영양 도넛·목표 배선 완료 / 주간 추세·저녁 추천·최근 7일은 `/summaries`·`/recommendations` 미구현으로 준비중)
 - [x] [└ FAB 탭 시 선택 시트 📱](design-pages-spec/main.md#fabPicker) — `layouts/AppLayout.vue` · BottomSheet · 배선 ✅ (끼니 기록 연결 / 스토리 제작 페이지 구현 전까지 액션 비활성)
