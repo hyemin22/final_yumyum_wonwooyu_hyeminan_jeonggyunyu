@@ -1,6 +1,6 @@
 package com.yumyum.backend.meal.analyzer;
 
-import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yumyum.backend.common.exception.BusinessException;
 import com.yumyum.backend.common.exception.ErrorCode;
@@ -46,6 +46,9 @@ public class GmsMealAnalyzer implements MealAnalyzer {
             }
             """;
 
+    // meal_food_item.name이 VARCHAR(100)이라 그 한도를 응답 검증 기준으로 쓴다.
+    private static final int MAX_NAME_LENGTH = 100;
+
     private final RestClient restClient;
     private final ObjectMapper objectMapper;
     private final PhotoStorage photoStorage;
@@ -56,7 +59,7 @@ public class GmsMealAnalyzer implements MealAnalyzer {
                             ObjectMapper objectMapper,
                             PhotoStorage photoStorage,
                             @Value("${gms.model}") String model,
-                            @Value("${gms.max-tokens}") int maxTokens) {
+                            @Value("${gms.meal-max-tokens}") int maxTokens) {
         this.restClient = gmsRestClient;
         this.objectMapper = objectMapper;
         this.photoStorage = photoStorage;
@@ -79,8 +82,10 @@ public class GmsMealAnalyzer implements MealAnalyzer {
 
             content = extractContent(response);
         } catch (RestClientException e) {
+            // 5xx·timeout·네트워크 오류는 재시도하면 성공할 수 있으므로, 잘못된 응답 내용과 구분해
+            // MealAnalysisService가 backoff 재시도를 판단할 수 있게 별도 예외로 던진다.
             log.error("GMS 호출 실패", e);
-            throw new BusinessException(ErrorCode.AI_RESPONSE_FAILED);
+            throw new TransientGmsException(e);
         }
 
         storeRawResponse(mealEntryId, content);
@@ -111,13 +116,21 @@ public class GmsMealAnalyzer implements MealAnalyzer {
         if (response == null) {
             throw new BusinessException(ErrorCode.AI_RESPONSE_FAILED);
         }
+        Map<String, Object> choice;
         Object content;
         try {
             List<Map<String, Object>> choices = (List<Map<String, Object>>) response.get("choices");
-            Map<String, Object> message = (Map<String, Object>) choices.get(0).get("message");
+            choice = choices.get(0);
+            Map<String, Object> message = (Map<String, Object>) choice.get("message");
             content = message.get("content");
         } catch (RuntimeException e) {
             log.error("GMS 응답 파싱 실패: {}", response, e);
+            throw new BusinessException(ErrorCode.AI_RESPONSE_FAILED);
+        }
+        // 항목이 많아 출력이 잘리면(finish_reason=length) JSON이 중간에 끊겨 파싱 실패로 이어지므로,
+        // 그 전에 명확한 실패로 분류한다.
+        if ("length".equals(choice.get("finish_reason"))) {
+            log.error("GMS 응답이 max_tokens로 잘렸습니다(finish_reason=length): {}", response);
             throw new BusinessException(ErrorCode.AI_RESPONSE_FAILED);
         }
         if (!(content instanceof String text) || text.isBlank()) {
@@ -128,60 +141,112 @@ public class GmsMealAnalyzer implements MealAnalyzer {
     }
 
     // 응답이 ```json 코드블록으로 감싸져 오는 경우를 대비해 펜스를 제거하고 JSON으로 파싱한다.
-    @SuppressWarnings("unchecked")
     private MealAnalysisResult parseResult(String content) {
         String cleaned = content.strip()
                 .replaceFirst("^```(?:json)?\\s*", "")
                 .replaceFirst("```\\s*$", "");
 
-        Map<String, Object> parsed;
+        JsonNode root;
         try {
-            parsed = objectMapper.readValue(cleaned, new TypeReference<Map<String, Object>>() {});
+            root = objectMapper.readTree(cleaned);
         } catch (Exception e) {
             log.error("GMS 분석 응답이 JSON 형식이 아닙니다: {}", content, e);
             throw new BusinessException(ErrorCode.AI_RESPONSE_FAILED);
         }
 
-        Object isFood = parsed.get("is_food");
-        if (!Boolean.TRUE.equals(isFood)) {
-            log.warn("음식 사진으로 인식되지 않았습니다: {}", parsed);
+        JsonNode isFood = root.get("is_food");
+        if (isFood == null || !isFood.isBoolean() || !isFood.asBoolean()) {
+            log.warn("음식 사진으로 인식되지 않았습니다: {}", root);
             throw new BusinessException(ErrorCode.AI_RESPONSE_FAILED);
         }
 
-        List<Map<String, Object>> rawItems = (List<Map<String, Object>>) parsed.getOrDefault("items", List.of());
-        if (rawItems.isEmpty()) {
-            log.error("GMS 분석 응답에 items가 없습니다: {}", parsed);
+        JsonNode rawItems = root.get("items");
+        if (rawItems == null || !rawItems.isArray() || rawItems.isEmpty()) {
+            log.error("GMS 분석 응답에 items가 없습니다: {}", root);
             throw new BusinessException(ErrorCode.AI_RESPONSE_FAILED);
         }
 
         List<EstimatedFoodItem> items = new ArrayList<>();
-        for (Map<String, Object> raw : rawItems) {
-            items.add(new EstimatedFoodItem(
-                    (String) raw.get("name"),
-                    toFloat(raw.get("grams")),
-                    toInt(raw.get("kcal")),
-                    toFloat(raw.get("carb_g")),
-                    toFloat(raw.get("protein_g")),
-                    toFloat(raw.get("fat_g"))));
+        for (JsonNode raw : rawItems) {
+            items.add(parseItem(raw));
         }
 
-        int kcal = items.stream().mapToInt(EstimatedFoodItem::getKcal).sum();
+        // 항목별 kcal은 검증을 거쳐 int 범위 안이지만, 항목 수가 많을 때 합계가 int 범위를
+        // 넘는지는 long으로 누적해 확인한 뒤에야 안전하게 narrowing 한다.
+        long kcal = items.stream().mapToLong(item -> (long) item.getKcal()).sum();
+        if (kcal > Integer.MAX_VALUE) {
+            log.error("GMS 분석 응답의 kcal 합계가 비정상적으로 큽니다: {}", root);
+            throw new BusinessException(ErrorCode.AI_RESPONSE_FAILED);
+        }
         float carbG = sumFloat(items, EstimatedFoodItem::getCarbG);
         float proteinG = sumFloat(items, EstimatedFoodItem::getProteinG);
         float fatG = sumFloat(items, EstimatedFoodItem::getFatG);
 
-        return new MealAnalysisResult(kcal, carbG, proteinG, fatG, items);
+        return new MealAnalysisResult((int) kcal, carbG, proteinG, fatG, items);
+    }
+
+    // 모델이 결측·null·비숫자·범위초과 값을 주면 0으로 대체하지 않고 분석 실패로 처리한다.
+    // 그렇지 않으면 잘못된 값이 "분석 실패"가 아니라 0/음수 끼니로 done 처리돼 통계까지 오염된다.
+    private EstimatedFoodItem parseItem(JsonNode item) {
+        String name = requireName(item.get("name"));
+        float grams = requirePositive(item.get("grams"), "grams");
+        int kcal = requireNonNegativeInt(item.get("kcal"), "kcal");
+        float carbG = requireNonNegative(item.get("carb_g"), "carb_g");
+        float proteinG = requireNonNegative(item.get("protein_g"), "protein_g");
+        float fatG = requireNonNegative(item.get("fat_g"), "fat_g");
+        return new EstimatedFoodItem(name, grams, kcal, carbG, proteinG, fatG);
+    }
+
+    private String requireName(JsonNode node) {
+        if (node == null || !node.isTextual()) {
+            throw invalidField("name", node);
+        }
+        String name = node.asText().strip();
+        if (name.isEmpty() || name.length() > MAX_NAME_LENGTH) {
+            throw invalidField("name", node);
+        }
+        return name;
+    }
+
+    private float requirePositive(JsonNode node, String field) {
+        double value = requireNumber(node, field);
+        if (value <= 0) {
+            throw invalidField(field, node);
+        }
+        return (float) value;
+    }
+
+    private float requireNonNegative(JsonNode node, String field) {
+        double value = requireNumber(node, field);
+        if (value < 0) {
+            throw invalidField(field, node);
+        }
+        return (float) value;
+    }
+
+    // intValue()는 int 범위를 넘는 값을 음수로 wrap하므로, narrowing 전에 long·double로 범위를 확인한다.
+    private int requireNonNegativeInt(JsonNode node, String field) {
+        double value = requireNumber(node, field);
+        if (value < 0 || value > Integer.MAX_VALUE) {
+            throw invalidField(field, node);
+        }
+        return (int) value;
+    }
+
+    // 숫자 타입(JsonNode#isNumber)만 허용한다 — "310"처럼 숫자처럼 보이는 문자열은 의도적으로 거부한다.
+    private double requireNumber(JsonNode node, String field) {
+        if (node == null || !node.isNumber()) {
+            throw invalidField(field, node);
+        }
+        return node.asDouble();
+    }
+
+    private BusinessException invalidField(String field, JsonNode node) {
+        log.error("GMS 분석 응답의 {} 값이 올바르지 않습니다: {}", field, node);
+        return new BusinessException(ErrorCode.AI_RESPONSE_FAILED);
     }
 
     private float sumFloat(List<EstimatedFoodItem> items, java.util.function.ToDoubleFunction<EstimatedFoodItem> extractor) {
         return (float) items.stream().mapToDouble(extractor).sum();
-    }
-
-    private float toFloat(Object value) {
-        return value instanceof Number number ? number.floatValue() : 0f;
-    }
-
-    private int toInt(Object value) {
-        return value instanceof Number number ? number.intValue() : 0;
     }
 }

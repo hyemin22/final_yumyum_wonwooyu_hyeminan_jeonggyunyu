@@ -92,12 +92,26 @@ class GmsMealAnalyzerTest {
         assertThat(result.getItems()).hasSize(1);
     }
 
-    // GMS 호출이 실패하면 AI_RESPONSE_FAILED로 변환하고 원본 저장은 시도하지 않는다.
+    // GMS 호출(5xx 등)이 실패하면 재시도 가능한 일시적 실패로 구분해 TransientGmsException을 던진다.
     @Test
-    @DisplayName("analyze — GMS 호출 실패 시 AI_RESPONSE_FAILED 예외를 던진다")
-    void analyze_gmsError_throwsAiResponseFailed() {
+    @DisplayName("analyze — GMS 호출 실패 시 TransientGmsException을 던진다")
+    void analyze_gmsError_throwsTransientGmsException() {
         server.expect(requestTo(BASE_URL + "/chat/completions"))
                 .andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR));
+
+        assertThatThrownBy(() -> analyzer.analyze(MEAL_ENTRY_ID, PHOTO_URL))
+                .isInstanceOf(TransientGmsException.class);
+        verify(photoStorage, never()).storeText(any(), any(), any());
+    }
+
+    // finish_reason=length(max_tokens로 잘림)는 JSON이 중간에 끊겨 파싱 실패로 이어지기 전에 명확히 실패 처리한다.
+    @Test
+    @DisplayName("analyze — finish_reason=length면 AI_RESPONSE_FAILED 예외를 던진다")
+    void analyze_truncated_throwsAiResponseFailed() {
+        server.expect(requestTo(BASE_URL + "/chat/completions"))
+                .andRespond(withSuccess("""
+                        {"choices": [{"finish_reason": "length", "message": {"role": "assistant", "content": "{\\"is_food\\":true,\\"items\\":[{\\"name\\":\\"백미"}}]}
+                        """, MediaType.APPLICATION_JSON));
 
         assertThatThrownBy(() -> analyzer.analyze(MEAL_ENTRY_ID, PHOTO_URL))
                 .isInstanceOf(BusinessException.class)
@@ -158,6 +172,81 @@ class GmsMealAnalyzerTest {
         server.expect(requestTo(BASE_URL + "/chat/completions"))
                 .andRespond(withSuccess("""
                         {"choices": [{"message": {"role": "assistant", "content": "{\\"is_food\\":true,\\"items\\":[]}"}}]}
+                        """, MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> analyzer.analyze(MEAL_ENTRY_ID, PHOTO_URL))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.AI_RESPONSE_FAILED);
+    }
+
+    // kcal이 숫자가 아니라 숫자처럼 보이는 문자열("310")이면 0으로 대체하지 않고 실패 처리한다.
+    @Test
+    @DisplayName("analyze — kcal이 문자열이면 AI_RESPONSE_FAILED 예외를 던진다")
+    void analyze_kcalAsString_throwsAiResponseFailed() {
+        server.expect(requestTo(BASE_URL + "/chat/completions"))
+                .andRespond(withSuccess("""
+                        {"choices": [{"message": {"role": "assistant", "content": "{\\"is_food\\":true,\\"items\\":[{\\"name\\":\\"김밥\\",\\"grams\\":200,\\"kcal\\":\\"310\\",\\"carb_g\\":50,\\"protein_g\\":8,\\"fat_g\\":6}]}"}}]}
+                        """, MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> analyzer.analyze(MEAL_ENTRY_ID, PHOTO_URL))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.AI_RESPONSE_FAILED);
+    }
+
+    // kcal이 누락되면(결측) 0으로 대체하지 않고 실패 처리한다.
+    @Test
+    @DisplayName("analyze — kcal이 누락되면 AI_RESPONSE_FAILED 예외를 던진다")
+    void analyze_missingKcal_throwsAiResponseFailed() {
+        server.expect(requestTo(BASE_URL + "/chat/completions"))
+                .andRespond(withSuccess("""
+                        {"choices": [{"message": {"role": "assistant", "content": "{\\"is_food\\":true,\\"items\\":[{\\"name\\":\\"김밥\\",\\"grams\\":200,\\"carb_g\\":50,\\"protein_g\\":8,\\"fat_g\\":6}]}"}}]}
+                        """, MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> analyzer.analyze(MEAL_ENTRY_ID, PHOTO_URL))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.AI_RESPONSE_FAILED);
+    }
+
+    // kcal이 int 범위를 넘으면(intValue() wrap으로 음수가 될 수 있음) 실패 처리한다.
+    @Test
+    @DisplayName("analyze — kcal이 int 범위를 넘으면 AI_RESPONSE_FAILED 예외를 던진다")
+    void analyze_kcalOverflow_throwsAiResponseFailed() {
+        server.expect(requestTo(BASE_URL + "/chat/completions"))
+                .andRespond(withSuccess("""
+                        {"choices": [{"message": {"role": "assistant", "content": "{\\"is_food\\":true,\\"items\\":[{\\"name\\":\\"김밥\\",\\"grams\\":200,\\"kcal\\":3000000000,\\"carb_g\\":50,\\"protein_g\\":8,\\"fat_g\\":6}]}"}}]}
+                        """, MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> analyzer.analyze(MEAL_ENTRY_ID, PHOTO_URL))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.AI_RESPONSE_FAILED);
+    }
+
+    // name이 빈 문자열이면 실패 처리한다.
+    @Test
+    @DisplayName("analyze — name이 빈 문자열이면 AI_RESPONSE_FAILED 예외를 던진다")
+    void analyze_blankName_throwsAiResponseFailed() {
+        server.expect(requestTo(BASE_URL + "/chat/completions"))
+                .andRespond(withSuccess("""
+                        {"choices": [{"message": {"role": "assistant", "content": "{\\"is_food\\":true,\\"items\\":[{\\"name\\":\\"  \\",\\"grams\\":200,\\"kcal\\":300,\\"carb_g\\":50,\\"protein_g\\":8,\\"fat_g\\":6}]}"}}]}
+                        """, MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> analyzer.analyze(MEAL_ENTRY_ID, PHOTO_URL))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.AI_RESPONSE_FAILED);
+    }
+
+    // grams가 0 이하이면(모델이 음수·0을 줄 수 있음) 실패 처리한다.
+    @Test
+    @DisplayName("analyze — grams가 0 이하이면 AI_RESPONSE_FAILED 예외를 던진다")
+    void analyze_nonPositiveGrams_throwsAiResponseFailed() {
+        server.expect(requestTo(BASE_URL + "/chat/completions"))
+                .andRespond(withSuccess("""
+                        {"choices": [{"message": {"role": "assistant", "content": "{\\"is_food\\":true,\\"items\\":[{\\"name\\":\\"김밥\\",\\"grams\\":0,\\"kcal\\":300,\\"carb_g\\":50,\\"protein_g\\":8,\\"fat_g\\":6}]}"}}]}
                         """, MediaType.APPLICATION_JSON));
 
         assertThatThrownBy(() -> analyzer.analyze(MEAL_ENTRY_ID, PHOTO_URL))
