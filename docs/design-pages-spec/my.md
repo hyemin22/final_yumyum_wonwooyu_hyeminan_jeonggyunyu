@@ -13,7 +13,7 @@
 
 ## 카테고리 공통 규약
 
-- **앱 셸**: 영속 헤더 + 하단 TabBar(`frontend/src/layouts/AppLayout.vue`). `/me`(마이 허브)는 **탭 화면**(`meta.chrome` + `variant:'home'` + `tab:'mypage'`, title "마이"). 설정 서브 페이지(`/me/settings`·`/account`·`/goal`·`/password`)는 **back 크롬**(`variant:'back'`, 탭바 없음, back=`router.back()`).
+- **앱 셸**: 영속 헤더 + 하단 TabBar(`frontend/src/layouts/AppLayout.vue`). `/me`(마이 허브)·`/me/recipes`(내 영상, #28)는 **탭 화면**(`meta.chrome` + `variant:'home'` + `tab:'mypage'`, title "마이"). 설정 서브 페이지(`/me/settings`·`/account`·`/goal`·`/password`)는 **back 크롬**(`variant:'back'`, 탭바 없음, back=`router.back()`).
 - **마이 store 수화(공통)**: 진입 전 전역 가드가 `GET /me`로 `useMeStore`를 수화하므로(`features/me/store.ts`), 마이 화면들은 추가 fetch 없이 store ref(`nickname`·`avatarUrl`·`heightCm`·`targetKcal` 등)만 읽는다.
 - **웹 split/전용 레이아웃(공통 델타)**: 프로토타입 web은 좌측 글로벌 nav(로고·홈/레시피/추천·검색·끼니/영상/스토리 액션) + 우측 패널 + 브레드크럼(`마이 › 설정 › …`) 구성. 현 구현의 글로벌 web 바는 `AppLayout`이 제공하고, **브레드크럼은 미구현**. `mypage`만 페이지 자체에 `md:` 분기 전용 web 레이아웃(좌 사이드바 + 본문)을 둔다 — 설정 서브 4페이지는 **단일 반응형 컬럼**(`max-w-screen-sm`/`md:max-w-screen-xl` 폭만 조절, 앱/웹 공용). 화면별 델타에서 재언급.
 - **저장 레시피**: `saved_recipes` 테이블, 토글 방식(`saved` 화면 — 마이②).
@@ -367,14 +367,14 @@
 - **prototype label**: 내 영상
 - **app component**: `MyVideosV1` (ROUTES `app`)
 - **web component**: `WebMyVideosV1` (ROUTES `web`)
-- **vue file**: `frontend/src/features/me/pages/MyVideosPage.vue` ✅ (saved와 동형 독립 back 페이지)
-- **route**: `/me/recipes` (`name: me-recipes`, `meta: { chrome, variant:'back', title:'내 영상' }`)
+- **vue file**: `frontend/src/features/me/pages/MyVideosPage.vue` ✅ (마이 허브 탭 화면 — 프로필 헤더·가로 탭/웹 사이드바 크롬 동거, #28)
+- **route**: `/me/recipes` (`name: me-recipes`, `meta: { chrome, variant:'home', title:'마이', tab:'mypage' }`)
 - **transitions**:
   - → [myVideoDetail](#myvideodetail) — live/review 영상 카드 탭 → 상세(`/recipes/:id`)
   - → [importVideo](#importvideo) — "＋ 영상 가져오기" CTA → **비활성(준비중, #23)**
-  - → [mypage](#mypage) — 뒤로/마이 허브 "내 영상" 탭에서 진입
+  - ↔ [mypage](#mypage) — 가로 탭/사이드바 "통계" · 하단 TabBar 마이 탭(동일 마이 표면)
   - (프로토타입 ROUTES `to`: `myVideoDetail` · `importVideo` · `mypage`)
-- **behavior**: 내가 가져온 영상 카드 목록. `saved`와 동형 — 독립 back 페이지(`/me/recipes`, 마이 허브 "내 영상" 탭에서 push) + `useCursorList<MyVideoListItem>` cursor 무한 스크롤. 카드는 `RecipeCard`(옵셔널 `status` prop 확장) — `live`/`review`는 정상 메타, `processing`은 `AI 분석중` 배지(accent·점멸)·메타 대체, `failed`는 `분석 실패` 배지. 카드 탭 → `live`/`review`만 상세(`/recipes/:id`) 진입, `processing`/`failed`는 비활성(미게시/실패). "＋ 영상 가져오기"는 import 플로우(#23) 미구현이라 **비활성 준비중 placeholder**. 정렬 미지원(API.md §8은 cursor·limit만 — 프로토타입 "최근 저장순 ▾"는 델타). 상태별 — 로딩 "불러오는 중…" · 에러 "내 영상을 불러오지 못했습니다." + "다시 시도" · 빈 목록 "아직 가져온 영상이 없어요." + 가져오기 준비중 안내. `GET /me/recipes`는 **BE 미구현**(API.md §8 스펙만) → MSW 모킹(`setPassword` 선례, 실 BE 연결 시 코드 변경 없이 동작).
+- **behavior**: 내가 가져온 영상 카드 목록 = **마이 허브 탭 화면**(`variant:'home'`+`tab:'mypage'`, #28) — 모바일 프로필 헤더+가로 탭(`MyProfileTabs`)·웹 좌측 사이드바(`MyHubSidebar`) 크롬 동거 + `useCursorList<MyVideoListItem>` cursor 무한 스크롤(모바일 `RecipeCard layout="list"` 가로 1열·웹 카드 그리드). 카드는 `RecipeCard`(옵셔널 `status` prop 확장, 플랫폼·🔖 저장수 메타) — `live`/`review`는 정상 메타, `processing`은 `AI 분석중` 배지(accent·점멸)·메타 `—`, `failed`는 `분석 실패` 배지. 카드 탭 → `live`/`review`만 상세(`/recipes/:id`) 진입, `processing`/`failed`는 비활성(미게시/실패). "＋ 영상 가져오기"는 import 플로우(#23) 미구현이라 **비활성 준비중 placeholder**. 정렬 미지원(API.md §8은 cursor·limit만 — 프로토타입 "최근 저장순 ▾"는 델타). 상태별 — 로딩 "불러오는 중…" · 에러 "내 영상을 불러오지 못했습니다." + "다시 시도" · 빈 목록 "아직 가져온 영상이 없어요." + 가져오기 준비중 안내. `GET /me/recipes`는 **BE 미구현**(API.md §8 스펙만) → MSW 모킹(`setPassword` 선례, 실 BE 연결 시 코드 변경 없이 동작).
 - **QA TODO**:
   - 목록 로딩/빈/에러 ✅ — `aria-live`, 에러 "다시 시도"(`reload`), 빈 목록 안내(import 준비중)
   - 무한 스크롤 ✅ — `useCursorList`(seq 가드·single-flight) + `useIntersectionObserver` 센티널 + `next_cursor`
@@ -390,9 +390,9 @@
   - **가져갈 영역**: 영상 카드 목록/그리드(썸네일·재생시간·플랫폼·저장수) + 가져오기 CTA + 정렬 + `AI 분석중` 상태 배지.
   - **frontend 경로**: 뷰 `features/me/pages/MyVideosPage.vue` · API `features/me/api.ts`(`getMyRecipes` · `MyVideoListItem`·`MyVideoStatus`) · 컴포저블 `shared/composables/useCursorList` · 카드 `features/recipe/components/RecipeCard.vue`(옵셔널 `status`) · 라우트 `router/index.ts`(`me-recipes`) · 진입 `features/me/pages/MyHubPage.vue`(내 영상 탭) · mock `frontend/src/mocks/handlers.ts`.
   - **프로토타입 대비 델타**:
-    - **마이 허브 탭 ↔ 독립 back 페이지** — `saved`와 동일하게 허브에서 push하는 `variant:'back'` 페이지(프로필 헤더·가로 탭 스트립 비동거).
-    - **정렬 미지원**(API.md §8 cursor·limit만) · 프로필 "12편·총 저장 412" 카운트·연속 기록 배지 미구현.
-    - **가져오기 CTA 비활성**(import=#23) · `GET /me/recipes` BE 부재 → MSW 모킹.
+    - **마이 허브 탭 화면 정합 완료(#28)** — `variant:'home'`+`tab:'mypage'`, `MyProfileTabs`/`MyHubSidebar` 크롬 공유. 모바일 가로 카드 1열·웹 카드 그리드.
+    - **정렬 미지원**(API.md §8 cursor·limit만) → "최근 저장순" 단일·비활성. 프로필 "12편·총 저장 412"·연속 기록(🔥)·사이드바 카운트는 BE 미보유 → 더미.
+    - **가져오기 CTA 비활성**(import=#23) · 웹 카드별 `✎ 편집` 오버레이·`편집` 버튼 미반영(import=#23) · `GET /me/recipes` BE 부재 → MSW 모킹.
 
 ---
 
@@ -409,10 +409,10 @@
   - → [importVideo3](#importvideo3) — `✎ 수정` 버튼 → 등록 후 수정 허브
   - → [myVideos](#myvideos) — `←` 뒤로 → 내 영상 목록
   - (프로토타입 ROUTES `to`: `myVideoDetailChapter` · `myVideoDetailNutrition` · `importVideo3` · `myVideos`)
-- **behavior**: 내 영상 상세 = 일반 레시피 상세([detail](main.md#detail)) **`RecipeDetailPage` 재사용**(별도 컴포넌트 신설 안 함) — 영상 플레이어 + 제목 + 저장 토글 + 3탭(레시피/따라 만들기/영양) + 챗봇 FAB. 여기에 **`is_owner` 게이트 소유자 액션** 추가: `🗑 삭제`(`DELETE /recipes/{id}`, BE 실재 → `BottomSheet` 확인 → 뒤로 복귀(딥링크처럼 back 엔트리 없으면 `/me/recipes`); 목록 복귀 시 재마운트 재조회 · 삭제 중 param 전환 race 가드) + `✎ 수정`(importVideo3 편집 허브=#23 미구현이라 **비활성 준비중 placeholder**). 비소유 진입점(피드 등)은 미노출. 상세/챕터 BE(`GET /recipes/{id}`·`/chapters`, `RecipeController`)는 실재. 프로토타입의 `✨ AI 요약` 배너는 미구현(델타).
+- **behavior**: 내 영상 상세 = 일반 레시피 상세([detail](main.md#detail)) **`RecipeDetailPage` 재사용**(별도 컴포넌트 신설 안 함) — 영상 플레이어 + 제목 + 저장 토글 + 3탭(레시피/따라 만들기/영양) + 챗봇 FAB. 여기에 **`is_owner` 게이트 소유자 액션** 추가: `🗑 삭제`(`DELETE /recipes/{id}`, BE 실재 → `BottomSheet` 확인 → 뒤로 복귀(딥링크처럼 back 엔트리 없으면 `/me/recipes`); 목록 복귀 시 재마운트 재조회 · 삭제 중 param 전환 race 가드) + `✎ 수정`(importVideo3 편집 허브=#23 미구현이라 **비활성 준비중 placeholder**). 소유자 액션은 **모바일 헤더 우측 teleport + 웹 본문 우상단 인라인**(#app-header-slot이 md:hidden, #28). 비소유 진입점(피드 등)은 미노출. 저장 토글은 `🍴 레시피 저장`(aria-pressed) + 🔖 저장수 pill, `↗ 공유`(Web Share API→클립보드 폴백). 상세/챕터 BE(`GET /recipes/{id}`·`/chapters`, `RecipeController`)는 실재. `✨ AI 요약` 배너·영양 칩·메타줄 #28 구현(조회수는 BE 미보유 생략).
 - **QA TODO**:
   - 상세 재사용 ✅ — `detail`([detail](main.md#detail)) 그대로, 내 영상 목록(`live`/`review`)에서 `/recipes/:id` 진입
-  - 소유자 액션 ✅ — is_owner면 🗑삭제(`DELETE /recipes/{id}` → 확인 시트 → 뒤로/`/me/recipes` fallback) + ✎수정(준비중 placeholder, #23). 삭제 중 param 전환 race 가드 + 레시피 전환 시 시트 상태 reset
+  - 소유자 액션 ✅ — 모바일 헤더 teleport+웹 본문 인라인. is_owner면 🗑삭제(`DELETE /recipes/{id}` → 확인 시트 → 뒤로/`/me/recipes` fallback) + ✎수정(준비중 placeholder, #23). 삭제 중 param 전환 race 가드 + 레시피 전환 시 시트 상태 reset
   - **반영=실동작** — `GET /recipes/{id}`·`/chapters`·`DELETE /recipes/{id}`(`RecipeController`) 실재. ✎수정 실배선만 #23.
 - **구조 요약** (추출 `docs/prototype/structure/myVideoDetail.json` · 캡처 `captures/myVideoDetail-{app,web}.png`):
   - **app 아웃라인**: 상태바 → "← 내 영상" + `✎ 수정` `🗑 삭제` → 영상 플레이어(`▶`) → 제목(닭가슴살 데리야끼 덮밥) · 🥗142 → "내가 올린 영상 · 4:32 · 조회 12.4만" → 칩(480 kcal / 단백 32g / 15분) → `🍴 레시피 저장`·`↗ 공유` → 탭(레시피/따라 만들기/영양) → `✨ AI 요약` 재료(1인분: 닭가슴살 150g·양파 1/2·데리야끼 소스 3큰술·밥 1공기·쪽파·통깨) · 만드는 법 → 츄츄츄 챗봇 FAB.
@@ -423,7 +423,7 @@
   - **frontend 경로**: 빌드 시 신설 · 레시피 상세 컴포넌트(`features/recipe/...`) 재사용 · `GET /recipes/{id}`·`/chapters`(실재) 의존 · `✎ 수정` → `importVideo3` 편집 허브 · 삭제 `DELETE /recipes/{id}`.
   - **프로토타입 대비 델타**:
     - **`RecipeDetailPage` 재사용** — 별도 라우트/컴포넌트 없이 `/recipes/:id`로 충족(소유자면 액션 노출).
-    - **✎ 수정 비활성**(importVideo3=#23) · **`✨ AI 요약` 배너 미구현** · 헤더 top-right 대신 인라인 배치(teleport 레이스 회피).
+    - **✎ 수정 비활성**(importVideo3=#23). `✨ AI 요약` 배너·🔖 저장수·메타줄·영양 칩·`🍴 레시피 저장`/`↗ 공유`·소유자 액션(모바일 헤더 teleport+웹 본문 인라인, race-guard) #28 정합 완료. 조회수 BE 미보유 생략 · 웹 split(좌영상/우정보) 미구현.
 
 ---
 
@@ -439,7 +439,7 @@
   - → [myVideoDetail](#myvideodetail) · [myVideoDetailNutrition](#myvideodetailnutrition) — 탭 전환
   - → [importVideo3](#importvideo3) — `✎ 수정`
   - (프로토타입 ROUTES `to`: `myVideoDetail` · `myVideoDetailNutrition` · `importVideo3`)
-- **behavior**: 내 영상 상세의 "따라 만들기" 탭 = 일반 상세 따라 만들기 탭([detailChapter](main.md#detailchapter)) **`DetailChapterTab` 재사용**. 챕터 썸네일 리스트(탭 첫 진입 시 `GET /recipes/{id}/chapters` lazy 로드) + 챕터 탭 → 영상 seek 연동(iframe `start` 파라미터 교체). 챕터 BE(`GET /recipes/{id}/chapters`, `RecipeController`) 실재.
+- **behavior**: 내 영상 상세의 "따라 만들기" 탭 = 일반 상세 따라 만들기 탭([detailChapter](main.md#detailchapter)) **`DetailChapterTab` 재사용**. 안내문 + 챕터 썸네일 리스트(탭 첫 진입 시 `GET /recipes/{id}/chapters` lazy 로드, `thumbnail_url` null→폴백) + 현재 구간(`start_sec ≤ startSec < end_sec`) `▶ 재생중` 강조 + 챕터 탭 → 영상 seek 연동(iframe `start` 파라미터 교체). 챕터 BE(`GET /recipes/{id}/chapters`, `RecipeController`) 실재.
 - **QA TODO**:
   - 챕터 탭 재사용 ✅ — `DetailChapterTab`(lazy 로드·seek 연동) 그대로
   - **반영=실동작** — `GET /recipes/{id}/chapters`(`RecipeController`) 실재.
@@ -451,7 +451,7 @@
   - **가져갈 영역**: 챕터 리스트(썸네일·타임스탬프·재생중 표시) + 챕터 탭 → 영상 seek 연동.
   - **frontend 경로**: 빌드 시 신설 · 상세 따라 만들기 탭 컴포넌트 재사용 · `GET /recipes/{id}/chapters`(실재) 의존.
   - **프로토타입 대비 델타**:
-    - **`DetailChapterTab` 재사용** — `myVideoDetail`(detail 재사용)의 탭으로 충족.
+    - **`DetailChapterTab` 재사용** — `myVideoDetail`(detail 재사용)의 탭으로 충족. 안내문·`▶ 재생중` 강조·챕터 썸네일 #28 구현.
     - 소유자 수정/삭제 액션은 상세(myVideoDetail) 영역 공유.
 
 ---
@@ -468,9 +468,9 @@
   - → [myVideoDetail](#myvideodetail) · [myVideoDetailChapter](#myvideodetailchapter) — 탭 전환
   - → [importVideo3](#importvideo3) — `✎ 수정`
   - (프로토타입 ROUTES `to`: `myVideoDetail` · `myVideoDetailChapter` · `importVideo3`)
-- **behavior**: 내 영상 상세의 "영양" 탭 = 일반 상세 영양 탭([detailNutrition](main.md#detailnutrition)) **`DetailNutritionTab` 재사용** — kcal·탄단지(g) 표시(`GET /recipes/{id}` 응답의 `nutrition`). 영양 BE 실재.
+- **behavior**: 내 영상 상세의 "영양" 탭 = 일반 상세 영양 탭([detailNutrition](main.md#detailnutrition)) **`DetailNutritionTab` 재사용** — "1인분 영양성분" 표(라벨/값+단위/막대/%) + "1일 권장량 대비 %"(식약처 RDA 클라 계산, #28)(`GET /recipes/{id}` 응답의 `nutrition`). 영양 BE 실재.
 - **QA TODO**:
-  - 영양 탭 재사용 ✅ — `DetailNutritionTab`(kcal·탄단지 표시) 그대로
+  - 영양 탭 재사용 ✅ — `DetailNutritionTab`(1인분 표·막대·1일 권장량 % #28)
   - **반영=실동작** — `GET /recipes/{id}`(영양 포함, `RecipeController`) 실재.
 - **구조 요약** (추출 `docs/prototype/structure/myVideoDetailNutrition.json` · 캡처 `captures/myVideoDetailNutrition-{app,web}.png`):
   - **app 아웃라인**: "← 내 영상" + `✎ 수정` `🗑 삭제` → 영상 플레이어 → 제목·칩·저장/공유 → 탭(레시피/따라 만들기/**영양**(활성)) → "1인분 영양성분" + "1일 권장량 대비 %" → 영양 표(칼로리 480 kcal·24% / 탄수화물 52 g / 단백질 32 g · 막대) → 챗봇 FAB.
@@ -481,7 +481,7 @@
   - **frontend 경로**: 빌드 시 신설 · 상세 영양 탭 컴포넌트 재사용 · `GET /recipes/{id}`(영양 포함, 실재) 의존.
   - **프로토타입 대비 델타**:
     - **`DetailNutritionTab` 재사용** — `myVideoDetail`의 탭으로 충족.
-    - **1일 권장량 대비 % 미구현** — kcal·탄단지(g) 표시만(일반 상세 영양 탭과 동일 정책, main.md#detailNutrition 드리프트 주석).
+    - **1일 권장량 대비 % 구현 완료(#28)** — 식약처 RDA(kcal2000·탄324·단55·지54) 클라 계산·막대(일반 상세 영양 탭과 동일, main.md#detailNutrition). 미량성분·grams 편집 재계산은 미구현(BE 부재).
 
 ---
 
