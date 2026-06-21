@@ -10,22 +10,22 @@
 - 페이지 PR 시 [_followup.md 우선순위 인덱스](design-pages-spec/_followup.md#우선순위-인덱스)에서 트리거 걸린 횡단 작업(http 배선·zod·폴링 등)을 확인한다.
 - 작업 순서는 [flowchart.md](flowchart.md)의 흐름 단위로 묶어 진행(수직 슬라이스). 흐름의 마지막 페이지 PR에서 해당 spec QA TODO에 cross-page 항목(상태 전달·뒤로가기·실패 시 중단)을 채워 흐름 QA를 수행한다.
 
-**진척: 24 / 51**
+**진척: 28 / 51**
 
 ---
 
-## AUTH · 진입 (7 / 8)
+## AUTH · 진입 (8 / 8)
 
 - [x] [진입 시작 화면](design-pages-spec/auth.md#auth) — `auth/IntroPage.vue` · `/` (콜백 `auth/KakaoCallbackPage.vue` · `/auth/kakao/callback`) · 배선 ✅
 - [x] [이메일 로그인](design-pages-spec/auth.md#authLogin) — `auth/EmailLoginPage.vue` · `/auth/login` · 배선 ✅
 - [x] [└ 비밀번호 찾기 (이메일)](design-pages-spec/auth.md#authForgot1) — `auth/EmailForgotPage.vue` · `/auth/forgot` · 배선 ✅
 - [x] [└ 비밀번호 재설정](design-pages-spec/auth.md#authForgot2) — `auth/EmailResetPage.vue` · `/auth/reset` · 배선 ✅
 - [x] [이메일 가입 STEP1](design-pages-spec/auth.md#authSignup) — `auth/EmailSignupPage.vue` · `/auth/signup` · 배선 ✅
-- [ ] [개인정보 STEP1 (닉네임)](design-pages-spec/auth.md#onboard) — `onboard/app/ProfileStepPage.vue` · `/onboard/profile` (웹 `onboard/OnboardWebPage.vue` · `/onboard`) · 배선 ✅ · ⚠ 웹 에러 경로 테스트 1건 실패(`OnboardWebPage.spec.ts`)
+- [x] [개인정보 STEP1 (닉네임)](design-pages-spec/auth.md#onboard) — `onboard/OnboardEntryPage.vue` · `/onboard` (데스크톱 `OnboardWebPage.vue` 렌더 · 모바일 `onboard/app/ProfileStepPage.vue` · `/onboard/profile`로 redirect) · 배선 ✅
 - [x] [└ 앱 STEP 2 (신체정보) 📱](design-pages-spec/auth.md#onboard2) — `onboard/app/BodyStepPage.vue` · `/onboard/body` · 배선 ✅
 - [x] [└ 앱 STEP 3 (목표) 📱](design-pages-spec/auth.md#onboard3) — `onboard/app/GoalStepPage.vue` · `/onboard/goal` · 배선 ✅
 
-## MAIN (7 / 9)
+## MAIN (9 / 9)
 
 - [x] [홈 · 대시보드](design-pages-spec/main.md#home) — `home/HomePage.vue` · `/home` · 배선 부분 ✅ (끼니 타임라인·영양 도넛·목표 배선 완료 / 주간 추세·저녁 추천·최근 7일은 `/summaries`·`/recommendations` 미구현으로 준비중)
 - [x] [└ FAB 탭 시 선택 시트 📱](design-pages-spec/main.md#fabPicker) — `layouts/AppLayout.vue` · BottomSheet · 배선 ✅ (끼니 기록 연결 / 스토리 제작 페이지 구현 전까지 액션 비활성)
@@ -46,12 +46,12 @@
 - [x] [└ 분석 결과 수정](design-pages-spec/capture.md#photoAnalysisEdit) — `capture/components/PhotoAnalysisEditV1.vue` · `/meals/:id` (편집 모드 토글) · 배선 ✅
 - [x] [└└ 음식 추가 (검색)](design-pages-spec/capture.md#foodAdd) — `capture/components/FoodAddSheet.vue` · BottomSheet · 배선 ✅
 
-## 마이 (5 / 24)
+## 마이 (6 / 24)
 
 - [x] [월간 통계](design-pages-spec/my.md#mypage) — `me/pages/MyHubPage.vue` · `/me` · 배선 부분 ✅ (마이 허브 셸·진입 동선 / 월간통계 본구현은 `/summaries` 미구현으로 준비중)
 - [x] [└ 설정](design-pages-spec/my.md#settings) — `me/pages/SettingsHubPage.vue` · `/me/settings` · 배선 ✅
 - [x] [└└ 설정 · 프로필 편집](design-pages-spec/my.md#setAccount) — `me/pages/AccountSettingsPage.vue` · `/me/settings/account` · 배선 ✅
-- [ ] [└└ 설정 · 비밀번호 변경](design-pages-spec/my.md#setPassword) — _planned_
+- [x] [└└ 설정 · 비밀번호 변경](design-pages-spec/my.md#setPassword) — `me/pages/PasswordSettingsPage.vue` · `/me/settings/password` · 배선 ✅ (MSW 모킹 · 실 BE `/auth/password/change`는 후속 #15, 422+code 계약)
 - [ ] [└└ 설정 · 연결된 계정](design-pages-spec/my.md#setLinked) — _planned_
 - [x] [└└ 설정 · 목표 다시 설정](design-pages-spec/my.md#setGoal) — `me/pages/GoalSettingsPage.vue` · `/me/settings/goal` · 배선 ✅
 - [ ] [└└ 설정 · 데이터 내보내기](design-pages-spec/my.md#setExport) — _planned_
