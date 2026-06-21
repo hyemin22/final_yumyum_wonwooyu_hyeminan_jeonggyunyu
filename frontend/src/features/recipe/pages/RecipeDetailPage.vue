@@ -123,15 +123,21 @@ const deleteError = ref<string | null>(null)
 
 async function confirmDelete() {
   if (numericId.value === null || deleting.value) return
+  const targetId = numericId.value // 삭제 중 param 전환 시 늦은 완료가 새 레시피를 오염시키지 않게 캡처(load·toggleSave 가드와 동일)
   deleting.value = true
   deleteError.value = null
   try {
-    await recipeService.deleteRecipe(numericId.value)
-    router.back()
+    await recipeService.deleteRecipe(targetId)
+    if (numericId.value !== targetId) return // 이동한 뒤면 새 화면에서 내비/상태 변경 금지
+    // 딥링크 직접 진입처럼 앱 내부 back 히스토리가 없으면 router.back() 이 no-op 이 되어
+    // 삭제된 상세가 화면에 남는다 → back 엔트리가 있을 때만 back, 없으면 내 영상 목록으로 안전 이동.
+    if (window.history.state?.back != null) router.back()
+    else router.replace('/me/recipes')
   } catch {
+    if (numericId.value !== targetId) return
     deleteError.value = '삭제에 실패했어요. 잠시 후 다시 시도해주세요.'
   } finally {
-    deleting.value = false
+    if (numericId.value === targetId) deleting.value = false // 이동했으면 새 레시피 deleting 을 건드리지 않음
   }
 }
 

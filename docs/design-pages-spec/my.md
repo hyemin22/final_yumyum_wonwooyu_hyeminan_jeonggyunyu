@@ -409,10 +409,10 @@
   - → [importVideo3](#importvideo3) — `✎ 수정` 버튼 → 등록 후 수정 허브
   - → [myVideos](#myvideos) — `←` 뒤로 → 내 영상 목록
   - (프로토타입 ROUTES `to`: `myVideoDetailChapter` · `myVideoDetailNutrition` · `importVideo3` · `myVideos`)
-- **behavior**: 내 영상 상세 = 일반 레시피 상세([detail](main.md#detail)) **`RecipeDetailPage` 재사용**(별도 컴포넌트 신설 안 함) — 영상 플레이어 + 제목 + 저장 토글 + 3탭(레시피/따라 만들기/영양) + 챗봇 FAB. 여기에 **`is_owner` 게이트 소유자 액션** 추가: `🗑 삭제`(`DELETE /recipes/{id}`, BE 실재 → `BottomSheet` 확인 → `router.back()`; 목록 복귀 시 재마운트 재조회) + `✎ 수정`(importVideo3 편집 허브=#23 미구현이라 **비활성 준비중 placeholder**). 비소유 진입점(피드 등)은 미노출. 상세/챕터 BE(`GET /recipes/{id}`·`/chapters`, `RecipeController`)는 실재. 프로토타입의 `✨ AI 요약` 배너는 미구현(델타).
+- **behavior**: 내 영상 상세 = 일반 레시피 상세([detail](main.md#detail)) **`RecipeDetailPage` 재사용**(별도 컴포넌트 신설 안 함) — 영상 플레이어 + 제목 + 저장 토글 + 3탭(레시피/따라 만들기/영양) + 챗봇 FAB. 여기에 **`is_owner` 게이트 소유자 액션** 추가: `🗑 삭제`(`DELETE /recipes/{id}`, BE 실재 → `BottomSheet` 확인 → 뒤로 복귀(딥링크처럼 back 엔트리 없으면 `/me/recipes`); 목록 복귀 시 재마운트 재조회 · 삭제 중 param 전환 race 가드) + `✎ 수정`(importVideo3 편집 허브=#23 미구현이라 **비활성 준비중 placeholder**). 비소유 진입점(피드 등)은 미노출. 상세/챕터 BE(`GET /recipes/{id}`·`/chapters`, `RecipeController`)는 실재. 프로토타입의 `✨ AI 요약` 배너는 미구현(델타).
 - **QA TODO**:
   - 상세 재사용 ✅ — `detail`([detail](main.md#detail)) 그대로, 내 영상 목록(`live`/`review`)에서 `/recipes/:id` 진입
-  - 소유자 액션 ✅ — is_owner면 🗑삭제(`DELETE /recipes/{id}` → 확인 시트 → back) + ✎수정(준비중 placeholder, #23). 레시피 전환 시 시트 상태 reset
+  - 소유자 액션 ✅ — is_owner면 🗑삭제(`DELETE /recipes/{id}` → 확인 시트 → 뒤로/`/me/recipes` fallback) + ✎수정(준비중 placeholder, #23). 삭제 중 param 전환 race 가드 + 레시피 전환 시 시트 상태 reset
   - **반영=실동작** — `GET /recipes/{id}`·`/chapters`·`DELETE /recipes/{id}`(`RecipeController`) 실재. ✎수정 실배선만 #23.
 - **구조 요약** (추출 `docs/prototype/structure/myVideoDetail.json` · 캡처 `captures/myVideoDetail-{app,web}.png`):
   - **app 아웃라인**: 상태바 → "← 내 영상" + `✎ 수정` `🗑 삭제` → 영상 플레이어(`▶`) → 제목(닭가슴살 데리야끼 덮밥) · 🥗142 → "내가 올린 영상 · 4:32 · 조회 12.4만" → 칩(480 kcal / 단백 32g / 15분) → `🍴 레시피 저장`·`↗ 공유` → 탭(레시피/따라 만들기/영양) → `✨ AI 요약` 재료(1인분: 닭가슴살 150g·양파 1/2·데리야끼 소스 3큰술·밥 1공기·쪽파·통깨) · 만드는 법 → 츄츄츄 챗봇 FAB.
