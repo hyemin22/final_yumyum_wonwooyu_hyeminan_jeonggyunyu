@@ -1,0 +1,216 @@
+{
+  "id": "storyShareSheet",
+  "group": "스토리",
+  "label": "└ 공유 선택 팝업 (앱)",
+  "appWeb": {
+    "app": true,
+    "web": false
+  },
+  "frames": {
+    "app": {
+      "outline": {
+        "tag": "div",
+        "children": [
+          {
+            "tag": "div",
+            "sel": "div.wire",
+            "cls": [
+              "wire"
+            ],
+            "children": [
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(1)",
+                "text": "9:41"
+              },
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(2)",
+                "children": [
+                  {
+                    "tag": "span",
+                    "sel": "div.wire > div:nth-of-type(2) > span",
+                    "text": "●●●"
+                  },
+                  {
+                    "tag": "svg",
+                    "sel": "div.wire > div:nth-of-type(2) > svg",
+                    "children": [
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(1)"
+                      },
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(2)"
+                      },
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(3)"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(3)",
+                "children": [
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(1)",
+                    "children": [
+                      {
+                        "tag": "span",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(1) > span:nth-of-type(1)",
+                        "text": "×"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(1) > div",
+                        "text": "스토리 만들기"
+                      },
+                      {
+                        "tag": "span",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(1) > span:nth-of-type(2)",
+                        "text": "저장"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(2)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div > div:nth-of-type(1)"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div > div:nth-of-type(2)"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div > div:nth-of-type(3)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(1)",
+                                "text": "1,420"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div > div:nth-of-type(3) > div:nth-of-type(2)",
+                                "text": "KCAL · TODAY"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(4)"
+              },
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(5)",
+                "children": [
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(1)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(1) > div:nth-of-type(1)",
+                        "text": "어디로 공유할까요?"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(1) > div:nth-of-type(2)",
+                        "text": "2026.5.15 · 1,420 KCAL"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(2)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(1)",
+                        "text": "📷"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(2)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1)",
+                            "text": "인스타 스토리로 바로 공유"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2)",
+                            "text": "인스타그램 앱이 자동으로 열려요"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(2) > span",
+                        "text": "›"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(3)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(3) > div:nth-of-type(1)",
+                        "text": "K"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(3) > div:nth-of-type(2)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1)",
+                            "text": "카카오톡으로 공유"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2)",
+                            "text": "친구·채팅방에 전송"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(3) > span",
+                        "text": "›"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "interactive": [],
+      "a11y": "- text: 9:41 ●●●\n- img\n- text: × 스토리 만들기 저장 1,420 KCAL · TODAY 어디로 공유할까요? 2026.5.15 · 1,420 KCAL 📷 인스타 스토리로 바로 공유 인스타그램 앱이 자동으로 열려요 › K 카카오톡으로 공유 친구·채팅방에 전송 ›"
+    }
+  }
+}

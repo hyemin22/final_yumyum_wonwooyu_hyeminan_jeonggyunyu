@@ -1,0 +1,939 @@
+{
+  "id": "shareSheet",
+  "group": "마이",
+  "label": "└ 공유 선택 (카톡/인스타)",
+  "appWeb": {
+    "app": true,
+    "web": true
+  },
+  "frames": {
+    "app": {
+      "outline": {
+        "tag": "div",
+        "children": [
+          {
+            "tag": "div",
+            "sel": "div.wire",
+            "cls": [
+              "wire"
+            ],
+            "children": [
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(1)",
+                "text": "9:41"
+              },
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(2)",
+                "children": [
+                  {
+                    "tag": "span",
+                    "sel": "div.wire > div:nth-of-type(2) > span",
+                    "text": "●●●"
+                  },
+                  {
+                    "tag": "svg",
+                    "sel": "div.wire > div:nth-of-type(2) > svg",
+                    "children": [
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(1)"
+                      },
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(2)"
+                      },
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(3)"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(3)",
+                "children": [
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(3) > div",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(1)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(1) > div:nth-of-type(1)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(1) > div:nth-of-type(1) > div",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(1) > div:nth-of-type(1) > div > div:nth-of-type(1)",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(1) > div:nth-of-type(1) > div > div:nth-of-type(1) > div:nth-of-type(1)"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(1) > div:nth-of-type(1) > div > div:nth-of-type(1) > div:nth-of-type(2)"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(1) > div:nth-of-type(1) > div > div:nth-of-type(1) > div:nth-of-type(3)"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(1) > div:nth-of-type(1) > div > div:nth-of-type(2)"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(1) > div:nth-of-type(1) > div > div:nth-of-type(3)",
+                                    "text": "5/17"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(1) > div:nth-of-type(1) > div > div:nth-of-type(4)",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(1) > div:nth-of-type(1) > div > div:nth-of-type(4) > div:nth-of-type(1)",
+                                        "text": "1,420"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(1) > div:nth-of-type(1) > div > div:nth-of-type(4) > div:nth-of-type(2)",
+                                        "text": "KCAL"
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(1) > div:nth-of-type(2)",
+                            "text": "2026.5.17"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(2)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(2) > div:nth-of-type(1)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(2) > div:nth-of-type(1) > div",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(2) > div:nth-of-type(1) > div > div:nth-of-type(1)",
+                                    "children": [
+                                      {
+                                        "tag": "svg",
+                                        "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(2) > div:nth-of-type(1) > div > div:nth-of-type(1) > svg",
+                                        "children": [
+                                          {
+                                            "tag": "line",
+                                            "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(2) > div:nth-of-type(1) > div > div:nth-of-type(1) > svg > line:nth-of-type(1)"
+                                          },
+                                          {
+                                            "tag": "line",
+                                            "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(2) > div:nth-of-type(1) > div > div:nth-of-type(1) > svg > line:nth-of-type(2)"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(2) > div:nth-of-type(1) > div > div:nth-of-type(2)"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(2) > div:nth-of-type(1) > div > div:nth-of-type(3)",
+                                    "text": "5/16"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(2) > div:nth-of-type(1) > div > div:nth-of-type(4)",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(2) > div:nth-of-type(1) > div > div:nth-of-type(4) > div:nth-of-type(1)",
+                                        "text": "1,580"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(2) > div:nth-of-type(1) > div > div:nth-of-type(4) > div:nth-of-type(2)",
+                                        "text": "KCAL"
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(2) > div:nth-of-type(2)",
+                            "text": "2026.5.16"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(3)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(3) > div:nth-of-type(1)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(3) > div:nth-of-type(1) > div",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(3) > div:nth-of-type(1) > div > div:nth-of-type(1)",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(3) > div:nth-of-type(1) > div > div:nth-of-type(1) > div:nth-of-type(1)"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(3) > div:nth-of-type(1) > div > div:nth-of-type(1) > div:nth-of-type(2)"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(3) > div:nth-of-type(1) > div > div:nth-of-type(1) > div:nth-of-type(3)"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(3) > div:nth-of-type(1) > div > div:nth-of-type(2)"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(3) > div:nth-of-type(1) > div > div:nth-of-type(3)",
+                                    "text": "5/15"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(3) > div:nth-of-type(1) > div > div:nth-of-type(4)",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(3) > div:nth-of-type(1) > div > div:nth-of-type(4) > div:nth-of-type(1)",
+                                        "text": "1,420"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(3) > div:nth-of-type(1) > div > div:nth-of-type(4) > div:nth-of-type(2)",
+                                        "text": "KCAL"
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(3) > div:nth-of-type(2)",
+                            "text": "2026.5.15"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(4)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(1)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(1) > div",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(1) > div > div:nth-of-type(1)",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(1) > div > div:nth-of-type(1) > div",
+                                        "children": [
+                                          {
+                                            "tag": "div",
+                                            "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(1) > div > div:nth-of-type(1) > div > div:nth-of-type(1)"
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(1) > div > div:nth-of-type(1) > div > div:nth-of-type(2)"
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(1) > div > div:nth-of-type(1) > div > div:nth-of-type(3)"
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(1) > div > div:nth-of-type(1) > div > div:nth-of-type(4)"
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(1) > div > div:nth-of-type(1) > div > div:nth-of-type(5)"
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(1) > div > div:nth-of-type(1) > div > div:nth-of-type(6)"
+                                          },
+                                          {
+                                            "tag": "div",
+                                            "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(1) > div > div:nth-of-type(1) > div > div:nth-of-type(7)"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(1) > div > div:nth-of-type(2)"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(1) > div > div:nth-of-type(3)",
+                                    "text": "5/14"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(1) > div > div:nth-of-type(4)",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(1) > div > div:nth-of-type(4) > div:nth-of-type(1)",
+                                        "text": "9,940"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(1) > div > div:nth-of-type(4) > div:nth-of-type(2)",
+                                        "text": "KCAL"
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(4) > div:nth-of-type(2)",
+                            "text": "2026.5.14"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(5)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(5) > div:nth-of-type(1)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(5) > div:nth-of-type(1) > div",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(5) > div:nth-of-type(1) > div > div:nth-of-type(1)",
+                                    "children": [
+                                      {
+                                        "tag": "svg",
+                                        "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(5) > div:nth-of-type(1) > div > div:nth-of-type(1) > svg",
+                                        "children": [
+                                          {
+                                            "tag": "line",
+                                            "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(5) > div:nth-of-type(1) > div > div:nth-of-type(1) > svg > line:nth-of-type(1)"
+                                          },
+                                          {
+                                            "tag": "line",
+                                            "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(5) > div:nth-of-type(1) > div > div:nth-of-type(1) > svg > line:nth-of-type(2)"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(5) > div:nth-of-type(1) > div > div:nth-of-type(2)"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(5) > div:nth-of-type(1) > div > div:nth-of-type(3)",
+                                    "text": "5/12"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(5) > div:nth-of-type(1) > div > div:nth-of-type(4)",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(5) > div:nth-of-type(1) > div > div:nth-of-type(4) > div:nth-of-type(1)",
+                                        "text": "720"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(5) > div:nth-of-type(1) > div > div:nth-of-type(4) > div:nth-of-type(2)",
+                                        "text": "KCAL"
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(5) > div:nth-of-type(2)",
+                            "text": "2026.5.12"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(6)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(6) > div:nth-of-type(1)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(6) > div:nth-of-type(1) > div",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(6) > div:nth-of-type(1) > div > div:nth-of-type(1)",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(6) > div:nth-of-type(1) > div > div:nth-of-type(1) > div:nth-of-type(1)"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(6) > div:nth-of-type(1) > div > div:nth-of-type(1) > div:nth-of-type(2)"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(6) > div:nth-of-type(1) > div > div:nth-of-type(1) > div:nth-of-type(3)"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(6) > div:nth-of-type(1) > div > div:nth-of-type(2)"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(6) > div:nth-of-type(1) > div > div:nth-of-type(3)",
+                                    "text": "5/10"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(6) > div:nth-of-type(1) > div > div:nth-of-type(4)",
+                                    "children": [
+                                      {
+                                        "tag": "div",
+                                        "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(6) > div:nth-of-type(1) > div > div:nth-of-type(4) > div:nth-of-type(1)",
+                                        "text": "1,250"
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(6) > div:nth-of-type(1) > div > div:nth-of-type(4) > div:nth-of-type(2)",
+                                        "text": "KCAL"
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div > div:nth-of-type(6) > div:nth-of-type(2)",
+                            "text": "2026.5.10"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(4)"
+              },
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(5)",
+                "children": [
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(1)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(1) > div:nth-of-type(1)",
+                        "text": "어디로 공유할까요?"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(1) > div:nth-of-type(2)",
+                        "text": "2026.5.15 · 1,420 KCAL"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(2)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(1)",
+                        "text": "📷"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(2)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1)",
+                            "text": "인스타 스토리로 바로 공유"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2)",
+                            "text": "인스타그램 앱이 자동으로 열려요"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(2) > span",
+                        "text": "›"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(3)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(3) > div:nth-of-type(1)",
+                        "text": "K"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(3) > div:nth-of-type(2)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1)",
+                            "text": "카카오톡으로 공유"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2)",
+                            "text": "친구·채팅방에 전송"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(3) > span",
+                        "text": "›"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "interactive": [],
+      "a11y": "- text: 9:41 ●●●\n- img\n- text: 5/17 1,420 KCAL 2026.5.17\n- img\n- text: 5/16 1,580 KCAL 2026.5.16 5/15 1,420 KCAL 2026.5.15 5/14 9,940 KCAL 2026.5.14\n- img\n- text: 5/12 720 KCAL 2026.5.12 5/10 1,250 KCAL 2026.5.10 어디로 공유할까요? 2026.5.15 · 1,420 KCAL 📷 인스타 스토리로 바로 공유 인스타그램 앱이 자동으로 열려요 › K 카카오톡으로 공유 친구·채팅방에 전송 ›"
+    },
+    "web": {
+      "outline": {
+        "tag": "div",
+        "children": [
+          {
+            "tag": "div",
+            "sel": "div",
+            "children": [
+              {
+                "tag": "div",
+                "sel": "div > div.wire",
+                "cls": [
+                  "wire"
+                ],
+                "children": [
+                  {
+                    "tag": "div",
+                    "sel": "div > div.wire > div:nth-of-type(1)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2)"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3)"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(1) > div:nth-of-type(2)",
+                        "text": "🔒 nyamnyam.app/story/share"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div > div.wire > div:nth-of-type(2)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(1)",
+                        "text": "스토리 라이브러리"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > div",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > div > div"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div > div"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(3)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(3) > div",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(3) > div > div"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(4)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(4) > div",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(4) > div > div"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(5)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(5) > div",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(5) > div > div"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(6)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(6) > div",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(6) > div > div"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(7)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(7) > div",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(7) > div > div"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(8)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(8) > div",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(8) > div > div"
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div > div.wire > div:nth-of-type(3)"
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div > div.wire > div:nth-of-type(4)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(1)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(1)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2)"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1)",
+                                    "text": "1,420"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(2)",
+                                    "text": "KCAL"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(2)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                "text": "2026.5.15 · 하루 요약"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                "text": "720×1280 · 단일 템플릿"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(2)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(1)",
+                            "text": "어디로 공유할까요?"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                "text": "📷"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                    "text": "인스타그램"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                    "text": "이미지 다운로드 후 업로드"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(2) > span",
+                                "text": "›"
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(3)",
+                            "children": [
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(1)",
+                                "text": "K"
+                              },
+                              {
+                                "tag": "div",
+                                "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2)",
+                                "children": [
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1)",
+                                    "text": "카카오톡으로 공유"
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2)",
+                                    "text": "친구·채팅방에 전송"
+                                  }
+                                ]
+                              },
+                              {
+                                "tag": "span",
+                                "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(2) > div:nth-of-type(3) > span",
+                                "text": "›"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(3)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(3) > div",
+                            "text": "닫기"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "interactive": [
+        {
+          "kind": "tap",
+          "sel": "div > div.wire > div:nth-of-type(4) > div:nth-of-type(3) > div",
+          "name": "닫기"
+        }
+      ],
+      "a11y": "- text: 🔒 nyamnyam.app/story/share 스토리 라이브러리 1,420 KCAL 2026.5.15 · 하루 요약 720×1280 · 단일 템플릿 어디로 공유할까요? 📷 인스타그램 이미지 다운로드 후 업로드 › K 카카오톡으로 공유 친구·채팅방에 전송 › 닫기"
+    }
+  }
+}

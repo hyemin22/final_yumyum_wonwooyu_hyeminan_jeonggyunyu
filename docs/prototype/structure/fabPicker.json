@@ -1,0 +1,387 @@
+{
+  "id": "fabPicker",
+  "group": "Main",
+  "label": "└ FAB 탭 시 선택 시트",
+  "appWeb": {
+    "app": true,
+    "web": false
+  },
+  "frames": {
+    "app": {
+      "outline": {
+        "tag": "div",
+        "children": [
+          {
+            "tag": "div",
+            "sel": "div.wire",
+            "cls": [
+              "wire"
+            ],
+            "children": [
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(1)",
+                "text": "9:41"
+              },
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(2)",
+                "children": [
+                  {
+                    "tag": "span",
+                    "sel": "div.wire > div:nth-of-type(2) > span",
+                    "text": "●●●"
+                  },
+                  {
+                    "tag": "svg",
+                    "sel": "div.wire > div:nth-of-type(2) > svg",
+                    "children": [
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(1)"
+                      },
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(2)"
+                      },
+                      {
+                        "tag": "rect",
+                        "sel": "div.wire > div:nth-of-type(2) > svg > rect:nth-of-type(3)"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(3)",
+                "children": [
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(1)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1)",
+                        "text": "오늘"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2)",
+                        "text": "5월 15일"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(2)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1) > div"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(3)",
+                        "children": [
+                          {
+                            "tag": "span",
+                            "sel": "div.wire > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(3) > span",
+                            "text": "+"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(4)"
+              },
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(5)",
+                "children": [
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(1)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(1) > div",
+                        "text": "무엇을 할까요?"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(2)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(1)",
+                        "text": "📷"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(2)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1)",
+                            "text": "사진 기록"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2)",
+                            "text": "한 끼 사진 등록 · AI 분석"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(2) > span",
+                        "text": "›"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(3)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(3) > div:nth-of-type(1)",
+                        "text": "✨"
+                      },
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(3) > div:nth-of-type(2)",
+                        "children": [
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1)",
+                            "text": "스토리 만들기"
+                          },
+                          {
+                            "tag": "div",
+                            "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2)",
+                            "text": "오늘 식단 → 인스타 스토리용 이미지"
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(3) > span",
+                        "text": "›"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(6)"
+              },
+              {
+                "tag": "div",
+                "sel": "div.wire > div:nth-of-type(7)",
+                "children": [
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(7) > div:nth-of-type(1)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(7) > div:nth-of-type(1) > div",
+                        "children": [
+                          {
+                            "tag": "svg",
+                            "sel": "div.wire > div:nth-of-type(7) > div:nth-of-type(1) > div > svg",
+                            "children": [
+                              {
+                                "tag": "path",
+                                "sel": "div.wire > div:nth-of-type(7) > div:nth-of-type(1) > div > svg > path:nth-of-type(1)"
+                              },
+                              {
+                                "tag": "path",
+                                "sel": "div.wire > div:nth-of-type(7) > div:nth-of-type(1) > div > svg > path:nth-of-type(2)"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "sel": "div.wire > div:nth-of-type(7) > div:nth-of-type(1) > span",
+                        "text": "홈"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(7) > div:nth-of-type(2)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(7) > div:nth-of-type(2) > div",
+                        "children": [
+                          {
+                            "tag": "svg",
+                            "sel": "div.wire > div:nth-of-type(7) > div:nth-of-type(2) > div > svg",
+                            "children": [
+                              {
+                                "tag": "rect",
+                                "sel": "div.wire > div:nth-of-type(7) > div:nth-of-type(2) > div > svg > rect"
+                              },
+                              {
+                                "tag": "path",
+                                "sel": "div.wire > div:nth-of-type(7) > div:nth-of-type(2) > div > svg > path"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "sel": "div.wire > div:nth-of-type(7) > div:nth-of-type(2) > span",
+                        "text": "레시피"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(7) > div:nth-of-type(3)"
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(7) > div:nth-of-type(4)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(7) > div:nth-of-type(4) > div",
+                        "children": [
+                          {
+                            "tag": "svg",
+                            "sel": "div.wire > div:nth-of-type(7) > div:nth-of-type(4) > div > svg",
+                            "children": [
+                              {
+                                "tag": "path",
+                                "sel": "div.wire > div:nth-of-type(7) > div:nth-of-type(4) > div > svg > path"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "sel": "div.wire > div:nth-of-type(7) > div:nth-of-type(4) > span",
+                        "text": "추천"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(7) > div:nth-of-type(5)",
+                    "children": [
+                      {
+                        "tag": "div",
+                        "sel": "div.wire > div:nth-of-type(7) > div:nth-of-type(5) > div",
+                        "children": [
+                          {
+                            "tag": "svg",
+                            "sel": "div.wire > div:nth-of-type(7) > div:nth-of-type(5) > div > svg",
+                            "children": [
+                              {
+                                "tag": "circle",
+                                "sel": "div.wire > div:nth-of-type(7) > div:nth-of-type(5) > div > svg > circle"
+                              },
+                              {
+                                "tag": "path",
+                                "sel": "div.wire > div:nth-of-type(7) > div:nth-of-type(5) > div > svg > path"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "sel": "div.wire > div:nth-of-type(7) > div:nth-of-type(5) > span",
+                        "text": "마이"
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "sel": "div.wire > div:nth-of-type(7) > div:nth-of-type(6)",
+                    "children": [
+                      {
+                        "tag": "img",
+                        "sel": "div.wire > div:nth-of-type(7) > div:nth-of-type(6) > img"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "interactive": [
+        {
+          "kind": "tap",
+          "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(2)",
+          "name": "📷 사진 기록 한 끼 사진 등록 · AI 분석 ›"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div:nth-of-type(5) > div:nth-of-type(3)",
+          "name": "✨ 스토리 만들기 오늘 식단 → 인스타 스토리용 이미지 ›"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div:nth-of-type(7) > div:nth-of-type(1)",
+          "name": "홈"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div:nth-of-type(7) > div:nth-of-type(2)",
+          "name": "레시피"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div:nth-of-type(7) > div:nth-of-type(4)",
+          "name": "추천"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div:nth-of-type(7) > div:nth-of-type(5)",
+          "name": "마이"
+        },
+        {
+          "kind": "tap",
+          "sel": "div.wire > div:nth-of-type(7) > div:nth-of-type(6)",
+          "name": ""
+        }
+      ],
+      "a11y": "- text: 9:41 ●●●\n- img\n- text: 오늘 5월 15일 + 무엇을 할까요? 📷 사진 기록 한 끼 사진 등록 · AI 분석 › ✨ 스토리 만들기 오늘 식단 → 인스타 스토리용 이미지 ›\n- img\n- text: 홈\n- img\n- text: 레시피\n- img\n- text: 추천\n- img\n- text: 마이\n- img \"기록\""
+    }
+  }
+}
