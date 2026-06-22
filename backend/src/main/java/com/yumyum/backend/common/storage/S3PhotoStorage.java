@@ -3,6 +3,7 @@ package com.yumyum.backend.common.storage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -36,6 +37,7 @@ public class S3PhotoStorage implements PhotoStorage {
 
     @Override
     public String store(MultipartFile photo, String keyPrefix, String format) {
+        validateStorageConfig();
         String key = keyPrefix + "/" + UUID.randomUUID() + extension(format);
         try {
             s3Client.putObject(
@@ -55,15 +57,26 @@ public class S3PhotoStorage implements PhotoStorage {
 
     @Override
     public void delete(String key) {
+        validateStorageConfig();
         s3Client.deleteObject(DeleteObjectRequest.builder().bucket(bucket).key(key).build());
     }
 
     @Override
     public String toUrl(String key) {
+        validateStorageConfig();
         PresignedGetObjectRequest presigned = s3Presigner.presignGetObject(r -> r
                 .signatureDuration(Duration.ofMinutes(presignedUrlExpiryMinutes))
                 .getObjectRequest(g -> g.bucket(bucket).key(key)));
         return presigned.url().toString();
+    }
+
+    private void validateStorageConfig() {
+        if (!StringUtils.hasText(bucket)) {
+            throw new IllegalStateException("AWS S3 bucket is not configured. Check AWS_S3_BUCKET.");
+        }
+        if (presignedUrlExpiryMinutes <= 0) {
+            throw new IllegalStateException("AWS S3 presigned URL expiry must be greater than 0 minutes.");
+        }
     }
 
     private String extension(String format) {
