@@ -239,6 +239,35 @@ port_occupant_pid() {
   lsof -nP -iTCP:"$1" -sTCP:LISTEN 2>/dev/null | awk 'NR>1 {print $2; exit}'
 }
 
+# 호스트 포트를 내 compose 프로젝트 컨테이너가 publish 중인가? (런타임 무관)
+# OrbStack/Docker Desktop/Linux 모두 Docker 자신의 포트 테이블로 판정 → 환경 무관.
+my_container_publishes_port() {
+  docker ps --filter "label=com.docker.compose.project=${COMPOSE_PROJECT}" \
+    --format '{{.Ports}}' 2>/dev/null | grep -q ":$1->"
+}
+
+# 호스트 포트의 LISTEN 점유자가 Docker 엔진/컨테이너인가? (런타임 무관)
+# 컨테이너 publish 포트는 단일 엔진 프로세스가 호스트 측 LISTEN하므로 lsof PID는
+# mysqld가 아니라 엔진(OrbStack/com.docker.backend/docker-proxy)이다. 이 PID를 kill하면
+# Docker가 통째로 내려간다 → kill 금지 판정용.
+# fail-closed: docker ps가 실패해 Docker 여부를 확정할 수 없으면 보수적으로 Docker로 간주(kill 금지).
+occupant_is_docker() {
+  local ports rc
+  ports=$(docker ps --format '{{.Ports}}' 2>/dev/null); rc=$?
+  if [[ "$rc" -ne 0 ]]; then
+    log_warn "docker ps 실패 — 포트 $1 점유자가 Docker인지 확정 불가. 안전을 위해 kill을 막습니다."
+    return 0
+  fi
+  # 1차: 어떤 컨테이너든 이 호스트 포트를 publish 중이면 점유자는 엔진/proxy
+  printf '%s\n' "$ports" | grep -q ":$1->" && return 0
+  # 2차 보조: lsof 커맨드명이 알려진 엔진/프록시 (docker ps가 포트를 못 잡는 드문 경우, COMMAND는 9자 truncation)
+  local occ_cmd; occ_cmd=$(lsof -nP -iTCP:"$1" -sTCP:LISTEN 2>/dev/null | awk 'NR>1{print $1; exit}')
+  case "$occ_cmd" in
+    OrbStack*|com.docke*|Docker*|vpnkit*|docker-pr*|dockerd*) return 0 ;;
+  esac
+  return 1
+}
+
 find_free_port() {
   local port="$1"
   local max=$(( port + 100 ))
@@ -256,6 +285,13 @@ resolve_port() {
   local port="${!env_key:-$default_port}"
 
   port_in_use "$port" || { echo "$port"; return 0; }
+
+  # Layer A(근본): 내 compose 컨테이너가 이미 이 포트를 publish 중이면 충돌이 아님.
+  # 그대로 재사용하면 compose up이 reattach한다 (프롬프트/kill/shift 모두 불필요).
+  if my_container_publishes_port "$port"; then
+    log_info "포트 ${port}은(는) 내 컨테이너가 이미 사용 중입니다. 재사용합니다(reattach)."
+    echo "$port"; return 0
+  fi
 
   local policy="${DEV_PORT_POLICY:-}"
   if [[ -z "$policy" ]]; then
@@ -294,6 +330,14 @@ resolve_port() {
 
   case "$choice" in
     1)
+      # Layer B(방어선): 점유자가 Docker 엔진/컨테이너면 kill 거부 (DEV_PORT_POLICY=kill 경로도 동일).
+      # 이 PID를 kill하면 Docker가 통째로 내려가 직후 compose up이 EOF로 실패한다.
+      if occupant_is_docker "$port"; then
+        log_err "포트 ${port} 점유자가 Docker 엔진/컨테이너입니다. kill하면 Docker가 통째로 종료됩니다."
+        log_info "이 포트는 컨테이너가 publish한 것입니다. 해당 컨테이너를 멈추세요:"
+        log_info "  ./dev down (내 프로젝트)  또는  docker ps 로 점유 컨테이너 확인 후 stop"
+        return 1
+      fi
       if [[ -n "$occ_pid" ]]; then
         local cur_user; cur_user=$(id -un 2>/dev/null || echo "")
         local occ_user; occ_user=$(lsof -nP -iTCP:"$port" -sTCP:LISTEN 2>/dev/null | awk 'NR>1{print $3; exit}')
