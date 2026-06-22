@@ -7,7 +7,11 @@ import type { RecipeListItem } from '../api'
 // processing/failed = 분석 미완(메타 미확정·진입 불가), live/review·미전달 = 정상 카드.
 type CardStatus = 'processing' | 'review' | 'live' | 'failed'
 
-const props = defineProps<{ recipe: RecipeListItem; status?: CardStatus }>()
+// layout: 'grid'(기본)=세로 카드(피드·저장·웹 내 영상), 'list'=가로 카드(모바일 내 영상, my.md#myVideos).
+const props = withDefaults(
+  defineProps<{ recipe: RecipeListItem; status?: CardStatus; layout?: 'grid' | 'list' }>(),
+  { layout: 'grid' },
+)
 defineEmits<{ click: [] }>()
 
 const DIFFICULTY_LABEL: Record<string, string> = {
@@ -16,7 +20,20 @@ const DIFFICULTY_LABEL: Record<string, string> = {
   hard: '어려움',
 }
 
+// 내 영상 카드 메타 플랫폼 라벨(캡쳐: "YouTube · 480kcal · 15분").
+const PLATFORM_LABEL: Record<string, string> = {
+  youtube: 'YouTube',
+  instagram: 'Instagram',
+}
+
 const pending = computed(() => props.status === 'processing' || props.status === 'failed')
+// status prop 유무 = 내 영상 카드 여부. 내 영상은 플랫폼·저장수 메타(난이도·태그 없음), 그 외는 기존 레시피 메타.
+const isVideo = computed(() => props.status !== undefined)
+const platform = computed(() => PLATFORM_LABEL[props.recipe.source] ?? props.recipe.source)
+const durationLabel = computed(() => {
+  const s = props.recipe.duration_sec
+  return s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : null
+})
 </script>
 
 <template>
@@ -26,21 +43,25 @@ const pending = computed(() => props.status === 'processing' || props.status ===
     radius="md"
     :interactive="!pending"
     :disabled="pending"
-    class="flex flex-col overflow-hidden p-0 text-left"
+    class="overflow-hidden p-0 text-left"
+    :class="layout === 'list' ? 'flex flex-row items-stretch' : 'flex flex-col'"
     @click="$emit('click')"
   >
-    <div class="relative aspect-video w-full bg-[var(--color-bg-muted)]">
+    <div
+      class="relative bg-[var(--color-bg-muted)]"
+      :class="layout === 'list' ? 'w-32 shrink-0 min-h-[4.5rem]' : 'aspect-video w-full'"
+    >
       <img
         v-if="recipe.thumbnail_url"
         :src="recipe.thumbnail_url"
         :alt="recipe.title"
         loading="lazy"
-        class="size-full object-cover"
+        class="absolute inset-0 size-full object-cover"
       />
       <span
         v-else
         aria-hidden="true"
-        class="grid size-full place-items-center text-[length:var(--font-size-h1)]"
+        class="absolute inset-0 grid place-items-center text-[length:var(--font-size-h1)]"
       >
         🍳
       </span>
@@ -61,31 +82,39 @@ const pending = computed(() => props.status === 'processing' || props.status ===
       </span>
 
       <span
-        v-if="recipe.duration_sec"
+        v-if="durationLabel"
         class="absolute right-1.5 bottom-1.5 rounded-[var(--radius-xs)] bg-[var(--color-bg-overlay)] px-1.5 py-0.5 text-[length:var(--font-size-caption)] font-semibold text-white"
       >
-        {{ Math.floor(recipe.duration_sec / 60) }}:{{ String(recipe.duration_sec % 60).padStart(2, '0') }}
+        {{ durationLabel }}
       </span>
     </div>
 
-    <div class="flex flex-col gap-1.5 p-3">
+    <div
+      class="flex flex-col gap-1.5 p-3"
+      :class="layout === 'list' ? 'min-w-0 flex-1 justify-center' : ''"
+    >
       <p class="line-clamp-2 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text)]">
         {{ recipe.title }}
       </p>
 
-      <!-- 분석 미완 카드는 영양·시간이 미확정 → 메타 대신 상태 안내. -->
-      <p
-        v-if="pending"
-        class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]"
-      >
-        {{ status === 'processing' ? 'AI가 영상을 분석하고 있어요' : '분석에 실패했어요' }}
-      </p>
+      <!-- 내 영상 카드: 플랫폼 · kcal · 분 + 🔖 저장수(난이도·태그 없음, 미분석 값은 —). -->
+      <template v-if="isVideo">
+        <p class="truncate text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]">
+          {{ platform }} · {{ recipe.kcal ? `${recipe.kcal}kcal` : '—' }} ·
+          {{ recipe.cook_minutes ? `${recipe.cook_minutes}분` : '—' }}
+        </p>
+        <p class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]">
+          🔖 {{ recipe.save_count }}
+        </p>
+      </template>
+
+      <!-- 레시피 카드(피드·저장): kcal · 분 · 난이도 + 🔖 저장수 + 태그. -->
       <template v-else>
         <div class="flex flex-wrap gap-x-2 gap-y-0.5 text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]">
           <span v-if="recipe.kcal">{{ recipe.kcal }}kcal</span>
           <span v-if="recipe.cook_minutes">{{ recipe.cook_minutes }}분</span>
           <span v-if="recipe.difficulty">{{ DIFFICULTY_LABEL[recipe.difficulty] }}</span>
-          <span>♥ {{ recipe.save_count }}</span>
+          <span>🔖 {{ recipe.save_count }}</span>
         </div>
         <div v-if="recipe.tags.length" class="flex flex-wrap gap-1">
           <span
