@@ -43,10 +43,16 @@ async function loadPhotos() {
 
   try {
     // 전용 사진 목록 API가 없어 최근 N일의 /meals?date=YYYY-MM-DD 응답을 순회해 임시로 사진 목록을 구성한다.
-    const responses = await Promise.all(
+    const responses = await Promise.allSettled(
       Array.from({ length: LOOKBACK_DAYS }, (_, index) => getHomeMeals(dateStrFromOffset(index))),
     )
-    meals.value = responses.flat()
+    meals.value = responses
+      .filter((result): result is PromiseFulfilledResult<Meal[]> => result.status === 'fulfilled')
+      .flatMap((result) => result.value)
+
+    if (meals.value.length === 0 && responses.every((result) => result.status === 'rejected')) {
+      throw new Error('??? ???? ?????.')
+    }
   } catch (err) {
     error.value = err instanceof Error ? err.message : '사진을 불러오지 못했습니다.'
   } finally {
@@ -137,8 +143,8 @@ onMounted(loadPhotos)
 
         <section v-else class="mt-5 grid grid-cols-4 gap-3 lg:grid-cols-5 xl:grid-cols-6">
           <article
-          v-for="photo in photos"
-          :key="`${photo.id}-${photo.time}`"
+            v-for="photo in photos"
+            :key="`${photo.id}-${photo.time}`"
             class="group overflow-hidden rounded-[var(--radius-md)] bg-[#d7c89f]"
           >
             <img
