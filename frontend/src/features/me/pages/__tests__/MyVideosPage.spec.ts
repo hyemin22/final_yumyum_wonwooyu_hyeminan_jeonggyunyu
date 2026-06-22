@@ -57,6 +57,7 @@ function makeRouter() {
     routes: [
       { path: '/me/recipes', name: 'me-recipes', component: MyVideosPage },
       { path: '/recipes/:id', name: 'recipe-detail', component: { template: '<div/>' } },
+      { path: '/me/videos/import', name: 'me-video-import', component: { template: '<div/>' } },
     ],
   })
 }
@@ -173,16 +174,20 @@ describe('MyVideosPage', () => {
     expect(wrapper.text()).toContain('두번째 페이지')
   })
 
-  it('빈 목록이면 안내 문구와 비활성 가져오기 placeholder를 표시한다', async () => {
+  it('빈 목록이면 안내 문구를 표시하고, 가져오기 CTA는 import 화면으로 이동한다', async () => {
     server.use(
       http.get(`${BASE}/me/recipes`, () => HttpResponse.json({ items: [], next_cursor: null })),
     )
 
-    const wrapper = await mountVideos(makeRouter(), pinia)
+    const router = makeRouter()
+    const wrapper = await mountVideos(router, pinia)
 
     expect(wrapper.text()).toContain('아직 가져온 영상이 없어요.')
     const cta = wrapper.findAll('button').find((b) => b.text().includes('영상 가져오기'))
-    expect(cta!.attributes('disabled')).toBeDefined()
+    expect(cta!.attributes('disabled')).toBeUndefined()
+    await cta!.trigger('click')
+    await flush()
+    expect(router.currentRoute.value.path).toBe('/me/videos/import')
   })
 
   it('목록 조회 실패 시 에러 상태와 다시 시도를 표시한다', async () => {

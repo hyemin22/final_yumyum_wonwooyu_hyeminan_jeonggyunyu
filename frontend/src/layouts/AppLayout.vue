@@ -59,6 +59,11 @@ function goToCapture() {
   fabPickerOpen.value = false
   router.push('/capture')
 }
+
+function goToStoryCreate() {
+  fabPickerOpen.value = false
+  router.push('/stories/new')
+}
 </script>
 
 <template>
@@ -105,11 +110,11 @@ function goToCapture() {
 
         <button
           type="button"
-          disabled
-          class="flex min-h-14 w-full cursor-not-allowed items-center justify-between rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg-muted)] px-4 py-3 text-left font-semibold text-[color:var(--color-text-muted)] opacity-70"
+          class="flex min-h-14 w-full items-center justify-between rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg-surface)] px-4 py-3 text-left font-semibold text-[color:var(--color-text)] transition-colors hover:bg-[var(--color-bg-muted)] focus-visible:outline-none focus-visible:shadow-[var(--ring-brand)]"
+          @click="goToStoryCreate"
         >
           <span>스토리 만들기</span>
-          <span class="text-[length:var(--font-size-caption)]">준비 중</span>
+          <span class="text-[length:var(--font-size-caption)]">바로 만들기</span>
         </button>
       </div>
     </BottomSheet>

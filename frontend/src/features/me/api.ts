@@ -18,6 +18,27 @@ export interface MyVideoListResponse {
   next_cursor: string | null
 }
 
+/** POST /my-recipes/import 요청 — 현재 source는 youtube만 지원 (API.md §8) */
+export interface RecipeImportRequest {
+  source: 'youtube'
+  source_url: string
+}
+
+/** POST /my-recipes/import 즉시 반환 — recipe_id + 초기 status(processing) */
+export interface RecipeImportResponse {
+  recipe_id: number
+  status: MyVideoStatus
+}
+
+/**
+ * GET /my-recipes/{id}/status 폴링 응답.
+ * stage(transcript/ai)는 처리 중에만 존재하는 휘발성 진행 단계 — 완료 시 생략(NON_NULL).
+ */
+export interface RecipeImportStatusResponse {
+  status: MyVideoStatus
+  stage?: string | null
+}
+
 export const meService = {
   getMe: () => http.get<Me>('/me').then((r) => r.data),
 
@@ -49,4 +70,15 @@ export const meService = {
   // 정렬 미지원(스펙은 cursor·limit만), 기본 최신순.
   getMyRecipes: (params: { cursor?: string } = {}) =>
     http.get<MyVideoListResponse>('/me/recipes', { params }).then((r) => r.data),
+
+  // POST /my-recipes/import — 링크 등록(ASYNC). 즉시 { recipe_id, status:"processing" } 반환,
+  // 클라는 getImportStatus를 폴링한다 (MyRecipeController, 실재). 중복 URL → 409(RECIPE_URL_DUPLICATE).
+  startImport: (body: RecipeImportRequest) =>
+    http.post<RecipeImportResponse>('/my-recipes/import', body).then((r) => r.data),
+
+  // GET /my-recipes/{id}/status — import 진행 상태 폴링 (MyRecipeController, 실재).
+  getImportStatus: (recipeId: number) =>
+    http
+      .get<RecipeImportStatusResponse>(`/my-recipes/${recipeId}/status`)
+      .then((r) => r.data),
 }

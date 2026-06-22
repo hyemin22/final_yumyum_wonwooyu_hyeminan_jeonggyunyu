@@ -52,6 +52,7 @@ function makeRouter() {
       { path: '/me/recipes', name: 'me-recipes', component: { template: '<div/>' } },
       { path: '/recipes/:id', name: 'recipe-detail', component: RecipeDetailPage, props: true },
       { path: '/recipes/:id/chat', name: 'recipe-chat', component: { template: '<div/>' }, props: true },
+      { path: '/me/videos/:id/edit', name: 'me-video-edit', component: { template: '<div/>' }, props: true },
     ],
   })
 }
@@ -89,7 +90,7 @@ describe('RecipeDetailPage', () => {
     await nutritionTab!.trigger('click')
     await flush()
 
-    expect(wrapper.text()).toContain('510 kcal')
+    expect(wrapper.text()).toContain('510kcal')
     expect(wrapper.text()).toContain('88g')
     expect(wrapper.text()).toContain('14g')
     expect(wrapper.text()).toContain('10g')
@@ -125,12 +126,13 @@ describe('RecipeDetailPage', () => {
     const saveButton = wrapper.findAll('button').find((b) => b.text().includes('저장'))
     await saveButton!.trigger('click')
     await flush()
-    expect(saveButton!.text()).toContain('25')
+    // 저장수는 제목행 🔖 pill 로 분리됨 — 버튼은 aria-pressed 만 토글.
+    expect(wrapper.text()).toContain('🔖 25')
     expect(saveButton!.attributes('aria-pressed')).toBe('true')
 
     await saveButton!.trigger('click')
     await flush()
-    expect(saveButton!.text()).toContain('24')
+    expect(wrapper.text()).toContain('🔖 24')
     expect(saveButton!.attributes('aria-pressed')).toBe('false')
   })
 
@@ -234,7 +236,7 @@ describe('RecipeDetailPage', () => {
     await saveButton!.trigger('click')
     await flush()
     expect(deleteCalled).toBe(true)
-    expect(saveButton!.text()).toContain('2')
+    expect(wrapper.text()).toContain('🔖 2')
   })
 
   it('저장 응답이 param 변경 후 늦게 도착해도 새 레시피 detail을 오염시키지 않는다', async () => {
@@ -267,8 +269,8 @@ describe('RecipeDetailPage', () => {
     // 5번 detail이 9번 응답(save_count 99)으로 오염되지 않음
     expect(wrapper.text()).toContain('김치찌개 끝판왕')
     const btnFinal = wrapper.findAll('button').find((b) => b.text().includes('저장'))
-    expect(btnFinal!.text()).toContain('3')
-    expect(btnFinal!.text()).not.toContain('99')
+    expect(wrapper.text()).toContain('🔖 3')
+    expect(wrapper.text()).not.toContain('🔖 99')
     expect(btnFinal!.attributes('aria-pressed')).toBe('true')
   })
 
@@ -353,7 +355,7 @@ describe('RecipeDetailPage', () => {
     expect(buttons.some((t) => t.includes('수정'))).toBe(false)
   })
 
-  it('소유자면 수정(비활성)·삭제를 노출하고, 삭제 확정 시 DELETE 후 뒤로 이동한다', async () => {
+  it('소유자면 수정·삭제를 노출하고, 삭제 확정 시 DELETE 후 뒤로 이동한다', async () => {
     const OWNED: RecipeDetail = { ...DETAIL, is_owner: true }
     let deleteCalled = false
     server.use(
@@ -374,10 +376,10 @@ describe('RecipeDetailPage', () => {
     })
     await flush()
 
-    // 수정은 비활성 placeholder
+    // 수정 액션은 활성(#23 영상 수정 허브로 이동)
     const editBtn = wrapper.findAll('button').find((b) => b.text().includes('수정'))
     expect(editBtn).toBeTruthy()
-    expect(editBtn!.attributes('disabled')).toBeDefined()
+    expect(editBtn!.attributes('disabled')).toBeUndefined()
 
     // 삭제 트리거 → 확인 시트 노출
     const deleteTrigger = wrapper.findAll('button').find((b) => b.text().includes('🗑'))
@@ -392,6 +394,24 @@ describe('RecipeDetailPage', () => {
 
     expect(deleteCalled).toBe(true)
     expect(backSpy).toHaveBeenCalled()
+  })
+
+  it('소유자 수정 액션은 영상 수정 허브(/me/videos/:id/edit)로 이동한다', async () => {
+    const OWNED: RecipeDetail = { ...DETAIL, is_owner: true }
+    server.use(http.get(`${BASE}/recipes/9`, () => HttpResponse.json(OWNED)))
+
+    const router = makeRouter()
+    await router.push('/recipes/9')
+    const wrapper = mount(RecipeDetailPage, {
+      props: { id: '9' },
+      global: { plugins: [router, pinia], stubs: { teleport: true } },
+    })
+    await flush()
+
+    const editBtn = wrapper.findAll('button').find((b) => b.text().includes('수정'))
+    await editBtn!.trigger('click')
+    await flush()
+    expect(router.currentRoute.value.path).toBe('/me/videos/9/edit')
   })
 
   it('딥링크(앱 내부 back 엔트리 없음)에서 삭제 시 내 영상 목록으로 replace 한다', async () => {
