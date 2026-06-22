@@ -6,7 +6,7 @@
  * 모바일 = 가로 카드 1열, 웹 = 사이드바 + 카드 그리드. cursor 무한 스크롤.
  * 정렬 미지원(API.md §8은 cursor·limit만) → "최근 저장순" 단일·비활성.
  * GET /me/recipes는 BE 미구현 → MSW 모킹. live/review 카드만 상세(/recipes/:id) 진입,
- * processing/failed는 진입 불가. "＋ 영상 가져오기"는 #23(import) → 준비중.
+ * processing/failed는 진입 불가. "＋ 영상 가져오기" → /me/videos/import(#23 import 플로우).
  * 프로필 집계(12편·총 저장 412·🔥32일·카운트·분석중 N)는 BE 미보유 → 프로토타입 더미.
  */
 import { onMounted, ref } from 'vue'
@@ -33,6 +33,9 @@ function openVideo(video: MyVideoListItem) {
   }
 }
 
+// 영상 가져오기 진입(#23) — 링크 입력 화면으로.
+const goImport = () => router.push('/me/videos/import')
+
 const sentinel = ref<HTMLElement | null>(null)
 useIntersectionObserver(sentinel, (entries) => {
   if (entries.some((e) => e.isIntersecting)) loadMore()
@@ -56,15 +59,8 @@ const SIDEBAR_STATS = {
     <main class="px-5 pt-6">
       <MyProfileTabs active="videos" :subtitle="MOBILE_SUBTITLE" />
 
-      <!-- 영상 가져오기 진입점 — import 플로우(#23) 미구현이라 준비중 placeholder. -->
-      <Button
-        variant="primary"
-        size="lg"
-        disabled
-        aria-disabled="true"
-        title="준비중"
-        class="mt-5 w-full"
-      >
+      <!-- 영상 가져오기 진입점(#23) → 링크 입력 화면. -->
+      <Button variant="primary" size="lg" class="mt-5 w-full" @click="goImport">
         ＋ 영상 가져오기 (링크)
       </Button>
 
@@ -122,7 +118,7 @@ const SIDEBAR_STATS = {
                 정렬 <span class="font-semibold text-[color:var(--color-text)]">최근 저장순</span>
                 <span aria-hidden="true">▾</span>
               </button>
-              <Button variant="primary" size="sm" disabled aria-disabled="true" title="준비중">
+              <Button variant="primary" size="sm" @click="goImport">
                 ＋ 영상 가져오기
               </Button>
             </div>
@@ -155,7 +151,7 @@ const SIDEBAR_STATS = {
         아직 가져온 영상이 없어요.
       </p>
       <p class="mt-1 text-center text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
-        영상 가져오기는 곧 추가될 예정이에요.
+        유튜브 링크로 영상을 가져와 레시피를 만들어 보세요.
       </p>
     </template>
     <p
