@@ -12,8 +12,6 @@ import {
 import { useMeStore } from '@/features/me/store'
 import { createMySidebarStats } from '@/features/me/components/mySidebarStats'
 
-const USE_DEV_MOCK = import.meta.env.DEV
-
 const meStore = useMeStore()
 
 const selectedMonth = ref(new Date(new Date().getFullYear(), new Date().getMonth(), 1))
@@ -32,70 +30,13 @@ const monthTitle = computed(() => {
   return `${value.getFullYear()}년 ${value.getMonth() + 1}월`
 })
 
-const breadcrumb = computed(() => `마이 · ${monthTitle.value}`)
+const breadcrumb = computed(() => `마이 › ${monthTitle.value}`)
 const recordedDays = computed(() => summary.value?.recorded_days ?? 0)
 const isEmptyMonth = computed(() => recordedDays.value === 0)
 const averageNutrition = computed(() => summary.value?.average?.nutrition ?? null)
 const isInitialLoading = computed(() => loading.value && !summary.value)
 const hasBlockingError = computed(() => !summary.value && !!error.value)
 const mobileSubtitle = '32일 연속 기록'
-
-function buildMockSummary(year: number, month: number): MonthlySummaryResponse {
-  return {
-    year,
-    month,
-    recorded_days: 18,
-    total: {
-      kcal: 25560,
-      carb_g: 3006,
-      protein_g: 1044,
-      fat_g: 684,
-    },
-    average: {
-      kcal: 1420,
-      nutrition: {
-        carb: { actual_g: 167, actual_pct: 47, target_g: 178, target_pct: 50 },
-        protein: { actual_g: 58, actual_pct: 29, target_g: 60, target_pct: 30 },
-        fat: { actual_g: 38, actual_pct: 24, target_g: 40, target_pct: 20 },
-      },
-    },
-    balance_score: 81,
-    calendar: [],
-    six_month_trend: [
-      { year, month: month - 5 <= 0 ? month + 7 : month - 5, kcal_achievement_rate: 42, balance_score: 58 },
-      { year, month: month - 4 <= 0 ? month + 8 : month - 4, kcal_achievement_rate: 55, balance_score: 60 },
-      { year, month: month - 3 <= 0 ? month + 9 : month - 3, kcal_achievement_rate: 64, balance_score: 66 },
-      { year, month: month - 2 <= 0 ? month + 10 : month - 2, kcal_achievement_rate: 70, balance_score: 68 },
-      { year, month: month - 1 <= 0 ? month + 11 : month - 1, kcal_achievement_rate: 75, balance_score: 72 },
-      { year, month, kcal_achievement_rate: 90, balance_score: 81 },
-    ],
-  }
-}
-
-function buildMockTopFoods(): TopFoodItem[] {
-  return [
-    { rank: 1, food_id: 1, name: '닭가슴살', meal_count: 14 },
-    { rank: 2, food_id: 2, name: '현미밥', meal_count: 12 },
-    { rank: 3, food_id: 3, name: '계란', meal_count: 10 },
-    { rank: 4, food_id: 4, name: '아메리카노', meal_count: 9 },
-    { rank: 5, food_id: 5, name: '바나나', meal_count: 7 },
-  ]
-}
-
-function buildMockMealTimes(): MealTimeItem[] {
-  return [
-    { slot: 'breakfast', average_time: '08:20', meal_count: 12 },
-    { slot: 'lunch', average_time: '12:45', meal_count: 18 },
-    { slot: 'dinner', average_time: '19:30', meal_count: 17 },
-  ]
-}
-
-function applyMockData(year: number, month: number) {
-  summary.value = buildMockSummary(year, month)
-  topFoods.value = buildMockTopFoods()
-  mealTimes.value = buildMockMealTimes()
-  error.value = null
-}
 
 const averageCards = computed(() => {
   const avg = summary.value?.average
@@ -197,7 +138,7 @@ const chartSeries = computed(() => {
   const paddingY = 20
   const min = 0
   const max = 100
-  const range = max - min
+  const range = max - min || 1
   const stepX = items.length > 1 ? (width - paddingX * 2) / (items.length - 1) : 0
 
   const yFor = (value: number) =>
@@ -254,38 +195,10 @@ async function loadDashboard() {
 
     if (currentRequestId !== requestId.value) return
 
-    topFoods.value =
-      topFoodsRes.status === 'fulfilled' && topFoodsRes.value.items.length > 0
-        ? topFoodsRes.value.items
-        : USE_DEV_MOCK
-          ? buildMockTopFoods()
-          : []
-
-    mealTimes.value =
-      mealTimesRes.status === 'fulfilled' && mealTimesRes.value.items.length > 0
-        ? mealTimesRes.value.items
-        : USE_DEV_MOCK
-          ? buildMockMealTimes()
-          : []
-
-    if (
-      USE_DEV_MOCK &&
-      summary.value &&
-      (summary.value.recorded_days === 0 ||
-        !summary.value.average ||
-        !summary.value.average.nutrition ||
-        summary.value.six_month_trend.length === 0)
-    ) {
-      summary.value = buildMockSummary(year, month)
-    }
+    topFoods.value = topFoodsRes.status === 'fulfilled' ? topFoodsRes.value.items : []
+    mealTimes.value = mealTimesRes.status === 'fulfilled' ? mealTimesRes.value.items : []
   } catch {
     if (currentRequestId !== requestId.value) return
-
-    if (USE_DEV_MOCK) {
-      applyMockData(year, month)
-      loading.value = false
-      return
-    }
 
     error.value = '월간 통계를 불러오지 못했습니다.'
     summary.value = null
@@ -312,7 +225,7 @@ onMounted(async () => {
     try {
       await meStore.hydrate()
     } catch {
-      // Let dashboard continue with fallback values.
+      // Keep dashboard fetch independent from profile hydration failures.
     }
   }
 
@@ -402,7 +315,7 @@ function monthShortLabel(_year: number, month: number) {
                   {{ monthTitle }}
                 </h1>
                 <p class="text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
-                  월간 통계 · 6개월 추이
+                  월간 통계
                 </p>
               </div>
               <button
@@ -457,13 +370,13 @@ function monthShortLabel(_year: number, month: number) {
                 <div class="rounded-[var(--radius-md)] bg-white p-4">
                   <p class="text-sm font-semibold text-[#ef7c1d]">현재 상태</p>
                   <p class="mt-2 text-sm leading-6 text-[color:var(--color-text)]">
-                    월간 AI 인사이트 API가 아직 없어 통계 데이터를 먼저 연결했습니다.
+                    월간 AI 인사이트 API는 아직 없어 통계 데이터부터 먼저 연결되어 있습니다.
                   </p>
                 </div>
                 <div class="rounded-[var(--radius-md)] bg-white p-4">
-                  <p class="text-sm font-semibold text-[#ef7c1d]">개발용 안내</p>
+                  <p class="text-sm font-semibold text-[#ef7c1d]">안내</p>
                   <p class="mt-2 text-sm leading-6 text-[color:var(--color-text)]">
-                    개발 환경에서는 응답이 비어 있거나 일부 API가 실패해도 mock 데이터로 화면이 유지됩니다.
+                    월간 요약은 API 응답 기준으로 렌더링되며, 일부 보조 통계가 비어 있으면 해당 섹션만 빈 상태로 표시됩니다.
                   </p>
                 </div>
               </div>
@@ -591,7 +504,7 @@ function monthShortLabel(_year: number, month: number) {
                   v-if="topFoods.length === 0"
                   class="mt-6 rounded-[var(--radius-md)] bg-[var(--color-bg-muted)] px-4 py-10 text-center text-sm text-[color:var(--color-text-muted)]"
                 >
-                  기록된 음식이 아직 없어요.
+                  이번 달에 집계된 음식이 아직 없어요.
                 </div>
                 <ol v-else class="mt-4 space-y-4">
                   <li
@@ -689,7 +602,7 @@ function monthShortLabel(_year: number, month: number) {
               radius="lg"
               class="p-5 text-sm text-[color:var(--color-text-muted)]"
             >
-              아직 이번 달에 기록된 식사가 없어서 평균, 상위 음식, 식사 시간대가 비어 있어요.
+              아직 이번 달에 기록된 식사가 없어 평균, 상위 음식, 식사 시간대가 비어 있어요.
             </Card>
           </template>
         </section>
