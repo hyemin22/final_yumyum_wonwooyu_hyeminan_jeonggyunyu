@@ -635,11 +635,9 @@ cmd_seed() {
   require_docker || return 1
   load_env
 
-  local seed_file="$SCRIPT_DIR/db/seed-dev.sql"
-  if [[ ! -f "$seed_file" ]]; then
-    log_err "시드 파일이 없습니다: $seed_file"
-    return 1
-  fi
+  # 주입 순서 중요: 레시피·음식 마스터가 데모(유저+활동+통계)보다 먼저 —
+  # 데모 시드가 recipe(source_url)·food(food_code)를 서브셀렉트로 참조한다.
+  local seed_files=(seed-dev.sql seed-foods.sql seed-demo.sql)
 
   local state
   state=$(compose_run ps --format '{{.State}}' db 2>/dev/null | head -1)
@@ -648,15 +646,28 @@ cmd_seed() {
     return 1
   fi
 
-  log_info "dev 레시피 시드 주입 중 (멱등)..."
-  if compose_run exec -T -e MYSQL_PWD="${MYSQL_ROOT_PASSWORD:-}" db \
-       mysql -uroot "${MYSQL_DATABASE:-nyamnyam}" < "$seed_file"; then
-    log_info "시드 주입 완료."
-  else
-    log_err "시드 주입 실패. db 로그 확인: ./dev logs db"
-    log_warn "볼륨 스키마가 낡았을 수 있습니다(드리프트). 해결: ./dev reset 후 ./dev up"
+  local rc=0 f path
+  for f in "${seed_files[@]}"; do
+    path="$SCRIPT_DIR/db/$f"
+    if [[ ! -f "$path" ]]; then
+      log_warn "시드 파일 없음(건너뜀): db/$f"
+      continue
+    fi
+    log_info "시드 주입 중 (멱등): db/$f ..."
+    if compose_run exec -T -e MYSQL_PWD="${MYSQL_ROOT_PASSWORD:-}" db \
+         mysql -uroot "${MYSQL_DATABASE:-nyamnyam}" < "$path"; then
+      log_info "  완료: db/$f"
+    else
+      log_err "  실패: db/$f (db 로그 확인: ./dev logs db)"
+      rc=1
+    fi
+  done
+
+  if [[ "$rc" -ne 0 ]]; then
+    log_warn "일부 시드 주입 실패. 볼륨 스키마가 낡았을 수 있습니다(드리프트). 해결: ./dev reset 후 ./dev up"
     return 1
   fi
+  log_info "시드 주입 완료."
 }
 
 # ── doctor ────────────────────────────────────────────────────────────────────
