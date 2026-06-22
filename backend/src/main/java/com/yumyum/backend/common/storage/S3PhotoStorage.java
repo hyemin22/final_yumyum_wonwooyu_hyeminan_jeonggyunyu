@@ -13,6 +13,7 @@ import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
@@ -53,6 +54,18 @@ public class S3PhotoStorage implements PhotoStorage {
             throw new IllegalStateException("S3 업로드 중 파일 읽기 실패", e);
         }
         return key;
+    }
+
+    @Override
+    public void storeText(String key, String content, String contentType) {
+        s3Client.putObject(
+                PutObjectRequest.builder()
+                        .bucket(bucket)
+                        .key(key)
+                        .contentType(contentType)
+                        .build(),
+                RequestBody.fromString(content, StandardCharsets.UTF_8)
+        );
     }
 
     @Override

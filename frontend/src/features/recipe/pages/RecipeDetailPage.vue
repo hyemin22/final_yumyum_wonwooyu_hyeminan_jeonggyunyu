@@ -6,9 +6,9 @@
  * 탭은 동일 화면 내 서브 탭(flowchart) — 라우트가 아닌 로컬 상태(B2-3 가이드).
  * 챕터는 탭 첫 진입 시 lazy 로드. 챗봇 진입은 우하단 FAB → /recipes/:id/chat.
  */
-import { ref, watch, computed } from 'vue'
+import { ref, watch, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
-import { Button, Fab } from '@/shared/design-system'
+import { Button, Fab, BottomSheet } from '@/shared/design-system'
 import { useAppHeader } from '@/shared/composables/useAppHeader'
 import { isApiError } from '@/shared/services/http'
 import { recipeService, type RecipeChapter, type RecipeDetail } from '../api'
@@ -21,6 +21,14 @@ const props = defineProps<{ id: string }>()
 
 const router = useRouter()
 const appHeader = useAppHeader()
+
+// 소유자 액션(✎수정·🗑삭제)을 셸 헤더(모바일) 우측 슬롯으로 teleport — MyProfileTabs ⚙ 와 동일 race-guard.
+// 단독 mount(테스트·AppLayout 밖)·웹(슬롯 md:hidden)에서는 teleportTarget null/숨김 → 웹은 본문 인라인 행으로 대체.
+const teleportReady = ref(false)
+onMounted(async () => {
+  await nextTick()
+  teleportReady.value = true
+})
 
 const numericId = computed(() => (/^\d+$/.test(props.id) ? Number(props.id) : null))
 
@@ -65,6 +73,32 @@ const startSec = ref(0)
 const playerSrc = computed(() =>
   videoId.value ? embedUrl(videoId.value, startSec.value || undefined) : null,
 )
+
+// ── 제목 메타·영양 칩 ──────────────────────────────────────────────────────────
+const DIFFICULTY_LABEL: Record<string, string> = { easy: '쉬움', medium: '보통', hard: '어려움' }
+
+const durationLabel = computed(() => {
+  const s = detail.value?.duration_sec
+  return s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : null
+})
+// "내가 올린 영상 · 4:32" (소유자) / "{업로더} · 4:32" — 조회수는 BE 미보유라 생략(my.md#myVideoDetail).
+const metaLine = computed(() => {
+  if (!detail.value) return ''
+  const who = detail.value.is_owner ? '내가 올린 영상' : (detail.value.uploader?.nickname ?? '')
+  return [who, durationLabel.value].filter(Boolean).join(' · ')
+})
+// 항상 보이는 영양/시간 칩. 난이도 칩은 웹 전용(app 캡쳐 3칩, web 캡쳐 +난이도).
+const chips = computed(() => {
+  if (!detail.value) return []
+  const n = detail.value.nutrition
+  const list: { text: string; webOnly?: boolean }[] = []
+  if (n.kcal != null) list.push({ text: `${n.kcal} kcal` })
+  if (n.protein_g != null) list.push({ text: `단백 ${n.protein_g}g` })
+  if (detail.value.cook_minutes != null) list.push({ text: `${detail.value.cook_minutes}분` })
+  if (detail.value.difficulty)
+    list.push({ text: `난이도 ${DIFFICULTY_LABEL[detail.value.difficulty]}`, webOnly: true })
+  return list
+})
 
 // ── 탭 ───────────────────────────────────────────────────────────────────────
 type DetailTab = 'recipe' | 'chapter' | 'nutrition'
@@ -114,6 +148,66 @@ async function toggleSave() {
   }
 }
 
+// ── 공유 ──────────────────────────────────────────────────────────────────────
+// 네이티브 공유(Web Share API) → 미지원 시 URL 클립보드 복사 폴백.
+const shareMessage = ref<string | null>(null)
+let shareTimer: ReturnType<typeof setTimeout> | undefined
+
+function flashShare(message: string) {
+  shareMessage.value = message
+  clearTimeout(shareTimer)
+  shareTimer = setTimeout(() => (shareMessage.value = null), 2000)
+}
+
+async function shareRecipe() {
+  if (!detail.value) return
+  const url = window.location.href
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: detail.value.title, url })
+      return
+    } catch (e) {
+      // 사용자 취소(AbortError)는 조용히 종료. 그 외 실패는 클립보드 폴백으로 내려감.
+      if (e instanceof DOMException && e.name === 'AbortError') return
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url)
+    flashShare('링크를 복사했어요')
+  } catch {
+    flashShare('링크를 복사하지 못했어요')
+  }
+}
+
+onUnmounted(() => clearTimeout(shareTimer))
+
+// ── 소유자 액션(내 영상 상세, my.md#myVideoDetail) ───────────────────────────────
+// is_owner 인 레시피에서만 노출. 수정(✎)은 importVideo3 편집 허브(#23) 미구현이라 준비중 placeholder.
+// 삭제(🗑)는 DELETE /recipes/{id}(BE 실재) → 확인 시트 → 성공 시 router.back()(목록 복귀 시 재마운트 재조회).
+const confirmingDelete = ref(false)
+const deleting = ref(false)
+const deleteError = ref<string | null>(null)
+
+async function confirmDelete() {
+  if (numericId.value === null || deleting.value) return
+  const targetId = numericId.value // 삭제 중 param 전환 시 늦은 완료가 새 레시피를 오염시키지 않게 캡처(load·toggleSave 가드와 동일)
+  deleting.value = true
+  deleteError.value = null
+  try {
+    await recipeService.deleteRecipe(targetId)
+    if (numericId.value !== targetId) return // 이동한 뒤면 새 화면에서 내비/상태 변경 금지
+    // 딥링크 직접 진입처럼 앱 내부 back 히스토리가 없으면 router.back() 이 no-op 이 되어
+    // 삭제된 상세가 화면에 남는다 → back 엔트리가 있을 때만 back, 없으면 내 영상 목록으로 안전 이동.
+    if (window.history.state?.back != null) router.back()
+    else router.replace('/me/recipes')
+  } catch {
+    if (numericId.value !== targetId) return
+    deleteError.value = '삭제에 실패했어요. 잠시 후 다시 시도해주세요.'
+  } finally {
+    if (numericId.value === targetId) deleting.value = false // 이동했으면 새 레시피 deleting 을 건드리지 않음
+  }
+}
+
 // raw param(props.id) 변경마다 per-recipe 상태를 초기화 후 재로드. immediate 로 초기 진입(onMounted 대체)도 커버.
 // numericId 가 아닌 raw param 을 감시 — '9'→'09' 처럼 숫자는 같아도 라우트가 바뀌면
 // AppLayout 이 헤더를 reset 하므로(fullPath 감시), 재로드로 title 을 다시 세팅해야 한다.
@@ -128,6 +222,10 @@ watch(
     tab.value = 'recipe'
     startSec.value = 0
     saving.value = false // 이전 레시피 저장 요청이 새 레시피 버튼을 막지 않게 초기화
+    confirmingDelete.value = false // 레시피 전환 시 이전 삭제 확인 시트가 남지 않게 초기화
+    deleting.value = false
+    deleteError.value = null
+    shareMessage.value = null
     load()
   },
   { immediate: true },
@@ -158,6 +256,33 @@ watch(
       </div>
 
       <template v-else-if="detail">
+        <!-- 소유자 액션을 셸 헤더(모바일) 우측 슬롯으로 teleport. 웹은 본문 우상단 인라인 행(아래). -->
+        <Teleport
+          v-if="teleportReady && detail.is_owner"
+          :to="appHeader.teleportTarget"
+          :disabled="!appHeader.teleportTarget"
+        >
+          <div class="flex items-center gap-3 text-[length:var(--font-size-label)] font-semibold">
+            <button
+              type="button"
+              disabled
+              aria-disabled="true"
+              title="준비중"
+              class="text-[color:var(--color-text-muted)]"
+            >
+              ✎ 수정
+            </button>
+            <button
+              type="button"
+              :disabled="deleting"
+              class="text-red-500 disabled:opacity-50"
+              @click="confirmingDelete = true"
+            >
+              🗑 삭제
+            </button>
+          </div>
+        </Teleport>
+
         <!-- 플레이어: 챕터 클릭 시 start 파라미터로 src 교체(해당 시점부터 재생) -->
         <div class="aspect-video w-full bg-black">
           <iframe
@@ -168,45 +293,106 @@ watch(
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             allowfullscreen
           />
-          <img
-            v-else-if="detail.thumbnail_url"
-            :src="detail.thumbnail_url"
-            :alt="detail.title"
-            class="size-full object-cover"
-          />
+          <!-- 임베드 불가(비-YouTube·ID 추출 실패) 시 원본으로 나가는 escape hatch. -->
+          <a
+            v-else-if="detail.source_url"
+            :href="detail.source_url"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="relative grid size-full place-items-center"
+          >
+            <img
+              v-if="detail.thumbnail_url"
+              :src="detail.thumbnail_url"
+              :alt="detail.title"
+              class="absolute inset-0 size-full object-cover"
+            />
+            <span
+              class="relative rounded-full bg-[var(--color-bg-overlay)] px-4 py-2 text-[length:var(--font-size-label)] font-bold text-white"
+            >
+              ▶ 원본 영상 보기
+            </span>
+          </a>
         </div>
 
         <section class="flex flex-col gap-3 px-5 pt-4">
-          <h1 class="text-[length:var(--font-size-h2)] font-extrabold text-[color:var(--color-text)]">
-            {{ detail.title }}
-          </h1>
-
-          <div class="flex flex-wrap items-center gap-2">
+          <!-- 소유자 액션(웹 전용 본문 인라인). 모바일은 위 Teleport 로 헤더에 노출. -->
+          <div v-if="detail.is_owner" class="hidden justify-end gap-2 md:flex">
             <button
               type="button"
+              disabled
+              aria-disabled="true"
+              title="준비중"
+              class="rounded-full border border-[var(--color-border)] bg-[var(--color-bg-surface)] px-3 py-1 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-muted)] opacity-60"
+            >
+              ✎ 수정 (준비중)
+            </button>
+            <button
+              type="button"
+              :disabled="deleting"
+              class="rounded-full border border-[var(--color-border)] bg-[var(--color-bg-surface)] px-3 py-1 text-[length:var(--font-size-label)] font-semibold text-red-500 disabled:opacity-50"
+              @click="confirmingDelete = true"
+            >
+              🗑 삭제
+            </button>
+          </div>
+
+          <!-- 제목 + 저장수 pill -->
+          <div class="flex items-start justify-between gap-3">
+            <h1 class="text-[length:var(--font-size-h2)] font-extrabold text-[color:var(--color-text)]">
+              {{ detail.title }}
+            </h1>
+            <span
+              class="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--color-accent-tint)] px-2.5 py-1 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-accent)]"
+            >
+              🔖 {{ detail.save_count }}
+            </span>
+          </div>
+
+          <p
+            v-if="metaLine"
+            class="text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]"
+          >
+            {{ metaLine }}
+          </p>
+
+          <!-- 영양/시간 칩(난이도는 웹 전용) -->
+          <div v-if="chips.length" class="flex flex-wrap gap-2">
+            <span
+              v-for="chip in chips"
+              :key="chip.text"
+              class="rounded-full bg-[var(--color-brand-tint)] px-2.5 py-1 text-[length:var(--font-size-caption)] font-semibold text-[color:var(--color-brand-deep)]"
+              :class="{ 'hidden md:inline-flex': chip.webOnly }"
+            >
+              {{ chip.text }}
+            </span>
+          </div>
+
+          <!-- 저장·공유 -->
+          <div class="flex gap-2">
+            <Button
+              variant="primary"
+              size="lg"
+              class="flex-1"
               :aria-pressed="detail.is_saved"
-              :disabled="saving"
-              :class="[
-                'flex items-center gap-1 rounded-full border px-3 py-1 text-[length:var(--font-size-label)] font-bold transition-colors disabled:opacity-50',
-                detail.is_saved
-                  ? 'border-[var(--color-accent)] bg-[var(--color-accent-tint)] text-[color:var(--color-accent-hover)]'
-                  : 'border-[var(--color-border)] bg-[var(--color-bg-surface)] text-[color:var(--color-text-soft)]',
-              ]"
+              :loading="saving"
               @click="toggleSave"
             >
-              <span aria-hidden="true">{{ detail.is_saved ? '♥' : '♡' }}</span>
-              저장 {{ detail.save_count }}
-            </button>
-
-            <a
-              :href="detail.source_url"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="rounded-full border border-[var(--color-border)] bg-[var(--color-bg-surface)] px-3 py-1 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]"
-            >
-              YouTube에서 보기 ↗
-            </a>
+              <template #icon-leading><span aria-hidden="true">🍴</span></template>
+              {{ detail.is_saved ? '저장됨' : '레시피 저장' }}
+            </Button>
+            <Button variant="secondary" size="lg" @click="shareRecipe">
+              <template #icon-leading><span aria-hidden="true">↗</span></template>
+              공유
+            </Button>
           </div>
+          <p
+            v-if="shareMessage"
+            aria-live="polite"
+            class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]"
+          >
+            {{ shareMessage }}
+          </p>
 
           <div v-if="detail.tags.length" class="flex flex-wrap gap-1">
             <span
@@ -248,6 +434,7 @@ watch(
             v-else-if="tab === 'chapter'"
             :chapters="chapters"
             :error="chaptersError"
+            :current-start-sec="startSec"
             @seek="(sec) => (startSec = sec)"
           />
           <DetailNutritionTab v-else :nutrition="detail.nutrition" />
@@ -264,10 +451,47 @@ watch(
               :ariaLabel="'레시피 챗봇 열기'"
               @click="router.push({ name: 'recipe-chat', params: { id } })"
             >
-              💬
+              <span class="flex flex-col items-center gap-0.5 leading-none text-[22px]">
+                <span aria-hidden="true">💬</span>
+                <span class="text-[9px] font-bold">츄츄츄</span>
+              </span>
             </Fab>
           </div>
         </div>
+
+        <!-- 삭제 확인 시트(소유자 액션). 되돌릴 수 없는 작업이라 한 번 더 확인. -->
+        <BottomSheet
+          :open="confirmingDelete"
+          title="영상 삭제"
+          size="sm"
+          @close="confirmingDelete = false"
+        >
+          <div class="flex flex-col gap-4">
+            <p class="text-[length:var(--font-size-body)] text-[color:var(--color-text-soft)]">
+              이 영상을 삭제하면 되돌릴 수 없어요. 정말 삭제할까요?
+            </p>
+            <p
+              v-if="deleteError"
+              aria-live="polite"
+              class="text-[length:var(--font-size-label)] text-red-500"
+            >
+              {{ deleteError }}
+            </p>
+            <div class="flex gap-2">
+              <Button
+                variant="secondary"
+                class="flex-1"
+                :disabled="deleting"
+                @click="confirmingDelete = false"
+              >
+                취소
+              </Button>
+              <Button variant="primary" class="flex-1" :loading="deleting" @click="confirmDelete">
+                삭제
+              </Button>
+            </div>
+          </div>
+        </BottomSheet>
       </template>
   </main>
 </template>

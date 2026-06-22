@@ -29,6 +29,10 @@
 //  ~ AUTH_IDENTITY, MEAL_ENTRY, STORY, CHAT_SESSION, DAILY_SUMMARY,
 //    INSIGHT: user_id FK에 ON DELETE CASCADE 추가 (탈퇴 30일 후 하드 삭제 배치 대비 —
 //    account_deletion_decisions.md 결정2 정책과 정합. 운영 데이터 적재 전 정정)
+//
+// v6.5 → v6.6 변경점
+//  ~ CHAT_SESSION.recipe_id: ON DELETE CASCADE 추가 (레시피 하드 삭제 시 채팅 세션이
+//    FK로 막혀 실패하던 문제 — recipe-import 재시도 삭제 경로에서 발견)
 
 Table USER {
   id ulid [pk]
@@ -205,7 +209,7 @@ Table STORY_MEAL {
 Table CHAT_SESSION {
   id ulid [pk]
   user_id ulid
-  recipe_id ulid [ref: > RECIPE.id]
+  recipe_id ulid
   created_at timestamp
   indexes {
     (user_id, recipe_id) [unique]
@@ -266,4 +270,5 @@ Ref: RECIPE_STEP.recipe_id > RECIPE.id [delete: cascade]
 Ref: RECIPE_CHAPTER.recipe_id > RECIPE.id [delete: cascade]
 Ref: RECIPE_TAG.recipe_id > RECIPE.id [delete: cascade]
 Ref: SAVED_RECIPE.recipe_id > RECIPE.id [delete: cascade]
+Ref: CHAT_SESSION.recipe_id > RECIPE.id [delete: cascade]
 Ref: CHAT_MESSAGE.session_id > CHAT_SESSION.id [delete: cascade]

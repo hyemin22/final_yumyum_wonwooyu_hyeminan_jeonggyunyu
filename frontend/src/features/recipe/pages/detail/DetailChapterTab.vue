@@ -3,15 +3,21 @@ import { Card } from '@/shared/design-system'
 import type { RecipeChapter } from '../../api'
 
 /** 챕터 리스트 — 클릭 시 영상이 해당 시점부터 재생되도록 부모에 seek 위임. */
-defineProps<{
+const props = defineProps<{
   chapters: RecipeChapter[] | null
   error: boolean
+  /** 현재 재생 위치(부모 startSec). 이 구간에 들어가는 챕터를 ▶재생중으로 강조. */
+  currentStartSec: number
 }>()
 
 defineEmits<{ seek: [startSec: number] }>()
 
 function timestamp(sec: number) {
   return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
+}
+
+function isPlaying(chapter: RecipeChapter) {
+  return chapter.start_sec <= props.currentStartSec && props.currentStartSec < chapter.end_sec
 }
 </script>
 
@@ -35,27 +41,65 @@ function timestamp(sec: number) {
     >
       아직 챕터가 준비되지 않았어요.
     </p>
-    <ol v-else class="flex flex-col gap-2">
-      <li v-for="chapter in chapters" :key="chapter.id">
-        <Card
-          as="button"
-          variant="surface"
-          radius="md"
-          interactive
-          class="flex w-full items-center gap-3 p-3 text-left"
-          @click="$emit('seek', chapter.start_sec)"
-        >
-          <span
-            class="shrink-0 rounded-[var(--radius-xs)] bg-[var(--color-brand-tint)] px-2 py-1 text-[length:var(--font-size-caption)] font-bold text-[color:var(--color-brand-deep)]"
+    <template v-else>
+      <p class="mb-3 text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">
+        챕터를 탭하면 위 영상이 해당 구간으로 이동해요
+      </p>
+      <ol class="flex flex-col gap-2">
+        <li v-for="chapter in chapters" :key="chapter.id">
+          <Card
+            as="button"
+            :variant="isPlaying(chapter) ? 'accent-tint' : 'surface'"
+            radius="md"
+            interactive
+            class="flex w-full items-center gap-3 p-3 text-left"
+            :class="{ 'ring-1 ring-[var(--color-accent)]': isPlaying(chapter) }"
+            @click="$emit('seek', chapter.start_sec)"
           >
-            {{ timestamp(chapter.start_sec) }}
-          </span>
-          <span class="flex-1 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text)]">
-            {{ chapter.title ?? `챕터 ${chapter.order_idx}` }}
-          </span>
-          <span aria-hidden="true" class="text-[color:var(--color-text-muted)]">▶</span>
-        </Card>
-      </li>
-    </ol>
+            <div
+              class="relative aspect-video w-24 shrink-0 overflow-hidden rounded-[var(--radius-xs)] bg-[var(--color-bg-muted)]"
+            >
+              <img
+                v-if="chapter.thumbnail_url"
+                :src="chapter.thumbnail_url"
+                alt=""
+                loading="lazy"
+                class="absolute inset-0 size-full object-cover"
+              />
+              <span
+                v-else
+                aria-hidden="true"
+                class="absolute inset-0 grid place-items-center text-[length:var(--font-size-body)]"
+              >
+                🍳
+              </span>
+              <span
+                class="absolute right-1 bottom-1 rounded-[var(--radius-xs)] bg-[var(--color-bg-overlay)] px-1 py-0.5 text-[length:var(--font-size-caption)] font-semibold text-white"
+              >
+                {{ timestamp(chapter.start_sec) }}
+              </span>
+            </div>
+            <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span
+                class="text-[length:var(--font-size-label)] font-semibold"
+                :class="
+                  isPlaying(chapter)
+                    ? 'text-[color:var(--color-accent)]'
+                    : 'text-[color:var(--color-text)]'
+                "
+              >
+                {{ chapter.title ? `${chapter.order_idx}. ${chapter.title}` : `챕터 ${chapter.order_idx}` }}
+              </span>
+              <span
+                v-if="isPlaying(chapter)"
+                class="text-[length:var(--font-size-caption)] font-bold text-[color:var(--color-accent)]"
+              >
+                ▶ 재생중
+              </span>
+            </div>
+          </Card>
+        </li>
+      </ol>
+    </template>
   </div>
 </template>

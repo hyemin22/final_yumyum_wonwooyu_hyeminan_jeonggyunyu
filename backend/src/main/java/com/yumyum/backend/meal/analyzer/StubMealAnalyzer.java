@@ -9,7 +9,7 @@ import java.util.List;
 public class StubMealAnalyzer implements MealAnalyzer {
 
     @Override
-    public MealAnalysisResult analyze(String photoUrl) {
+    public MealAnalysisResult analyze(Long mealEntryId, String photoUrl) {
         List<EstimatedFoodItem> items = List.of(
                 new EstimatedFoodItem("백미밥", 210f, 310, 68.6f, 5.6f, 0.6f),
                 new EstimatedFoodItem("된장찌개", 250f, 110, 8.5f, 7.2f, 4.8f)

@@ -121,6 +121,14 @@ const router = createRouter({
       meta: { chrome: true, variant: 'back', title: '저장한 레시피' },
     },
     {
+      path: '/me/recipes',
+      name: 'me-recipes',
+      component: () => import('@/features/me/pages/MyVideosPage.vue'),
+      // 내 영상 = 마이 허브 탭 화면(프로토타입 정합, #28). 모바일 헤더(title='마이' + ⚙ teleport)
+      // + 탭바(mypage). 페이지 자체가 프로필 헤더·가로 탭/웹 사이드바 크롬을 렌더.
+      meta: { chrome: true, variant: 'home', title: '마이', tab: 'mypage' },
+    },
+    {
       path: '/me/settings',
       name: 'me-settings',
       component: () => import('@/features/me/pages/SettingsHubPage.vue'),

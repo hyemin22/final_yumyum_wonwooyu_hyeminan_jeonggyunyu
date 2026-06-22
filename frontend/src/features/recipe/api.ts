@@ -163,4 +163,7 @@ export const recipeService = {
 
   deleteSave: (id: number) =>
     http.delete<RecipeSaveResponse>(`/recipes/${id}/save`).then((r) => r.data),
+
+  // 소유자 영상/레시피 삭제 (DELETE /recipes/{id} — RecipeController, 204). 내 영상 상세(my.md#myVideoDetail).
+  deleteRecipe: (id: number) => http.delete(`/recipes/${id}`).then(() => undefined),
 }
