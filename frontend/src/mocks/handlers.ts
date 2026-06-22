@@ -23,6 +23,16 @@ import {
   getOrCreateChatSession,
   getChatMessagesPage,
   addChatTurn,
+  createImportDraft,
+  tickImportStatus,
+  getRecipeDraftDetail,
+  listDrafts,
+  hasActiveDraftWithUrl,
+  updateDraftMeta,
+  updateDraftNutrition,
+  replaceDraftIngredients,
+  replaceDraftSteps,
+  publishDraft,
 } from './db'
 import type { DbUser } from './db'
 
@@ -361,9 +371,16 @@ export const handlers = [
   }),
 
   http.get(`${BASE}/recommendations/keywords`, () => {
+    // 실 BE(RecommendationKeywordsResponse)는 balance 미반환 — 프로토타입 정합용 선반영(백엔드 후속).
     return HttpResponse.json({
       keywords: ['고단백', '저염식'],
       insight: '오늘 기록은 탄수화물에 비해 단백질과 식이섬유가 조금 부족해요.',
+      balance: [
+        { label: '단백질', percent: 62, status: '부족' },
+        { label: '식이섬유', percent: 78, status: '보통' },
+        { label: '오메가-3', percent: 40, status: '부족' },
+        { label: '비타민D', percent: 110, status: '충분' },
+      ],
       generated_at: '2026-06-19T09:00:00',
     })
   }),
@@ -373,26 +390,114 @@ export const handlers = [
     const cursor = Number(url.searchParams.get('cursor') ?? 0)
     const maxMinutes = Number(url.searchParams.get('max_minutes') ?? 0)
     const difficulty = url.searchParams.get('difficulty')
-    const available = recommendationRecipes.filter(
-      (recipe) =>
-        (!maxMinutes || recipe.cook_minutes <= maxMinutes) &&
-        (!difficulty || recipe.difficulty === difficulty),
-    )
+    // 실 BE는 sort 미수용(딥딧/인기순 고정) — 프로토타입 정합용 선반영(백엔드 후속).
+    const sort = url.searchParams.get('sort') ?? 'latest'
+    const available = recommendationRecipes
+      .filter(
+        (recipe) =>
+          (!maxMinutes || recipe.cook_minutes <= maxMinutes) &&
+          (!difficulty || recipe.difficulty === difficulty),
+      )
+      .sort((a, b) => {
+        if (sort === 'popular') return b.save_count - a.save_count
+        if (sort === 'shortest') return a.cook_minutes - b.cook_minutes
+        return b.created_at.localeCompare(a.created_at)
+      })
     const items = available.slice(cursor, cursor + 4)
-    const nextCursor = cursor + items.length < available.length ? String(cursor + items.length) : null
+    const nextCursor =
+      cursor + items.length < available.length ? String(cursor + items.length) : null
     return HttpResponse.json({ items, next_cursor: nextCursor })
   }),
 
   // 내 영상 목록 (GET /me/recipes?cursor=&limit=) — BE 미구현, API.md §8 스펙 기준 모킹.
-  // recommendations 핸들러와 동일한 cursor 슬라이스. 정렬 없음(최신순 고정 시드 순서).
+  // recommendations 핸들러와 동일한 cursor 슬라이스. 가져온 드래프트(최신)를 시드 앞에 붙여
+  // import → 폴링 → 게시 후 목록 반영까지 데모가 이어지게 한다.
   http.get(`${BASE}/me/recipes`, ({ request }) => {
     const url = new URL(request.url)
     const cursor = Number(url.searchParams.get('cursor') ?? 0)
     const limit = Number(url.searchParams.get('limit') ?? 6)
-    const items = myVideoRecipes.slice(cursor, cursor + limit)
-    const nextCursor =
-      cursor + items.length < myVideoRecipes.length ? String(cursor + items.length) : null
+    const all = [...listDrafts(), ...myVideoRecipes]
+    const items = all.slice(cursor, cursor + limit)
+    const nextCursor = cursor + items.length < all.length ? String(cursor + items.length) : null
     return HttpResponse.json({ items, next_cursor: nextCursor })
+  }),
+
+  // ── 영상 가져오기(import) ASYNC + 편집 + 게시 (#23, API.md §8) ────────────────
+  // 실 BE(MyRecipeController·RecipeController publish)는 존재하나 추출 파이프라인이
+  // dev에선 미동작 → 결정적으로 모킹. draft id(9000+)만 가로채고 그 외는 통과(실 BE).
+  http.post(`${BASE}/my-recipes/import`, async ({ request }) => {
+    const body = (await request.json()) as { source?: string; source_url?: string }
+    if (body?.source !== 'youtube') {
+      return problemDetail('INVALID_INPUT', '지원하지 않는 소스예요(youtube만 가능).', 400)
+    }
+    if (typeof body?.source_url !== 'string' || body.source_url.trim() === '') {
+      return problemDetail('INVALID_INPUT', 'source_url은 필수입니다.', 400)
+    }
+    // 동일 URL 이 진행/완료(비-failed) draft 로 이미 있으면 409
+    if (hasActiveDraftWithUrl(body.source_url.trim())) {
+      return problemDetail('RECIPE_URL_DUPLICATE', '이미 등록한 영상입니다.', 409)
+    }
+    const draft = createImportDraft(body.source_url.trim())
+    return HttpResponse.json({ recipe_id: draft.id, status: draft.status })
+  }),
+
+  http.get(`${BASE}/my-recipes/:id/status`, ({ params }) => {
+    const res = tickImportStatus(Number(params.id))
+    if (!res) return problemDetail('NOT_FOUND', '영상을 찾을 수 없습니다.', 404)
+    return HttpResponse.json(res)
+  }),
+
+  // 상세 — draft 만 응답하고 그 외 id 는 통과(실 BE / 테스트의 server.use).
+  http.get(`${BASE}/recipes/:id`, ({ params }) => {
+    const id = Number(params.id)
+    if (!Number.isInteger(id)) return // /recipes/search 등은 통과
+    const detail = getRecipeDraftDetail(id)
+    if (!detail) return
+    return HttpResponse.json(detail)
+  }),
+
+  http.patch(`${BASE}/recipes/:id`, async ({ params, request }) => {
+    const body = (await request.json()) as { title?: string; tags?: string[] }
+    if (!updateDraftMeta(Number(params.id), body)) return
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  http.patch(`${BASE}/recipes/:id/nutrition`, async ({ params, request }) => {
+    const body = (await request.json()) as {
+      kcal: number | null
+      carb_g: number | null
+      protein_g: number | null
+      fat_g: number | null
+    }
+    if (!updateDraftNutrition(Number(params.id), body)) return
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  http.put(`${BASE}/recipes/:id/ingredients`, async ({ params, request }) => {
+    const body = (await request.json()) as {
+      items: { name: string; amount?: number | null; unit?: string | null }[]
+    }
+    if (!replaceDraftIngredients(Number(params.id), body.items ?? [])) return
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  http.put(`${BASE}/recipes/:id/steps`, async ({ params, request }) => {
+    const body = (await request.json()) as { items: { text: string }[] }
+    if (!replaceDraftSteps(Number(params.id), body.items ?? [])) return
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  http.post(`${BASE}/recipes/:id/publish`, ({ params }) => {
+    const res = publishDraft(Number(params.id))
+    if (res === null) return // 비-draft 통과
+    if (res === 'not_publishable') {
+      return problemDetail(
+        'RECIPE_NOT_PUBLISHABLE',
+        '검토 완료(review) 상태에서만 공개할 수 있어요.',
+        409,
+      )
+    }
+    return new HttpResponse(null, { status: 204 })
   }),
 
   // 실서버(ResponseEntity<Void>)와 동일하게 204 No Content

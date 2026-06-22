@@ -132,6 +132,51 @@ const router = createRouter({
       component: () => import('@/features/me/pages/MyVideosPage.vue'),
       meta: { chrome: true, variant: 'home', title: '마이', tab: 'mypage' },
     },
+    // ── 영상 가져오기(import) 플로우 #23 — 전부 보호 라우트(로그인 필요). ──
+    // 웹 캡처 URL(/me/videos/:id/edit) 기준 /me/videos/* 네임스페이스.
+    {
+      path: '/me/videos/import',
+      name: 'me-video-import',
+      component: () => import('@/features/me/pages/videos/ImportVideoPage.vue'),
+      meta: { chrome: true, variant: 'back', title: '내 영상 가져오기' },
+    },
+    {
+      path: '/me/videos/import/:id',
+      name: 'me-video-import-progress',
+      component: () => import('@/features/me/pages/videos/ImportProgressPage.vue'),
+      props: true,
+      meta: { chrome: true, variant: 'back', title: '등록 중' },
+    },
+    {
+      path: '/me/videos/:id/edit',
+      name: 'me-video-edit',
+      component: () => import('@/features/me/pages/videos/VideoEditHubPage.vue'),
+      props: true,
+      // 셸 헤더 제목 = '영상 수정'. 저장 액션은 페이지가 헤더 슬롯으로 teleport.
+      meta: { chrome: true, variant: 'back', title: '영상 수정' },
+    },
+    {
+      // 앱 전용 풀스크린 편집(웹은 수정 허브 우측 패널 인라인으로 흡수).
+      path: '/me/videos/:id/edit/nutrition',
+      name: 'me-video-edit-nutrition',
+      component: () => import('@/features/me/pages/videos/VideoEditNutritionPage.vue'),
+      props: true,
+      meta: { chrome: true, variant: 'back', title: '칼로리 수정' },
+    },
+    {
+      path: '/me/videos/:id/edit/ingredients',
+      name: 'me-video-edit-ingredients',
+      component: () => import('@/features/me/pages/videos/VideoEditIngredientsPage.vue'),
+      props: true,
+      meta: { chrome: true, variant: 'back', title: '재료 수정' },
+    },
+    {
+      path: '/me/videos/:id/edit/steps',
+      name: 'me-video-edit-steps',
+      component: () => import('@/features/me/pages/videos/VideoEditStepsPage.vue'),
+      props: true,
+      meta: { chrome: true, variant: 'back', title: '조리 단계 수정' },
+    },
     {
       path: '/me/settings',
       name: 'me-settings',
