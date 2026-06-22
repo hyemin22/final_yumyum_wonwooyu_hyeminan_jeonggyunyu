@@ -1,181 +1,116 @@
 <script setup lang="ts">
-/**
- * 내 영상 (MyVideosV1 / WebMyVideosV1) — 라우트: /me/recipes
- *
- * 명세(my.md#myVideos): 마이 허브 탭 화면(프로필 헤더 + 가로 탭/웹 사이드바 크롬 동거).
- * 모바일 = 가로 카드 1열, 웹 = 사이드바 + 카드 그리드. cursor 무한 스크롤.
- * 정렬 미지원(API.md §8은 cursor·limit만) → "최근 저장순" 단일·비활성.
- * GET /me/recipes는 BE 미구현 → MSW 모킹. live/review 카드만 상세(/recipes/:id) 진입,
- * processing/failed는 진입 불가. "＋ 영상 가져오기"는 #23(import) → 준비중.
- * 프로필 집계(12편·총 저장 412·🔥32일·카운트·분석중 N)는 BE 미보유 → 프로토타입 더미.
- */
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useIntersectionObserver } from '@vueuse/core'
+import { Button } from '@/shared/design-system'
 import { meService, type MyVideoListItem } from '../api'
 import { useCursorList } from '@/shared/composables/useCursorList'
-import { Button } from '@/shared/design-system'
-import RecipeCard from '@/features/recipe/components/RecipeCard.vue'
 import MyProfileTabs from '@/features/me/components/MyProfileTabs.vue'
 import MyHubSidebar from '@/features/me/components/MyHubSidebar.vue'
+import { createMySidebarStats } from '@/features/me/components/mySidebarStats'
 
 const router = useRouter()
-
 const { items, nextCursor, loading, error, initialized, reload, loadMore } =
   useCursorList<MyVideoListItem>((cursor) => meService.getMyRecipes({ cursor }))
+const sentinel = ref<HTMLElement | null>(null)
+const sidebarStats = createMySidebarStats({ videos: 12 })
+const skeletonItems = Array.from({ length: 8 }, (_, index) => index)
 
 onMounted(reload)
+useIntersectionObserver(sentinel, (entries) => {
+  if (entries.some((entry) => entry.isIntersecting)) loadMore()
+})
 
-// live/review만 게시된 레시피 → 상세 진입. processing/failed는 아직 진입 대상 아님.
 function openVideo(video: MyVideoListItem) {
   if (video.status === 'live' || video.status === 'review') {
     router.push(`/recipes/${video.id}`)
   }
 }
-
-const sentinel = ref<HTMLElement | null>(null)
-useIntersectionObserver(sentinel, (entries) => {
-  if (entries.some((e) => e.isIntersecting)) loadMore()
-})
-
-// BE 미보유 프로필 집계 — 프로토타입 더미(캡쳐 픽셀 일치, my.md#myVideos).
-const MOBILE_SUBTITLE = '내 영상 12편 · 총 저장 412'
-const WEB_SUBTITLE = '총 12편 · 분석중 2편'
-const SIDEBAR_STATS = {
-  handle: '@nyamnyam_lover',
-  streak: 32,
-  counts: { photos: 96, saved: 48, videos: 12, story: 24 },
-  showProfileEdit: true,
-  showSettings: true,
-}
 </script>
 
 <template>
-  <!-- ─────────────────────────── 모바일 ─────────────────────────── -->
-  <div class="md:hidden bg-[var(--color-bg)]">
-    <main class="px-5 pt-6">
-      <MyProfileTabs active="videos" :subtitle="MOBILE_SUBTITLE" />
-
-      <!-- 영상 가져오기 진입점 — import 플로우(#23) 미구현이라 준비중 placeholder. -->
-      <Button
-        variant="primary"
-        size="lg"
-        disabled
-        aria-disabled="true"
-        title="준비중"
-        class="mt-5 w-full"
-      >
-        ＋ 영상 가져오기 (링크)
-      </Button>
-
-      <!-- 정렬: API 미지원 → 최근 저장순 단일·비활성. -->
-      <div class="mt-3 flex justify-end">
+  <div class="bg-[var(--color-bg)] md:hidden">
+    <main class="px-5 pt-6 pb-24">
+      <MyProfileTabs active="videos" subtitle="내 영상 12편 · 총 저장 412" />
+      <Button variant="primary" size="lg" disabled class="mt-4 w-full">영상 가져오기</Button>
+      <div class="mt-4 flex justify-end">
         <button
           type="button"
           disabled
-          title="정렬은 준비 중이에요"
-          aria-label="정렬: 최근 저장순 (준비중)"
-          class="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-border)] px-3 py-1.5 text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]"
+          class="rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-white px-4 py-2 text-[length:var(--font-size-label)] font-bold"
         >
-          정렬 <span class="font-semibold text-[color:var(--color-text)]">최근 저장순</span>
-          <span aria-hidden="true">▾</span>
+          정렬 최근 저장순
         </button>
       </div>
 
-      <div v-if="items.length" class="mt-4 flex flex-col gap-3">
-        <RecipeCard
-          v-for="video in items"
-          :key="video.id"
-          layout="list"
-          :recipe="video"
-          :status="video.status"
-          @click="openVideo(video)"
-        />
-      </div>
+      <section class="mt-4 space-y-4">
+        <article v-for="video in items" :key="video.id" class="flex gap-3" @click="openVideo(video)">
+          <div class="relative size-24 shrink-0 overflow-hidden rounded-[var(--radius-sm)] bg-[#d7c89f]">
+            <img v-if="video.thumbnail_url" :src="video.thumbnail_url" :alt="video.title" class="size-full object-cover" />
+            <span class="absolute bottom-1 right-1 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-white">▶</span>
+          </div>
+          <div class="min-w-0 py-1">
+            <p class="truncate font-bold text-[color:var(--color-text)]">{{ video.title }}</p>
+            <p class="text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
+              {{ video.source }} · {{ video.kcal ?? '-' }}kcal · {{ video.cook_minutes ?? '-' }}분
+            </p>
+          </div>
+        </article>
+      </section>
     </main>
   </div>
 
-  <!-- ─────────────────────────── 웹 ─────────────────────────── -->
-  <div class="hidden md:block bg-[var(--color-bg)]">
-    <main class="px-8 py-8">
-      <div class="mx-auto grid max-w-screen-xl grid-cols-[260px_minmax(0,1fr)] gap-6">
-        <MyHubSidebar active="videos" :stats="SIDEBAR_STATS" />
+  <div class="hidden bg-[var(--color-bg)] md:block">
+    <main class="mx-auto grid max-w-screen-xl grid-cols-[220px_minmax(0,1fr)]">
+      <MyHubSidebar active="videos" :stats="sidebarStats" />
 
-        <div>
-          <header class="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h1 class="text-[length:var(--font-size-h1)] font-extrabold text-[color:var(--color-text)]">
-                내 영상
-              </h1>
-              <p class="mt-0.5 text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
-                {{ WEB_SUBTITLE }}
+      <section class="px-8 py-8">
+        <header class="mb-5 flex items-start justify-between gap-4">
+          <div>
+            <p class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">마이 · 내 영상</p>
+            <h1 class="text-[28px] font-extrabold text-[color:var(--color-text)]">내 영상</h1>
+            <p class="mt-1 text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
+              총 {{ initialized ? items.length : 12 }}편 · 분석중 2편
+            </p>
+          </div>
+          <div class="flex gap-3">
+            <button type="button" disabled class="rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-white px-5 py-2 text-[length:var(--font-size-label)] font-bold">
+              정렬 최근 저장순
+            </button>
+            <Button variant="secondary" size="sm" disabled>편집</Button>
+            <Button variant="primary" size="sm" disabled>영상 가져오기</Button>
+          </div>
+        </header>
+
+        <p v-if="error && !items.length" class="mt-10 text-center text-[color:var(--color-text-soft)]">
+          내 영상을 불러오지 못했습니다.
+        </p>
+        <section class="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-4">
+          <article
+            v-for="video in items"
+            :key="video.id"
+            class="overflow-hidden rounded-[var(--radius-md)] bg-white shadow-sm"
+            @click="openVideo(video)"
+          >
+            <div class="relative aspect-[4/3] bg-[#d7c89f]" :class="video.status === 'processing' ? 'bg-[#858277]' : ''">
+              <img v-if="video.thumbnail_url" :src="video.thumbnail_url" :alt="video.title" class="size-full object-cover" />
+              <span v-if="video.status === 'processing'" class="absolute left-2 top-2 rounded-[var(--radius-xs)] bg-[var(--color-accent)] px-2 py-1 text-[10px] font-bold text-white">AI 분석중</span>
+              <span class="absolute bottom-2 right-2 rounded bg-black/70 px-2 py-1 text-[length:var(--font-size-caption)] font-bold text-white">▶</span>
+            </div>
+            <div class="p-4">
+              <p class="truncate font-bold text-[color:var(--color-text)]">{{ video.title }}</p>
+              <p class="mt-1 text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
+                {{ video.source }} · {{ video.kcal ?? '-' }}kcal · {{ video.cook_minutes ?? '-' }}분
               </p>
             </div>
-            <div class="flex items-center gap-2">
-              <button
-                type="button"
-                disabled
-                title="정렬은 준비 중이에요"
-                aria-label="정렬: 최근 저장순 (준비중)"
-                class="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-border)] px-3 py-1.5 text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]"
-              >
-                정렬 <span class="font-semibold text-[color:var(--color-text)]">최근 저장순</span>
-                <span aria-hidden="true">▾</span>
-              </button>
-              <Button variant="primary" size="sm" disabled aria-disabled="true" title="준비중">
-                ＋ 영상 가져오기
-              </Button>
-            </div>
-          </header>
+          </article>
+          <template v-if="loading && !items.length">
+            <article v-for="item in skeletonItems" :key="item" class="aspect-[4/5] rounded-[var(--radius-md)] bg-[#d7c89f]" />
+          </template>
+        </section>
 
-          <div v-if="items.length" class="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-3">
-            <RecipeCard
-              v-for="video in items"
-              :key="video.id"
-              :recipe="video"
-              :status="video.status"
-              @click="openVideo(video)"
-            />
-          </div>
-        </div>
-      </div>
+        <div v-if="nextCursor" ref="sentinel" class="h-px" aria-hidden="true" />
+      </section>
     </main>
   </div>
-
-  <!-- ─────────────────────── 공통 상태 + 무한 스크롤 ─────────────────────── -->
-  <div aria-live="polite" class="px-5 md:px-8">
-    <p
-      v-if="error && !items.length"
-      class="mt-10 text-center text-[length:var(--font-size-body)] text-[color:var(--color-text-soft)]"
-    >
-      내 영상을 불러오지 못했습니다.
-    </p>
-    <template v-else-if="initialized && !loading && !items.length">
-      <p class="mt-10 text-center text-[length:var(--font-size-body)] text-[color:var(--color-text-soft)]">
-        아직 가져온 영상이 없어요.
-      </p>
-      <p class="mt-1 text-center text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
-        영상 가져오기는 곧 추가될 예정이에요.
-      </p>
-    </template>
-    <p
-      v-else-if="loading && !items.length"
-      class="mt-10 text-center text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
-    >
-      불러오는 중…
-    </p>
-  </div>
-
-  <div v-if="error && !items.length" class="mt-3 flex justify-center">
-    <Button variant="secondary" size="sm" @click="reload()">다시 시도</Button>
-  </div>
-
-  <div v-if="nextCursor" ref="sentinel" class="h-px" aria-hidden="true" />
-  <p
-    v-if="loading && items.length"
-    aria-live="polite"
-    class="py-4 text-center text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
-  >
-    더 불러오는 중…
-  </p>
 </template>

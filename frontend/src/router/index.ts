@@ -153,6 +153,36 @@ const router = createRouter({
       meta: { chrome: true, variant: 'back', title: '비밀번호 변경' },
     },
     {
+      path: '/me/settings/photos',
+      name: 'me-settings-photos',
+      component: () => import('@/features/me/pages/MyPhotosPage.vue'),
+      meta: { chrome: true, variant: 'back', title: '내 사진' },
+    },
+    {
+      path: '/me/settings/linked',
+      name: 'me-settings-linked',
+      component: () => import('@/features/me/pages/LinkedAccountsPage.vue'),
+      meta: { chrome: true, variant: 'back', title: '연결된 계정' },
+    },
+    {
+      path: '/me/settings/export',
+      name: 'me-settings-export',
+      component: () => import('@/features/me/pages/ExportDataPage.vue'),
+      meta: { chrome: true, variant: 'back', title: '내 데이터 내보내기' },
+    },
+    {
+      path: '/me/settings/terms',
+      name: 'me-settings-terms',
+      component: () => import('@/features/me/pages/TermsOfServicePage.vue'),
+      meta: { chrome: true, variant: 'back', title: '이용약관' },
+    },
+    {
+      path: '/me/settings/privacy',
+      name: 'me-settings-privacy',
+      component: () => import('@/features/me/pages/PrivacyPolicyPage.vue'),
+      meta: { chrome: true, variant: 'back', title: '개인정보 처리방침' },
+    },
+    {
       path: '/stories/new',
       name: 'story-create',
       component: () => import('@/features/story/pages/StoryEditorPage.vue'),
