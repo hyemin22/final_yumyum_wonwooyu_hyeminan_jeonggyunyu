@@ -60,15 +60,15 @@
 - **prototype label**: STEP 2 갤러리 (앱·1장)
 - **app component**: `CaptureV2` (ROUTES `app`)
 - **web component**: _(앱 전용 — `appWeb.web=false`)_
-- **vue file**: _미구현(planned)_ — 라우트/컴포넌트 없음
-- **route**: _미구현_ — STEP1([capture1](#capture1))의 숨김 `<input type=file>` 갤러리 선택으로 대체
+- **vue file**: _스킵 확정(#25)_ — 별도 컴포넌트 없음(STEP1 file input 대체)
+- **route**: _없음_ — STEP1([capture1](#capture1))의 숨김 `<input type=file>` 갤러리 선택으로 대체
 - **transitions**:
   - → [capture1](#capture1) — (계획) 갤러리에서 1장 선택 후 [완료] → STEP1 복귀
   - (프로토타입 ROUTES `to`: `capture3`)
-- **behavior**: **미구현.** 프로토타입 — 시스템 갤러리(사진 찍기/갤러리 + 최근 사진 그리드·필터) 1장 선택 후 [완료 (1)]. 현 상태 — 앱 네이티브 갤러리 STEP은 미구현, STEP1(`CaptureStep1Page`)의 숨김 `<input type=file accept=image/jpeg,image/png>` 파일 선택으로 대체(웹/모바일 브라우저 공통). 별도 라우트·컴포넌트 없음.
+- **behavior**: **스킵 확정(#25).** 프로토타입 — 시스템 갤러리(사진 찍기/갤러리 + 최근 사진 그리드·필터) 1장 선택 후 [완료 (1)]. 현 상태 — 앱 네이티브 갤러리 STEP은 미구현, STEP1(`CaptureStep1Page`)의 숨김 `<input type=file accept=image/jpeg,image/png>` 파일 선택으로 대체(웹/모바일 브라우저 공통). 별도 라우트·컴포넌트 없음.
 - **QA TODO**:
-  - (앱 갤러리 STEP 구현 PR 에서 작성)
-  - **반영=모킹/미구현** — FE◐(STEP1 file input 대체) · BE 의존 없음(`—`).
+  - **결정(#25): 스킵 확정.** 웹앱(브라우저) 특성상 OS 네이티브 갤러리 STEP은 구현 대상 아님 — STEP1([capture1](#capture1))의 숨김 `<input type=file accept=image/jpeg,image/png>`가 사진 선택의 **최종 메커니즘**(웹/모바일 브라우저 공통). 앱 셸(WebView/네이티브) 도입 시에만 재검토.
+  - **반영=스킵/대체** — FE◐(STEP1 file input 대체) · BE 의존 없음(`—`). 별도 라우트·컴포넌트 없음.
 - **구조 요약** (추출 `docs/prototype/structure/capture2.json` · 캡처 `captures/capture2-app.png` · 📱 앱 전용):
   - **app 아웃라인**: 상태바(`9:41`) → 진행 도트(3) → `‹` · "사진 선택" · `완료 (1)` → 사진 찍기 / 갤러리 → 선택된 사진(1/1, `×` 삭제) → 최근 사진 + 필터 + 사진 그리드(12).
   - **인터랙티브(tap)**: app 7 — 뒤로 / 완료 / 사진 찍기 / 갤러리 / 선택 사진 삭제 / 그리드 항목.
@@ -76,7 +76,7 @@
   - **가져갈 영역**: (계획) 앱 네이티브 갤러리 1장 선택 + 완료 — 현재 STEP1 file input 으로 대체.
   - **frontend 경로**: 빌드 시 신설(예: `features/capture/pages/CaptureStep2Page.vue`) · 현재는 `CaptureStep1Page.vue` 의 `fileInput` 으로 대체.
   - **프로토타입 대비 델타**:
-    - **전체 미구현** — 라우트·컴포넌트 부재, STEP1 `<input type=file>` 로 대체.
+    - **스킵 확정(#25)** — 별도 라우트·컴포넌트 미구현, STEP1 `<input type=file>` 로 대체. 웹앱에서 OS 네이티브 갤러리 STEP은 비대상.
     - 웹 프레임 없음(앱 전용) — 웹은 STEP1 드래그앤드롭/파일탐색기.
 
 ---
