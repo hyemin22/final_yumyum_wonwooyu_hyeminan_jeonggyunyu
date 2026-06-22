@@ -38,22 +38,26 @@ public class JwtProvider {
     }
 
     public String createAccessToken(Long userId) {
-        return buildToken(userId, "access", accessExpiryMs);
+        return buildToken(userId, "access", accessExpiryMs, null);
     }
 
-    public String createRefreshToken(Long userId) {
-        return buildToken(userId, "refresh", refreshExpiryMs);
+    // familyId는 로그인 1회를 식별하며 회전(rotation)에도 그대로 유지된다 — 로그아웃이
+    // 회전마다 바뀌는 token_hash 대신 이 값으로 family 전체를 지목할 수 있게 한다 (#36)
+    public String createRefreshToken(Long userId, String familyId) {
+        return buildToken(userId, "refresh", refreshExpiryMs, familyId);
     }
 
-    private String buildToken(Long userId, String type, long expiryMs) {
-        return Jwts.builder()
+    private String buildToken(Long userId, String type, long expiryMs, String familyId) {
+        var builder = Jwts.builder()
                 .subject(String.valueOf(userId))
                 .claim("type", type)
                 .id(UUID.randomUUID().toString()) // 동일 유저·동일 초 중복 발급 시 token_hash 충돌 방지
                 .issuedAt(new Date())
-                .expiration(new Date(System.currentTimeMillis() + expiryMs))
-                .signWith(key())
-                .compact();
+                .expiration(new Date(System.currentTimeMillis() + expiryMs));
+        if (familyId != null) {
+            builder.claim("family_id", familyId);
+        }
+        return builder.signWith(key()).compact();
     }
 
     public Claims getClaims(String token) {

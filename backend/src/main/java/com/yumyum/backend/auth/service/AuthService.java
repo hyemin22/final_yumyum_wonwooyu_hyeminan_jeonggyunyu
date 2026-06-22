@@ -29,6 +29,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -144,14 +145,15 @@ public class AuthService {
         if (user == null) {
             throw new BusinessException(ErrorCode.USER_NOT_FOUND);
         }
-        // 기존 토큰 삭제 + 새 토큰 쌍 발급 (rotation)
-        return issueTokens(userId, user.getIsOnboarded());
+        // 기존 토큰 삭제 + 새 토큰 쌍 발급 (rotation) — familyId는 그대로 물려준다
+        return issueTokens(userId, user.getIsOnboarded(), stored.getFamilyId());
     }
 
     // bearer 불요 — refresh 토큰 자체(서명 검증 JWT)로 본인 확인 후 폐기한다.
-    // access가 만료돼도 refresh가 유효하면 로그아웃이 가능해야 하기 때문 — 만료-access 로그아웃 시
-    // 401 → 프론트 인터셉터의 refresh 회전·재시도 과정에서 옛(이미 소비된) refresh가 body에
-    // 남아 새로 발급된 refresh가 폐기되지 않고 잔존하던 문제 해결.
+    // access가 만료돼도 refresh가 유효하면 로그아웃이 가능해야 하기 때문.
+    // family_id(JWT claim)로 폐기한다 — DB 조회 없이 클라가 들고 있는 refresh의 claim만으로
+    // 지목 가능하고, 그 값이 회전(rotation)으로 이미 DB에서 사라진 stale 토큰이어도 family_id는
+    // 회전 전후 동일해 family 전체(=동시에 회전된 최신 토큰까지)가 함께 폐기된다 (#36).
     public void logout(String refreshToken) {
         Claims claims;
         try {
@@ -164,8 +166,9 @@ public class AuthService {
         }
 
         Long userId = Long.parseLong(claims.getSubject());
-        // userId 조건을 함께 걸어 다른 유저의 토큰을 폐기하는 것을 방지
-        refreshTokenMapper.deleteByTokenAndUserId(hash(refreshToken), userId);
+        String familyId = claims.get("family_id", String.class);
+        // userId 조건을 함께 걸어 다른 유저의 family를 폐기하는 것을 방지
+        refreshTokenMapper.deleteByFamilyId(familyId, userId);
     }
 
     // 비밀번호 검증·카카오 OAuth로 본인 확인이 끝난 뒤 호출 — 탈퇴 유예기간 중(deleted_at IS NOT NULL)이면
@@ -186,9 +189,15 @@ public class AuthService {
         return user;
     }
 
+    // 새 로그인(카카오·이메일 가입·로그인) — 새 family를 시작한다
     private AuthTokenResponse issueTokens(Long userId, boolean isOnboarded) {
+        return issueTokens(userId, isOnboarded, UUID.randomUUID().toString());
+    }
+
+    // 회전(tokenRefresh)은 기존 family를 그대로 물려받아 호출한다
+    private AuthTokenResponse issueTokens(Long userId, boolean isOnboarded, String familyId) {
         String access = jwtProvider.createAccessToken(userId);
-        String refresh = jwtProvider.createRefreshToken(userId);
+        String refresh = jwtProvider.createRefreshToken(userId, familyId);
 
         // DB에는 해시만 저장 — 원본 JWT는 응답으로만 내보내고 서버에 남기지 않음
         LocalDateTime expiresAt = LocalDateTime.now()
@@ -197,6 +206,7 @@ public class AuthService {
         RefreshToken rt = new RefreshToken();
         rt.setUserId(userId);
         rt.setTokenHash(hash(refresh));
+        rt.setFamilyId(familyId);
         rt.setExpiresAt(expiresAt);
         refreshTokenMapper.insert(rt);
 

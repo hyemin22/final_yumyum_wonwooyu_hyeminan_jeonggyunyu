@@ -61,7 +61,7 @@ class AuthServiceTest {
         when(authIdentityMapper.findByProviderAndProviderUid("kakao", "12345")).thenReturn(null);
         when(kakaoRegistrationHelper.register(any(), eq("12345"), eq("kakao@example.com"))).thenReturn(newUser);
         when(jwtProvider.createAccessToken(1L)).thenReturn("access-token");
-        when(jwtProvider.createRefreshToken(1L)).thenReturn("refresh-token");
+        when(jwtProvider.createRefreshToken(eq(1L), anyString())).thenReturn("refresh-token");
         when(jwtProvider.getRefreshExpiryMs()).thenReturn(604800000L);
 
         AuthTokenResponse result = authService.kakaoLogin(kakaoRequest("auth-code", "http://localhost:3000/callback"));
@@ -81,7 +81,7 @@ class AuthServiceTest {
         when(authIdentityMapper.findByProviderAndProviderUid("kakao", "12345")).thenReturn(existing);
         when(userMapper.findByIdIncludingDeleted(1L)).thenReturn(user);
         when(jwtProvider.createAccessToken(1L)).thenReturn("access-token");
-        when(jwtProvider.createRefreshToken(1L)).thenReturn("refresh-token");
+        when(jwtProvider.createRefreshToken(eq(1L), anyString())).thenReturn("refresh-token");
         when(jwtProvider.getRefreshExpiryMs()).thenReturn(604800000L);
 
         AuthTokenResponse result = authService.kakaoLogin(kakaoRequest("auth-code", "http://localhost:3000/callback"));
@@ -101,7 +101,7 @@ class AuthServiceTest {
         when(authIdentityMapper.findByProviderAndProviderUid("kakao", "12345")).thenReturn(existing);
         when(userMapper.findByIdIncludingDeleted(1L)).thenReturn(softDeleted);
         when(jwtProvider.createAccessToken(1L)).thenReturn("access-token");
-        when(jwtProvider.createRefreshToken(1L)).thenReturn("refresh-token");
+        when(jwtProvider.createRefreshToken(eq(1L), anyString())).thenReturn("refresh-token");
         when(jwtProvider.getRefreshExpiryMs()).thenReturn(604800000L);
 
         AuthTokenResponse result = authService.kakaoLogin(kakaoRequest("auth-code", "http://localhost:3000/callback"));
@@ -135,7 +135,7 @@ class AuthServiceTest {
         when(authIdentityMapper.findByProviderAndProviderUid("kakao", "99999")).thenReturn(null);
         when(kakaoRegistrationHelper.register(any(), eq("99999"), isNull())).thenReturn(newUser);
         when(jwtProvider.createAccessToken(2L)).thenReturn("access-token");
-        when(jwtProvider.createRefreshToken(2L)).thenReturn("refresh-token");
+        when(jwtProvider.createRefreshToken(eq(2L), anyString())).thenReturn("refresh-token");
         when(jwtProvider.getRefreshExpiryMs()).thenReturn(604800000L);
 
         AuthTokenResponse result = authService.kakaoLogin(kakaoRequest("auth-code", "http://localhost:3000/callback"));
@@ -157,7 +157,7 @@ class AuthServiceTest {
         when(kakaoRegistrationHelper.findExistingIdentity("kakao", "12345")).thenReturn(existing);
         when(userMapper.findByIdIncludingDeleted(1L)).thenReturn(user);
         when(jwtProvider.createAccessToken(1L)).thenReturn("access-token");
-        when(jwtProvider.createRefreshToken(1L)).thenReturn("refresh-token");
+        when(jwtProvider.createRefreshToken(eq(1L), anyString())).thenReturn("refresh-token");
         when(jwtProvider.getRefreshExpiryMs()).thenReturn(604800000L);
 
         AuthTokenResponse result = authService.kakaoLogin(kakaoRequest("auth-code", "http://localhost:3000/callback"));
@@ -185,7 +185,7 @@ class AuthServiceTest {
         doAnswer(inv -> { ((User) inv.getArgument(0)).setId(1L); return null; })
                 .when(userMapper).insert(any(User.class));
         when(jwtProvider.createAccessToken(1L)).thenReturn("access-token");
-        when(jwtProvider.createRefreshToken(1L)).thenReturn("refresh-token");
+        when(jwtProvider.createRefreshToken(eq(1L), anyString())).thenReturn("refresh-token");
         when(jwtProvider.getRefreshExpiryMs()).thenReturn(604800000L);
         when(passwordEncoder.encode(anyString())).thenReturn("hashed");
 
@@ -221,7 +221,7 @@ class AuthServiceTest {
         when(passwordEncoder.matches("password", "hashed")).thenReturn(true);
         when(userMapper.findByIdIncludingDeleted(1L)).thenReturn(user);
         when(jwtProvider.createAccessToken(1L)).thenReturn("access-token");
-        when(jwtProvider.createRefreshToken(1L)).thenReturn("refresh-token");
+        when(jwtProvider.createRefreshToken(eq(1L), anyString())).thenReturn("refresh-token");
         when(jwtProvider.getRefreshExpiryMs()).thenReturn(604800000L);
 
         AuthTokenResponse result = authService.emailLogin(loginRequest("test@example.com", "password"));
@@ -240,7 +240,7 @@ class AuthServiceTest {
         when(passwordEncoder.matches("password", "hashed")).thenReturn(true);
         when(userMapper.findByIdIncludingDeleted(1L)).thenReturn(softDeleted);
         when(jwtProvider.createAccessToken(1L)).thenReturn("access-token");
-        when(jwtProvider.createRefreshToken(1L)).thenReturn("refresh-token");
+        when(jwtProvider.createRefreshToken(eq(1L), anyString())).thenReturn("refresh-token");
         when(jwtProvider.getRefreshExpiryMs()).thenReturn(604800000L);
 
         AuthTokenResponse result = authService.emailLogin(loginRequest("test@example.com", "password"));
@@ -291,7 +291,7 @@ class AuthServiceTest {
 
     @Test
     void tokenRefresh_성공() {
-        RefreshToken stored = storedRefreshToken(1L, "old-refresh");
+        RefreshToken stored = storedRefreshToken(1L, "old-refresh", "fam-1");
         User user = user(1L, false);
 
         when(jwtProvider.getClaims("old-refresh")).thenReturn(claims);
@@ -301,7 +301,7 @@ class AuthServiceTest {
         when(refreshTokenMapper.consume(hash("old-refresh"))).thenReturn(1);
         when(userMapper.findById(1L)).thenReturn(user);
         when(jwtProvider.createAccessToken(1L)).thenReturn("new-access");
-        when(jwtProvider.createRefreshToken(1L)).thenReturn("new-refresh");
+        when(jwtProvider.createRefreshToken(1L, "fam-1")).thenReturn("new-refresh");
         when(jwtProvider.getRefreshExpiryMs()).thenReturn(604800000L);
 
         AuthTokenResponse result = authService.tokenRefresh(refreshRequest("old-refresh"));
@@ -309,7 +309,8 @@ class AuthServiceTest {
         assertThat(result.getAccess()).isEqualTo("new-access");
         assertThat(result.getRefresh()).isEqualTo("new-refresh");
         verify(refreshTokenMapper).consume(hash("old-refresh"));
-        verify(refreshTokenMapper).insert(any(RefreshToken.class));
+        // 회전돼도 family_id는 그대로 물려받는다 — 로그아웃이 추적해야 할 값이 안 바뀌게 하는 핵심
+        verify(refreshTokenMapper).insert(argThat(rt -> "fam-1".equals(rt.getFamilyId())));
     }
 
     @Test
@@ -365,16 +366,34 @@ class AuthServiceTest {
 
     // ─── logout ────────────────────────────────────────────────────────────
     // bearer 불요 — refresh 토큰 자체(서명 검증 JWT)로 본인 확인 후 폐기한다.
+    // family_id(JWT claim)로 폐기한다 — DB 조회(findByToken) 없이 지목 가능해야 함 (#36)
 
     @Test
     void logout_성공() {
         when(jwtProvider.getClaims("some-refresh-token")).thenReturn(claims);
         when(claims.get("type", String.class)).thenReturn("refresh");
         when(claims.getSubject()).thenReturn("1");
+        when(claims.get("family_id", String.class)).thenReturn("fam-1");
 
         authService.logout("some-refresh-token");
 
-        verify(refreshTokenMapper).deleteByTokenAndUserId(hash("some-refresh-token"), 1L);
+        verify(refreshTokenMapper).deleteByFamilyId("fam-1", 1L);
+        // DB에서 "정확한 현재 토큰 값"을 조회할 필요가 없다 — family_id는 JWT claim에서 바로 나온다
+        verify(refreshTokenMapper, never()).findByToken(any());
+    }
+
+    // 회전(rotation)으로 클라가 들고 있는 refresh가 이미 DB에서 사라진 stale 값이어도, family_id는
+    // 회전 전후 동일하므로 같은 결과로 폐기된다 (방금 회전된 최신 토큰까지 함께 삭제)
+    @Test
+    void logout_회전으로_stale해진_refresh도_family_id로_폐기() {
+        when(jwtProvider.getClaims("stale-refresh")).thenReturn(claims);
+        when(claims.get("type", String.class)).thenReturn("refresh");
+        when(claims.getSubject()).thenReturn("1");
+        when(claims.get("family_id", String.class)).thenReturn("fam-1");
+
+        authService.logout("stale-refresh");
+
+        verify(refreshTokenMapper).deleteByFamilyId("fam-1", 1L);
     }
 
     // 서명 검증 실패(위조·깨진 JWT) → INVALID_TOKEN, 폐기 시도 안 함
@@ -387,7 +406,7 @@ class AuthServiceTest {
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.INVALID_TOKEN);
 
-        verify(refreshTokenMapper, never()).deleteByTokenAndUserId(any(), any());
+        verify(refreshTokenMapper, never()).deleteByFamilyId(any(), any());
     }
 
     // access 토큰을 refresh 자리에 잘못 넣어 보낸 경우 → INVALID_TOKEN, 폐기 시도 안 함
@@ -401,7 +420,7 @@ class AuthServiceTest {
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.INVALID_TOKEN);
 
-        verify(refreshTokenMapper, never()).deleteByTokenAndUserId(any(), any());
+        verify(refreshTokenMapper, never()).deleteByFamilyId(any(), any());
     }
 
     // ─── 헬퍼 ──────────────────────────────────────────────────────────────
@@ -475,9 +494,14 @@ class AuthServiceTest {
     }
 
     private RefreshToken storedRefreshToken(Long userId, String token) {
+        return storedRefreshToken(userId, token, "fam-default");
+    }
+
+    private RefreshToken storedRefreshToken(Long userId, String token, String familyId) {
         RefreshToken rt = new RefreshToken();
         rt.setUserId(userId);
         rt.setTokenHash(token);
+        rt.setFamilyId(familyId);
         rt.setExpiresAt(LocalDateTime.now().plusDays(7));
         return rt;
     }
