@@ -31,7 +31,7 @@
 - [x] [└ FAB 탭 시 선택 시트 📱](design-pages-spec/main.md#fabPicker) — `layouts/AppLayout.vue` · BottomSheet · 배선 ✅ (끼니 기록 / 스토리 제작 모두 연결)
 - [x] [레시피](design-pages-spec/main.md#feed) — `recipe/pages/FeedPage.vue` · `/feed` · 배선 ✅ · ⚠ 태그 필터는 백엔드 500 버그로 E2E 보류(spec QA 참조)
 - [x] [└ 검색 (앱+웹)](design-pages-spec/main.md#feedSearch) — `recipe/pages/FeedSearchPage.vue` · `/feed/search` · 배선 ✅
-- [x] [요리 추천](design-pages-spec/main.md#recommend) — `recommend/pages/RecommendPage.vue` · `/recommend` · 배선 부분 ✅ (AI 영양 분석 배너·키워드·주간 영양 밸런스(웹)·필터/정렬·추천 그리드 / `/recommendations`·`/recommendations/keywords` 미구현 시 개발 환경 `GET /recipes` 폴백·영양 모킹)
+- [x] [요리 추천](design-pages-spec/main.md#recommend) — `recommend/pages/RecommendPage.vue` · `/recommend` · 배선 ✅ (AI 영양 분석 배너·키워드·주간 영양 밸런스(웹)·필터/정렬·추천 그리드 / 실 BE `/recommendations`·`/recommendations/keywords` 연동 · sort 정렬·balance 필드는 백엔드 후속, MSW 선반영)
 - [x] [영상/레시피 상세](design-pages-spec/main.md#detail) — `recipe/pages/RecipeDetailPage.vue` · `/recipes/:id` · 배선 ✅ (우하단 챗봇 FAB 포함)
 - [x] [└ 따라 만들기 탭](design-pages-spec/main.md#detailChapter) — `recipe/pages/detail/DetailChapterTab.vue` · 상세 내 탭 · 배선 ✅
 - [x] [└ 영양 탭](design-pages-spec/main.md#detailNutrition) — `recipe/pages/detail/DetailNutritionTab.vue` · 상세 내 탭 · 배선 ✅ (kcal·탄단지 표시만 — 스펙 드리프트 주석 참조)

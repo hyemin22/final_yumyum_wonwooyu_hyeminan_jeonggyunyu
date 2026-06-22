@@ -208,7 +208,7 @@
   - 로딩·빈 목록·오류 및 재시도 ✅ — "맞춤 추천을 준비하는 중…" / "추천을 불러오지 못했습니다."(다시 시도) / "조건에 맞는 추천이 없어요."(초기화)
   - 인사이트 부분 실패 ✅ — 추천 목록 유지, "AI 분석을 불러오지 못했어요."(분석 다시 시도)
   - 정렬·조리시간·단일 난이도 필터 ✅ · 더 보기 cursor 페이지네이션 ✅ · 실제 레시피 상세 이동 ✅
-  - **반영=모킹/실동작 혼합** — FE◐ · BE☐. `GET /recommendations`·`/recommendations/keywords` **백엔드 미구현** → 개발 환경 404 시 `GET /recipes` 폴백(`canUseDevelopmentFallback`), 영양 밸런스·진단·키워드는 `fallbackInsight` 모킹. 프로덕션 엔드포인트 도입 시 실동작 전환.
+  - **반영=실동작 + FE 선반영** — FE◐ · BE✅(부분). 추천 목록·키워드·인사이트는 실 BE(`RecommendationController`·`RecommendationKeywordService`·GMS AI) 실재. 단 `/recommendations`는 `sort` 미수용(딥딧/인기순 고정), `/recommendations/keywords`는 `balance` 미반환 → **정렬·영양 밸런스는 FE 선반영 + MSW 반영, 백엔드 sort·balance는 후속 이슈.** 실 응답에 balance 없으면 카드 graceful 숨김(`v-if`). `canUseDevelopmentFallback`(DEV 404→`GET /recipes`)은 안전망.
 - **구조 요약** (추출 `docs/prototype/structure/recommend.json` · 캡처 `captures/recommend-{app,web}.png`):
   - **app 아웃라인**: 상태바 → "요리 추천 · 최근 식단 분석 기반" `🔍` → "✨ AI 지난 7일 분석" — **단백질이 부족**해요, 오늘 저녁엔 **고단백 한식** 추천 → 추천 키워드(`#고단백 #연어 #두부요리 #15분 요리 #한식 #저칼로리`) → `필터` · `정렬 최신순 ▾` → 영상 그리드(2열) → `더 보기` → TabBar.
   - **web 아웃라인**: 크롬(`🔒 …/recommend`) → 공통 헤더 → "요리 추천 · 최근 7일 식단 + 저장 영상 분석 기반" → "✨ 내 영양소 기준" 탭 → 좌 aside(✨ AI 영양분석 진단·키워드 + "이번 주 영양 밸런스" 단백질 62%·식이섬유 78%·오메가-3 40%·비타민D 110%) + 우 "당신을 위한 추천 총 N개" · `필터 ▾` `정렬` + 영상 그리드(3열) → `더 보기`.
@@ -219,7 +219,7 @@
   - **프로토타입 대비 델타**:
     - **번호식 페이지네이션 → `더 보기`(cursor)** — 프로토타입 "← 이전/다음 →"·"1 2 3 4"는 cursor BE와 불일치, load-more 채택.
     - **"이번 주 영양 밸런스" 웹 전용** — 모바일(앱 프레임)은 프로토타입대로 미표시(`hidden md:block`).
-    - **BE `/recommendations`·`/recommendations/keywords` 부재** — 개발 환경 `GET /recipes` 폴백 + 영양/진단 모킹(`fallbackInsight`). 추천 알고리즘 엔드포인트는 후속.
+    - **BE sort·balance 미지원** — 실 `/recommendations`는 `sort` 미수용, `/recommendations/keywords`는 `balance` 미반환. 정렬·영양 밸런스는 FE/MSW 선반영, **백엔드 후속**. (추천 목록·키워드·인사이트 자체는 실 BE 동작.)
     - 웹 split 미구현 공통 델타(좌 aside + 우 그리드의 단일 반응형 레이아웃으로 근사).
 
 ---
