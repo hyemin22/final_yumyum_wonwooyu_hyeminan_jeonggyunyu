@@ -32,8 +32,8 @@ export interface RecommendationParams {
   sort?: RecipeSort
 }
 
-// 추천 알고리즘 BE(/recommendations·/recommendations/keywords)가 부재하는 동안 쓰는 모킹.
-// 수치·카피는 프로토타입(captures/recommend-web.png) 기준.
+// DEV 404 안전망. 실 BE(`/recommendations/keywords`)는 실재하나 `balance` 미반환 →
+// 프로토타입(captures/recommend-web.png) 수치로 보강. 실 응답에 balance 없으면 카드는 graceful 숨김.
 const fallbackInsight: RecommendationInsight = {
   keywords: ['고단백', '연어', '두부요리', '15분 요리', '한식', '저칼로리'],
   insight: '지난 7일을 보니, 단백질이 18% 부족하고 오메가-3 섭취도 적네요.',
