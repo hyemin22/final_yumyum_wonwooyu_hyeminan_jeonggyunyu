@@ -3,43 +3,99 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { Card } from '@/shared/design-system'
 import MyProfileTabs from '@/features/me/components/MyProfileTabs.vue'
 import MyHubSidebar from '@/features/me/components/MyHubSidebar.vue'
-import { meService, type MealTimeItem, type MonthlySummaryResponse, type TopFoodItem } from '@/features/me/api'
+import {
+  meService,
+  type MealTimeItem,
+  type MonthlySummaryResponse,
+  type TopFoodItem,
+} from '@/features/me/api'
 import { useMeStore } from '@/features/me/store'
+import { createMySidebarStats } from '@/features/me/components/mySidebarStats'
+
+const USE_DEV_MOCK = import.meta.env.DEV
 
 const meStore = useMeStore()
 
-const selectedMonth = ref(new Date())
+const selectedMonth = ref(new Date(new Date().getFullYear(), new Date().getMonth(), 1))
 const summary = ref<MonthlySummaryResponse | null>(null)
 const topFoods = ref<TopFoodItem[]>([])
 const mealTimes = ref<MealTimeItem[]>([])
 const loading = ref(false)
 const error = ref<string | null>(null)
-const requestKey = ref(0)
+const ready = ref(false)
+const requestId = ref(0)
 
-const sidebarStats = {
-  handle: '@nyamnyam_lover',
-  streak: 32,
-  counts: {
-    stats: undefined,
-    photos: 96,
-    saved: 46,
-    videos: 12,
-    stories: 24,
-    settings: undefined,
-  },
-  showProfileEdit: true,
-  showSettings: true,
-}
+const sidebarStats = createMySidebarStats({ photos: 96, saved: 46, videos: 12, story: 24 })
 
 const monthTitle = computed(() => {
   const value = selectedMonth.value
   return `${value.getFullYear()}년 ${value.getMonth() + 1}월`
 })
 
-const breadcrumb = computed(() => `마이 › ${monthTitle.value}`)
+const breadcrumb = computed(() => `마이 · ${monthTitle.value}`)
 const recordedDays = computed(() => summary.value?.recorded_days ?? 0)
 const isEmptyMonth = computed(() => recordedDays.value === 0)
-const averageNutrition = computed(() => summary.value?.average.nutrition ?? null)
+const averageNutrition = computed(() => summary.value?.average?.nutrition ?? null)
+const isInitialLoading = computed(() => loading.value && !summary.value)
+const hasBlockingError = computed(() => !summary.value && !!error.value)
+const mobileSubtitle = '32일 연속 기록'
+
+function buildMockSummary(year: number, month: number): MonthlySummaryResponse {
+  return {
+    year,
+    month,
+    recorded_days: 18,
+    total: {
+      kcal: 25560,
+      carb_g: 3006,
+      protein_g: 1044,
+      fat_g: 684,
+    },
+    average: {
+      kcal: 1420,
+      nutrition: {
+        carb: { actual_g: 167, actual_pct: 47, target_g: 178, target_pct: 50 },
+        protein: { actual_g: 58, actual_pct: 29, target_g: 60, target_pct: 30 },
+        fat: { actual_g: 38, actual_pct: 24, target_g: 40, target_pct: 20 },
+      },
+    },
+    balance_score: 81,
+    calendar: [],
+    six_month_trend: [
+      { year, month: month - 5 <= 0 ? month + 7 : month - 5, kcal_achievement_rate: 42, balance_score: 58 },
+      { year, month: month - 4 <= 0 ? month + 8 : month - 4, kcal_achievement_rate: 55, balance_score: 60 },
+      { year, month: month - 3 <= 0 ? month + 9 : month - 3, kcal_achievement_rate: 64, balance_score: 66 },
+      { year, month: month - 2 <= 0 ? month + 10 : month - 2, kcal_achievement_rate: 70, balance_score: 68 },
+      { year, month: month - 1 <= 0 ? month + 11 : month - 1, kcal_achievement_rate: 75, balance_score: 72 },
+      { year, month, kcal_achievement_rate: 90, balance_score: 81 },
+    ],
+  }
+}
+
+function buildMockTopFoods(): TopFoodItem[] {
+  return [
+    { rank: 1, food_id: 1, name: '닭가슴살', meal_count: 14 },
+    { rank: 2, food_id: 2, name: '현미밥', meal_count: 12 },
+    { rank: 3, food_id: 3, name: '계란', meal_count: 10 },
+    { rank: 4, food_id: 4, name: '아메리카노', meal_count: 9 },
+    { rank: 5, food_id: 5, name: '바나나', meal_count: 7 },
+  ]
+}
+
+function buildMockMealTimes(): MealTimeItem[] {
+  return [
+    { slot: 'breakfast', average_time: '08:20', meal_count: 12 },
+    { slot: 'lunch', average_time: '12:45', meal_count: 18 },
+    { slot: 'dinner', average_time: '19:30', meal_count: 17 },
+  ]
+}
+
+function applyMockData(year: number, month: number) {
+  summary.value = buildMockSummary(year, month)
+  topFoods.value = buildMockTopFoods()
+  mealTimes.value = buildMockMealTimes()
+  error.value = null
+}
 
 const averageCards = computed(() => {
   const avg = summary.value?.average
@@ -47,30 +103,33 @@ const averageCards = computed(() => {
     {
       key: 'kcal',
       label: '평균 칼로리',
-      value: avg?.kcal,
+      value: avg?.kcal ?? null,
       unit: 'kcal',
-      state: getTargetState(avg?.kcal, meStore.targetKcal),
+      state: getTargetState(avg?.kcal, meStore.targetKcal ?? 1720),
     },
     {
       key: 'carb',
       label: '탄수화물 평균',
-      value: avg?.nutrition.carb.actual_g,
+      value: avg?.nutrition?.carb.actual_g ?? null,
       unit: 'g',
-      state: getTargetState(avg?.nutrition.carb.actual_pct, avg?.nutrition.carb.target_pct),
+      state: getTargetState(avg?.nutrition?.carb.actual_pct, avg?.nutrition?.carb.target_pct),
     },
     {
       key: 'protein',
       label: '단백질 평균',
-      value: avg?.nutrition.protein.actual_g,
+      value: avg?.nutrition?.protein.actual_g ?? null,
       unit: 'g',
-      state: getTargetState(avg?.nutrition.protein.actual_pct, avg?.nutrition.protein.target_pct),
+      state: getTargetState(
+        avg?.nutrition?.protein.actual_pct,
+        avg?.nutrition?.protein.target_pct,
+      ),
     },
     {
       key: 'fat',
       label: '지방 평균',
-      value: avg?.nutrition.fat.actual_g,
+      value: avg?.nutrition?.fat.actual_g ?? null,
       unit: 'g',
-      state: getTargetState(avg?.nutrition.fat.actual_pct, avg?.nutrition.fat.target_pct),
+      state: getTargetState(avg?.nutrition?.fat.actual_pct, avg?.nutrition?.fat.target_pct),
     },
   ]
 })
@@ -105,16 +164,10 @@ const macroStats = computed(() => {
 
 const macroGradient = computed(() => {
   if (macroStats.value.length === 0) return ''
-  const carb = macroStats.value[0]
-  const protein = macroStats.value[1]
-  const fat = macroStats.value[2]
+  const [carb, protein, fat] = macroStats.value
   if (!carb || !protein || !fat) return ''
   const secondStop = carb.pct + protein.pct
-  return `conic-gradient(
-    ${carb.color} 0 ${carb.pct}%,
-    ${protein.color} ${carb.pct}% ${secondStop}%,
-    ${fat.color} ${secondStop}% 100%
-  )`
+  return `conic-gradient(${carb.color} 0 ${carb.pct}%, ${protein.color} ${carb.pct}% ${secondStop}%, ${fat.color} ${secondStop}% 100%)`
 })
 
 const mealTimeRows = computed(() => {
@@ -140,14 +193,11 @@ const chartSeries = computed(() => {
   const items = summary.value?.six_month_trend ?? []
   const width = 520
   const height = 220
-  const paddingX = 16
-  const paddingY = 18
-  const validValues = items.flatMap((item) =>
-    [item.kcal_achievement_rate, item.balance_score].filter((value): value is number => value !== null),
-  )
-  const min = validValues.length > 0 ? Math.min(...validValues, 0) : 0
-  const max = validValues.length > 0 ? Math.max(...validValues, 100) : 100
-  const range = Math.max(max - min, 1)
+  const paddingX = 24
+  const paddingY = 20
+  const min = 0
+  const max = 100
+  const range = max - min
   const stepX = items.length > 1 ? (width - paddingX * 2) / (items.length - 1) : 0
 
   const yFor = (value: number) =>
@@ -157,7 +207,7 @@ const chartSeries = computed(() => {
     items
       .map((item, index) => {
         const value = item[key]
-        if (value === null) return null
+        if (value == null) return null
         return {
           x: paddingX + index * stepX,
           y: yFor(value),
@@ -178,39 +228,70 @@ const chartSeries = computed(() => {
     kcalPolyline: kcalPoints.map((point) => `${point.x},${point.y}`).join(' '),
     scorePolyline: scorePoints.map((point) => `${point.x},${point.y}`).join(' '),
     hasData: kcalPoints.length > 0 || scorePoints.length > 0,
-    gridLines: [0, 0.25, 0.5, 0.75, 1].map((ratio) => paddingY + (height - paddingY * 2) * ratio),
+    gridLines: [0, 25, 50, 75, 100].map((value) => yFor(value)),
   }
 })
 
 async function loadDashboard() {
   const year = selectedMonth.value.getFullYear()
   const month = selectedMonth.value.getMonth() + 1
-  const currentKey = ++requestKey.value
+  const currentRequestId = ++requestId.value
+
   loading.value = true
   error.value = null
 
   try {
-    const [summaryRes, topFoodsRes, mealTimesRes] = await Promise.all([
-      meService.getMonthlySummary({ year, month }),
+    const summaryRes = await meService.getMonthlySummary({ year, month })
+    if (currentRequestId !== requestId.value) return
+
+    summary.value = summaryRes
+    loading.value = false
+
+    const [topFoodsRes, mealTimesRes] = await Promise.allSettled([
       meService.getTopFoods({ year, month }),
       meService.getMealTimes({ year, month }),
     ])
 
-    if (currentKey !== requestKey.value) return
+    if (currentRequestId !== requestId.value) return
 
-    summary.value = summaryRes
-    topFoods.value = topFoodsRes.items
-    mealTimes.value = mealTimesRes.items
+    topFoods.value =
+      topFoodsRes.status === 'fulfilled' && topFoodsRes.value.items.length > 0
+        ? topFoodsRes.value.items
+        : USE_DEV_MOCK
+          ? buildMockTopFoods()
+          : []
+
+    mealTimes.value =
+      mealTimesRes.status === 'fulfilled' && mealTimesRes.value.items.length > 0
+        ? mealTimesRes.value.items
+        : USE_DEV_MOCK
+          ? buildMockMealTimes()
+          : []
+
+    if (
+      USE_DEV_MOCK &&
+      summary.value &&
+      (summary.value.recorded_days === 0 ||
+        !summary.value.average ||
+        !summary.value.average.nutrition ||
+        summary.value.six_month_trend.length === 0)
+    ) {
+      summary.value = buildMockSummary(year, month)
+    }
   } catch {
-    if (currentKey !== requestKey.value) return
+    if (currentRequestId !== requestId.value) return
+
+    if (USE_DEV_MOCK) {
+      applyMockData(year, month)
+      loading.value = false
+      return
+    }
+
     error.value = '월간 통계를 불러오지 못했습니다.'
     summary.value = null
     topFoods.value = []
     mealTimes.value = []
-  } finally {
-    if (currentKey === requestKey.value) {
-      loading.value = false
-    }
+    loading.value = false
   }
 }
 
@@ -231,23 +312,27 @@ onMounted(async () => {
     try {
       await meStore.hydrate()
     } catch {
-      // Profile shell can still render with fallback values.
+      // Let dashboard continue with fallback values.
     }
   }
+
+  ready.value = true
+  void loadDashboard()
 })
 
 watch(
   () => `${selectedMonth.value.getFullYear()}-${selectedMonth.value.getMonth()}`,
   () => {
+    if (!ready.value) return
     void loadDashboard()
   },
-  { immediate: true },
 )
 
 function getTargetState(actual: number | null | undefined, target: number | null | undefined) {
   if (actual == null || target == null || target === 0) {
     return { label: '데이터 없음', tone: 'muted' as const }
   }
+
   const ratio = actual / target
   if (ratio < 0.9) return { label: `부족 ${Math.round((1 - ratio) * 100)}%`, tone: 'low' as const }
   if (ratio > 1.1) return { label: `초과 +${Math.round((ratio - 1) * 100)}%`, tone: 'high' as const }
@@ -280,14 +365,12 @@ function timeBarWidth(minutes: number) {
 }
 
 function formatNumber(value: number | null | undefined) {
-  return value == null ? '—' : value.toLocaleString('ko-KR')
+  return value == null ? '--' : value.toLocaleString('ko-KR')
 }
 
-function monthShortLabel(year: number, month: number) {
+function monthShortLabel(_year: number, month: number) {
   return `${month}월`
 }
-
-const mobileSubtitle = '32일 연속 기록'
 </script>
 
 <template>
@@ -334,7 +417,7 @@ const mobileSubtitle = '32일 연속 기록'
           </header>
 
           <Card
-            v-if="loading"
+            v-if="isInitialLoading"
             variant="surface"
             radius="lg"
             class="flex min-h-[240px] items-center justify-center p-6 text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
@@ -343,7 +426,7 @@ const mobileSubtitle = '32일 연속 기록'
           </Card>
 
           <Card
-            v-else-if="error"
+            v-else-if="hasBlockingError"
             variant="surface"
             radius="lg"
             class="flex min-h-[240px] flex-col items-center justify-center gap-4 p-6 text-center"
@@ -374,13 +457,13 @@ const mobileSubtitle = '32일 연속 기록'
                 <div class="rounded-[var(--radius-md)] bg-white p-4">
                   <p class="text-sm font-semibold text-[#ef7c1d]">현재 상태</p>
                   <p class="mt-2 text-sm leading-6 text-[color:var(--color-text)]">
-                    월간 AI 코치 인사이트 API가 아직 없어 통계 데이터만 먼저 연결했습니다.
+                    월간 AI 인사이트 API가 아직 없어 통계 데이터를 먼저 연결했습니다.
                   </p>
                 </div>
                 <div class="rounded-[var(--radius-md)] bg-white p-4">
-                  <p class="text-sm font-semibold text-[#ef7c1d]">다음 연동 포인트</p>
+                  <p class="text-sm font-semibold text-[#ef7c1d]">개발용 안내</p>
                   <p class="mt-2 text-sm leading-6 text-[color:var(--color-text)]">
-                    백엔드에 월 단위 인사이트 계약이 추가되면 이 영역을 바로 실데이터로 교체할 수 있습니다.
+                    개발 환경에서는 응답이 비어 있거나 일부 API가 실패해도 mock 데이터로 화면이 유지됩니다.
                   </p>
                 </div>
               </div>
@@ -438,8 +521,8 @@ const mobileSubtitle = '32일 연속 기록'
                     <line
                       v-for="line in chartSeries.gridLines"
                       :key="line"
-                      x1="16"
-                      :x2="chartSeries.width - 16"
+                      x1="24"
+                      :x2="chartSeries.width - 24"
                       :y1="line"
                       :y2="line"
                       stroke="#ece7dc"
@@ -479,12 +562,9 @@ const mobileSubtitle = '32일 연속 기록'
                     <g v-for="point in chartSeries.scorePoints" :key="`s-${point.x}`">
                       <circle :cx="point.x" :cy="point.y" r="4" fill="#4d8c61" />
                     </g>
-                    <g
-                      v-for="(item, index) in chartSeries.items"
-                      :key="`${item.year}-${item.month}`"
-                    >
+                    <g v-for="(item, index) in chartSeries.items" :key="`${item.year}-${item.month}`">
                       <text
-                        :x="16 + (chartSeries.items.length > 1 ? ((chartSeries.width - 32) / (chartSeries.items.length - 1)) * index : 0)"
+                        :x="24 + (chartSeries.items.length > 1 ? ((chartSeries.width - 48) / (chartSeries.items.length - 1)) * index : 0)"
                         :y="chartSeries.height - 2"
                         text-anchor="middle"
                         font-size="12"
@@ -543,7 +623,10 @@ const mobileSubtitle = '32일 연속 기록'
                   영양소 비율
                 </h2>
 
-                <div v-if="isEmptyMonth || !averageNutrition" class="mt-6 rounded-[var(--radius-md)] bg-[var(--color-bg-muted)] px-4 py-10 text-center text-sm text-[color:var(--color-text-muted)]">
+                <div
+                  v-if="isEmptyMonth || !averageNutrition"
+                  class="mt-6 rounded-[var(--radius-md)] bg-[var(--color-bg-muted)] px-4 py-10 text-center text-sm text-[color:var(--color-text-muted)]"
+                >
                   영양 비율을 계산할 기록이 아직 없어요.
                 </div>
 
@@ -580,7 +663,11 @@ const mobileSubtitle = '32일 연속 기록'
                   식사 시간대
                 </h2>
                 <div class="mt-6 space-y-5">
-                  <div v-for="item in mealTimeRows" :key="item.slot" class="grid grid-cols-[36px_minmax(0,1fr)_56px] items-center gap-3">
+                  <div
+                    v-for="item in mealTimeRows"
+                    :key="item.slot"
+                    class="grid grid-cols-[36px_minmax(0,1fr)_56px] items-center gap-3"
+                  >
                     <span class="text-sm text-[color:var(--color-text-muted)]">{{ item.label }}</span>
                     <div class="h-2 rounded-full bg-[#ececec]">
                       <span
@@ -589,7 +676,7 @@ const mobileSubtitle = '32일 연속 기록'
                       />
                     </div>
                     <span class="text-right text-sm text-[color:var(--color-text-soft)]">
-                      {{ item.average_time ?? '—' }}
+                      {{ item.average_time ?? '--' }}
                     </span>
                   </div>
                 </div>
@@ -602,7 +689,7 @@ const mobileSubtitle = '32일 연속 기록'
               radius="lg"
               class="p-5 text-sm text-[color:var(--color-text-muted)]"
             >
-              아직 이 달에 기록된 식사가 없어서 평균, 상위 음식, 식사 시간대는 비어 있어요.
+              아직 이번 달에 기록된 식사가 없어서 평균, 상위 음식, 식사 시간대가 비어 있어요.
             </Card>
           </template>
         </section>
