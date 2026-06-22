@@ -28,7 +28,7 @@
 ## MAIN (9 / 9)
 
 - [x] [홈 · 대시보드](design-pages-spec/main.md#home) — `home/HomePage.vue` · `/home` · 배선 부분 ✅ (끼니 타임라인·영양 도넛·목표 배선 완료 / 주간 추세·저녁 추천·최근 7일은 `/summaries`·`/recommendations` 미구현으로 준비중)
-- [x] [└ FAB 탭 시 선택 시트 📱](design-pages-spec/main.md#fabPicker) — `layouts/AppLayout.vue` · BottomSheet · 배선 ✅ (끼니 기록 연결 / 스토리 제작 페이지 구현 전까지 액션 비활성)
+- [x] [└ FAB 탭 시 선택 시트 📱](design-pages-spec/main.md#fabPicker) — `layouts/AppLayout.vue` · BottomSheet · 배선 ✅ (끼니 기록 / 스토리 제작 모두 연결)
 - [x] [레시피](design-pages-spec/main.md#feed) — `recipe/pages/FeedPage.vue` · `/feed` · 배선 ✅ · ⚠ 태그 필터는 백엔드 500 버그로 E2E 보류(spec QA 참조)
 - [x] [└ 검색 (앱+웹)](design-pages-spec/main.md#feedSearch) — `recipe/pages/FeedSearchPage.vue` · `/feed/search` · 배선 ✅
 - [x] [요리 추천](design-pages-spec/main.md#recommend) — `recommend/pages/RecommendPage.vue` · `/recommend` · 배선 부분 ✅ (`/recommendations`·`/recommendations/keywords` 미구현 시 개발 환경에서 실제 레시피 목록으로 대체)
@@ -69,13 +69,13 @@
 - [ ] [└└ 칼로리·영양성분 편집 (풀스크린) 📱](design-pages-spec/my.md#importEditNutrition) — _planned_
 - [ ] [└└ 재료 편집 (풀스크린) 📱](design-pages-spec/my.md#importEditIng) — _planned_
 - [ ] [└└ 조리단계 편집 (풀스크린) 📱](design-pages-spec/my.md#importEditStep) — _planned_
-- [ ] [스토리 라이브러리](design-pages-spec/my.md#storyLib) — _planned_
-- [ ] [└ 스토리 꾹 누름 (액션 메뉴) 📱](design-pages-spec/my.md#storyLibActions) — _planned_
-- [ ] [└ 공유 선택 (카톡/인스타)](design-pages-spec/my.md#shareSheet) — _planned_
+- [x] [스토리 라이브러리](design-pages-spec/my.md#storyLib) — `story/pages/StoryLibraryPage.vue` · `/me/stories` · 배선 ✅
+- [x] [└ 스토리 꾹 누름 (액션 메뉴) 📱](design-pages-spec/my.md#storyLibActions) — `story/pages/StoryLibraryActionsPage.vue` · BottomSheet · 배선 ✅
+- [x] [└ 공유 선택 (카톡/인스타)](design-pages-spec/my.md#shareSheet) — `story/pages/StoryLibrarySharePage.vue` · `StoryShareSurface` 재사용 · 배선 ✅
 
-## 스토리 (0 / 4)
+## 스토리 (4 / 4)
 
-- [ ] [스토리 제작 (9:16)](design-pages-spec/story.md#story) — _planned_
-- [ ] [└ 공유 선택 팝업 (앱) 📱](design-pages-spec/story.md#storyShareSheet) — _planned_
-- [ ] [└ 앱 사진 선택 (최대3장) 📱](design-pages-spec/story.md#storyPick) — _planned_
-- [ ] [└ 완성 스토리 확인 (저장됨)](design-pages-spec/story.md#storyDone) — _planned_
+- [x] [스토리 제작 (9:16)](design-pages-spec/story.md#story) — `story/pages/StoryEditorPage.vue` · `/stories/new` · 배선 ✅
+- [x] [└ 공유 선택 팝업 (앱) 📱](design-pages-spec/story.md#storyShareSheet) — `story/components/StoryShareSurface.vue` · BottomSheet · 배선 ✅
+- [x] [└ 앱 사진 선택 (최대3장) 📱](design-pages-spec/story.md#storyPick) — `story/pages/StoryPhotoPickerPage.vue` · `/stories/new/photos` · 배선 ✅
+- [x] [└ 완성 스토리 확인 (저장됨)](design-pages-spec/story.md#storyDone) — `story/pages/StoryCompletePage.vue` · `/stories/:id/complete` · 배선 ✅

@@ -6,6 +6,9 @@
  * 크롬(프로필 헤더·가로 탭·⚙ teleport / 웹 사이드바)은 공유 컴포넌트
  * MyProfileTabs·MyHubSidebar 로 추출(MyVideosPage 등과 공용). 본문은 월간 통계 준비중 placeholder.
  * 진입 전 전역 가드가 GET /me로 store를 수화하므로 여기서 추가 fetch·가드 없음.
+ *
+ * 서브 네비: 저장 → /me/saved, 스토리 → /me/stories, ⚙ → /me/settings.
+ * 어느 레이아웃 subtree에서도 API 호출/타이머/구독을 만들지 않는다(store ref 읽기만).
  */
 import { Card } from '@/shared/design-system'
 import MyProfileTabs from '@/features/me/components/MyProfileTabs.vue'
