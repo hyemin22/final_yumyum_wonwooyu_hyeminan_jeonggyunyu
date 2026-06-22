@@ -94,6 +94,7 @@ function removeRow(index: number) {
           type="text"
           placeholder="재료명"
           aria-label="재료명"
+          maxlength="100"
           class="min-w-0 flex-1 bg-transparent text-[length:var(--font-size-body)] font-semibold text-[color:var(--color-text)] placeholder:text-[color:var(--color-text-muted)] focus:outline-none"
           @input="emitUp"
         />
