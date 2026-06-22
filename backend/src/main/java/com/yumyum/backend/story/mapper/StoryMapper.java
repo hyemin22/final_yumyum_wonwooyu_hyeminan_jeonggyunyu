@@ -16,4 +16,7 @@ public interface StoryMapper {
     List<Story> findByUser(@Param("userId") Long userId, @Param("cursor") Long cursor, @Param("limit") int limit);
     List<StoryPhotoRow> findPhotosByStoryIds(@Param("storyIds") List<Long> storyIds);
     void delete(Long id);
+
+    // 사용자의 스토리 총 개수를 조회한다.
+    long countByUser(@Param("userId") Long userId);
 }

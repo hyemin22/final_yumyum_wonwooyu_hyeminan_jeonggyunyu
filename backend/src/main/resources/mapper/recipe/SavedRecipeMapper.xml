@@ -130,4 +130,13 @@
         LIMIT #{limit}
     </select>
 
+    <!-- 사용자가 저장한 공개(live) 레시피의 총 개수를 조회한다 (목록과 동일하게 live만 집계) -->
+    <select id="countByUser" resultType="long">
+        SELECT COUNT(*)
+        FROM saved_recipe sr
+        JOIN recipe r ON r.id = sr.recipe_id
+        WHERE sr.user_id = #{userId}
+          AND r.status = 'live'
+    </select>
+
 </mapper>

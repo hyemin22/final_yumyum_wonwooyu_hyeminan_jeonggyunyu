@@ -32,4 +32,7 @@ public interface SavedRecipeMapper {
     // 사용자가 저장한 공개 레시피를 정렬·커서 조건에 따라 조회한다.
     List<SavedRecipeListItem> findSavedRecipes(
             SavedRecipeListQuery query);
+
+    // 사용자가 저장한 공개(live) 레시피의 총 개수를 조회한다.
+    long countByUser(@Param("userId") Long userId);
 }
