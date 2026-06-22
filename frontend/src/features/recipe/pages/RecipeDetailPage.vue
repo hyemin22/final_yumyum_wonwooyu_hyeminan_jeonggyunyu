@@ -182,7 +182,7 @@ async function shareRecipe() {
 onUnmounted(() => clearTimeout(shareTimer))
 
 // ── 소유자 액션(내 영상 상세, my.md#myVideoDetail) ───────────────────────────────
-// is_owner 인 레시피에서만 노출. 수정(✎)은 importVideo3 편집 허브(#23) 미구현이라 준비중 placeholder.
+// is_owner 인 레시피에서만 노출. 수정(✎)은 영상 수정 허브(#23)로 이동(/me/videos/:id/edit).
 // 삭제(🗑)는 DELETE /recipes/{id}(BE 실재) → 확인 시트 → 성공 시 router.back()(목록 복귀 시 재마운트 재조회).
 const confirmingDelete = ref(false)
 const deleting = ref(false)
@@ -265,10 +265,8 @@ watch(
           <div class="flex items-center gap-3 text-[length:var(--font-size-label)] font-semibold">
             <button
               type="button"
-              disabled
-              aria-disabled="true"
-              title="준비중"
-              class="text-[color:var(--color-text-muted)]"
+              class="text-[color:var(--color-text)]"
+              @click="router.push(`/me/videos/${id}/edit`)"
             >
               ✎ 수정
             </button>
@@ -320,12 +318,10 @@ watch(
           <div v-if="detail.is_owner" class="hidden justify-end gap-2 md:flex">
             <button
               type="button"
-              disabled
-              aria-disabled="true"
-              title="준비중"
-              class="rounded-full border border-[var(--color-border)] bg-[var(--color-bg-surface)] px-3 py-1 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-muted)] opacity-60"
+              class="rounded-full border border-[var(--color-border)] bg-[var(--color-bg-surface)] px-3 py-1 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text)] hover:bg-[var(--color-bg-muted)]"
+              @click="router.push(`/me/videos/${id}/edit`)"
             >
-              ✎ 수정 (준비중)
+              ✎ 수정
             </button>
             <button
               type="button"

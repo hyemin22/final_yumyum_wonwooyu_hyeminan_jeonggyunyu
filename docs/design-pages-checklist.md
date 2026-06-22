@@ -10,7 +10,7 @@
 - 페이지 PR 시 [_followup.md 우선순위 인덱스](design-pages-spec/_followup.md#우선순위-인덱스)에서 트리거 걸린 횡단 작업(http 배선·zod·폴링 등)을 확인한다.
 - 작업 순서는 [flowchart.md](flowchart.md)의 흐름 단위로 묶어 진행(수직 슬라이스). 흐름의 마지막 페이지 PR에서 해당 spec QA TODO에 cross-page 항목(상태 전달·뒤로가기·실패 시 중단)을 채워 흐름 QA를 수행한다.
 
-**진척: 32 / 51**
+**진척: 38 / 51**
 
 ---
 
@@ -60,15 +60,15 @@
 - [ ] [내 사진](design-pages-spec/my.md#photos) — _planned_
 - [x] [저장한 레시피](design-pages-spec/my.md#saved) — `me/pages/SavedRecipesPage.vue` · `/me/saved` · 배선 ✅ (마이 허브(`/me`) 저장 탭·모바일 TabBar로 진입 동선 연결)
 - [x] [내 영상](design-pages-spec/my.md#myVideos) — `me/pages/MyVideosPage.vue` · `/me/recipes` · 배선 ✅ (MSW 모킹 · 실 BE `GET /me/recipes` 미구현, API.md §8 · 마이 허브 "내 영상" 탭 진입 · status 배지 · 가져오기 CTA 준비중)
-- [x] [└ 내 영상 상세 (레시피)](design-pages-spec/my.md#myVideoDetail) — `recipe/pages/RecipeDetailPage.vue` 재사용 · `/recipes/:id` · 배선 ✅ (detail 재사용 + is_owner 소유자 액션: 🗑삭제 `DELETE /recipes/{id}` 실배선 · ✎수정 준비중 #23)
+- [x] [└ 내 영상 상세 (레시피)](design-pages-spec/my.md#myVideoDetail) — `recipe/pages/RecipeDetailPage.vue` 재사용 · `/recipes/:id` · 배선 ✅ (detail 재사용 + is_owner 소유자 액션: 🗑삭제 `DELETE /recipes/{id}` 실배선 · ✎수정 → `/me/videos/:id/edit` #23)
 - [x] [└└ 내 영상 · 따라 만들기](design-pages-spec/my.md#myVideoDetailChapter) — `recipe/pages/detail/DetailChapterTab.vue` 재사용 · 상세 내 탭 · 배선 ✅
 - [x] [└└ 내 영상 · 영양](design-pages-spec/my.md#myVideoDetailNutrition) — `recipe/pages/detail/DetailNutritionTab.vue` 재사용 · 상세 내 탭 · 배선 ✅
-- [ ] [└ 영상 가져오기 (링크 입력)](design-pages-spec/my.md#importVideo) — _planned_
-- [ ] [└ 영상 가져오기 (진행 중)](design-pages-spec/my.md#importVideo2) — _planned_
-- [ ] [└ 영상 가져오기 (등록 후 수정)](design-pages-spec/my.md#importVideo3) — _planned_
-- [ ] [└└ 칼로리·영양성분 편집 (풀스크린) 📱](design-pages-spec/my.md#importEditNutrition) — _planned_
-- [ ] [└└ 재료 편집 (풀스크린) 📱](design-pages-spec/my.md#importEditIng) — _planned_
-- [ ] [└└ 조리단계 편집 (풀스크린) 📱](design-pages-spec/my.md#importEditStep) — _planned_
+- [x] [└ 영상 가져오기 (링크 입력)](design-pages-spec/my.md#importVideo) — `me/pages/videos/ImportVideoPage.vue` · `/me/videos/import` · 배선 ✅ (`POST /my-recipes/import` 실 BE, dev=MSW · youtube 전용, 409 중복 가드 · #23)
+- [x] [└ 영상 가져오기 (진행 중)](design-pages-spec/my.md#importVideo2) — `me/pages/videos/ImportProgressPage.vue` · `/me/videos/import/:id` · 배선 ✅ (`GET /my-recipes/{id}/status` 폴링 `useAsyncJob` 재사용 · review→수정 허브 · failed UI · #23)
+- [x] [└ 영상 가져오기 (등록 후 수정)](design-pages-spec/my.md#importVideo3) — `me/pages/videos/VideoEditHubPage.vue` · `/me/videos/:id/edit` · 배선 ✅ (앱 섹션행→풀스크린/웹 인라인 · "저장"=메타·편집 영속 + `POST /recipes/{id}/publish`(review→live) · #23)
+- [x] [└└ 칼로리·영양성분 편집 (풀스크린) 📱](design-pages-spec/my.md#importEditNutrition) — `me/pages/videos/VideoEditNutritionPage.vue`(+`NutritionEditor`) · `/me/videos/:id/edit/nutrition` · 배선 ✅ (`PATCH /recipes/{id}/nutrition` · #23)
+- [x] [└└ 재료 편집 (풀스크린) 📱](design-pages-spec/my.md#importEditIng) — `me/pages/videos/VideoEditIngredientsPage.vue`(+`IngredientsEditor`) · `/me/videos/:id/edit/ingredients` · 배선 ✅ (`PUT /recipes/{id}/ingredients` · 수량 단일필드 파싱 · DnD+↑↓ · #23)
+- [x] [└└ 조리단계 편집 (풀스크린) 📱](design-pages-spec/my.md#importEditStep) — `me/pages/videos/VideoEditStepsPage.vue`(+`StepsEditor`) · `/me/videos/:id/edit/steps` · 배선 ✅ (`PUT /recipes/{id}/steps` · DnD+↑↓ · #23)
 - [x] [스토리 라이브러리](design-pages-spec/my.md#storyLib) — `story/pages/StoryLibraryPage.vue` · `/me/stories` · 배선 ✅
 - [x] [└ 스토리 꾹 누름 (액션 메뉴) 📱](design-pages-spec/my.md#storyLibActions) — `story/pages/StoryLibraryActionsPage.vue` · BottomSheet · 배선 ✅
 - [x] [└ 공유 선택 (카톡/인스타)](design-pages-spec/my.md#shareSheet) — `story/pages/StoryLibrarySharePage.vue` · `StoryShareSurface` 재사용 · 배선 ✅
