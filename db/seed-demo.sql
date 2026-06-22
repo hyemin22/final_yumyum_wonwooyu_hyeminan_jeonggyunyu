@@ -27,6 +27,11 @@
 SET NAMES utf8mb4;
 START TRANSACTION;
 
+-- '오늘' 기준: FE는 브라우저 로컬(KST) 날짜로 today를 계산(useHome.ts·capture/api.ts)하는데,
+-- DB 컨테이너는 UTC라 @td를 쓰면 KST 00~09시 구간에 하루 어긋나 홈 '오늘'이 빈다.
+-- UTC_TIMESTAMP()+9h로 KST 오늘을 고정해 FE와 일치시킨다(eaten_at은 naive 벽시계로 저장 round-trip).
+SET @td := DATE(UTC_TIMESTAMP() + INTERVAL 9 HOUR);
+
 -- ── 0. 데모 유저 정리(캐스케이드) ─────────────────────────────────────────────
 DELETE FROM users WHERE id IN (90001, 90002, 90003);
 
@@ -51,7 +56,7 @@ INSERT INTO auth_identity (user_id, provider, email, password_hash) VALUES
 -- 리치 유저(90001) 활동 데이터
 -- ════════════════════════════════════════════════════════════════════════════
 
--- ── 3. 식사 골격: 최근 60일, status='done', CURDATE() 상대 ────────────────────
+-- ── 3. 식사 골격: 최근 60일, status='done', @td 상대 ────────────────────
 --   id = 910000 + n*10 + slot_idx (n=며칠전 0..59, slot_idx 아침1/점심2/저녁3/간식4)
 --   kcal/macro는 0으로 넣고 항목 합으로 UPDATE(아래) → 정합 보장.
 --   갭: 매주 1일(n%7=6) 미기록 · 간식은 n%2=0일만 · 저녁 가끔 미기록(n%11=5) ·
@@ -70,7 +75,7 @@ SELECT
   910000 + n * 10 + slot_idx,
   90001,
   TIMESTAMP(
-    DATE_SUB(CURDATE(), INTERVAL n DAY),
+    DATE_SUB(@td, INTERVAL n DAY),
     MAKETIME(
       CASE WHEN slot = 'dinner' AND n % 9 = 4 THEN 1 ELSE base_hour END,
       base_min + (n * 7) % 30,
@@ -158,7 +163,7 @@ WITH RECURSIVE
   nums(n) AS (SELECT 60 UNION ALL SELECT n + 1 FROM nums WHERE n < 184),
   gen AS (
     SELECT
-      DATE_SUB(CURDATE(), INTERVAL n DAY) AS d,
+      DATE_SUB(@td, INTERVAL n DAY) AS d,
       (1550 + (n * 53) % 600) AS k
     FROM nums
     WHERE n % 7 <> 6 AND (n % 13) <> 3
@@ -173,31 +178,31 @@ FROM gen;
 
 -- ── 6. 스토리(오늘 1 + 주간 1) + 포함 끼니 ────────────────────────────────────
 INSERT INTO story (id, user_id, kind, story_date, total_kcal, carb_g, protein_g, fat_g)
-SELECT 920001, 90001, 'today', CURDATE(),
+SELECT 920001, 90001, 'today', @td,
        COALESCE(SUM(kcal), 0), COALESCE(ROUND(SUM(carb_g), 1), 0),
        COALESCE(ROUND(SUM(protein_g), 1), 0), COALESCE(ROUND(SUM(fat_g), 1), 0)
 FROM meal_entry
-WHERE user_id = 90001 AND DATE(eaten_at) = CURDATE();
+WHERE user_id = 90001 AND DATE(eaten_at) = @td;
 
 INSERT INTO story_meal (story_id, meal_entry_id, order_idx)
 SELECT 920001, id, ROW_NUMBER() OVER (ORDER BY eaten_at)
 FROM meal_entry
-WHERE user_id = 90001 AND DATE(eaten_at) = CURDATE();
+WHERE user_id = 90001 AND DATE(eaten_at) = @td;
 
 INSERT INTO story (id, user_id, kind, story_date, total_kcal, carb_g, protein_g, fat_g)
 SELECT 920002, 90001, 'weekly',
-       DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY),
+       DATE_SUB(@td, INTERVAL WEEKDAY(@td) DAY),
        COALESCE(SUM(kcal), 0), COALESCE(ROUND(SUM(carb_g), 1), 0),
        COALESCE(ROUND(SUM(protein_g), 1), 0), COALESCE(ROUND(SUM(fat_g), 1), 0)
 FROM meal_entry
 WHERE user_id = 90001 AND slot = 'dinner'
-  AND eaten_at >= DATE_SUB(CURDATE(), INTERVAL 7 DAY);
+  AND eaten_at >= DATE_SUB(@td, INTERVAL 7 DAY);
 
 INSERT INTO story_meal (story_id, meal_entry_id, order_idx)
 SELECT 920002, id, ROW_NUMBER() OVER (ORDER BY eaten_at)
 FROM meal_entry
 WHERE user_id = 90001 AND slot = 'dinner'
-  AND eaten_at >= DATE_SUB(CURDATE(), INTERVAL 7 DAY);
+  AND eaten_at >= DATE_SUB(@td, INTERVAL 7 DAY);
 
 -- ── 7. 저장한 레시피(seed-dev 레시피 4개, 정렬용 saved_at 변동) ────────────────
 INSERT IGNORE INTO saved_recipe (user_id, recipe_id, saved_at)
