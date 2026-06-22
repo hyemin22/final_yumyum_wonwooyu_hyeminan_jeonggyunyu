@@ -110,7 +110,6 @@ interface RetriableConfig extends InternalAxiosRequestConfig {
 /**
  * 백엔드 SecurityConfig의 permitAll 목록과 동기 — 이 경로들의 401은 자격 증명 실패이지
  * 세션 만료가 아니므로 refresh 대상에서 제외하고, 요청 시 Authorization도 주입하지 않는다.
- * /auth/logout 등 보호 auth 엔드포인트는 일반 엔드포인트와 동일하게 refresh → 1회 재시도 대상이다.
  */
 const PUBLIC_AUTH_PATHS = new Set([
   '/auth/email/signup',
@@ -119,10 +118,21 @@ const PUBLIC_AUTH_PATHS = new Set([
   '/auth/kakao',
   '/auth/password/forgot',
   '/auth/password/reset',
+  // bearer 불요(refresh 기반 permitAll, MR !68) — 만료 access를 주입하면 JwtAuthFilter가
+  // permitAll 전에 401을 던져 refresh 회전(옛 refresh 소비)이 일어나고, 재시도 body의 옛
+  // refresh로는 폐기가 no-op이 돼 새 refresh가 서버에 잔존한다. 공개 경로로 두어 그 경로를 차단.
+  '/auth/logout',
 ])
 
 /** 동시 401 N건이 refresh를 1회만 발생시키도록 모듈 레벨에서 공유하는 promise */
 let refreshInFlight: Promise<string> | null = null
+
+/**
+ * 사용자-주도 로그아웃 진행 여부. 로그아웃 동안엔 보호 엔드포인트 401이 새 refresh 회전을
+ * 일으키지 못하게 막아(세션 재생 차단), onLogout이 폐기할 refresh가 그 사이 회전돼 stale해지는
+ * 레이스를 닫는다. beginLogout/endLogout으로만 토글한다.
+ */
+let loggingOut = false
 
 async function doRefresh(): Promise<string> {
   const { useAuthStore } = await import('@/features/auth/store')
@@ -175,6 +185,26 @@ async function logoutToIntro(): Promise<void> {
   }
 }
 
+/**
+ * 사용자-주도 로그아웃을 refresh single-flight와 직렬화한다.
+ * 1) loggingOut을 동기적으로 세워, 이 시점 이후의 보호 엔드포인트 401이 새 회전을 시작하지 못하게 한다.
+ * 2) 이미 in-flight인 회전이 있으면 끝까지 기다려, store가 회전 결과(최신 refresh)를 반영하게 한다.
+ *    회전 실패는 무시한다 — 그 경우 세션은 이미 종료되고 store도 비워진다(logoutToIntro).
+ * 호출 측은 이 promise를 await한 뒤 auth.refreshToken을 읽어 폐기에 쓰고, 끝나면 endLogout을 부른다.
+ */
+export function beginLogout(): Promise<void> {
+  loggingOut = true
+  return (refreshInFlight ?? Promise.resolve()).then(
+    () => undefined,
+    () => undefined,
+  )
+}
+
+/** 로그아웃 종료 — SPA 내 재로그인 시 refresh 회전이 정상 동작하도록 플래그를 되돌린다. */
+export function endLogout(): void {
+  loggingOut = false
+}
+
 http.interceptors.response.use(
   (res) => res,
   async (error: unknown) => {
@@ -186,7 +216,7 @@ http.interceptors.response.use(
     const requestPath = config?.url?.split('?')[0] ?? ''
     const isPublicAuthEndpoint = PUBLIC_AUTH_PATHS.has(requestPath)
 
-    if (apiError.status === 401 && config && !config._retried && !isPublicAuthEndpoint) {
+    if (apiError.status === 401 && config && !config._retried && !isPublicAuthEndpoint && !loggingOut) {
       try {
         await refreshAccessToken()
       } catch {

@@ -7,7 +7,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { http as mswHttp, HttpResponse, delay } from 'msw'
 import { server } from '@/mocks/server'
-import { http, ApiError, isApiError } from '@/shared/services/http'
+import { http, ApiError, isApiError, beginLogout, endLogout } from '@/shared/services/http'
 import { useAuthStore } from '@/features/auth/store'
 import router from '@/router'
 
@@ -137,6 +137,7 @@ describe('응답 인터셉터 — 401 refresh', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     vi.clearAllMocks()
+    endLogout() // 모듈 레벨 loggingOut 플래그가 테스트 간 누수되지 않도록 초기화
   })
 
   it('401 → refresh 성공 → 원요청 재시도가 정상 응답을 반환한다', async () => {
@@ -254,25 +255,110 @@ describe('응답 인터셉터 — 401 refresh', () => {
     expect(vi.mocked(router.push)).toHaveBeenCalledWith({ name: 'intro' })
   })
 
-  it('보호 auth 엔드포인트(/auth/logout) 401은 refresh 성공 후 1회 재시도한다', async () => {
+  it('공개 auth 엔드포인트(/auth/logout)는 Authorization 미주입·401에 refresh를 타지 않는다', async () => {
+    // MR !68 후속: logout은 refresh 기반 permitAll이라 bearer를 싣지 않는다. 만료 access가
+    // 남아 있어도 (a) Authorization 미주입, (b) 401이어도 refresh 회전 없음 — 옛 refresh를 소비해
+    // 새 refresh가 서버에 잔존하는(로그아웃이 안 끝나는) 버그를 차단한다.
     const auth = useAuthStore()
     auth.login({ access: 'expired-access', refresh: 'ref-1', is_onboarded: true })
+    let sentAuth: string | null | undefined
     server.use(
       mswHttp.post(`${BASE}/auth/logout`, ({ request }) => {
-        if (request.headers.get('Authorization') === 'Bearer new-access') {
-          return new HttpResponse(null, { status: 204 })
-        }
+        sentAuth = request.headers.get('Authorization')
         return HttpResponse.json({ code: 'UNAUTHORIZED', detail: '토큰 만료' }, { status: 401 })
       }),
     )
     const refreshCalls = useRefreshEndpoint('success')
 
-    const res = await http.post('/auth/logout')
+    const err = await rejectionOf(http.post('/auth/logout'))
+
+    expect(err.status).toBe(401) // 핸들러가 실행됐음을 보장(401 출처는 이 핸들러뿐)
+    expect(sentAuth).toBeNull() // 만료 토큰이 있어도 Authorization 미주입
+    expect(refreshCalls.count).toBe(0) // 401이어도 refresh 회전 없음
+    expect(auth.accessToken).toBe('expired-access') // logout·세션 정리 미발생
+    expect(vi.mocked(router.push)).not.toHaveBeenCalled()
+  })
+
+  it('진행 중 refresh 회전과 로그아웃이 겹쳐도 stale가 아닌 최신 refresh가 폐기된다 (레이스 회귀)', async () => {
+    // 보호 API 401이 R0→R1 회전을 일으키는 도중 사용자가 로그아웃하면, onLogout이 클릭 시점의
+    // 스냅샷(stale R0)을 보내 백엔드 폐기가 no-op이 되고 새 R1이 서버에 잔존하던 레이스를 막는다.
+    const auth = useAuthStore()
+    auth.login({ access: 'old-access', refresh: 'R0', is_onboarded: true })
+    useProtectedEndpoint('/protected', 'new-access')
+    const refreshCalls = useRefreshEndpoint('success') // R0 소비 → new-refresh(R1), delay 50
+    let revokedRefresh: string | null = null
+    server.use(
+      mswHttp.post(`${BASE}/auth/logout`, async ({ request }) => {
+        revokedRefresh = ((await request.json()) as { refresh?: string }).refresh ?? null
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+
+    // 회전 시작(미완) 확인 → 그 사이 로그아웃: onLogout의 시퀀스(beginLogout→최신 스냅샷→폐기) 재현
+    const protectedCall = http.get('/protected')
+    await vi.waitFor(() => expect(refreshCalls.count).toBe(1))
+
+    await beginLogout() // in-flight 회전 완료까지 대기 → store가 R1 반영, 이후 회전 차단
+    const refresh = auth.refreshToken // 최신(R1) 스냅샷
+    const res = await http.post('/auth/logout', { refresh })
+    endLogout()
+    await protectedCall // 회전 후 재시도 마무리(누수 방지)
 
     expect(res.status).toBe(204)
+    expect(refreshCalls.count).toBe(1) // 단일 회전
+    expect(revokedRefresh).toBe('new-refresh') // stale R0가 아니라 최신 R1을 폐기
+  })
+
+  it('진행 중 refresh 회전이 네트워크/5xx로 실패해도 fallback(기존 refresh)으로 폐기를 시도한다 (실패-경로 회귀)', async () => {
+    // 회전이 401이 아닌 네트워크 오류/timeout/5xx로 실패하면 기존 refresh(R0)는 서버에 살아 있는데,
+    // 실패 정리가 store를 비워 onLogout이 null을 읽고 폐기를 건너뛰던 회귀를 막는다(beginLogout 전 스냅샷).
+    const auth = useAuthStore()
+    auth.login({ access: 'old-access', refresh: 'R0', is_onboarded: true })
+    useProtectedEndpoint('/protected', 'never-issued')
+    const refreshCalls = { count: 0 }
+    server.use(
+      mswHttp.post(`${BASE}/auth/token/refresh`, async () => {
+        refreshCalls.count += 1
+        await delay(50) // 회전이 in-flight인 동안 로그아웃이 끼어들도록
+        return HttpResponse.json({ code: 'INTERNAL_ERROR', detail: '서버 오류' }, { status: 500 })
+      }),
+    )
+    let revokedRefresh: string | null = null
+    server.use(
+      mswHttp.post(`${BASE}/auth/logout`, async ({ request }) => {
+        revokedRefresh = ((await request.json()) as { refresh?: string }).refresh ?? null
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+
+    // 회전 시작(미완) 확인 → onLogout 시퀀스(fallback 스냅샷 → beginLogout → 최신 ?? fallback) 재현
+    const protectedCall = rejectionOf(http.get('/protected'))
+    await vi.waitFor(() => expect(refreshCalls.count).toBe(1))
+    const fallbackRefresh = auth.refreshToken // R0 (아직 store 안 비워짐)
+    await beginLogout() // 실패하는 회전 완료까지 대기 → 실패 정리가 store를 비움
+    const refresh = auth.refreshToken ?? fallbackRefresh // null ?? R0 = R0
+    if (refresh) await http.post('/auth/logout', { refresh })
+    endLogout()
+    await protectedCall
+
     expect(refreshCalls.count).toBe(1)
-    expect(auth.accessToken).toBe('new-access')
-    expect(vi.mocked(router.push)).not.toHaveBeenCalled()
+    expect(auth.refreshToken).toBeNull() // 회전 실패 → store 비워짐
+    expect(revokedRefresh).toBe('R0') // fallback(R0)으로 서버 폐기 시도 — 잔존 방지
+  })
+
+  it('로그아웃 진행 중(loggingOut)에는 보호 엔드포인트 401이 refresh를 트리거하지 않는다', async () => {
+    const auth = useAuthStore()
+    auth.login({ access: 'old-access', refresh: 'R0', is_onboarded: true })
+    useProtectedEndpoint('/protected', 'never-issued')
+    const refreshCalls = useRefreshEndpoint('success')
+
+    await beginLogout() // 진행 중 회전 없음 → 즉시 resolve, loggingOut=true
+    const err = await rejectionOf(http.get('/protected'))
+    endLogout()
+
+    expect(err.status).toBe(401)
+    expect(refreshCalls.count).toBe(0) // 로그아웃 중엔 새 회전 차단 — 세션 재생 방지
+    expect(auth.refreshToken).toBe('R0')
   })
 
   it('공개 auth 엔드포인트(/auth/email/login) 401은 refresh를 타지 않는다', async () => {

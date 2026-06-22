@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { Card } from '@/shared/design-system'
 import { authService } from '@/features/auth/api'
+import { beginLogout, endLogout } from '@/shared/services/http'
 import { useAuthStore } from '@/features/auth/store'
 import { useMeStore } from '@/features/me/store'
 import UserAvatar from '@/features/me/components/UserAvatar.vue'
@@ -34,11 +35,18 @@ const appItems = [
 ]
 
 async function onLogout() {
-  const refresh = auth.refreshToken
+  // beginLogout 전 refresh를 fallback으로 확보: 진행 중 회전이 네트워크 오류/timeout/5xx로 실패하면
+  // 실패 정리(http.ts logoutToIntro)가 store를 비워 폐기 대상이 사라진다. 그 경우 회전 전 값으로 폐기 시도.
+  const fallbackRefresh = auth.refreshToken
+  // 진행 중 refresh 회전을 끝내 최신 refresh를 확보하고, 이후 회전을 차단한다(세션 잔존 레이스 차단)
+  await beginLogout()
+  const refresh = auth.refreshToken ?? fallbackRefresh
   try {
     if (refresh) await authService.postLogout(refresh)
   } catch (err) {
     console.warn('[auth] logout error ignored', err)
+  } finally {
+    endLogout()
   }
 
   auth.logout()
