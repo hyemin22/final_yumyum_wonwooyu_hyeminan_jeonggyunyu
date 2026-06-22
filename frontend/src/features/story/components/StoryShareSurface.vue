@@ -14,8 +14,8 @@ const props = withDefaults(
   }>(),
   {
     fileName: 'nyamnyam-story.png',
-    title: '어디로 공유할까요?',
-    description: '완성된 스토리 이미지를 공유하거나 기기에 저장할 수 있어요.',
+    title: '스토리 공유',
+    description: '스토리 이미지를 카카오톡으로 공유하거나 기기에 저장할 수 있어요.',
   },
 )
 
@@ -29,7 +29,7 @@ const { isDesktop } = useDeviceLayout()
 const { bridgeAvailable, webShareAvailable, downloadStoryBlob, shareStoryBlob } = useStoryShare()
 const busy = ref(false)
 const shareLabel = computed(() =>
-  bridgeAvailable.value ? '앱으로 공유' : webShareAvailable.value ? '공유하기' : '이미지 다운로드',
+  bridgeAvailable.value ? '카카오로 공유' : webShareAvailable.value ? '공유하기' : '이미지 다운로드',
 )
 
 async function share(): Promise<void> {
@@ -44,6 +44,7 @@ async function share(): Promise<void> {
     emit('shared', mode)
     emit('close')
   } catch (error) {
+    if ((error as Error | undefined)?.name === 'AbortError') return
     emit('error', error instanceof Error ? error : new Error('스토리를 공유하지 못했습니다.'))
   } finally {
     busy.value = false
@@ -83,8 +84,8 @@ async function download(): Promise<void> {
         >
         <span class="flex-1"
           ><strong class="block text-[13px] text-[#f5821f]">{{ shareLabel }}</strong
-          ><small class="mt-0.5 block text-[10px] text-[#a7ad9c]"
-            >지원되는 앱이나 채팅방으로 전송</small
+            ><small class="mt-0.5 block text-[10px] text-[#a7ad9c]"
+            >카카오톡·채팅방으로 전송</small
           ></span
         >
         <span class="text-[#a7ad9c]">›</span>
@@ -101,8 +102,8 @@ async function download(): Promise<void> {
         >
         <span class="flex-1"
           ><strong class="block text-[13px] text-[#23301a]">기기에 저장</strong
-          ><small class="mt-0.5 block text-[10px] text-[#a7ad9c]"
-            >PNG 이미지로 다운로드</small
+            ><small class="mt-0.5 block text-[10px] text-[#a7ad9c]"
+            >기기에 이미지 저장</small
           ></span
         >
         <span class="text-[#a7ad9c]">›</span>

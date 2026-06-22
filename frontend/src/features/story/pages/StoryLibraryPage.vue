@@ -100,6 +100,8 @@ useIntersectionObserver(sentinel, (entries) => {
                 :carb-label="`${story.nutrition.carbG ?? 0}g 탄수`"
                 :protein-label="`${story.nutrition.proteinG ?? 0}g 단백`"
                 :fat-label="`${story.nutrition.fatG ?? 0}g 지방`"
+                thumbnail
+                :exportable="false"
               />
               <span
                 class="absolute inset-0 rounded-[8px] bg-[#141810]/0 transition group-hover:bg-[#141810]/30"

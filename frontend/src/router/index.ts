@@ -156,12 +156,6 @@ const router = createRouter({
           component: () => import('@/features/story/pages/StoryPhotoPickerPage.vue'),
           meta: { chrome: true, variant: 'back', title: '사진 선택' },
         },
-        {
-          path: 'share',
-          name: 'story-draft-share',
-          component: () => import('@/features/story/pages/StoryDraftSharePage.vue'),
-          meta: { chrome: true, variant: 'back', title: '스토리 공유' },
-        },
       ],
     },
     {

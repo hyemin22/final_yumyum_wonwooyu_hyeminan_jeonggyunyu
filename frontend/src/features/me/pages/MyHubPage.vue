@@ -6,7 +6,7 @@
  * 데이터는 useMeStore의 nickname/avatarUrl ref만 읽음(반응형).
  * 진입 전 전역 가드가 GET /me로 store를 수화하므로 여기서 추가 fetch·가드 없음.
  *
- * 서브 네비: 저장 → /me/saved(구현됨), ⚙ → /me/settings(구현됨). 통계·내 사진·내 영상·스토리는 준비중(라우트 미연결).
+ * 서브 네비: 저장 → /me/saved, 스토리 → /me/stories, ⚙ → /me/settings.
  * 어느 레이아웃 subtree에서도 API 호출/타이머/구독을 만들지 않는다(store ref 읽기만).
  */
 import { onMounted, nextTick, ref } from 'vue'
@@ -83,12 +83,12 @@ onMounted(async () => {
         >
           내 영상
         </span>
-        <span
-          aria-disabled="true"
-          class="shrink-0 rounded-full bg-[var(--color-bg-muted)] px-3 py-1.5 text-[color:var(--color-text-muted)]"
+        <RouterLink
+          to="/me/stories"
+          class="shrink-0 rounded-full bg-[var(--color-bg-muted)] px-3 py-1.5 text-[color:var(--color-text-soft)]"
         >
           스토리
-        </span>
+        </RouterLink>
       </nav>
 
       <!-- 본문: 월간 통계 준비중 placeholder -->
@@ -150,12 +150,12 @@ onMounted(async () => {
             >
               내 영상
             </span>
-            <span
-              aria-disabled="true"
-              class="rounded-[var(--radius-sm)] px-3 py-2 text-[color:var(--color-text-muted)]"
+            <RouterLink
+              to="/me/stories"
+              class="rounded-[var(--radius-sm)] px-3 py-2 text-[color:var(--color-text-soft)] hover:bg-[var(--color-bg-muted)]"
             >
               스토리
-            </span>
+            </RouterLink>
           </nav>
         </aside>
 

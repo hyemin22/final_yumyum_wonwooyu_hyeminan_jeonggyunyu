@@ -114,7 +114,7 @@ function goToStoryCreate() {
           @click="goToStoryCreate"
         >
           <span>스토리 만들기</span>
-          <span class="text-[length:var(--font-size-caption)]">준비 중</span>
+          <span class="text-[length:var(--font-size-caption)]">바로 만들기</span>
         </button>
       </div>
     </BottomSheet>

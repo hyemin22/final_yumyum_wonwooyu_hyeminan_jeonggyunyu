@@ -1,4 +1,11 @@
-export async function loadCanvasImage(url: string): Promise<HTMLImageElement> {
+export interface LoadCanvasImageOptions {
+  crossOrigin?: 'anonymous'
+}
+
+export async function loadCanvasImage(
+  url: string,
+  options: LoadCanvasImageOptions = {},
+): Promise<HTMLImageElement> {
   if (!url) {
     throw new Error('Story image URL is required.')
   }
@@ -6,8 +13,9 @@ export async function loadCanvasImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image()
 
-    // cross-origin presigned URLs must set CORS mode before src assignment.
-    image.crossOrigin = 'anonymous'
+    if (options.crossOrigin) {
+      image.crossOrigin = options.crossOrigin
+    }
     image.decoding = 'async'
 
     image.onload = () => resolve(image)

@@ -3,17 +3,48 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { BottomSheet } from '@/shared/design-system'
 import { storyApi } from '../api'
+import { renderStoryCanvas, storyCanvasToBlob } from '../canvas/renderStoryCanvas'
+import { useStoryShare } from '../composables/useStoryShare'
 
 const route = useRoute()
 const router = useRouter()
 const deleting = ref(false)
+const downloading = ref(false)
 const error = ref<string | null>(null)
 const storyId = computed(() => Number(route.params.id))
+const { downloadStoryBlob } = useStoryShare()
 function close() {
   void router.push({ name: 'story-library' })
 }
 function share() {
   void router.push(`/me/stories/${storyId.value}/share`)
+}
+
+async function download(): Promise<void> {
+  if (!Number.isFinite(storyId.value) || downloading.value) return
+  downloading.value = true
+  error.value = null
+  try {
+    const story = await storyApi.getStory(storyId.value)
+    const canvas = await renderStoryCanvas(story.photos, {
+      dateLabel: story.date,
+      totalKcalLabel: `${story.nutrition.totalKcal ?? 0}`,
+      macroLabels: {
+        carb: `${story.nutrition.carbG ?? 0}g 탄수`,
+        protein: `${story.nutrition.proteinG ?? 0}g 단백`,
+        fat: `${story.nutrition.fatG ?? 0}g 지방`,
+      },
+      imageCrossOrigin: 'anonymous',
+    })
+    await downloadStoryBlob(await storyCanvasToBlob(canvas), {
+      fileName: `nyamnyam-${story.date}.png`,
+    })
+    close()
+  } catch (reason) {
+    error.value = reason instanceof Error ? reason.message : '스토리를 다운로드하지 못했습니다.'
+  } finally {
+    downloading.value = false
+  }
 }
 
 async function remove(): Promise<void> {
@@ -47,11 +78,14 @@ async function remove(): Promise<void> {
       </button>
       <button
         type="button"
-        class="flex w-full items-center gap-3 border-b border-[#23301a]/[.07] px-4 py-3.5 text-left"
-        @click="share"
+        class="flex w-full items-center gap-3 border-b border-[#23301a]/[.07] px-4 py-3.5 text-left disabled:opacity-50"
+        :disabled="downloading"
+        @click="download"
       >
         <span class="w-5 text-center">↓</span
-        ><span class="flex-1 text-[13px] font-semibold">다운로드</span
+        ><span class="flex-1 text-[13px] font-semibold">{{
+          downloading ? '다운로드 중...' : '다운로드'
+        }}</span
         ><span class="text-[#a7ad9c]">›</span>
       </button>
       <button

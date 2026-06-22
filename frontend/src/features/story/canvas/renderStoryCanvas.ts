@@ -3,11 +3,16 @@ import { loadCanvasImage } from './loadCanvasImage'
 
 export const STORY_CANVAS_WIDTH = 720
 export const STORY_CANVAS_HEIGHT = 1280
+export const STORY_THUMBNAIL_WIDTH = 270
+export const STORY_THUMBNAIL_HEIGHT = 480
 
 export interface StoryCanvasOverlayOptions {
   dateLabel?: string
   brandLabel?: string
   totalKcalLabel?: string
+  canvasWidth?: number
+  canvasHeight?: number
+  imageCrossOrigin?: 'anonymous'
   macroLabels?: {
     carb?: string
     protein?: string
@@ -32,23 +37,23 @@ function assertPhotoCount(photos: StoryPhoto[]): void {
   }
 }
 
-function createStoryCanvas(): HTMLCanvasElement {
+function createStoryCanvas(width: number, height: number): HTMLCanvasElement {
   const canvas = document.createElement('canvas')
-  canvas.width = STORY_CANVAS_WIDTH
-  canvas.height = STORY_CANVAS_HEIGHT
+  canvas.width = width
+  canvas.height = height
   return canvas
 }
 
-function getPhotoRects(count: number): Rect[] {
-  const sliceHeight = STORY_CANVAS_HEIGHT / count
+function getPhotoRects(count: number, canvasWidth: number, canvasHeight: number): Rect[] {
+  const sliceHeight = canvasHeight / count
 
   return Array.from({ length: count }, (_, index) => ({
     x: 0,
     y: Math.round(index * sliceHeight),
-    width: STORY_CANVAS_WIDTH,
+    width: canvasWidth,
     height:
       index === count - 1
-        ? STORY_CANVAS_HEIGHT - Math.round(index * sliceHeight)
+        ? canvasHeight - Math.round(index * sliceHeight)
         : Math.round((index + 1) * sliceHeight) - Math.round(index * sliceHeight),
   }))
 }
@@ -80,6 +85,9 @@ function drawCoverImage(
 }
 
 function drawOverlay(ctx: CanvasRenderingContext2D, options: StoryCanvasOverlayOptions = {}): void {
+  const canvasWidth = options.canvasWidth ?? STORY_CANVAS_WIDTH
+  const canvasHeight = options.canvasHeight ?? STORY_CANVAS_HEIGHT
+  const scale = canvasWidth / STORY_CANVAS_WIDTH
   const topInset = 56
   const sideInset = 56
   const bottomInset = 60
@@ -92,14 +100,15 @@ function drawOverlay(ctx: CanvasRenderingContext2D, options: StoryCanvasOverlayO
 
   ctx.save()
 
-  const gradient = ctx.createLinearGradient(0, 0, 0, STORY_CANVAS_HEIGHT)
+  const gradient = ctx.createLinearGradient(0, 0, 0, canvasHeight)
   gradient.addColorStop(0, 'rgba(0, 0, 0, 0.60)')
   gradient.addColorStop(0.25, 'rgba(0, 0, 0, 0.10)')
   gradient.addColorStop(0.55, 'rgba(0, 0, 0, 0.15)')
   gradient.addColorStop(1, 'rgba(0, 0, 0, 0.88)')
   ctx.fillStyle = gradient
-  ctx.fillRect(0, 0, STORY_CANVAS_WIDTH, STORY_CANVAS_HEIGHT)
+  ctx.fillRect(0, 0, canvasWidth, canvasHeight)
 
+  ctx.scale(scale, scale)
   ctx.fillStyle = 'rgba(255, 255, 255, 0.96)'
   ctx.font = '600 24px Pretendard, sans-serif'
   ctx.textBaseline = 'top'
@@ -142,8 +151,10 @@ export async function renderStoryCanvas(
   options: StoryCanvasOverlayOptions = {},
 ): Promise<HTMLCanvasElement> {
   assertPhotoCount(photos)
+  const canvasWidth = options.canvasWidth ?? STORY_CANVAS_WIDTH
+  const canvasHeight = options.canvasHeight ?? STORY_CANVAS_HEIGHT
 
-  const canvas = createStoryCanvas()
+  const canvas = createStoryCanvas(canvasWidth, canvasHeight)
   const ctx = canvas.getContext('2d')
 
   if (!ctx) {
@@ -154,13 +165,15 @@ export async function renderStoryCanvas(
   const loadedImages = await Promise.all(
     sortedPhotos.map(async (photo) => ({
       photo,
-      image: await loadCanvasImage(photo.photoUrl),
+      image: await loadCanvasImage(photo.photoUrl, {
+        ...(options.imageCrossOrigin ? { crossOrigin: options.imageCrossOrigin } : {}),
+      }),
     })),
   )
 
-  ctx.clearRect(0, 0, STORY_CANVAS_WIDTH, STORY_CANVAS_HEIGHT)
+  ctx.clearRect(0, 0, canvasWidth, canvasHeight)
 
-  const rects = getPhotoRects(loadedImages.length)
+  const rects = getPhotoRects(loadedImages.length, canvasWidth, canvasHeight)
   loadedImages.forEach(({ image }, index) => {
     const rect = rects[index]
     if (!rect) {

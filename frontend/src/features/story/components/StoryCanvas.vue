@@ -6,6 +6,8 @@ import {
   storyCanvasToBlob,
   STORY_CANVAS_HEIGHT,
   STORY_CANVAS_WIDTH,
+  STORY_THUMBNAIL_HEIGHT,
+  STORY_THUMBNAIL_WIDTH,
 } from '../canvas/renderStoryCanvas'
 
 const props = withDefaults(
@@ -18,6 +20,8 @@ const props = withDefaults(
     proteinLabel?: string
     fatLabel?: string
     resolutionBadge?: boolean
+    thumbnail?: boolean
+    exportable?: boolean
   }>(),
   {
     dateLabel: '',
@@ -27,6 +31,8 @@ const props = withDefaults(
     proteinLabel: '단백',
     fatLabel: '지방',
     resolutionBadge: false,
+    thumbnail: false,
+    exportable: true,
   },
 )
 
@@ -37,6 +43,8 @@ const emit = defineEmits<{
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const rendering = ref(false)
+const canvasWidth = computed(() => (props.thumbnail ? STORY_THUMBNAIL_WIDTH : STORY_CANVAS_WIDTH))
+const canvasHeight = computed(() => (props.thumbnail ? STORY_THUMBNAIL_HEIGHT : STORY_CANVAS_HEIGHT))
 const totalKcalLabel = computed(() =>
   props.totalKcal == null ? '0' : Math.round(props.totalKcal).toLocaleString('ko-KR'),
 )
@@ -45,17 +53,35 @@ async function drawStory(): Promise<void> {
   if (!canvasRef.value || props.photos.length === 0) return
   rendering.value = true
   try {
-    const rendered = await renderStoryCanvas(props.photos, {
-      dateLabel: props.dateLabel,
-      brandLabel: props.brandLabel,
-      totalKcalLabel: totalKcalLabel.value,
-      macroLabels: { carb: props.carbLabel, protein: props.proteinLabel, fat: props.fatLabel },
-    })
+    let rendered: HTMLCanvasElement
+    try {
+      rendered = await renderStoryCanvas(props.photos, {
+        dateLabel: props.dateLabel,
+        brandLabel: props.brandLabel,
+        totalKcalLabel: totalKcalLabel.value,
+        canvasWidth: canvasWidth.value,
+        canvasHeight: canvasHeight.value,
+        ...(props.exportable ? { imageCrossOrigin: 'anonymous' as const } : {}),
+        macroLabels: { carb: props.carbLabel, protein: props.proteinLabel, fat: props.fatLabel },
+      })
+    } catch (error) {
+      if (!props.exportable) throw error
+      rendered = await renderStoryCanvas(props.photos, {
+        dateLabel: props.dateLabel,
+        brandLabel: props.brandLabel,
+        totalKcalLabel: totalKcalLabel.value,
+        canvasWidth: canvasWidth.value,
+        canvasHeight: canvasHeight.value,
+        macroLabels: { carb: props.carbLabel, protein: props.proteinLabel, fat: props.fatLabel },
+      })
+    }
     const ctx = canvasRef.value.getContext('2d')
     if (!ctx) throw new Error('스토리 미리보기 화면을 준비하지 못했습니다.')
-    ctx.clearRect(0, 0, STORY_CANVAS_WIDTH, STORY_CANVAS_HEIGHT)
+    ctx.clearRect(0, 0, canvasWidth.value, canvasHeight.value)
     ctx.drawImage(rendered, 0, 0)
-    emit('rendered', { canvas: rendered, blob: await storyCanvasToBlob(rendered) })
+    if (props.exportable) {
+      emit('rendered', { canvas: rendered, blob: await storyCanvasToBlob(rendered) })
+    }
   } catch (error) {
     emit('error', error instanceof Error ? error : new Error('스토리 이미지를 만들지 못했습니다.'))
   } finally {
@@ -85,8 +111,8 @@ watch(
   >
     <canvas
       ref="canvasRef"
-      :width="STORY_CANVAS_WIDTH"
-      :height="STORY_CANVAS_HEIGHT"
+      :width="canvasWidth"
+      :height="canvasHeight"
       class="h-full w-full"
     />
     <span

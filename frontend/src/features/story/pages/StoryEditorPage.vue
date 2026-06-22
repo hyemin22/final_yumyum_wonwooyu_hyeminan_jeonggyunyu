@@ -85,13 +85,13 @@ onMounted(() => void draftStore.hydratePhotoSources())
         <h1 class="text-xs font-bold">스토리 만들기</h1>
         <p class="mt-0.5 text-[8px] tracking-wider text-[#a7ad9c]">720 × 1280 · 단일 템플릿</p>
       </div>
-      <button
-        type="button"
-        class="relative z-10 text-[11px] font-bold text-[#f5821f] disabled:opacity-40"
-        :disabled="!blob || creating"
-        @click="saveStory"
-      >
-        📚 저장
+        <button
+          type="button"
+          class="relative z-10 text-[11px] font-bold text-[#f5821f] disabled:opacity-40"
+          :disabled="selectedCount === 0 || creating"
+          @click="saveStory"
+        >
+          📚 저장
       </button>
     </header>
 
@@ -199,7 +199,7 @@ onMounted(() => void draftStore.hydratePhotoSources())
         <button
           type="button"
           class="h-10 rounded-[8px] bg-[#f5821f] text-xs font-bold text-white disabled:opacity-40"
-          :disabled="!blob || creating"
+          :disabled="selectedCount === 0 || creating"
           @click="saveStory"
         >
           {{ creating ? '저장 중...' : '📚 저장' }}
