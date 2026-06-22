@@ -82,11 +82,13 @@ describe('유효성 위반', () => {
 // ── 끼니 items CRUD — 총량 재산출 ─────────────────────────────────────────────
 
 /** POST /meals로 끼니를 생성하고 mealId를 반환한다.
- *  File을 포함해 jsdom/undici 파서 비호환 예외를 유발 → handlers.ts catch 분기로
- *  본문 검증을 건너뛰고 createMeal() 기본값으로 생성된다. */
+ *  slot·eaten_at을 명시해 파서 예외 발생 여부와 무관하게 핸들러가 정상 경로로
+ *  끼니를 생성하게 한다(undici/jsdom 버전 의존성 제거). */
 async function createMealId(): Promise<number> {
   const form = new FormData()
   form.append('photo', new File(['x'], 'test.jpg', { type: 'image/jpeg' }))
+  form.append('slot', 'lunch')
+  form.append('eaten_at', '2026-06-10T12:30:00')
   const res = await fetch(`${BASE}/meals`, { method: 'POST', body: form })
   const data = await res.json()
   return data.meal_id as number
