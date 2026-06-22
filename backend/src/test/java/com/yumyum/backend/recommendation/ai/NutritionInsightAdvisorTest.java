@@ -70,6 +70,25 @@ class NutritionInsightAdvisorTest {
         assertThat(result.getMonthly()).isEqualTo("m");
     }
 
+    // 상한(150자)을 넘는 응답은 말줄임표로 잘라서 반환한다.
+    @Test
+    @DisplayName("generate — 상한 초과 응답은 잘라서 반환")
+    void generate_truncatesLong() {
+        String longText = "가".repeat(200);
+        String inner = "{\"daily\":\"짧음\",\"weekly\":\"짧음\",\"monthly\":\"" + longText + "\"}";
+        String escaped = inner.replace("\"", "\\\"");
+        String body = "{\"choices\": [{\"message\": {\"role\": \"assistant\", \"content\": \"" + escaped + "\"}}]}";
+
+        server.expect(requestTo(BASE_URL + "/chat/completions"))
+                .andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
+
+        NutritionInsightResult result = advisor.generate(context());
+
+        assertThat(result.getMonthly().length()).isLessThanOrEqualTo(150);
+        assertThat(result.getMonthly()).endsWith("…");
+        assertThat(result.getDaily()).isEqualTo("짧음");
+    }
+
     // GMS 호출 실패는 AI_RESPONSE_FAILED로 변환한다.
     @Test
     @DisplayName("generate — GMS 실패 시 AI_RESPONSE_FAILED")

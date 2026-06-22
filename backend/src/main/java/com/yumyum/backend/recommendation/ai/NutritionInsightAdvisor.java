@@ -59,6 +59,9 @@ public class NutritionInsightAdvisor {
         return parseResult(jsonContent);
     }
 
+    // 인사이트는 1~2문장 — 비정상적으로 긴 응답이 카드 UI를 깨거나 content(TEXT) 저장을 부풀리지 않게 상한에서 자른다.
+    private static final int MAX_INSIGHT_LENGTH = 150;
+
     private static final String SYSTEM_PROMPT = """
             너는 식단 코치 AI야.
             아래 사용자의 오늘·이번 주·이번 달 영양 요약을 분석해서
@@ -143,6 +146,14 @@ public class NutritionInsightAdvisor {
             log.error("GMS 영양 인사이트 응답에 {}가 없습니다: {}", key, parsed);
             throw new BusinessException(ErrorCode.AI_RESPONSE_FAILED);
         }
-        return text;
+        return truncate(text.strip());
+    }
+
+    // 상한을 넘으면 말줄임표로 자른다(정상 응답은 1~2문장이라 거의 타지 않는 안전장치).
+    private String truncate(String text) {
+        if (text.length() <= MAX_INSIGHT_LENGTH) {
+            return text;
+        }
+        return text.substring(0, MAX_INSIGHT_LENGTH - 1).stripTrailing() + "…";
     }
 }
