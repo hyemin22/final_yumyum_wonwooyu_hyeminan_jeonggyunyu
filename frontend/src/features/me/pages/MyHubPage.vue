@@ -1,4 +1,5 @@
 <script setup lang="ts">
+<<<<<<< HEAD
 import { computed, onMounted, ref, watch } from 'vue'
 import { Card } from '@/shared/design-system'
 import MyProfileTabs from '@/features/me/components/MyProfileTabs.vue'

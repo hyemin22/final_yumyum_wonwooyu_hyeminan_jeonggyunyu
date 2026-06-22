@@ -13,7 +13,6 @@
 - 이 브랜치(`feat/yuwon/design-update-f5`)에선 구 파생 문서(구 `_prototype-realign.md`·per-page spec·captures)가
   **삭제**됐다(develop 히스토리에 보존 — 참조 베이스). 갱신된 html 을 렌더해 추출한 **새 `window.ROUTES` 가 인벤토리 권위**이며,
   마크다운 표가 아니라 `structure/_routes.json` 덤프가 ground truth 다(화면 수 하드코딩 금지).
->>>>>>> develop
 - 사용자가 지적한 불일치("헤더가 모든 페이지에서 고정 안 됨" 등)는 *문서 vs 프로토타입* 이 아니라
   **구현된 UI vs 프로토타입** 의 문제다. 프로토타입 화면을 캡처해 ground truth 로 고정하고, 현재 구현과의 mismatch 를 §5 에 정리했다.
 

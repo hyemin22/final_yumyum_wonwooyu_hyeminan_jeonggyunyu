@@ -10,7 +10,8 @@
 - 페이지 PR 시 [_followup.md 우선순위 인덱스](design-pages-spec/_followup.md#우선순위-인덱스)에서 트리거 걸린 횡단 작업(http 배선·zod·폴링 등)을 확인한다.
 - 작업 순서는 [flowchart.md](flowchart.md)의 흐름 단위로 묶어 진행(수직 슬라이스). 흐름의 마지막 페이지 PR에서 해당 spec QA TODO에 cross-page 항목(상태 전달·뒤로가기·실패 시 중단)을 채워 흐름 QA를 수행한다.
 
-**진척: 38 / 51**
+**진척: 39 / 51** (capture2 스킵 1 포함)
+
 
 ---
 
@@ -31,16 +32,16 @@
 - [x] [└ FAB 탭 시 선택 시트 📱](design-pages-spec/main.md#fabPicker) — `layouts/AppLayout.vue` · BottomSheet · 배선 ✅ (끼니 기록 / 스토리 제작 모두 연결)
 - [x] [레시피](design-pages-spec/main.md#feed) — `recipe/pages/FeedPage.vue` · `/feed` · 배선 ✅ · ⚠ 태그 필터는 백엔드 500 버그로 E2E 보류(spec QA 참조)
 - [x] [└ 검색 (앱+웹)](design-pages-spec/main.md#feedSearch) — `recipe/pages/FeedSearchPage.vue` · `/feed/search` · 배선 ✅
-- [x] [요리 추천](design-pages-spec/main.md#recommend) — `recommend/pages/RecommendPage.vue` · `/recommend` · 배선 부분 ✅ (`/recommendations`·`/recommendations/keywords` 미구현 시 개발 환경에서 실제 레시피 목록으로 대체)
+- [x] [요리 추천](design-pages-spec/main.md#recommend) — `recommend/pages/RecommendPage.vue` · `/recommend` · 배선 ✅ (AI 영양 분석 배너·키워드·주간 영양 밸런스(웹)·필터/정렬·추천 그리드 / 실 BE `/recommendations`·`/recommendations/keywords` 연동 · sort 정렬·balance 필드는 백엔드 후속, MSW 선반영)
 - [x] [영상/레시피 상세](design-pages-spec/main.md#detail) — `recipe/pages/RecipeDetailPage.vue` · `/recipes/:id` · 배선 ✅ (우하단 챗봇 FAB 포함)
 - [x] [└ 따라 만들기 탭](design-pages-spec/main.md#detailChapter) — `recipe/pages/detail/DetailChapterTab.vue` · 상세 내 탭 · 배선 ✅
 - [x] [└ 영양 탭](design-pages-spec/main.md#detailNutrition) — `recipe/pages/detail/DetailNutritionTab.vue` · 상세 내 탭 · 배선 ✅ (kcal·탄단지 표시만 — 스펙 드리프트 주석 참조)
 - [x] [└ 츄츄츄 챗봇](design-pages-spec/main.md#chatbot) — `chatbot/pages/ChatbotPage.vue` · `/recipes/:id/chat` · 배선 ✅
 
-## 기록 플로우 (5 / 6)
+## 기록 플로우 (6 / 6 · 스킵 1)
 
 - [x] [STEP 1 식사+사진(1장)](design-pages-spec/capture.md#capture1) — `capture/CaptureStep1Page.vue` · `/capture` · 배선 ✅
-- [ ] [STEP 2 갤러리 (앱·1장) 📱](design-pages-spec/capture.md#capture2) — _planned_
+- [x] [STEP 2 갤러리 (앱·1장) 📱](design-pages-spec/capture.md#capture2) — 스킵 확정(#25) · STEP1 file input 대체 · 별도 화면 없음
 - [x] [STEP 3 하단 스낵바](design-pages-spec/capture.md#capture3) — `capture/components/GlobalAnalysisSnackbar.vue` · App.vue 전역 호스트 · 배선 ✅
 - [x] [사진 분석 결과](design-pages-spec/capture.md#photoAnalysis) — `capture/pages/MealResultPage.vue` · `/meals/:id` · 배선 ✅
 - [x] [└ 분석 결과 수정](design-pages-spec/capture.md#photoAnalysisEdit) — `capture/components/PhotoAnalysisEditV1.vue` · `/meals/:id` (편집 모드 토글) · 배선 ✅

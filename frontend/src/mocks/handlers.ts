@@ -374,9 +374,16 @@ export const handlers = [
   }),
 
   http.get(`${BASE}/recommendations/keywords`, () => {
+    // 실 BE(RecommendationKeywordsResponse)는 balance 미반환 — 프로토타입 정합용 선반영(백엔드 후속).
     return HttpResponse.json({
       keywords: ['고단백', '저염식'],
       insight: '오늘 기록은 탄수화물에 비해 단백질과 식이섬유가 조금 부족해요.',
+      balance: [
+        { label: '단백질', percent: 62, status: '부족' },
+        { label: '식이섬유', percent: 78, status: '보통' },
+        { label: '오메가-3', percent: 40, status: '부족' },
+        { label: '비타민D', percent: 110, status: '충분' },
+      ],
       generated_at: '2026-06-19T09:00:00',
     })
   }),
@@ -386,13 +393,22 @@ export const handlers = [
     const cursor = Number(url.searchParams.get('cursor') ?? 0)
     const maxMinutes = Number(url.searchParams.get('max_minutes') ?? 0)
     const difficulty = url.searchParams.get('difficulty')
-    const available = recommendationRecipes.filter(
-      (recipe) =>
-        (!maxMinutes || recipe.cook_minutes <= maxMinutes) &&
-        (!difficulty || recipe.difficulty === difficulty),
-    )
+    // 실 BE는 sort 미수용(딥딧/인기순 고정) — 프로토타입 정합용 선반영(백엔드 후속).
+    const sort = url.searchParams.get('sort') ?? 'latest'
+    const available = recommendationRecipes
+      .filter(
+        (recipe) =>
+          (!maxMinutes || recipe.cook_minutes <= maxMinutes) &&
+          (!difficulty || recipe.difficulty === difficulty),
+      )
+      .sort((a, b) => {
+        if (sort === 'popular') return b.save_count - a.save_count
+        if (sort === 'shortest') return a.cook_minutes - b.cook_minutes
+        return b.created_at.localeCompare(a.created_at)
+      })
     const items = available.slice(cursor, cursor + 4)
-    const nextCursor = cursor + items.length < available.length ? String(cursor + items.length) : null
+    const nextCursor =
+      cursor + items.length < available.length ? String(cursor + items.length) : null
     return HttpResponse.json({ items, next_cursor: nextCursor })
   }),
 
@@ -491,7 +507,9 @@ export const handlers = [
   }),
 
   http.put(`${BASE}/recipes/:id/ingredients`, async ({ params, request }) => {
-    const body = (await request.json()) as { items: { name: string; amount?: number | null; unit?: string | null }[] }
+    const body = (await request.json()) as {
+      items: { name: string; amount?: number | null; unit?: string | null }[]
+    }
     if (!replaceDraftIngredients(Number(params.id), body.items ?? [])) return
     return new HttpResponse(null, { status: 204 })
   }),
@@ -506,7 +524,11 @@ export const handlers = [
     const res = publishDraft(Number(params.id))
     if (res === null) return // 비-draft 통과
     if (res === 'not_publishable') {
-      return problemDetail('RECIPE_NOT_PUBLISHABLE', '검토 완료(review) 상태에서만 공개할 수 있어요.', 409)
+      return problemDetail(
+        'RECIPE_NOT_PUBLISHABLE',
+        '검토 완료(review) 상태에서만 공개할 수 있어요.',
+        409,
+      )
     }
     return new HttpResponse(null, { status: 204 })
   }),
