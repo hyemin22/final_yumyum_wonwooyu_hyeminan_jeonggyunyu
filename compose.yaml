@@ -16,6 +16,7 @@ services:
       - ./backend/src/main/resources/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
       - ./db/seed-dev.sql:/docker-entrypoint-initdb.d/02-seed-dev.sql:ro
       - ./db/seed-foods.sql:/docker-entrypoint-initdb.d/03-seed-foods.sql:ro
+      - ./db/seed-demo.sql:/docker-entrypoint-initdb.d/04-seed-demo.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "MYSQL_PWD=${MYSQL_ROOT_PASSWORD} mysqladmin ping -h127.0.0.1 -uroot"]
       interval: 5s
