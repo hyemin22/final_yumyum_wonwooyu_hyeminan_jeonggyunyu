@@ -1,99 +1,194 @@
 <script setup lang="ts">
-/**
- * 설정 허브 (SettingsV1 / WebSettingsV1) — 라우트: /me/settings
- *
- * 명세(my.md#settings): 섹션형 리스트. 각 행 탭 → 서브 페이지, 로그아웃 행은 마지막.
- *
- * 진입(/me/settings/account·/goal)은 path-string 으로 라우팅 — 해당 라우트 name 은
- * 후속 커밋에서 등록되므로 named-route 링크는 렌더 시 경고를 낸다(path 는 깨끗).
- * 
- * 비밀번호 변경·연결계정·데이터 내보내기는 이번 이슈 
- * 범위 밖 — 시각적 자리(비활성)만.
- * 로그아웃은 (refresh 가 있으면) 서버 POST /auth/logout 으로 refresh token 폐기를
- * best-effort 시도한 뒤, 실패·부재와 무관하게 auth.logout() 으로 로컬 정리하고 intro 로 보낸다.
- * 자동(401) 로그아웃은 이미 토큰이 무효이므로 서버 호출을 하지 않는다(http.ts logoutToIntro).
- */
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { storeToRefs } from 'pinia'
 import { Card } from '@/shared/design-system'
 import { authService } from '@/features/auth/api'
 import { useAuthStore } from '@/features/auth/store'
+import { useMeStore } from '@/features/me/store'
+import UserAvatar from '@/features/me/components/UserAvatar.vue'
+import SettingsPageShell from '@/features/me/components/SettingsPageShell.vue'
 
 const router = useRouter()
 const auth = useAuthStore()
+const meStore = useMeStore()
+const { nickname, avatarUrl, targetWeightKg } = storeToRefs(meStore)
+
+const accountItems = computed(() => [
+  { to: '/me/settings/account', label: '프로필 편집', meta: '' },
+  { to: '/me/settings/password', label: '비밀번호 변경', meta: '' },
+  { to: '/me/settings/linked', label: '연결된 계정', meta: '카카오' },
+  { to: '/me/settings/goal', label: '목표 다시 설정', meta: targetWeightKg.value ? `${targetWeightKg.value - 65}kg` : '-3kg' },
+])
+
+const privacyItems = [
+  { label: '공개 범위', meta: '친구만', disabled: true },
+  { to: '/me/settings/export', label: '내 데이터 내보내기', meta: '' },
+  { label: '기록 삭제', meta: '', danger: true, disabled: true },
+]
+
+const appItems = [
+  { label: '버전', meta: 'v1.0.2', disabled: true },
+  { to: '/me/settings/terms', label: '이용약관', meta: '' },
+  { to: '/me/settings/privacy', label: '개인정보 처리방침', meta: '' },
+]
 
 async function onLogout() {
   const refresh = auth.refreshToken
   try {
     if (refresh) await authService.postLogout(refresh)
   } catch (err) {
-    // best-effort — 서버 폐기 실패(오프라인·만료·서버 오류)해도 아래 로컬 정리·이동은 보장.
-    // 무음 삼킴은 실제 버그(설정·인터셉터 오류)를 가리므로 관측 로그는 남긴다.
-    console.warn('[auth] logout 서버 폐기 실패 — 로컬 정리는 계속한다', err)
+    console.warn('[auth] logout error ignored', err)
   }
-  // 로컬 정리·intro 이동은 어떤 실패에도 보장 — 스토어/라우터 예외도 흐름 밖으로 새지 않게
-  // (http.ts logoutToIntro 와 동일 정책)
-  try {
-    auth.logout()
-    await router.push({ name: 'intro' })
-  } catch (err) {
-    // pinia/router 미가동 등 예외 — best-effort
-    console.warn('[auth] logout 로컬 정리/이동 실패', err)
-  }
+
+  auth.logout()
+  await router.push({ name: 'intro' })
 }
 </script>
 
 <template>
-  <main class="w-full bg-[var(--color-bg)] px-5 pt-4 md:mx-auto md:max-w-screen-xl md:px-8">
-    <Card variant="surface" radius="lg" class="overflow-hidden">
-      <nav
-        aria-label="설정 메뉴"
-        class="flex flex-col divide-y divide-[var(--color-border-soft)] text-[length:var(--font-size-body)]"
-      >
-        <RouterLink
-          to="/me/settings/account"
-          class="flex items-center justify-between px-5 py-4 text-[color:var(--color-text)] hover:bg-[var(--color-bg-muted)]"
-        >
-          <span>프로필 편집</span>
-          <span aria-hidden="true" class="text-[color:var(--color-text-muted)]">›</span>
-        </RouterLink>
-        <RouterLink
-          to="/me/settings/goal"
-          class="flex items-center justify-between px-5 py-4 text-[color:var(--color-text)] hover:bg-[var(--color-bg-muted)]"
-        >
-          <span>목표 다시 설정</span>
-          <span aria-hidden="true" class="text-[color:var(--color-text-muted)]">›</span>
-        </RouterLink>
+  <SettingsPageShell title="설정" crumb="마이 · 설정">
+    <div class="grid gap-5 lg:grid-cols-[1fr_1fr]">
+      <Card variant="surface" radius="md" class="p-4 md:hidden">
+        <div class="flex items-center gap-4">
+          <UserAvatar :nickname="nickname" :avatar-url="avatarUrl" size="lg" />
+          <div class="min-w-0">
+            <p class="truncate font-extrabold text-[color:var(--color-text)]">{{ nickname ?? '남냠러' }}</p>
+            <p class="text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
+              nyamnyam@email.com
+            </p>
+          </div>
+          <RouterLink
+            to="/me/settings/account"
+            class="ml-auto rounded-[var(--radius-pill)] bg-[var(--color-brand-tint)] px-3 py-1.5 text-[length:var(--font-size-caption)] font-bold text-[color:var(--color-brand-deep)]"
+          >
+            편집
+          </RouterLink>
+        </div>
+      </Card>
 
-        <RouterLink
-          to="/me/settings/password"
-          class="flex items-center justify-between px-5 py-4 text-[color:var(--color-text)] hover:bg-[var(--color-bg-muted)]"
-        >
-          <span>비밀번호 변경</span>
-          <span aria-hidden="true" class="text-[color:var(--color-text-muted)]">›</span>
-        </RouterLink>
+      <section>
+        <p class="mb-2 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-muted)]">
+          계정
+        </p>
+        <Card variant="surface" radius="md" class="overflow-hidden">
+          <RouterLink
+            v-for="item in accountItems"
+            :key="item.label"
+            :to="item.to"
+            class="flex items-center justify-between border-b border-[var(--color-border-soft)] px-5 py-4 last:border-b-0 hover:bg-[var(--color-bg-muted)]"
+          >
+            <span class="font-bold text-[color:var(--color-text)]">{{ item.label }}</span>
+            <span class="text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
+              {{ item.meta }} ›
+            </span>
+          </RouterLink>
+        </Card>
 
-        <!-- 이번 이슈 범위 밖 — 시각적 자리(비활성, 라우트 미연결). -->
-        <span
-          aria-disabled="true"
-          class="flex items-center justify-between px-5 py-4 text-[color:var(--color-text-muted)]"
-        >
-          연결계정
-        </span>
-        <span
-          aria-disabled="true"
-          class="flex items-center justify-between px-5 py-4 text-[color:var(--color-text-muted)]"
-        >
-          데이터 내보내기
-        </span>
+        <p class="mb-2 mt-5 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-muted)]">
+          데이터 · 개인정보
+        </p>
+        <Card variant="surface" radius="md" class="overflow-hidden">
+          <component
+            :is="item.to ? 'RouterLink' : 'button'"
+            v-for="item in privacyItems"
+            :key="item.label"
+            :to="item.to"
+            type="button"
+            :disabled="item.disabled"
+            class="flex w-full items-center justify-between border-b border-[var(--color-border-soft)] px-5 py-4 text-left last:border-b-0"
+            :class="item.to ? 'hover:bg-[var(--color-bg-muted)]' : 'cursor-default'"
+          >
+            <span class="font-bold" :class="item.danger ? 'text-red-500' : 'text-[color:var(--color-text)]'">
+              {{ item.label }}
+            </span>
+            <span class="text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
+              {{ item.meta }} <span v-if="item.to">›</span>
+            </span>
+          </component>
+        </Card>
+      </section>
 
-        <button
-          type="button"
-          class="flex items-center px-5 py-4 text-left text-red-500 hover:bg-[var(--color-bg-muted)]"
-          @click="onLogout"
-        >
-          로그아웃
-        </button>
-      </nav>
-    </Card>
-  </main>
+      <section>
+        <p class="mb-2 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-muted)]">
+          알림
+        </p>
+        <Card variant="surface" radius="md" class="overflow-hidden">
+          <div class="flex items-center justify-between border-b border-[var(--color-border-soft)] px-5 py-4">
+            <div>
+              <p class="font-bold text-[color:var(--color-text)]">식사 시간 리마인더</p>
+              <p class="text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
+                아침·점심·저녁 식사 시간에 알림
+              </p>
+            </div>
+            <span class="h-7 w-12 rounded-full bg-[var(--color-brand)] p-1">
+              <span class="ml-auto block size-5 rounded-full bg-white" />
+            </span>
+          </div>
+          <div class="flex items-center justify-between px-5 py-4">
+            <div>
+              <p class="font-bold text-[color:var(--color-text)]">주간 리포트</p>
+              <p class="text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
+                매주 일요일 한 주 요약
+              </p>
+            </div>
+            <span class="h-7 w-12 rounded-full bg-[var(--color-brand)] p-1">
+              <span class="ml-auto block size-5 rounded-full bg-white" />
+            </span>
+          </div>
+        </Card>
+
+        <p class="mb-2 mt-5 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-muted)]">
+          화면
+        </p>
+        <Card variant="surface" radius="md" class="flex items-center justify-between p-5">
+          <span class="font-bold text-[color:var(--color-text)]">다크 모드</span>
+          <span class="h-7 w-12 rounded-full bg-[var(--color-bg-muted)] p-1">
+            <span class="block size-5 rounded-full bg-white shadow-sm" />
+          </span>
+        </Card>
+
+        <p class="mb-2 mt-5 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-muted)]">
+          앱 정보
+        </p>
+        <Card variant="surface" radius="md" class="overflow-hidden">
+          <component
+            :is="item.to ? 'RouterLink' : 'button'"
+            v-for="item in appItems"
+            :key="item.label"
+            :to="item.to"
+            type="button"
+            :disabled="item.disabled"
+            class="flex w-full items-center justify-between border-b border-[var(--color-border-soft)] px-5 py-4 text-left last:border-b-0"
+            :class="item.to ? 'hover:bg-[var(--color-bg-muted)]' : 'cursor-default'"
+          >
+            <span class="font-bold text-[color:var(--color-text)]">{{ item.label }}</span>
+            <span class="text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
+              {{ item.meta }} <span v-if="item.to">›</span>
+            </span>
+          </component>
+        </Card>
+
+        <p class="mb-2 mt-5 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-muted)]">
+          계정 관리
+        </p>
+        <Card variant="surface" radius="md" class="overflow-hidden">
+          <button
+            type="button"
+            class="flex w-full items-center justify-between border-b border-[var(--color-border-soft)] px-5 py-4 text-left font-bold text-[color:var(--color-text)] hover:bg-[var(--color-bg-muted)]"
+            @click="onLogout"
+          >
+            로그아웃 <span class="text-[color:var(--color-text-muted)]">›</span>
+          </button>
+          <button
+            type="button"
+            disabled
+            class="flex w-full cursor-default items-center justify-between px-5 py-4 text-left font-bold text-red-500"
+          >
+            회원 탈퇴 <span class="text-[color:var(--color-text-muted)]">›</span>
+          </button>
+        </Card>
+      </section>
+    </div>
+  </SettingsPageShell>
 </template>

@@ -1,69 +1,144 @@
 <script setup lang="ts">
-/**
- * 마이 허브 (MyV1 / WebV4) — 라우트: /me
- *
- * 한 페이지에서 md 분기로 모바일/웹 두 레이아웃 모두 렌더.
- * 크롬(프로필 헤더·가로 탭·⚙ teleport / 웹 사이드바)은 공유 컴포넌트
- * MyProfileTabs·MyHubSidebar 로 추출(MyVideosPage 등과 공용). 본문은 월간 통계 준비중 placeholder.
- * 진입 전 전역 가드가 GET /me로 store를 수화하므로 여기서 추가 fetch·가드 없음.
- *
- * 서브 네비: 저장 → /me/saved, 스토리 → /me/stories, ⚙ → /me/settings.
- * 어느 레이아웃 subtree에서도 API 호출/타이머/구독을 만들지 않는다(store ref 읽기만).
- */
 import { Card } from '@/shared/design-system'
 import MyProfileTabs from '@/features/me/components/MyProfileTabs.vue'
 import MyHubSidebar from '@/features/me/components/MyHubSidebar.vue'
+import { createMySidebarStats } from '@/features/me/components/mySidebarStats'
+
+const sidebarStats = createMySidebarStats()
+
+const pendingSections = [
+  {
+    title: '평균 카드',
+    description: '평균 칼로리와 탄수·단백·지방 통계가 여기에 연결될 예정입니다.',
+  },
+  {
+    title: '6개월 추이',
+    description: '월간 추이 그래프와 균형 점수가 여기에 표시될 예정입니다.',
+  },
+  {
+    title: '자주 먹은 음식 Top5',
+    description: '이번 달 자주 먹은 음식 통계가 여기에 표시될 예정입니다.',
+  },
+  {
+    title: '식사 시간대',
+    description: '아침·점심·저녁 평균 식사 시각이 여기에 표시될 예정입니다.',
+  },
+]
 </script>
 
 <template>
-  <!-- ─────────────────────────── 모바일 ─────────────────────────── -->
-  <div class="md:hidden bg-[var(--color-bg)]">
-    <main class="px-5 pt-6">
+  <div class="bg-[var(--color-bg)] md:hidden">
+    <main class="px-5 pt-6 pb-24">
       <MyProfileTabs active="stats" />
 
-      <!-- 본문: 월간 통계 준비중 placeholder -->
-      <!-- TODO(#summaries): GET /summaries/monthly 구현 시 월 캘린더·추세 차트로 교체 -->
-      <Card variant="surface" radius="lg" class="mt-4 flex flex-col gap-3 p-5">
-        <div class="flex items-center gap-2">
-          <p class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]">
-            월간 통계
-          </p>
-          <span class="rounded-full bg-[var(--color-bg-muted)] px-2 py-0.5 text-xs font-semibold text-[color:var(--color-text-muted)]">
-            준비중
-          </span>
+      <section class="mt-5 flex items-center justify-between">
+        <button
+          type="button"
+          disabled
+          class="rounded-[var(--radius-pill)] bg-[var(--color-bg-muted)] px-3 py-1 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-muted)] disabled:cursor-not-allowed"
+        >
+          ←
+        </button>
+        <div class="text-center">
+          <h1 class="font-extrabold text-[color:var(--color-text)]">2026년 5월</h1>
+          <p class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">월간 통계</p>
         </div>
-        <p class="text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
-          월별 식사 기록과 추세를 곧 여기에서 확인할 수 있어요.
+        <button
+          type="button"
+          disabled
+          class="rounded-[var(--radius-pill)] bg-[var(--color-bg-muted)] px-3 py-1 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-muted)] disabled:cursor-not-allowed"
+        >
+          →
+        </button>
+      </section>
+
+      <Card variant="accent-tint" radius="md" class="mt-5 border-[var(--color-accent)] p-4">
+        <p class="text-[length:var(--font-size-label)] font-extrabold text-[color:var(--color-accent-hover)]">
+          AI 코치 · 월간 인사이트
+        </p>
+        <p class="mt-3 text-[length:var(--font-size-label)] leading-6 text-[color:var(--color-text)]">
+          월간 통계 API 연결 전까지 이 영역은 준비 중입니다.
         </p>
       </Card>
+
+      <section class="mt-4 space-y-3">
+        <Card
+          v-for="section in pendingSections"
+          :key="section.title"
+          variant="surface"
+          radius="md"
+          class="p-4"
+        >
+          <p class="text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text)]">
+            {{ section.title }}
+          </p>
+          <p class="mt-2 text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
+            {{ section.description }}
+          </p>
+          <span class="mt-3 inline-flex rounded-full bg-[var(--color-bg-muted)] px-2 py-1 text-[length:var(--font-size-caption)] font-semibold text-[color:var(--color-text-muted)]">
+            Coming Soon
+          </span>
+        </Card>
+      </section>
     </main>
   </div>
 
-  <!-- ─────────────────────────── 웹 ─────────────────────────── -->
-  <div class="hidden md:block bg-[var(--color-bg)]">
-    <main class="px-8 py-8">
-      <div class="mx-auto grid max-w-screen-xl grid-cols-[260px_minmax(0,1fr)] gap-6">
-        <MyHubSidebar active="stats" />
+  <div class="hidden bg-[var(--color-bg)] md:block">
+    <main class="mx-auto grid max-w-screen-xl grid-cols-[220px_minmax(0,1fr)]">
+      <MyHubSidebar active="stats" :stats="sidebarStats" />
 
-        <!-- 본문: 월간 통계 준비중 placeholder -->
-        <!-- TODO(#summaries): GET /summaries/monthly 구현 시 월 캘린더·추세 차트로 교체 -->
-        <Card variant="surface" radius="lg" class="flex flex-col gap-4 p-6">
-          <header class="flex items-center gap-2">
-            <p class="text-[length:var(--font-size-h1)] font-extrabold text-[color:var(--color-text)]">
+      <section class="px-8 py-8">
+        <header class="mb-6 flex items-center gap-4">
+          <button
+            type="button"
+            disabled
+            class="grid size-10 place-items-center rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-bg-muted)] text-[22px] text-[color:var(--color-text-muted)] disabled:cursor-not-allowed"
+          >
+            ←
+          </button>
+          <div>
+            <h1 class="text-[28px] font-extrabold text-[color:var(--color-text)]">2026년 5월</h1>
+            <p class="text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
               월간 통계
             </p>
-            <span class="rounded-full bg-[var(--color-bg-muted)] px-2 py-0.5 text-xs font-semibold text-[color:var(--color-text-muted)]">
-              준비중
-            </span>
-          </header>
-          <div
-            class="grid h-48 place-items-center rounded-[var(--radius-md)] bg-[var(--color-bg-muted)] text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
-            aria-label="월간 통계 차트(자리표시자)"
-          >
-            월별 식사 기록과 추세를 곧 여기에서 확인할 수 있어요.
           </div>
+          <button
+            type="button"
+            disabled
+            class="grid size-10 place-items-center rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-bg-muted)] text-[22px] text-[color:var(--color-text-muted)] disabled:cursor-not-allowed"
+          >
+            →
+          </button>
+        </header>
+
+        <Card variant="accent-tint" radius="md" class="border-[var(--color-accent)] p-6">
+          <div class="mb-4 flex items-center gap-3 text-[length:var(--font-size-label)] font-extrabold text-[color:var(--color-accent-hover)]">
+            <span>AI 코치</span>
+            <span>월간 인사이트</span>
+          </div>
+          <p class="text-[length:var(--font-size-label)] leading-6 text-[color:var(--color-text)]">
+            월간 통계 대시보드는 API 연동 전까지 준비 중 상태로 유지합니다.
+          </p>
         </Card>
-      </div>
+
+        <section class="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <Card
+            v-for="section in pendingSections"
+            :key="section.title"
+            variant="surface"
+            radius="md"
+            class="p-5"
+          >
+            <p class="font-extrabold text-[color:var(--color-text)]">{{ section.title }}</p>
+            <p class="mt-2 text-[length:var(--font-size-label)] leading-6 text-[color:var(--color-text-soft)]">
+              {{ section.description }}
+            </p>
+            <span class="mt-4 inline-flex rounded-full bg-[var(--color-bg-muted)] px-2.5 py-1 text-[length:var(--font-size-caption)] font-semibold text-[color:var(--color-text-muted)]">
+              Coming Soon
+            </span>
+          </Card>
+        </section>
+      </section>
     </main>
   </div>
 </template>

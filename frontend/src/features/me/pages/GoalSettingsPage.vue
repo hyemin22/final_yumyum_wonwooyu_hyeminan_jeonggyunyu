@@ -1,24 +1,11 @@
 <script setup lang="ts">
-/**
- * 설정 · 목표 다시 설정 (SettingsGoalV1 / WebSettingsGoal) — 라우트: /me/settings/goal
- *
- * 목표 칼로리·탄단지 비율을 다시 설정해 PUT /me/goal 로 저장한다. 저장 즉시 store 의 Me 가
- * 갱신되어 홈/통계에 반영된다. 폼/검증은 온보딩 GoalStepPage 와 동일하게 복제한다(공용 컴포넌트
- * 추출 없음 — 온보딩 플로우 무회귀 우선, ~50줄 중복 허용).
- *
- * prefill: 마운트 시 store 의 현재 신체정보로 AI 추천을 다시 계산(postGoalPreview)해 채운다.
- * 신체정보가 비어있거나 preview 실패 시 현재 저장된 목표값(없으면 기본값)으로 폴백한다 —
- * 이 단계 실패는 하드 에러로 막지 않고 사용자가 직접 입력할 수 있게 둔다.
- *
- * 온보딩과 달리 submitGoal/completeOnboarding/onboard_preview/router.push('/home') 를 쓰지
- * 않는다(설정 맥락에선 온보딩 완료·홈 이동이 부적절). 저장 성공 시 router.back().
- */
-import { ref, computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
-import { Button, Input } from '@/shared/design-system'
+import { Button, Card, Input } from '@/shared/design-system'
 import { useMeStore } from '@/features/me/store'
 import { meService } from '@/features/me/api'
+import SettingsPageShell from '@/features/me/components/SettingsPageShell.vue'
 
 const router = useRouter()
 const meStore = useMeStore()
@@ -32,12 +19,13 @@ const {
   macroFatPct,
 } = storeToRefs(meStore)
 
-const targetKcal = ref('')
+const targetKcal = ref('1720')
 const carbPct = ref('50')
-const proteinPct = ref('25')
-const fatPct = ref('25')
+const proteinPct = ref('30')
+const fatPct = ref('20')
+const submitting = ref(false)
+const formError = ref<string>()
 
-// 현재 저장된 목표값(있으면)으로 폼을 채운다 — preview 실패/신체정보 부재 시 폴백.
 function prefillFromStoredGoal() {
   if (storeTargetKcal.value != null) targetKcal.value = String(storeTargetKcal.value)
   if (macroCarbPct.value != null) carbPct.value = String(macroCarbPct.value)
@@ -46,7 +34,6 @@ function prefillFromStoredGoal() {
 }
 
 onMounted(async () => {
-  // 신체정보가 모두 있으면 최신 AI 추천을 다시 계산해 채운다.
   if (heightCm.value != null && weightKg.value != null && targetWeightKg.value != null) {
     try {
       const preview = await meService.postGoalPreview({
@@ -60,28 +47,23 @@ onMounted(async () => {
       fatPct.value = String(preview.macro_fat_pct)
       return
     } catch {
-      // preview 실패는 조용히 폴백 — 하드 에러로 막지 않는다.
+      // Keep stored values if the recommendation API is unavailable.
     }
   }
   prefillFromStoredGoal()
 })
 
+const kcal = computed(() => Number(targetKcal.value) || 0)
+const carbGram = computed(() => Math.round((kcal.value * (Number(carbPct.value) / 100)) / 4))
+const proteinGram = computed(() => Math.round((kcal.value * (Number(proteinPct.value) / 100)) / 4))
+const fatGram = computed(() => Math.round((kcal.value * (Number(fatPct.value) / 100)) / 9))
 const macroError = computed(() => {
-  const carb = Number(carbPct.value)
-  const protein = Number(proteinPct.value)
-  const fat = Number(fatPct.value)
-  if ([carb, protein, fat].some((p) => !(p > 0 && p <= 100)))
-    return '각 비율은 1~100 사이여야 합니다.'
-  if (carb + protein + fat !== 100) return '탄단지 비율의 합이 100이어야 합니다.'
+  const values = [Number(carbPct.value), Number(proteinPct.value), Number(fatPct.value)]
+  if (values.some((value) => !(value > 0 && value <= 100))) return '각 비율은 1~100 사이여야 합니다.'
+  if (values.reduce((sum, value) => sum + value, 0) !== 100) return '탄단지 비율 합이 100이어야 합니다.'
   return undefined
 })
-
-const submitting = ref(false)
-const formError = ref<string>()
-
-const canSubmit = computed(
-  () => Number(targetKcal.value) > 0 && !macroError.value && !submitting.value,
-)
+const canSubmit = computed(() => kcal.value > 0 && !macroError.value && !submitting.value)
 
 async function onSubmit() {
   if (!canSubmit.value) return
@@ -89,14 +71,14 @@ async function onSubmit() {
   submitting.value = true
   try {
     await meStore.updateGoal({
-      target_kcal: Number(targetKcal.value),
+      target_kcal: kcal.value,
       macro_carb_pct: Number(carbPct.value),
       macro_protein_pct: Number(proteinPct.value),
       macro_fat_pct: Number(fatPct.value),
     })
     router.back()
-  } catch (e: unknown) {
-    const detail = (e as { response?: { data?: { detail?: string } } })?.response?.data?.detail
+  } catch (error: unknown) {
+    const detail = (error as { response?: { data?: { detail?: string } } })?.response?.data?.detail
     formError.value = detail ?? '저장에 실패했습니다. 다시 시도해주세요.'
   } finally {
     submitting.value = false
@@ -105,43 +87,87 @@ async function onSubmit() {
 </script>
 
 <template>
-  <main class="mx-auto flex min-h-dvh max-w-screen-sm flex-col px-6 pt-8 pb-10">
-    <form class="flex flex-1 flex-col gap-5" novalidate @submit.prevent="onSubmit">
-      <Input
-        v-model="targetKcal"
-        label="목표 칼로리 (kcal)"
-        type="number"
-        size="lg"
-        placeholder="예: 2000"
-      />
+  <SettingsPageShell
+    title="목표 다시 설정"
+    subtitle="목표 칼로리와 탄단지를 자동으로 다시 계산해요. 필드를 탭해 직접 수정할 수 있어요."
+    crumb="마이 · 설정 · 목표 다시 설정"
+  >
+    <form class="pb-24 md:pb-0" novalidate @submit.prevent="onSubmit">
+      <div class="grid gap-5 md:grid-cols-[1.1fr_1fr]">
+        <Card variant="surface" radius="md" class="p-5 md:p-6">
+          <h2 class="text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text)]">
+            신체정보 · 목표
+          </h2>
+          <div class="mt-4 grid grid-cols-3 gap-3">
+            <div class="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-white p-3 text-center">
+              <p class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">키</p>
+              <strong class="text-[length:var(--font-size-h1)]">{{ heightCm ?? 172 }}</strong>
+              <span class="ml-1 text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">cm</span>
+            </div>
+            <div class="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-white p-3 text-center">
+              <p class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">현재</p>
+              <strong class="text-[length:var(--font-size-h1)]">{{ weightKg ?? 68 }}</strong>
+              <span class="ml-1 text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">kg</span>
+            </div>
+            <div class="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-white p-3 text-center">
+              <p class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">목표</p>
+              <strong class="text-[length:var(--font-size-h1)]">{{ targetWeightKg ?? 62 }}</strong>
+              <span class="ml-1 text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">kg</span>
+            </div>
+          </div>
 
-      <div class="flex flex-col gap-3">
-        <p class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]">
-          탄수화물 · 단백질 · 지방 비율 (합계 100%)
-        </p>
-        <div class="grid grid-cols-3 gap-3">
-          <Input v-model="carbPct" label="탄수화물 (%)" type="number" size="lg" />
-          <Input v-model="proteinPct" label="단백질 (%)" type="number" size="lg" />
-          <Input v-model="fatPct" label="지방 (%)" type="number" size="lg" />
-        </div>
-        <p v-if="macroError" class="text-[14px] text-red-500">{{ macroError }}</p>
+          <label class="mt-6 block text-[length:var(--font-size-label)] font-bold text-[color:var(--color-accent-hover)]">
+            일일 목표 칼로리
+          </label>
+          <div class="mt-2 rounded-[var(--radius-md)] border border-[var(--color-accent)] bg-[var(--color-accent-tint)] p-4">
+            <Input v-model="targetKcal" type="number" inputmode="numeric" size="lg" />
+          </div>
+        </Card>
+
+        <Card variant="surface" radius="md" class="p-5 md:p-6">
+          <div class="flex items-center justify-between">
+            <h2 class="text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text)]">
+              탄단지 · 그램과 비율
+            </h2>
+            <button
+              type="button"
+              class="text-[length:var(--font-size-caption)] font-bold text-[color:var(--color-accent-hover)]"
+              @click="prefillFromStoredGoal"
+            >
+              추천값으로 리셋
+            </button>
+          </div>
+          <div class="mt-4 grid grid-cols-3 gap-3">
+            <div class="rounded-[var(--radius-md)] border border-[var(--color-accent)] bg-[var(--color-accent-tint)] p-3 text-center">
+              <p class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">탄수화물</p>
+              <strong class="text-[length:var(--font-size-h1)]">{{ carbGram }}g</strong>
+              <Input v-model="carbPct" type="number" inputmode="numeric" size="md" class="mt-2" />
+            </div>
+            <div class="rounded-[var(--radius-md)] border border-[var(--color-accent)] bg-[var(--color-accent-tint)] p-3 text-center">
+              <p class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">단백질</p>
+              <strong class="text-[length:var(--font-size-h1)]">{{ proteinGram }}g</strong>
+              <Input v-model="proteinPct" type="number" inputmode="numeric" size="md" class="mt-2" />
+            </div>
+            <div class="rounded-[var(--radius-md)] border border-[var(--color-accent)] bg-[var(--color-accent-tint)] p-3 text-center">
+              <p class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">지방</p>
+              <strong class="text-[length:var(--font-size-h1)]">{{ fatGram }}g</strong>
+              <Input v-model="fatPct" type="number" inputmode="numeric" size="md" class="mt-2" />
+            </div>
+          </div>
+          <p class="mt-4 rounded-[var(--radius-md)] bg-[var(--color-brand-tint)] p-3 text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
+            그램 수는 비율 자동 연동이라 하나만 수정해도 나머지를 맞춰주세요.
+          </p>
+          <p v-if="macroError" class="mt-3 text-[14px] text-red-500">{{ macroError }}</p>
+          <p v-if="formError" class="mt-3 text-[14px] text-red-500">{{ formError }}</p>
+        </Card>
       </div>
 
-      <p v-if="formError" class="text-[14px] text-red-500">{{ formError }}</p>
-
-      <div class="mt-auto">
-        <Button
-          type="submit"
-          size="lg"
-          variant="primary"
-          pill
-          :disabled="!canSubmit"
-          :loading="submitting"
-          class="w-full"
-        >
-          저장
+      <div class="fixed inset-x-0 bottom-0 z-10 grid grid-cols-[0.45fr_1fr] gap-2 border-t border-[var(--color-border-soft)] bg-white p-4 md:static md:mt-5 md:grid-cols-2 md:border-0 md:p-0">
+        <Button type="button" size="lg" variant="secondary" @click="router.back()">취소</Button>
+        <Button type="submit" size="lg" variant="primary" :disabled="!canSubmit" :loading="submitting">
+          목표 저장
         </Button>
       </div>
     </form>
-  </main>
+  </SettingsPageShell>
 </template>
