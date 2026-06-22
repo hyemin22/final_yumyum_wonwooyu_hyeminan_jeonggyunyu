@@ -35,13 +35,13 @@
   - → [saved](#saved) — "저장" 탭/메뉴 → `/me/saved`
   - 내 사진 · 내 영상 · 스토리 탭 — **비활성(준비중)**, 라우트 미연결
   - (프로토타입 ROUTES `to`: `photos` · `saved` · `myVideos` · `storyLib` · `settings`)
-- **behavior**: **허브 셸 + 진입 동선만** 구현. `md:hidden`(모바일: 프로필 헤더 + 가로 탭 스트립[통계 활성·내사진/내영상/스토리 비활성·저장 링크] + 월간 통계 "준비중" placeholder `Card`)와 `hidden md:block`(웹: 좌측 사이드바[프로필 `Card` + 세로 메뉴] + 본문 준비중 placeholder)를 한 페이지에서 모두 렌더. 데이터는 `useMeStore`의 `nickname`/`avatarUrl` ref만 읽음(`storeToRefs`) — 어느 레이아웃 subtree에서도 API 호출/타이머/구독 없음. `⚙` 버튼은 `useAppHeader().teleportTarget`(셸 헤더 우측 액션 슬롯)으로 Teleport — 딥링크 초기 마운트 시 슬롯 미부착 레이스를 피해 `onMounted`+`nextTick` 후 `v-if`로 fresh-mount(`FeedSearch`와 동일 패턴), 단독 마운트 시 타깃 null → `:disabled`로 무동작.
+- **behavior**: 모바일/웹 모두 **월간 통계 대시보드 구현 완료**. `MyProfileTabs`/`MyHubSidebar` 허브 셸 위에 `GET /summaries/monthly`·`GET /stats/top-foods`·`GET /stats/meal-times`를 월 상태 기준으로 동시 호출하고, 좌우 화살표로 월 이동 시 3 API를 재호출한다. 본문은 평균 카드, 6개월 추이 **꺾은선 그래프**, Top5, 영양소 비율, 식사 시간대를 렌더하며 `recorded_days=0`·`items=[]`·`average_time=null`도 그레이스풀 처리. `⚙` 버튼은 `useAppHeader().teleportTarget`(셸 헤더 우측 액션 슬롯)으로 Teleport — 딥링크 초기 마운트 시 슬롯 미부착 레이스를 피해 `onMounted`+`nextTick` 후 `v-if`로 fresh-mount(`FeedSearch`와 동일 패턴), 단독 마운트 시 타깃 null → `:disabled`로 무동작.
 - **QA TODO**:
   - 프로필 헤더 ✅ — `nickname`(null 시 "냠냠 회원") + `UserAvatar`(avatar-url null 시 이니셜 폴백)
   - 진입 동선 ✅ — `⚙`→설정 · "저장"→`/me/saved`. 비활성 탭은 `aria-disabled`로 표기
   - `⚙` Teleport ✅ — 딥링크 초기 마운트 레이스 가드(`teleportReady`), 단독 마운트 무동작
-  - 월간 통계 ⬜ — `GET /summaries/monthly`·`/stats/top-foods`·`/stats/meal-times`(BE 존재) FE 미배선("준비중" placeholder). 구현 시 월 캘린더·6개월 추이·자주 먹은 음식·식사 시간대로 교체(`TODO(#summaries)`)
-  - **반영=실동작**(허브 셸) — `GET /me`(`ProfileController`) 수화 실재. **월간 통계 통계 API는 BE 존재하나 FE 미배선**(AI 코치는 MVP 제외).
+  - 월간 통계 ✅ — `GET /summaries/monthly`·`/stats/top-foods`·`/stats/meal-times` FE 배선 완료. 월 이동, 빈 상태, 6개월 추이, Top5, 식사 시간대 렌더 동작 확인.
+  - **반영=실동작** — `GET /me`(`ProfileController`) 수화 + 월간 통계 3 API FE 배선 완료. 단 **월간 AI 코치 인사이트 API는 BE 부재**라 placeholder 안내로 유지.
 - **구조 요약** (추출 `docs/prototype/structure/mypage.json` · 캡처 `captures/mypage-{app,web}.png`):
   - **app 아웃라인**: 상태바 → "마이 `⚙`" → 프로필(냠냠러 · 🔥 32일 연속 기록 · 프로필 편집) → 가로 탭(통계/내 사진/저장/내 영상/스토리) → "← 2026년 5월 →" 월 네비 → **월간 통계** → ✨ AI 코치 인사이트(아침 거름·지방 24%·6개월 +9%p) → 합계 카드(평균 칼로리 1,420kcal·탄수 167g·단백질 58g·지방 38g) → 6개월 추이 차트 → 가장 많이 먹은 음식 Top5 → 영양소 비율(탄47/단29/지24) → 식사 시간대(아침08:20…) → TabBar.
   - **web 아웃라인**: 크롬(`🔒 …/me`) → 공통 헤더 → 좌측 프로필 사이드바(냠냠러 · 통계/내 사진 96/저장 46/내 영상 12/스토리 24/설정) → 본문 월간 통계(AI 코치 · 탄단지 비율 · 6개월 추이 · 감량 목표 · 추천 레시피 보기 · 합계 카드 · 차트 · Top5 · 식사 시간대).
@@ -50,7 +50,7 @@
   - **가져갈 영역**: 프로필 헤더(`UserAvatar` + 닉네임) + 마이 서브 네비(통계/사진/저장/영상/스토리) + (후속) 월간 통계 대시보드(월 네비·합계·추이 차트·Top5·식사 시간대).
   - **frontend 경로**: 뷰 `features/me/pages/MyHubPage.vue` · 스토어 `features/me/store.ts`(`nickname`·`avatarUrl`) · 컴포넌트 `features/me/components/UserAvatar.vue` · `shared/design-system`(`Card`) · `shared/composables/useAppHeader`(`⚙` teleport).
   - **프로토타입 대비 델타**:
-    - **월간 통계 전체 미배선** — 프로토타입의 AI 코치·6개월 추이·자주 먹은 음식·식사 시간대·영양소 비율은 "준비중" placeholder로 대체(`GET /summaries`·`/stats/*` BE 존재, FE 차트 미구현).
+    - **월간 AI 코치 인사이트만 미연동** — 통계 본체(평균 카드·6개월 추이·Top5·영양소 비율·식사 시간대)는 구현 완료. 다만 백엔드에 월간 AI 인사이트 계약이 없어 안내 placeholder로 유지.
     - **연속 기록 배지(🔥 32일)·내 사진/영상/스토리 카운트** 미구현 — 서브 네비 탭만(카운트 없음), 사진/영상/스토리 탭 비활성.
     - 웹 전용 레이아웃은 구현됨(좌 사이드바 + 본문) — 단 본문 통계는 placeholder.
 

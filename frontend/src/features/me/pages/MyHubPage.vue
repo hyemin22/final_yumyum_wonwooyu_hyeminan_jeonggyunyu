@@ -1,68 +1,611 @@
 <script setup lang="ts">
-/**
- * 마이 허브 (MyV1 / WebV4) — 라우트: /me
- *
- * 한 페이지에서 md 분기로 모바일/웹 두 레이아웃 모두 렌더.
- * 크롬(프로필 헤더·가로 탭·⚙ teleport / 웹 사이드바)은 공유 컴포넌트
- * MyProfileTabs·MyHubSidebar 로 추출(MyVideosPage 등과 공용). 본문은 월간 통계 준비중 placeholder.
- * 진입 전 전역 가드가 GET /me로 store를 수화하므로 여기서 추가 fetch·가드 없음.
- *
- * 서브 네비: 저장 → /me/saved, 스토리 → /me/stories, ⚙ → /me/settings.
- * 어느 레이아웃 subtree에서도 API 호출/타이머/구독을 만들지 않는다(store ref 읽기만).
- */
+import { computed, onMounted, ref, watch } from 'vue'
 import { Card } from '@/shared/design-system'
 import MyProfileTabs from '@/features/me/components/MyProfileTabs.vue'
 import MyHubSidebar from '@/features/me/components/MyHubSidebar.vue'
+import { meService, type MealTimeItem, type MonthlySummaryResponse, type TopFoodItem } from '@/features/me/api'
+import { useMeStore } from '@/features/me/store'
+
+const meStore = useMeStore()
+
+const selectedMonth = ref(new Date())
+const summary = ref<MonthlySummaryResponse | null>(null)
+const topFoods = ref<TopFoodItem[]>([])
+const mealTimes = ref<MealTimeItem[]>([])
+const loading = ref(false)
+const error = ref<string | null>(null)
+const requestKey = ref(0)
+
+const sidebarStats = {
+  handle: '@nyamnyam_lover',
+  streak: 32,
+  counts: {
+    stats: undefined,
+    photos: 96,
+    saved: 46,
+    videos: 12,
+    stories: 24,
+    settings: undefined,
+  },
+  showProfileEdit: true,
+  showSettings: true,
+}
+
+const monthTitle = computed(() => {
+  const value = selectedMonth.value
+  return `${value.getFullYear()}년 ${value.getMonth() + 1}월`
+})
+
+const breadcrumb = computed(() => `마이 › ${monthTitle.value}`)
+const recordedDays = computed(() => summary.value?.recorded_days ?? 0)
+const isEmptyMonth = computed(() => recordedDays.value === 0)
+const averageNutrition = computed(() => summary.value?.average.nutrition ?? null)
+
+const averageCards = computed(() => {
+  const avg = summary.value?.average
+  return [
+    {
+      key: 'kcal',
+      label: '평균 칼로리',
+      value: avg?.kcal,
+      unit: 'kcal',
+      state: getTargetState(avg?.kcal, meStore.targetKcal),
+    },
+    {
+      key: 'carb',
+      label: '탄수화물 평균',
+      value: avg?.nutrition.carb.actual_g,
+      unit: 'g',
+      state: getTargetState(avg?.nutrition.carb.actual_pct, avg?.nutrition.carb.target_pct),
+    },
+    {
+      key: 'protein',
+      label: '단백질 평균',
+      value: avg?.nutrition.protein.actual_g,
+      unit: 'g',
+      state: getTargetState(avg?.nutrition.protein.actual_pct, avg?.nutrition.protein.target_pct),
+    },
+    {
+      key: 'fat',
+      label: '지방 평균',
+      value: avg?.nutrition.fat.actual_g,
+      unit: 'g',
+      state: getTargetState(avg?.nutrition.fat.actual_pct, avg?.nutrition.fat.target_pct),
+    },
+  ]
+})
+
+const macroStats = computed(() => {
+  if (!averageNutrition.value) return []
+
+  return [
+    {
+      key: 'carb',
+      label: '탄수',
+      color: '#67ad43',
+      pct: averageNutrition.value.carb.actual_pct ?? 0,
+      grams: averageNutrition.value.carb.actual_g,
+    },
+    {
+      key: 'protein',
+      label: '단백',
+      color: '#f28a22',
+      pct: averageNutrition.value.protein.actual_pct ?? 0,
+      grams: averageNutrition.value.protein.actual_g,
+    },
+    {
+      key: 'fat',
+      label: '지방',
+      color: '#d8a32d',
+      pct: averageNutrition.value.fat.actual_pct ?? 0,
+      grams: averageNutrition.value.fat.actual_g,
+    },
+  ]
+})
+
+const macroGradient = computed(() => {
+  if (macroStats.value.length === 0) return ''
+  const carb = macroStats.value[0]
+  const protein = macroStats.value[1]
+  const fat = macroStats.value[2]
+  if (!carb || !protein || !fat) return ''
+  const secondStop = carb.pct + protein.pct
+  return `conic-gradient(
+    ${carb.color} 0 ${carb.pct}%,
+    ${protein.color} ${carb.pct}% ${secondStop}%,
+    ${fat.color} ${secondStop}% 100%
+  )`
+})
+
+const mealTimeRows = computed(() => {
+  const rows = mealTimes.value.map((item) => {
+    const minutes = item.average_time ? timeToMinutes(item.average_time) : null
+    return {
+      ...item,
+      label: slotLabel(item.slot),
+      width: minutes === null ? 0 : timeBarWidth(minutes),
+    }
+  })
+
+  return rows.length > 0
+    ? rows
+    : [
+        { slot: 'breakfast' as const, label: '아침', average_time: null, meal_count: 0, width: 0 },
+        { slot: 'lunch' as const, label: '점심', average_time: null, meal_count: 0, width: 0 },
+        { slot: 'dinner' as const, label: '저녁', average_time: null, meal_count: 0, width: 0 },
+      ]
+})
+
+const chartSeries = computed(() => {
+  const items = summary.value?.six_month_trend ?? []
+  const width = 520
+  const height = 220
+  const paddingX = 16
+  const paddingY = 18
+  const validValues = items.flatMap((item) =>
+    [item.kcal_achievement_rate, item.balance_score].filter((value): value is number => value !== null),
+  )
+  const min = validValues.length > 0 ? Math.min(...validValues, 0) : 0
+  const max = validValues.length > 0 ? Math.max(...validValues, 100) : 100
+  const range = Math.max(max - min, 1)
+  const stepX = items.length > 1 ? (width - paddingX * 2) / (items.length - 1) : 0
+
+  const yFor = (value: number) =>
+    height - paddingY - ((value - min) / range) * (height - paddingY * 2)
+
+  const pointsFor = (key: 'kcal_achievement_rate' | 'balance_score') =>
+    items
+      .map((item, index) => {
+        const value = item[key]
+        if (value === null) return null
+        return {
+          x: paddingX + index * stepX,
+          y: yFor(value),
+          value,
+        }
+      })
+      .filter((point): point is { x: number; y: number; value: number } => point !== null)
+
+  const kcalPoints = pointsFor('kcal_achievement_rate')
+  const scorePoints = pointsFor('balance_score')
+
+  return {
+    width,
+    height,
+    items,
+    kcalPoints,
+    scorePoints,
+    kcalPolyline: kcalPoints.map((point) => `${point.x},${point.y}`).join(' '),
+    scorePolyline: scorePoints.map((point) => `${point.x},${point.y}`).join(' '),
+    hasData: kcalPoints.length > 0 || scorePoints.length > 0,
+    gridLines: [0, 0.25, 0.5, 0.75, 1].map((ratio) => paddingY + (height - paddingY * 2) * ratio),
+  }
+})
+
+async function loadDashboard() {
+  const year = selectedMonth.value.getFullYear()
+  const month = selectedMonth.value.getMonth() + 1
+  const currentKey = ++requestKey.value
+  loading.value = true
+  error.value = null
+
+  try {
+    const [summaryRes, topFoodsRes, mealTimesRes] = await Promise.all([
+      meService.getMonthlySummary({ year, month }),
+      meService.getTopFoods({ year, month }),
+      meService.getMealTimes({ year, month }),
+    ])
+
+    if (currentKey !== requestKey.value) return
+
+    summary.value = summaryRes
+    topFoods.value = topFoodsRes.items
+    mealTimes.value = mealTimesRes.items
+  } catch {
+    if (currentKey !== requestKey.value) return
+    error.value = '월간 통계를 불러오지 못했습니다.'
+    summary.value = null
+    topFoods.value = []
+    mealTimes.value = []
+  } finally {
+    if (currentKey === requestKey.value) {
+      loading.value = false
+    }
+  }
+}
+
+function moveMonth(delta: number) {
+  selectedMonth.value = new Date(
+    selectedMonth.value.getFullYear(),
+    selectedMonth.value.getMonth() + delta,
+    1,
+  )
+}
+
+function retry() {
+  void loadDashboard()
+}
+
+onMounted(async () => {
+  if (!meStore.hydrated) {
+    try {
+      await meStore.hydrate()
+    } catch {
+      // Profile shell can still render with fallback values.
+    }
+  }
+})
+
+watch(
+  () => `${selectedMonth.value.getFullYear()}-${selectedMonth.value.getMonth()}`,
+  () => {
+    void loadDashboard()
+  },
+  { immediate: true },
+)
+
+function getTargetState(actual: number | null | undefined, target: number | null | undefined) {
+  if (actual == null || target == null || target === 0) {
+    return { label: '데이터 없음', tone: 'muted' as const }
+  }
+  const ratio = actual / target
+  if (ratio < 0.9) return { label: `부족 ${Math.round((1 - ratio) * 100)}%`, tone: 'low' as const }
+  if (ratio > 1.1) return { label: `초과 +${Math.round((ratio - 1) * 100)}%`, tone: 'high' as const }
+  return { label: `적정 ${Math.round(ratio * 100)}%`, tone: 'good' as const }
+}
+
+function toneClass(tone: 'good' | 'low' | 'high' | 'muted') {
+  if (tone === 'good') return 'bg-[#e5f3c5] text-[#567b1d]'
+  if (tone === 'low') return 'bg-[#ffe1de] text-[#d94938]'
+  if (tone === 'high') return 'bg-[#ffe8d5] text-[#ef7c1d]'
+  return 'bg-[var(--color-bg-muted)] text-[color:var(--color-text-muted)]'
+}
+
+function slotLabel(slot: MealTimeItem['slot']) {
+  if (slot === 'breakfast') return '아침'
+  if (slot === 'lunch') return '점심'
+  return '저녁'
+}
+
+function timeToMinutes(value: string) {
+  const [hour = 0, minute = 0] = value.split(':').map(Number)
+  return hour * 60 + minute
+}
+
+function timeBarWidth(minutes: number) {
+  const start = 6 * 60
+  const end = 22 * 60
+  const clamped = Math.min(Math.max(minutes, start), end)
+  return 15 + ((clamped - start) / (end - start)) * 85
+}
+
+function formatNumber(value: number | null | undefined) {
+  return value == null ? '—' : value.toLocaleString('ko-KR')
+}
+
+function monthShortLabel(year: number, month: number) {
+  return `${month}월`
+}
+
+const mobileSubtitle = '32일 연속 기록'
 </script>
 
 <template>
-  <!-- ─────────────────────────── 모바일 ─────────────────────────── -->
-  <div class="md:hidden bg-[var(--color-bg)]">
-    <main class="px-5 pt-6">
-      <MyProfileTabs active="stats" />
+  <div class="bg-[var(--color-bg)]">
+    <main class="px-5 pt-6 md:px-8 md:py-8">
+      <div class="md:hidden">
+        <MyProfileTabs active="stats" :subtitle="mobileSubtitle" />
+      </div>
 
-      <!-- 본문: 월간 통계 준비중 placeholder -->
-      <!-- TODO(#summaries): GET /summaries/monthly 구현 시 월 캘린더·추세 차트로 교체 -->
-      <Card variant="surface" radius="lg" class="mt-4 flex flex-col gap-3 p-5">
-        <div class="flex items-center gap-2">
-          <p class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]">
-            월간 통계
-          </p>
-          <span class="rounded-full bg-[var(--color-bg-muted)] px-2 py-0.5 text-xs font-semibold text-[color:var(--color-text-muted)]">
-            준비중
-          </span>
-        </div>
-        <p class="text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
-          월별 식사 기록과 추세를 곧 여기에서 확인할 수 있어요.
-        </p>
-      </Card>
-    </main>
-  </div>
+      <div class="mx-auto md:grid md:max-w-screen-xl md:grid-cols-[260px_minmax(0,1fr)] md:gap-6">
+        <MyHubSidebar active="stats" :stats="sidebarStats" class="hidden md:flex" />
 
-  <!-- ─────────────────────────── 웹 ─────────────────────────── -->
-  <div class="hidden md:block bg-[var(--color-bg)]">
-    <main class="px-8 py-8">
-      <div class="mx-auto grid max-w-screen-xl grid-cols-[260px_minmax(0,1fr)] gap-6">
-        <MyHubSidebar active="stats" />
-
-        <!-- 본문: 월간 통계 준비중 placeholder -->
-        <!-- TODO(#summaries): GET /summaries/monthly 구현 시 월 캘린더·추세 차트로 교체 -->
-        <Card variant="surface" radius="lg" class="flex flex-col gap-4 p-6">
-          <header class="flex items-center gap-2">
-            <p class="text-[length:var(--font-size-h1)] font-extrabold text-[color:var(--color-text)]">
-              월간 통계
+        <section class="flex flex-col gap-4">
+          <header class="space-y-2 md:space-y-1">
+            <p class="hidden text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)] md:block">
+              {{ breadcrumb }}
             </p>
-            <span class="rounded-full bg-[var(--color-bg-muted)] px-2 py-0.5 text-xs font-semibold text-[color:var(--color-text-muted)]">
-              준비중
-            </span>
+            <div class="flex items-center gap-3">
+              <button
+                type="button"
+                aria-label="이전 달"
+                class="grid h-10 w-10 place-items-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-white text-[color:var(--color-text-soft)]"
+                @click="moveMonth(-1)"
+              >
+                ←
+              </button>
+              <div>
+                <h1 class="text-[length:var(--font-size-display)] font-extrabold text-[color:var(--color-text)] md:text-[40px]">
+                  {{ monthTitle }}
+                </h1>
+                <p class="text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
+                  월간 통계 · 6개월 추이
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="다음 달"
+                class="grid h-10 w-10 place-items-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-white text-[color:var(--color-text-soft)]"
+                @click="moveMonth(1)"
+              >
+                →
+              </button>
+            </div>
           </header>
-          <div
-            class="grid h-48 place-items-center rounded-[var(--radius-md)] bg-[var(--color-bg-muted)] text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
-            aria-label="월간 통계 차트(자리표시자)"
+
+          <Card
+            v-if="loading"
+            variant="surface"
+            radius="lg"
+            class="flex min-h-[240px] items-center justify-center p-6 text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
           >
-            월별 식사 기록과 추세를 곧 여기에서 확인할 수 있어요.
-          </div>
-        </Card>
+            월간 통계를 불러오는 중...
+          </Card>
+
+          <Card
+            v-else-if="error"
+            variant="surface"
+            radius="lg"
+            class="flex min-h-[240px] flex-col items-center justify-center gap-4 p-6 text-center"
+          >
+            <p class="text-[length:var(--font-size-body)] font-semibold text-[color:var(--color-text)]">
+              {{ error }}
+            </p>
+            <button
+              type="button"
+              class="rounded-full bg-[var(--color-brand)] px-5 py-2 text-sm font-semibold text-white"
+              @click="retry"
+            >
+              다시 시도
+            </button>
+          </Card>
+
+          <template v-else-if="summary">
+            <Card
+              variant="surface"
+              radius="lg"
+              class="border border-[#f08d2d] bg-[#fff3e7] p-5 md:p-6"
+            >
+              <div class="flex items-center gap-2 text-sm font-semibold text-[#ef7c1d]">
+                <span>AI 코치</span>
+                <span>월간 인사이트</span>
+              </div>
+              <div class="mt-4 grid gap-3 md:grid-cols-2">
+                <div class="rounded-[var(--radius-md)] bg-white p-4">
+                  <p class="text-sm font-semibold text-[#ef7c1d]">현재 상태</p>
+                  <p class="mt-2 text-sm leading-6 text-[color:var(--color-text)]">
+                    월간 AI 코치 인사이트 API가 아직 없어 통계 데이터만 먼저 연결했습니다.
+                  </p>
+                </div>
+                <div class="rounded-[var(--radius-md)] bg-white p-4">
+                  <p class="text-sm font-semibold text-[#ef7c1d]">다음 연동 포인트</p>
+                  <p class="mt-2 text-sm leading-6 text-[color:var(--color-text)]">
+                    백엔드에 월 단위 인사이트 계약이 추가되면 이 영역을 바로 실데이터로 교체할 수 있습니다.
+                  </p>
+                </div>
+              </div>
+            </Card>
+
+            <div class="grid gap-3 md:grid-cols-4">
+              <Card
+                v-for="card in averageCards"
+                :key="card.key"
+                variant="surface"
+                radius="lg"
+                class="p-5"
+              >
+                <p class="text-sm text-[color:var(--color-text-muted)]">{{ card.label }}</p>
+                <div class="mt-3 flex items-end gap-1">
+                  <span class="text-[38px] font-extrabold leading-none text-[color:var(--color-text)]">
+                    {{ formatNumber(card.value) }}
+                  </span>
+                  <span class="pb-1 text-sm text-[color:var(--color-text-soft)]">{{ card.unit }}</span>
+                </div>
+                <span
+                  class="mt-3 inline-flex rounded-full px-2.5 py-1 text-xs font-semibold"
+                  :class="toneClass(card.state.tone)"
+                >
+                  {{ card.state.label }}
+                </span>
+              </Card>
+            </div>
+
+            <div class="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_360px]">
+              <Card variant="surface" radius="lg" class="p-5 md:p-6">
+                <div class="flex items-center justify-between gap-3">
+                  <h2 class="text-[length:var(--font-size-h1)] font-extrabold text-[color:var(--color-text)]">
+                    최근 6개월 추이
+                  </h2>
+                  <div class="flex items-center gap-4 text-xs text-[color:var(--color-text-muted)]">
+                    <span class="inline-flex items-center gap-1.5">
+                      <span class="h-0.5 w-4 bg-[#ef7c1d]" />
+                      칼로리 달성률
+                    </span>
+                    <span class="inline-flex items-center gap-1.5">
+                      <span class="h-0.5 w-4 bg-[#4d8c61]" />
+                      영양 균형 점수
+                    </span>
+                  </div>
+                </div>
+
+                <div v-if="chartSeries.hasData" class="mt-4">
+                  <svg
+                    class="h-auto w-full"
+                    :viewBox="`0 0 ${chartSeries.width} ${chartSeries.height}`"
+                    role="img"
+                    aria-label="6개월 추이 꺾은선 그래프"
+                  >
+                    <line
+                      v-for="line in chartSeries.gridLines"
+                      :key="line"
+                      x1="16"
+                      :x2="chartSeries.width - 16"
+                      :y1="line"
+                      :y2="line"
+                      stroke="#ece7dc"
+                      stroke-dasharray="4 4"
+                    />
+                    <polyline
+                      v-if="chartSeries.kcalPolyline"
+                      :points="chartSeries.kcalPolyline"
+                      fill="none"
+                      stroke="#ef7c1d"
+                      stroke-width="3"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                    <polyline
+                      v-if="chartSeries.scorePolyline"
+                      :points="chartSeries.scorePolyline"
+                      fill="none"
+                      stroke="#4d8c61"
+                      stroke-width="3"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                    <g v-for="point in chartSeries.kcalPoints" :key="`k-${point.x}`">
+                      <circle :cx="point.x" :cy="point.y" r="4" fill="#ef7c1d" />
+                      <text
+                        :x="point.x"
+                        :y="point.y - 10"
+                        text-anchor="middle"
+                        font-size="12"
+                        fill="#ef7c1d"
+                        font-weight="700"
+                      >
+                        {{ point.value }}
+                      </text>
+                    </g>
+                    <g v-for="point in chartSeries.scorePoints" :key="`s-${point.x}`">
+                      <circle :cx="point.x" :cy="point.y" r="4" fill="#4d8c61" />
+                    </g>
+                    <g
+                      v-for="(item, index) in chartSeries.items"
+                      :key="`${item.year}-${item.month}`"
+                    >
+                      <text
+                        :x="16 + (chartSeries.items.length > 1 ? ((chartSeries.width - 32) / (chartSeries.items.length - 1)) * index : 0)"
+                        :y="chartSeries.height - 2"
+                        text-anchor="middle"
+                        font-size="12"
+                        fill="#8d8b83"
+                      >
+                        {{ monthShortLabel(item.year, item.month) }}
+                      </text>
+                    </g>
+                  </svg>
+                </div>
+                <p
+                  v-else
+                  class="mt-6 rounded-[var(--radius-md)] bg-[var(--color-bg-muted)] px-4 py-10 text-center text-sm text-[color:var(--color-text-muted)]"
+                >
+                  6개월 추이를 표시할 기록이 아직 없어요.
+                </p>
+              </Card>
+
+              <Card variant="surface" radius="lg" class="p-5 md:p-6">
+                <h2 class="text-[length:var(--font-size-h1)] font-extrabold text-[color:var(--color-text)]">
+                  가장 많이 먹은 음식
+                </h2>
+                <div
+                  v-if="topFoods.length === 0"
+                  class="mt-6 rounded-[var(--radius-md)] bg-[var(--color-bg-muted)] px-4 py-10 text-center text-sm text-[color:var(--color-text-muted)]"
+                >
+                  기록된 음식이 아직 없어요.
+                </div>
+                <ol v-else class="mt-4 space-y-4">
+                  <li
+                    v-for="item in topFoods"
+                    :key="item.rank"
+                    class="grid grid-cols-[24px_minmax(0,1fr)_44%_48px] items-center gap-3"
+                  >
+                    <span class="text-sm text-[color:var(--color-text-muted)]">{{ item.rank }}</span>
+                    <span class="truncate text-sm font-semibold text-[color:var(--color-text)]">
+                      {{ item.name }}
+                    </span>
+                    <span class="h-2 rounded-full bg-[#ececec]">
+                      <span
+                        class="block h-full rounded-full bg-[#67ad43]"
+                        :style="{ width: `${(item.meal_count / Math.max(topFoods[0]?.meal_count ?? 1, 1)) * 100}%` }"
+                      />
+                    </span>
+                    <span class="text-right text-sm text-[color:var(--color-text-soft)]">
+                      {{ item.meal_count }}회
+                    </span>
+                  </li>
+                </ol>
+              </Card>
+            </div>
+
+            <div class="grid gap-4 xl:grid-cols-2">
+              <Card variant="surface" radius="lg" class="p-5 md:p-6">
+                <h2 class="text-[length:var(--font-size-h1)] font-extrabold text-[color:var(--color-text)]">
+                  영양소 비율
+                </h2>
+
+                <div v-if="isEmptyMonth || !averageNutrition" class="mt-6 rounded-[var(--radius-md)] bg-[var(--color-bg-muted)] px-4 py-10 text-center text-sm text-[color:var(--color-text-muted)]">
+                  영양 비율을 계산할 기록이 아직 없어요.
+                </div>
+
+                <div v-else class="mt-6 flex flex-col gap-5 sm:flex-row sm:items-center">
+                  <div
+                    class="mx-auto grid h-32 w-32 place-items-center rounded-full"
+                    :style="{ background: macroGradient }"
+                  >
+                    <div class="grid h-20 w-20 place-items-center rounded-full bg-white text-sm font-semibold text-[color:var(--color-text-soft)]">
+                      평균
+                    </div>
+                  </div>
+
+                  <div class="flex-1 space-y-3">
+                    <div
+                      v-for="legend in macroStats"
+                      :key="legend.key"
+                      class="flex items-center justify-between gap-4"
+                    >
+                      <div class="inline-flex items-center gap-2 text-sm font-semibold text-[color:var(--color-text)]">
+                        <span class="h-3 w-3 rounded-[2px]" :style="{ backgroundColor: legend.color }" />
+                        {{ legend.label }}
+                      </div>
+                      <div class="text-sm text-[color:var(--color-text-soft)]">
+                        {{ `${legend.pct}% · ${formatNumber(legend.grams)}g` }}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </Card>
+
+              <Card variant="surface" radius="lg" class="p-5 md:p-6">
+                <h2 class="text-[length:var(--font-size-h1)] font-extrabold text-[color:var(--color-text)]">
+                  식사 시간대
+                </h2>
+                <div class="mt-6 space-y-5">
+                  <div v-for="item in mealTimeRows" :key="item.slot" class="grid grid-cols-[36px_minmax(0,1fr)_56px] items-center gap-3">
+                    <span class="text-sm text-[color:var(--color-text-muted)]">{{ item.label }}</span>
+                    <div class="h-2 rounded-full bg-[#ececec]">
+                      <span
+                        class="block h-full rounded-full bg-[#f28a22]"
+                        :style="{ width: `${item.width}%` }"
+                      />
+                    </div>
+                    <span class="text-right text-sm text-[color:var(--color-text-soft)]">
+                      {{ item.average_time ?? '—' }}
+                    </span>
+                  </div>
+                </div>
+              </Card>
+            </div>
+
+            <Card
+              v-if="isEmptyMonth"
+              variant="surface"
+              radius="lg"
+              class="p-5 text-sm text-[color:var(--color-text-muted)]"
+            >
+              아직 이 달에 기록된 식사가 없어서 평균, 상위 음식, 식사 시간대는 비어 있어요.
+            </Card>
+          </template>
+        </section>
       </div>
     </main>
   </div>

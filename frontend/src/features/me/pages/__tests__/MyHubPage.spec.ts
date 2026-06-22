@@ -1,0 +1,212 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia, setActivePinia, type Pinia } from 'pinia'
+import { createRouter, createWebHistory, type Router } from 'vue-router'
+import { http, HttpResponse } from 'msw'
+import { server } from '@/mocks/server'
+import MyHubPage from '../MyHubPage.vue'
+
+const BASE = 'http://localhost:3000'
+
+function makeRouter() {
+  const stub = { template: '<div />' }
+  return createRouter({
+    history: createWebHistory(),
+    routes: [
+      { path: '/me', component: MyHubPage },
+      { path: '/me/photos', component: stub },
+      { path: '/me/saved', component: stub },
+      { path: '/me/recipes', component: stub },
+      { path: '/me/stories', component: stub },
+      { path: '/me/settings', component: stub },
+      { path: '/me/settings/account', component: stub },
+    ],
+  })
+}
+
+async function mountPage(router: Router, pinia: Pinia) {
+  await router.push('/me')
+  const wrapper = mount(MyHubPage, {
+    global: {
+      plugins: [router, pinia],
+    },
+  })
+  await flush()
+  return wrapper
+}
+
+async function flush() {
+  for (let index = 0; index < 4; index += 1) {
+    await flushPromises()
+    await vi.runAllTimersAsync()
+  }
+}
+
+describe('MyHubPage', () => {
+  let pinia: Pinia
+
+  beforeEach(() => {
+    pinia = createPinia()
+    setActivePinia(pinia)
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-05-16T09:00:00+09:00'))
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('월간 통계 3개 API 데이터를 본문에 렌더링한다', async () => {
+    server.use(
+      http.get(`${BASE}/summaries/monthly`, () =>
+        HttpResponse.json({
+          year: 2026,
+          month: 5,
+          recorded_days: 24,
+          total: { kcal: 34080, carb_g: 4008, protein_g: 1392, fat_g: 912 },
+          average: {
+            kcal: 1420,
+            nutrition: {
+              carb: { actual_g: 167, actual_pct: 47, target_g: 215, target_pct: 50 },
+              protein: { actual_g: 58, actual_pct: 29, target_g: 129, target_pct: 30 },
+              fat: { actual_g: 38, actual_pct: 24, target_g: 38, target_pct: 20 },
+            },
+          },
+          balance_score: 81,
+          calendar: [],
+          six_month_trend: [
+            { year: 2025, month: 12, kcal_achievement_rate: 42, balance_score: 58 },
+            { year: 2026, month: 1, kcal_achievement_rate: 55, balance_score: 59 },
+            { year: 2026, month: 2, kcal_achievement_rate: 64, balance_score: 64 },
+            { year: 2026, month: 3, kcal_achievement_rate: 70, balance_score: 68 },
+            { year: 2026, month: 4, kcal_achievement_rate: 75, balance_score: 72 },
+            { year: 2026, month: 5, kcal_achievement_rate: 90, balance_score: 81 },
+          ],
+        })
+      ),
+      http.get(`${BASE}/stats/top-foods`, () =>
+        HttpResponse.json({
+          items: [
+            { rank: 1, food_id: 1, name: '닭가슴살', meal_count: 14 },
+            { rank: 2, food_id: 2, name: '현미밥', meal_count: 12 },
+          ],
+        })
+      ),
+      http.get(`${BASE}/stats/meal-times`, () =>
+        HttpResponse.json({
+          items: [
+            { slot: 'breakfast', average_time: '08:20', meal_count: 12 },
+            { slot: 'lunch', average_time: '12:45', meal_count: 20 },
+            { slot: 'dinner', average_time: '19:30', meal_count: 18 },
+          ],
+        })
+      ),
+    )
+
+    const wrapper = await mountPage(makeRouter(), pinia)
+    await wrapper.find('button[aria-label="이전 달"]').trigger('click')
+    await flush()
+
+    expect(wrapper.text()).toContain('2026년 4월')
+    expect(wrapper.text()).toContain('1,420')
+    expect(wrapper.text()).toContain('닭가슴살')
+    expect(wrapper.text()).toContain('08:20')
+    expect(wrapper.text()).toContain('탄수')
+    expect(wrapper.find('svg[aria-label="6개월 추이 꺾은선 그래프"]').exists()).toBe(true)
+  })
+
+  it('좌우 화살표 클릭 시 월이 변경되고 3개 API를 다시 호출한다', async () => {
+    const requested: string[] = []
+
+    server.use(
+      http.get(`${BASE}/summaries/monthly`, ({ request }) => {
+        const url = new URL(request.url)
+        requested.push(`summary:${url.searchParams.get('year')}-${url.searchParams.get('month')}`)
+        return HttpResponse.json({
+          year: Number(url.searchParams.get('year')),
+          month: Number(url.searchParams.get('month')),
+          recorded_days: 1,
+          total: { kcal: 1500, carb_g: 180, protein_g: 60, fat_g: 35 },
+          average: {
+            kcal: 1500,
+            nutrition: {
+              carb: { actual_g: 180, actual_pct: 48, target_g: 215, target_pct: 50 },
+              protein: { actual_g: 60, actual_pct: 28, target_g: 129, target_pct: 30 },
+              fat: { actual_g: 35, actual_pct: 24, target_g: 38, target_pct: 20 },
+            },
+          },
+          balance_score: 72,
+          calendar: [],
+          six_month_trend: [],
+        })
+      }),
+      http.get(`${BASE}/stats/top-foods`, ({ request }) => {
+        const url = new URL(request.url)
+        requested.push(`foods:${url.searchParams.get('year')}-${url.searchParams.get('month')}`)
+        return HttpResponse.json({ items: [] })
+      }),
+      http.get(`${BASE}/stats/meal-times`, ({ request }) => {
+        const url = new URL(request.url)
+        requested.push(`times:${url.searchParams.get('year')}-${url.searchParams.get('month')}`)
+        return HttpResponse.json({ items: [] })
+      }),
+    )
+
+    const wrapper = await mountPage(makeRouter(), pinia)
+    requested.length = 0
+
+    await wrapper.find('button[aria-label="이전 달"]').trigger('click')
+    await flush()
+
+    expect(wrapper.text()).toContain('2026년 4월')
+    expect(requested).toEqual(['summary:2026-4', 'foods:2026-4', 'times:2026-4'])
+  })
+
+  it('기록이 없는 달은 빈 상태를 그레이스풀하게 보여준다', async () => {
+    server.use(
+      http.get(`${BASE}/summaries/monthly`, () =>
+        HttpResponse.json({
+          year: 2026,
+          month: 6,
+          recorded_days: 0,
+          total: { kcal: null, carb_g: null, protein_g: null, fat_g: null },
+          average: {
+            kcal: null,
+            nutrition: {
+              carb: { actual_g: null, actual_pct: null, target_g: 215, target_pct: 50 },
+              protein: { actual_g: null, actual_pct: null, target_g: 129, target_pct: 30 },
+              fat: { actual_g: null, actual_pct: null, target_g: 38, target_pct: 20 },
+            },
+          },
+          balance_score: null,
+          calendar: [],
+          six_month_trend: [
+            { year: 2026, month: 1, kcal_achievement_rate: 62, balance_score: 58 },
+            { year: 2026, month: 2, kcal_achievement_rate: 71, balance_score: 63 },
+            { year: 2026, month: 3, kcal_achievement_rate: 74, balance_score: 66 },
+            { year: 2026, month: 4, kcal_achievement_rate: 78, balance_score: 70 },
+            { year: 2026, month: 5, kcal_achievement_rate: 81, balance_score: 73 },
+            { year: 2026, month: 6, kcal_achievement_rate: null, balance_score: null },
+          ],
+        }),
+      ),
+      http.get(`${BASE}/stats/top-foods`, () => HttpResponse.json({ items: [] })),
+      http.get(`${BASE}/stats/meal-times`, () =>
+        HttpResponse.json({
+          items: [
+            { slot: 'breakfast', average_time: null, meal_count: 0 },
+            { slot: 'lunch', average_time: null, meal_count: 0 },
+            { slot: 'dinner', average_time: null, meal_count: 0 },
+          ],
+        }),
+      ),
+    )
+
+    vi.setSystemTime(new Date('2026-06-16T09:00:00+09:00'))
+    const wrapper = await mountPage(makeRouter(), pinia)
+
+    expect(wrapper.text()).toContain('아직 이 달에 기록된 식사가 없어서')
+    expect(wrapper.text()).toContain('기록된 음식이 아직 없어요.')
+    expect(wrapper.text()).toContain('영양 비율을 계산할 기록이 아직 없어요.')
+  })
+})

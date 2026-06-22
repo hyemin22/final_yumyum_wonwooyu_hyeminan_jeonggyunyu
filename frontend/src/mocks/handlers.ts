@@ -33,6 +33,9 @@ import {
   replaceDraftIngredients,
   replaceDraftSteps,
   publishDraft,
+  getMonthlySummaryMock,
+  getTopFoodsMock,
+  getMealTimesMock,
 } from './db'
 import type { DbUser } from './db'
 
@@ -391,6 +394,36 @@ export const handlers = [
     const items = available.slice(cursor, cursor + 4)
     const nextCursor = cursor + items.length < available.length ? String(cursor + items.length) : null
     return HttpResponse.json({ items, next_cursor: nextCursor })
+  }),
+
+  http.get(`${BASE}/summaries/monthly`, ({ request }) => {
+    const url = new URL(request.url)
+    const year = Number(url.searchParams.get('year'))
+    const month = Number(url.searchParams.get('month'))
+    if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {
+      return problemDetail('INVALID_INPUT', 'year와 month 쿼리가 필요합니다.', 400)
+    }
+    return HttpResponse.json(getMonthlySummaryMock(year, month))
+  }),
+
+  http.get(`${BASE}/stats/top-foods`, ({ request }) => {
+    const url = new URL(request.url)
+    const year = Number(url.searchParams.get('year'))
+    const month = Number(url.searchParams.get('month'))
+    if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {
+      return problemDetail('INVALID_INPUT', 'year와 month 쿼리가 필요합니다.', 400)
+    }
+    return HttpResponse.json(getTopFoodsMock(year, month))
+  }),
+
+  http.get(`${BASE}/stats/meal-times`, ({ request }) => {
+    const url = new URL(request.url)
+    const year = Number(url.searchParams.get('year'))
+    const month = Number(url.searchParams.get('month'))
+    if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {
+      return problemDetail('INVALID_INPUT', 'year와 month 쿼리가 필요합니다.', 400)
+    }
+    return HttpResponse.json(getMealTimesMock(year, month))
   }),
 
   // 내 영상 목록 (GET /me/recipes?cursor=&limit=) — BE 미구현, API.md §8 스펙 기준 모킹.

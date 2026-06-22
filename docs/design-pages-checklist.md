@@ -48,7 +48,7 @@
 
 ## 마이 (10 / 24)
 
-- [x] [월간 통계](design-pages-spec/my.md#mypage) — `me/pages/MyHubPage.vue` · `/me` · 배선 부분 ✅ (마이 허브 셸·진입 동선 / 월간통계 본구현은 `/summaries` 미구현으로 준비중)
+- [x] [월간 통계](design-pages-spec/my.md#mypage) — `me/pages/MyHubPage.vue` · `/me` · 배선 및 월간 통계 본구현 ✅ (`/summaries/monthly`·`/stats/top-foods`·`/stats/meal-times` 연동, 월 이동·빈 상태·vitest 완료 / 월간 AI 인사이트 API는 BE 부재)
 - [x] [└ 설정](design-pages-spec/my.md#settings) — `me/pages/SettingsHubPage.vue` · `/me/settings` · 배선 ✅
 - [x] [└└ 설정 · 프로필 편집](design-pages-spec/my.md#setAccount) — `me/pages/AccountSettingsPage.vue` · `/me/settings/account` · 배선 ✅
 - [x] [└└ 설정 · 비밀번호 변경](design-pages-spec/my.md#setPassword) — `me/pages/PasswordSettingsPage.vue` · `/me/settings/password` · 배선 ✅ (MSW 모킹 · 실 BE `/auth/password/change`는 후속 #15, 422+code 계약)
