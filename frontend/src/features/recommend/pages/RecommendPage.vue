@@ -7,6 +7,7 @@ import RecipeFilterBar, {
   type RecipeFilterState,
 } from '@/features/recipe/components/RecipeFilterBar.vue'
 import RecommendationCard from '../components/RecommendationCard.vue'
+import NutritionBalanceCard from '../components/NutritionBalanceCard.vue'
 import { recommendationService, type RecommendationInsight } from '../api'
 import { useRecipeList } from '@/features/recipe/composables/useRecipeList'
 
@@ -35,15 +36,17 @@ const {
     cursor,
     max_minutes: filters.value.maxMinutes ?? undefined,
     difficulty: filters.value.difficulties[0],
+    sort: filters.value.sort,
   }),
 )
 
 const keywordTags = computed(() => insight.value?.keywords ?? [])
+const balance = computed(() => insight.value?.balance ?? [])
 
 const filteredRecommendations = computed(() => recommendations.value)
 
 watch(
-  () => [filters.value.maxMinutes, filters.value.difficulties.join(',')],
+  () => [filters.value.maxMinutes, filters.value.difficulties.join(','), filters.value.sort],
   () => void reload(),
 )
 
@@ -145,10 +148,7 @@ onMounted(() => {
             >
               오늘 추천 키워드
             </p>
-            <div
-              v-if="keywordTags.length"
-              class="mt-1 flex flex-wrap gap-1 md:mt-1.5 md:gap-1.5"
-            >
+            <div v-if="keywordTags.length" class="mt-1 flex flex-wrap gap-1 md:mt-1.5 md:gap-1.5">
               <span
                 v-for="tag in keywordTags"
                 :key="tag"
@@ -159,15 +159,16 @@ onMounted(() => {
             </div>
           </section>
 
+          <NutritionBalanceCard v-if="balance.length" :items="balance" class="hidden md:block" />
+
           <RecipeFilterBar
             v-if="!isDesktop"
             v-model="filters"
             variant="dropdown"
             :tag-options="[]"
             single-difficulty
-            :show-sort="false"
+            show-sort
           />
-
         </aside>
 
         <section class="mt-[18px] min-w-0 md:mt-0">
@@ -187,7 +188,7 @@ onMounted(() => {
               variant="dropdown"
               :tag-options="[]"
               single-difficulty
-              :show-sort="false"
+              show-sort
             />
           </div>
 

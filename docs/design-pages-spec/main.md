@@ -3,7 +3,6 @@
 기반 프로토타입: `docs/prototype/f5-standalone.html` (런타임 SPA)
 
 > **작성 상태.** Main 그룹 10화면 전부 작성 완료(Step 4 그룹 루프 2/6 — `home` · `fabPicker` · `feed` · `feedSearch` · `searchResults` · `recommend` · `detail` · `detailChapter` · `detailNutrition` · `chatbot`). 각 블록 = 9불릿 스키마 + 구조 요약 · 구현 매핑 2항목. 반영 모드(실동작/모킹)는 §2 FE/BE 컬럼 + 실 BE 컨트롤러 확인 기준. 진행 추적은 `_structure-rebuild-plan.md` §6.2.
->>>>>>> develop
 
 ## 프로토타입 진입 방법
 
@@ -197,36 +196,31 @@
 
 - **prototype.id**: `recommend`
 - **prototype label**: 요리 추천
-<<<<<<< HEAD
-- **app component**: `RecommendV1`
-- **web component**: `WebV6`
-- **vue file**: `frontend/src/features/recommend/pages/RecommendPage.vue` ✅
-- **route**: `/recommend`
-- **behavior**: 최근 식단 기반 AI 영양 분석·추천 키워드·주간 영양 밸런스와 추천 영상 목록. 모바일은 2열 6개, 웹은 3열 9개 단위 페이지네이션. 조리시간(15/30/60분 이하 단일)·난이도(복수) 필터와 최신순/저장 많은 순/조리시간 짧은 순 정렬. 카드 탭 시 실제 `/recipes/:id` 상세로 이동한다.
-- **QA TODO**: ✅ 로딩·빈 목록·오류 및 재시도 / ✅ 정렬·조리시간·복수 난이도 필터 / ✅ 모바일 6개 페이지 이동 / ✅ 실제 레시피 상세 이동 / ⚠ `/recommendations`·`/recommendations/keywords` 백엔드 미구현 동안 개발 환경에서 `GET /recipes` 대체
-=======
 - **app component**: `RecommendV1` (ROUTES `app`)
 - **web component**: `WebV6` (ROUTES `web`)
-- **vue file**: _미구현(planned)_ — 라우트/컴포넌트 없음
-- **route**: _미구현_ — TabBar `/recommend` 링크는 있으나 라우트 미정의(**dead-link**)
+- **vue file**: `frontend/src/features/recommend/pages/RecommendPage.vue` ✅ · `components/RecommendationCard.vue` · `components/NutritionBalanceCard.vue`
+- **route**: `/recommend` (`name: recommend`, `meta.chrome` · `tab: 'recommend'`). TabBar [추천] 진입 정상 — dead-link 해소.
 - **transitions**:
-  - → [detail](#detail) — (계획) 추천 카드 탭 → `/recipes/:id`
+  - → [detail](#detail) — 추천 카드 탭 → `/recipes/:id` (`recipe-detail`)
   - (프로토타입 ROUTES `to`: `detail`)
-- **behavior**: **미구현.** 프로토타입 — 최근 7일 식단/저장 영상 분석 기반 추천: 부족 영양소 진단("단백질 18% 부족") + 추천 키워드(`#고단백 #연어 #두부요리 …`) + 이번 주 영양 밸런스(단백질 62%·식이섬유 78%·오메가-3 40%·비타민D 110%) + 추천 영상 그리드(페이지네이션) + 레시피 페이지와 동일한 태그·난이도·조리시간 필터·정렬. 현 상태 — **BE `/recommendations` 부재**(§5 백엔드 연결 범위 외) + FE 라우트/컴포넌트 미구현 → TabBar [추천] 진입 시 dead-link.
+- **behavior**: AI 영양 분석 배너(✨ AI · 진단 문구 · 추천 키워드 칩) + "이번 주 영양 밸런스"(웹 전용 · progress bar) + 추천 영상 그리드(앱 2열 · 웹 3열). 조리시간(15/30/60분 이하 단일)·난이도(복수, `single-difficulty`) 필터 + 최신순/저장 많은 순/조리시간 짧은 순 정렬(`RecipeFilterBar` 재사용, `show-sort`). 필터·정렬 변경 시 첫 페이지 재요청(`reload`), 추가 로드는 `더 보기`(cursor `loadMore`). 카드 탭 → 실제 `/recipes/:id` 상세. 데이터는 `recommendationService`(`GET /recommendations` · `/recommendations/keywords`).
 - **QA TODO**:
-  - (페이지 구현 PR 에서 작성)
-  - **반영=모킹/미구현** — FE☐ · BE☐. 추천 알고리즘 엔드포인트 부재로 빌드 시 모킹 전제.
+  - 로딩·빈 목록·오류 및 재시도 ✅ — "맞춤 추천을 준비하는 중…" / "추천을 불러오지 못했습니다."(다시 시도) / "조건에 맞는 추천이 없어요."(초기화)
+  - 인사이트 부분 실패 ✅ — 추천 목록 유지, "AI 분석을 불러오지 못했어요."(분석 다시 시도)
+  - 정렬·조리시간·단일 난이도 필터 ✅ · 더 보기 cursor 페이지네이션 ✅ · 실제 레시피 상세 이동 ✅
+  - **반영=실동작 + FE 선반영** — FE◐ · BE✅(부분). 추천 목록·키워드·인사이트는 실 BE(`RecommendationController`·`RecommendationKeywordService`·GMS AI) 실재. 단 `/recommendations`는 `sort` 미수용(딥딧/인기순 고정), `/recommendations/keywords`는 `balance` 미반환 → **정렬·영양 밸런스는 FE 선반영 + MSW 반영, 백엔드 sort·balance는 후속 이슈.** 실 응답에 balance 없으면 카드 graceful 숨김(`v-if`). `canUseDevelopmentFallback`(DEV 404→`GET /recipes`)은 안전망.
 - **구조 요약** (추출 `docs/prototype/structure/recommend.json` · 캡처 `captures/recommend-{app,web}.png`):
-  - **app 아웃라인**: 상태바 → "요리 추천 · 최근 식단 분석 기반" `🔍` → "✨ AI 지난 7일 분석" — **단백질이 부족**해요, 오늘 저녁엔 **고단백 한식** 추천 → 추천 키워드(`#고단백 #연어 #두부요리 #15분 요리 #한식 #저칼로리`) → `필터` · `정렬 최신순 ▾` · "추천 영상 1 / 4 페이지" → 영상 그리드(닭가슴살 데리야끼 480kcal / 두부 스테이크 290kcal / 연어 포케볼 610kcal / 계란말이 도시락 / 15분 비빔밥 / 단호박 수프) → `← 이전` `다음 →` → TabBar.
-  - **web 아웃라인**: 크롬(`🔒 …/recommend`) → 공통 헤더 → "요리 추천 · 최근 7일 식단 + 저장 영상 분석 기반" → "✨ AI 영양분석" — **단백질이 18% 부족**·**오메가-3 섭취도 적**네요 + 추천 키워드 → "이번 주 영양 밸런스"(단백질 62%·식이섬유 78%·오메가-3 40%·비타민D 110%) → "당신을 위한 추천 총 28개" → `필터 ▾` `정렬` + 영상 그리드(9+) → 페이지네이션 `← 1 2 3 4 … →`.
-  - **인터랙티브(tap)**: app — `🔍` / 필터 / 정렬 / 추천 영상 6 / 이전·다음 / TabBar. web — 헤더 / 필터·정렬 / 영상 9 / 페이지.
+  - **app 아웃라인**: 상태바 → "요리 추천 · 최근 식단 분석 기반" `🔍` → "✨ AI 지난 7일 분석" — **단백질이 부족**해요, 오늘 저녁엔 **고단백 한식** 추천 → 추천 키워드(`#고단백 #연어 #두부요리 #15분 요리 #한식 #저칼로리`) → `필터` · `정렬 최신순 ▾` → 영상 그리드(2열) → `더 보기` → TabBar.
+  - **web 아웃라인**: 크롬(`🔒 …/recommend`) → 공통 헤더 → "요리 추천 · 최근 7일 식단 + 저장 영상 분석 기반" → "✨ 내 영양소 기준" 탭 → 좌 aside(✨ AI 영양분석 진단·키워드 + "이번 주 영양 밸런스" 단백질 62%·식이섬유 78%·오메가-3 40%·비타민D 110%) + 우 "당신을 위한 추천 총 N개" · `필터 ▾` `정렬` + 영상 그리드(3열) → `더 보기`.
+  - **인터랙티브(tap)**: app — `🔍` / 필터 / 정렬 / 추천 카드 / 더 보기 / TabBar. web — 헤더 / 필터·정렬 / 추천 카드 / 더 보기.
 - **구현 매핑**:
-  - **가져갈 영역**: 영양 진단 배너 + 추천 키워드 칩 + 이번 주 영양 밸런스 + 추천 영상 그리드 + 필터/정렬(feed FilterBar 재사용) + 페이지네이션.
-  - **frontend 경로**: 빌드 시 신설(예: `features/recommend/...`) · FilterBar 는 `features/recipe/components/RecipeFilterBar.vue` 재사용 · 영양 진단은 `/summaries` 또는 신규 `/recommendations` 의존.
+  - **가져갈 영역**: 영양 진단 배너 + 추천 키워드 칩 + 이번 주 영양 밸런스(웹) + 추천 영상 그리드 + 필터/정렬(`RecipeFilterBar` 재사용) + cursor 더 보기.
+  - **frontend 경로**: 뷰 `features/recommend/pages/RecommendPage.vue` · API `features/recommend/api.ts`(`recommendationService.getRecommendations`·`getInsight`) · 컴포넌트 `RecommendationCard.vue`·`NutritionBalanceCard.vue` · 필터 `features/recipe/components/RecipeFilterBar.vue`(`show-sort`) · 리스트 `useRecipeList`/`useCursorList`.
   - **프로토타입 대비 델타**:
-    - **전체 미구현** — 라우트·컴포넌트·BE 부재.
-    - TabBar `/recommend` dead-link 정리 또는 라우트 신설 필요(후속 작업).
->>>>>>> develop
+    - **번호식 페이지네이션 → `더 보기`(cursor)** — 프로토타입 "← 이전/다음 →"·"1 2 3 4"는 cursor BE와 불일치, load-more 채택.
+    - **"이번 주 영양 밸런스" 웹 전용** — 모바일(앱 프레임)은 프로토타입대로 미표시(`hidden md:block`).
+    - **BE sort·balance 미지원** — 실 `/recommendations`는 `sort` 미수용, `/recommendations/keywords`는 `balance` 미반환. 정렬·영양 밸런스는 FE/MSW 선반영, **백엔드 후속**. (추천 목록·키워드·인사이트 자체는 실 BE 동작.)
+    - 웹 split 미구현 공통 델타(좌 aside + 우 그리드의 단일 반응형 레이아웃으로 근사).
 
 ---
 
