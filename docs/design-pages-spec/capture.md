@@ -3,7 +3,6 @@
 기반 프로토타입: `docs/prototype/f5-standalone.html` (런타임 SPA)
 
 > **작성 상태.** 기록 플로우 6화면 전부 작성 완료(Step 4 그룹 루프 3/6 — `capture1` · `capture2` · `capture3` · `photoAnalysis` · `photoAnalysisEdit` · `foodAdd`). 각 블록 = 9불릿 스키마 + 구조 요약 · 구현 매핑 2항목. 반영 모드(실동작/모킹)는 §2 FE/BE 컬럼 + 실 BE 컨트롤러 확인 기준. 진행 추적은 `_structure-rebuild-plan.md` §6.2.
->>>>>>> develop
 
 ## 프로토타입 진입 방법
 
