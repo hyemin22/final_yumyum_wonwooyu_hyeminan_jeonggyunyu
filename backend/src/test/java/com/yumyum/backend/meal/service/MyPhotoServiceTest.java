@@ -47,7 +47,7 @@ class MyPhotoServiceTest {
         verify(mealEntryMapper).findPhotosByUser(captor.capture());
 
         assertThat(captor.getValue().getUserId()).isEqualTo(3L);
-        assertThat(captor.getValue().getLimit()).isEqualTo(25);
+        assertThat(captor.getValue().getLimit()).isEqualTo(21);
         assertThat(captor.getValue().getCursor()).isNull();
         assertThat(result.getItems()).isEmpty();
         assertThat(result.getNextCursor()).isNull();
@@ -97,12 +97,12 @@ class MyPhotoServiceTest {
         assertThat(captor.getValue().getEatenAt()).isEqualTo(second.getEatenAt());
     }
 
-    // 페이지 크기는 1 이상 60 이하만 허용한다.
+    // 페이지 크기는 1 이상 100 이하만 허용한다.
     @Test
     @DisplayName("내 사진 목록 limit 초과 → INVALID_INPUT")
     void getMyPhotos_invalidLimit() {
         assertInvalidInput(() ->
-                myPhotoService.getMyPhotos(3L, null, 61));
+                myPhotoService.getMyPhotos(3L, null, 101));
         verifyNoInteractions(mealEntryMapper);
     }
 

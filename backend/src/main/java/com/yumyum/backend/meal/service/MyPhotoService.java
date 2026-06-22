@@ -22,8 +22,8 @@ import java.util.List;
 @Transactional(readOnly = true)
 public class MyPhotoService {
 
-    private static final int DEFAULT_LIMIT = 24;
-    private static final int MAX_LIMIT = 60;
+    private static final int DEFAULT_LIMIT = 20;
+    private static final int MAX_LIMIT = 100;
 
     private final MealEntryMapper mealEntryMapper;
     private final PhotoStorage photoStorage;

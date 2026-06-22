@@ -24,8 +24,8 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class MyRecipeListService {
 
-    private static final int DEFAULT_LIMIT = 24;
-    private static final int MAX_LIMIT = 60;
+    private static final int DEFAULT_LIMIT = 20;
+    private static final int MAX_LIMIT = 100;
 
     private final RecipeMapper recipeMapper;
     private final MyRecipeCursorCodec myRecipeCursorCodec;

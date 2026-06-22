@@ -45,7 +45,7 @@ class MyRecipeListServiceTest {
         verify(recipeMapper).findRecipesByUploader(captor.capture());
 
         assertThat(captor.getValue().getUserId()).isEqualTo(3L);
-        assertThat(captor.getValue().getLimit()).isEqualTo(25);
+        assertThat(captor.getValue().getLimit()).isEqualTo(21);
         assertThat(captor.getValue().getCursor()).isNull();
         assertThat(result.getItems()).isEmpty();
         assertThat(result.getNextCursor()).isNull();
@@ -95,12 +95,12 @@ class MyRecipeListServiceTest {
         assertThat(captor.getValue().getRecipeId()).isEqualTo(4L);
     }
 
-    // 페이지 크기는 1 이상 60 이하만 허용한다.
+    // 페이지 크기는 1 이상 100 이하만 허용한다.
     @Test
     @DisplayName("내 영상 목록 limit 초과 → INVALID_INPUT")
     void getMyRecipes_invalidLimit() {
         assertInvalidInput(() ->
-                myRecipeListService.getMyRecipes(3L, null, 61));
+                myRecipeListService.getMyRecipes(3L, null, 101));
         verifyNoInteractions(recipeMapper);
     }
 
