@@ -4,11 +4,19 @@ import {
   type RecipeDifficulty,
   type RecipeListItem,
   type RecipeListResponse,
+  type RecipeSort,
 } from '@/features/recipe/api'
+
+export interface NutritionBalanceItem {
+  label: string
+  percent: number
+  status: string
+}
 
 export interface RecommendationInsight {
   keywords: string[]
   insight: string
+  balance: NutritionBalanceItem[]
   generated_at: string
 }
 
@@ -21,11 +29,20 @@ export interface RecommendationParams {
   cursor?: string
   max_minutes?: number
   difficulty?: RecipeDifficulty
+  sort?: RecipeSort
 }
 
+// 추천 알고리즘 BE(/recommendations·/recommendations/keywords)가 부재하는 동안 쓰는 모킹.
+// 수치·카피는 프로토타입(captures/recommend-web.png) 기준.
 const fallbackInsight: RecommendationInsight = {
-  keywords: [],
-  insight: '최근 식단을 분석하고 있어요.',
+  keywords: ['고단백', '연어', '두부요리', '15분 요리', '한식', '저칼로리'],
+  insight: '지난 7일을 보니, 단백질이 18% 부족하고 오메가-3 섭취도 적네요.',
+  balance: [
+    { label: '단백질', percent: 62, status: '부족' },
+    { label: '식이섬유', percent: 78, status: '보통' },
+    { label: '오메가-3', percent: 40, status: '부족' },
+    { label: '비타민D', percent: 110, status: '충분' },
+  ],
   generated_at: '',
 }
 
@@ -37,7 +54,11 @@ async function getFallbackRecommendations(
   params: RecommendationParams,
 ): Promise<RecipeListResponse> {
   // 추천 API가 준비되기 전에는 실제 공개 레시피를 사용해 상세 이동까지 유효하게 유지한다.
-  const response = await recipeService.getRecipes({ cursor: params.cursor, limit: 20 })
+  const response = await recipeService.getRecipes({
+    cursor: params.cursor,
+    sort: params.sort,
+    limit: 20,
+  })
   const available = response.items.filter((recipe) => {
     const matchesMinutes =
       params.max_minutes === undefined ||
@@ -60,6 +81,7 @@ export const recommendationService = {
           cursor: params.cursor,
           max_minutes: params.max_minutes,
           difficulty: params.difficulty,
+          sort: params.sort,
         },
       })
       return response.data
