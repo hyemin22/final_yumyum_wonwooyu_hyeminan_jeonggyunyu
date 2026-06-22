@@ -1,5 +1,6 @@
 package com.yumyum.backend.config;
 
+import org.springframework.util.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -21,8 +22,15 @@ public class S3Config {
     @Value("${aws.s3.secret-key}")
     private String secretKey;
 
+    private void validateS3Credentials() {
+        if (!StringUtils.hasText(accessKey) || !StringUtils.hasText(secretKey)) {
+            throw new IllegalStateException("AWS S3 credentials are not configured. Check AWS_S3_ACCESS_KEY and AWS_S3_SECRET_KEY.");
+        }
+    }
+
     @Bean
     public S3Client s3Client() {
+        validateS3Credentials();
         return S3Client.builder()
                 .region(Region.of(region))
                 .credentialsProvider(StaticCredentialsProvider.create(
@@ -32,6 +40,7 @@ public class S3Config {
 
     @Bean
     public S3Presigner s3Presigner() {
+        validateS3Credentials();
         return S3Presigner.builder()
                 .region(Region.of(region))
                 .credentialsProvider(StaticCredentialsProvider.create(

@@ -351,6 +351,225 @@ export function addChatTurn(sessionId: number, content: string): DbChatMessage |
   return assistantMsg
 }
 
+// ── 영상 가져오기(import) 드래프트 (ASYNC 흐름 — POST import → status 폴링 → review → publish) ──
+// 영상 import BE(MyRecipeController·publish)는 실재하나, 추출 파이프라인이 dev에선 미동작 →
+// 진행/완료/실패와 편집·게시까지 결정적으로 모킹한다(API.md §8).
+export interface DbDraftIngredient {
+  name: string
+  amount: number | null
+  unit: string | null
+}
+
+export interface DbRecipeDraft {
+  id: number
+  title: string
+  source: string
+  source_url: string
+  thumbnail_url: string | null
+  duration_sec: number | null
+  cook_minutes: number | null
+  difficulty: string | null
+  save_count: number
+  status: string // processing / review / live / failed
+  stage: string | null // transcript / ai / null
+  /** review 도달까지 남은 폴링 횟수 */
+  pollsLeft: number
+  /** 자막 없음/요리 영상 아님 시뮬 — url 에 fail/nocaption 포함 시 */
+  failing: boolean
+  kcal: number | null
+  carb_g: number | null
+  protein_g: number | null
+  fat_g: number | null
+  tags: string[]
+  ingredients: DbDraftIngredient[]
+  steps: string[]
+  created_at: string
+}
+
+let draftSeq = 9000
+let drafts: Record<number, DbRecipeDraft> = {}
+
+/** 추출 성공 시 채워지는 더미 결과(캡처 정합: 닭가슴살 데리야끼 덮밥). */
+function populateExtracted(d: DbRecipeDraft): void {
+  d.title = '닭가슴살 데리야끼 덮밥'
+  d.duration_sec = 272
+  d.cook_minutes = 15
+  d.difficulty = 'easy'
+  d.kcal = 480
+  d.carb_g = 52
+  d.protein_g = 32
+  d.fat_g = 14
+  d.tags = ['한식', '고단백', '15분요리']
+  d.ingredients = [
+    { name: '닭가슴살', amount: 150, unit: 'g' },
+    { name: '양파', amount: 0.5, unit: '개' },
+    { name: '데리야끼 소스', amount: 3, unit: '큰술' },
+    { name: '밥', amount: 1, unit: '공기' },
+    { name: '쪽파', amount: null, unit: '약간' },
+    { name: '통깨', amount: null, unit: '약간' },
+  ]
+  d.steps = [
+    '닭가슴살을 한입 크기로 자른다',
+    '팬에 기름을 두르고 노릇하게 굽는다',
+    '데리야끼 소스를 넣고 졸인다',
+    '밥 위에 올리고 쪽파, 통깨로 마무리',
+  ]
+}
+
+export function createImportDraft(sourceUrl: string): DbRecipeDraft {
+  const id = ++draftSeq
+  const draft: DbRecipeDraft = {
+    id,
+    title: '가져오는 중인 영상',
+    source: 'youtube',
+    source_url: sourceUrl,
+    thumbnail_url: null,
+    duration_sec: null,
+    cook_minutes: null,
+    difficulty: null,
+    save_count: 0,
+    status: 'processing',
+    stage: 'transcript',
+    pollsLeft: 2,
+    failing: /fail|nocaption/i.test(sourceUrl),
+    kcal: null,
+    carb_g: null,
+    protein_g: null,
+    fat_g: null,
+    tags: [],
+    ingredients: [],
+    steps: [],
+    created_at: '2026-06-22T09:41:00',
+  }
+  drafts[id] = draft
+  return draft
+}
+
+/** 폴링마다 진행 — transcript → ai → review(추출 채움). failing 이면 failed. */
+export function tickImportStatus(id: number): { status: string; stage?: string } | null {
+  const d = drafts[id]
+  if (!d) return null
+  if (d.status === 'processing') {
+    if (d.failing) {
+      d.status = 'failed'
+      d.stage = null
+    } else if (d.pollsLeft > 0) {
+      d.pollsLeft -= 1
+      d.stage = d.pollsLeft === 1 ? 'transcript' : 'ai'
+    } else {
+      d.status = 'review'
+      d.stage = null
+      populateExtracted(d)
+    }
+  }
+  return d.stage ? { status: d.status, stage: d.stage } : { status: d.status }
+}
+
+/** RecipeDetail 형태로 직렬화(편집 허브·풀스크린·상세 공용). is_owner=true. */
+export function getRecipeDraftDetail(id: number) {
+  const d = drafts[id]
+  if (!d) return null
+  return {
+    id: d.id,
+    title: d.title,
+    source: d.source,
+    source_url: d.source_url,
+    thumbnail_url: d.thumbnail_url,
+    duration_sec: d.duration_sec,
+    cook_minutes: d.cook_minutes,
+    difficulty: d.difficulty,
+    save_count: d.save_count,
+    status: d.status,
+    nutrition: { kcal: d.kcal, carb_g: d.carb_g, protein_g: d.protein_g, fat_g: d.fat_g },
+    uploader: null,
+    tags: d.tags,
+    ingredients: d.ingredients.map((it, i) => ({
+      id: i + 1,
+      name: it.name,
+      amount: it.amount,
+      unit: it.unit,
+      order_idx: i + 1,
+    })),
+    steps: d.steps.map((text, i) => ({ id: i + 1, order_idx: i + 1, text })),
+    is_saved: false,
+    is_owner: true,
+    created_at: d.created_at,
+    updated_at: d.created_at,
+  }
+}
+
+/** 내 영상 목록 노출용 — 최신순(나중 id 먼저). */
+export function listDrafts() {
+  return Object.values(drafts)
+    .sort((a, b) => b.id - a.id)
+    .map((d) => ({
+      id: d.id,
+      title: d.title,
+      thumbnail_url: d.thumbnail_url,
+      source: d.source,
+      duration_sec: d.duration_sec,
+      cook_minutes: d.cook_minutes,
+      difficulty: d.difficulty,
+      kcal: d.kcal,
+      save_count: d.save_count,
+      tags: d.tags,
+      created_at: d.created_at,
+      status: d.status,
+    }))
+}
+
+/** 동일 URL 의 비-failed 드래프트 존재 여부(중복 등록 409 판정). */
+export function hasActiveDraftWithUrl(url: string): boolean {
+  return Object.values(drafts).some((d) => d.source_url === url && d.status !== 'failed')
+}
+
+export function updateDraftMeta(id: number, body: { title?: string; tags?: string[] }): boolean {
+  const d = drafts[id]
+  if (!d) return false
+  if (typeof body.title === 'string') d.title = body.title
+  if (Array.isArray(body.tags)) d.tags = body.tags
+  return true
+}
+
+export function updateDraftNutrition(
+  id: number,
+  body: { kcal: number | null; carb_g: number | null; protein_g: number | null; fat_g: number | null },
+): boolean {
+  const d = drafts[id]
+  if (!d) return false
+  d.kcal = body.kcal
+  d.carb_g = body.carb_g
+  d.protein_g = body.protein_g
+  d.fat_g = body.fat_g
+  return true
+}
+
+export function replaceDraftIngredients(
+  id: number,
+  items: { name: string; amount?: number | null; unit?: string | null }[],
+): boolean {
+  const d = drafts[id]
+  if (!d) return false
+  d.ingredients = items.map((it) => ({ name: it.name, amount: it.amount ?? null, unit: it.unit ?? null }))
+  return true
+}
+
+export function replaceDraftSteps(id: number, items: { text: string }[]): boolean {
+  const d = drafts[id]
+  if (!d) return false
+  d.steps = items.map((it) => it.text)
+  return true
+}
+
+/** review→live. 'ok' | 'not_publishable'(409) | null(없음). */
+export function publishDraft(id: number): 'ok' | 'not_publishable' | null {
+  const d = drafts[id]
+  if (!d) return null
+  if (d.status !== 'review') return 'not_publishable'
+  d.status = 'live'
+  return 'ok'
+}
+
 export function resetDb() {
   currentUser = { ...DEFAULT_USER }
   meals = {}
@@ -358,4 +577,6 @@ export function resetDb() {
   chatSessions = {}
   chatMessages = {}
   chatSessionSeq = 0
+  drafts = {}
+  draftSeq = 9000
 }
