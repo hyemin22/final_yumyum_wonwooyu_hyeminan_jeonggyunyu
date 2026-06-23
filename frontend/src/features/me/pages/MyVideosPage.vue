@@ -180,7 +180,7 @@ function goImport() {
           <article
             v-for="video in items"
             :key="video.id"
-            class="overflow-hidden rounded-[var(--radius-md)] bg-white shadow-sm"
+            class="relative overflow-hidden rounded-[var(--radius-md)] bg-white shadow-sm"
             @click="openVideo(video)"
           >
             <div
@@ -204,6 +204,15 @@ function goImport() {
               >
                 --
               </span>
+              <button
+                v-if="video.status === 'live' || video.status === 'review'"
+                type="button"
+                class="absolute right-2 top-2 rounded bg-black/60 px-2 py-1 text-xs text-white hover:bg-black/80"
+                :aria-label="`${video.title} 편집`"
+                @click.stop="router.push(`/me/videos/${video.id}/edit`)"
+              >
+                ✎ 편집
+              </button>
             </div>
             <div class="p-4">
               <p class="truncate font-bold text-[color:var(--color-text)]">{{ video.title }}</p>
