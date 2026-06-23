@@ -24,7 +24,11 @@ export const rememberStorage = {
     return getTarget().getItem(key) ?? local ?? session
   },
   setItem: (key: string, value: string): void => {
-    getTarget().setItem(key, value)
+    const target = getTarget()
+    // 스토리지 전환 시 반대쪽 잔류 선제 제거 (remember 변경 → 이전 스토리지 복원 방지)
+    const other = target === localStorage ? sessionStorage : localStorage
+    other.removeItem(key)
+    target.setItem(key, value)
   },
   removeItem: (key: string): void => {
     // 양쪽 모두 제거 (스토리지 전환 시 잔류 방지)

@@ -26,9 +26,9 @@ const score = computed(() => {
 })
 
 const levels = [
-  { label: '약함', color: 'bg-[var(--color-accent-hover)]' },   // 1 — accent-600(빨강계)
-  { label: '보통', color: 'bg-[var(--color-accent)]' },         // 2 — accent(주황)
-  { label: '강함', color: 'bg-[var(--color-brand)]' },          // 3 — brand(초록)
+  { label: '약함', color: 'bg-[var(--color-accent-hover)]', textColor: 'text-[color:var(--color-accent-hover)]' },
+  { label: '보통', color: 'bg-[var(--color-accent)]',       textColor: 'text-[color:var(--color-accent)]' },
+  { label: '강함', color: 'bg-[var(--color-brand)]',        textColor: 'text-[color:var(--color-brand)]' },
 ]
 
 const currentLevel = computed(() => (score.value > 0 ? levels[score.value - 1] : null))
@@ -53,7 +53,7 @@ const currentLevel = computed(() => (score.value > 0 ? levels[score.value - 1] :
     </div>
     <!-- 강도 텍스트 -->
     <p class="text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
-      강도: <span :class="score >= 3 ? 'text-[color:var(--color-brand)]' : 'text-[color:var(--color-accent)]'">{{ currentLevel?.label }}</span>
+      강도: <span :class="currentLevel?.textColor">{{ currentLevel?.label }}</span>
     </p>
   </div>
 </template>

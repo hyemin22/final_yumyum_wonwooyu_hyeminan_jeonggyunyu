@@ -32,15 +32,15 @@ withDefaults(
   },
 )
 
-const hasMobileTop = computed(() => !!useSlots()['mobile-top'])
+const slots = useSlots()
+const hasMobileTop = computed(() => !!slots['mobile-top'])
 </script>
 
 <template>
   <div class="min-h-dvh lg:grid lg:grid-cols-2">
     <!-- ── 좌측 히어로 패널 (lg 이상에서만 표시) ── -->
     <aside
-      class="hidden lg:flex lg:flex-col lg:justify-between lg:px-12 lg:py-10"
-      :class="'bg-[var(--color-bg-hero)]'"
+      class="hidden lg:flex lg:flex-col lg:justify-between lg:px-12 lg:py-10 bg-[var(--color-bg-hero)]"
     >
       <!-- 히어로 상단: 냠냠 브랜드 -->
       <p

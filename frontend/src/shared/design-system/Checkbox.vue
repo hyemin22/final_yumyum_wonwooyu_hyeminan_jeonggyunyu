@@ -41,23 +41,22 @@ function toggle() {
       disabled && 'cursor-not-allowed opacity-50',
     ]"
   >
-    <!-- 네이티브 input: 시각적으로 숨기되 a11y/키보드 접근 유지 -->
+    <!-- 네이티브 input: 시각적으로 숨기되 a11y/키보드 접근 유지. peer로 커스텀 박스 focus ring 위임 -->
     <input
       :id="uid"
       type="checkbox"
-      class="sr-only"
+      class="sr-only peer"
       :checked="modelValue"
       :disabled="disabled"
-      :aria-checked="modelValue"
       @change="toggle"
     />
 
-    <!-- 커스텀 박스 -->
+    <!-- 커스텀 박스: peer-focus-visible로 키보드 포커스 링 표시 -->
     <span
       aria-hidden="true"
       :class="[
         'inline-flex size-5 flex-shrink-0 items-center justify-center rounded-[var(--radius-xs)] border transition-colors',
-        'focus-within:shadow-[var(--ring-accent)]',
+        'peer-focus-visible:shadow-[var(--ring-accent)]',
         modelValue
           ? 'border-[var(--color-accent)] bg-[var(--color-accent)]'
           : 'border-[var(--color-border)] bg-[var(--color-bg-surface)]',

@@ -31,9 +31,11 @@ describe('Checkbox', () => {
     expect(wrapper.emitted('update:modelValue')).toBeFalsy()
   })
 
-  it('native input has aria-checked reflecting modelValue', () => {
+  it('native input checked attribute reflects modelValue (aria-checked 불필요 — 네이티브 시맨틱)', () => {
     const wrapper = mount(Checkbox, { props: { modelValue: true, label: '체크됨' } })
-    expect(wrapper.get('input').attributes('aria-checked')).toBe('true')
+    // 네이티브 checkbox: :checked로 보조기술이 자동 인식. aria-checked는 role=checkbox 전용
+    const input = wrapper.get('input').element as HTMLInputElement
+    expect(input.checked).toBe(true)
   })
 
   it('native input is disabled when disabled prop is true', () => {
