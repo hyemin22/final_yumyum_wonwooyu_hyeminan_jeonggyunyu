@@ -46,7 +46,7 @@ const averageCards = computed(() => {
       label: '평균 칼로리',
       value: avg?.kcal_total ?? null,
       unit: 'kcal',
-      state: getTargetState(avg?.kcal_total, meStore.targetKcal ?? 1720),
+      state: getTargetState(avg?.kcal_total, meStore.targetKcal),
     },
     {
       key: 'carb',
@@ -134,9 +134,16 @@ const chartSeries = computed(() => {
   const paddingX = 40
   const paddingY = 20
   const min = 0
-  const max = 100
+  const values = items.flatMap((item) =>
+    [item.kcal_achievement_rate, item.balance_score].filter(
+      (value): value is number => value != null,
+    ),
+  )
+  const rawMax = Math.max(100, ...values)
+  const max = rawMax <= 100 ? 100 : Math.ceil(rawMax / 25) * 25
   const range = max - min || 1
   const stepX = items.length > 1 ? (width - paddingX * 2) / (items.length - 1) : 0
+  const gridStep = max <= 100 ? 25 : max <= 150 ? 50 : 100
 
   const yFor = (value: number) =>
     height - paddingY - ((value - min) / range) * (height - paddingY * 2)
@@ -156,7 +163,10 @@ const chartSeries = computed(() => {
 
   const kcalPoints = pointsFor('kcal_achievement_rate')
   const scorePoints = pointsFor('balance_score')
-  const gridValues = [0, 25, 50, 75, 100]
+  const gridValues = Array.from(
+    { length: Math.floor(max / gridStep) + 1 },
+    (_, index) => index * gridStep,
+  )
   const currentItem = items[items.length - 1] ?? null
   const previousItem = items.length > 1 ? items[items.length - 2] : null
 

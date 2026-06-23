@@ -100,6 +100,10 @@ export const meService = {
 
   patchMe: (body: PatchMeBody) => http.patch<Me>('/me', body).then((r) => r.data),
 
+  /**
+   * POST /me/avatar
+   * 파일 파트명은 백엔드 @RequestParam("photo")와 반드시 일치해야 한다.
+   */
   postAvatar: (file: File) => {
     const fd = new FormData()
     fd.append('photo', file)
@@ -121,9 +125,17 @@ export const meService = {
   getMyRecipes: (params: { cursor?: string } = {}) =>
     http.get<MyVideoListResponse>('/me/recipes', { params }).then((r) => r.data),
 
+  /**
+   * POST /my-recipes/import
+   * YouTube URL import 시작. 중복 URL은 409(RECIPE_URL_DUPLICATE)로 내려올 수 있다.
+   */
   startImport: (body: RecipeImportRequest) =>
     http.post<RecipeImportResponse>('/my-recipes/import', body).then((r) => r.data),
 
+  /**
+   * GET /my-recipes/{id}/status
+   * 폴링용 상태 조회 API. stage는 처리 중일 때만 존재할 수 있으며, 완료/실패 시 null 또는 누락될 수 있다.
+   */
   getImportStatus: (recipeId: number) =>
     http.get<RecipeImportStatusResponse>(`/my-recipes/${recipeId}/status`).then((r) => r.data),
 
