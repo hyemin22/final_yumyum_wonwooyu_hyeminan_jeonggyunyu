@@ -97,14 +97,15 @@
   --color-border:      rgba(35, 48, 26, 0.12);
   --color-border-soft: rgba(35, 48, 26, 0.07);
 
-  /* elevation */
-  --shadow-sm:     0 6px 20px rgba(35, 48, 26, 0.08);
-  --shadow-md:     0 14px 36px rgba(35, 48, 26, 0.18);
-  --shadow-brand:  0 4px 12px rgba(121, 193, 47, 0.36);
-  --shadow-accent: 0 8px 20px rgba(245, 130, 31, 0.14);
+  /* elevation — color-mix(in srgb, C N%, transparent) ≡ C @ alpha N%.
+   * 1차 색을 var() 로 참조해 다크/리브랜딩 시 1차색만 교체하면 그림자도 자동 추종. */
+  --shadow-sm:     0 6px 20px  color-mix(in srgb, var(--color-ink-900)    8%,  transparent);
+  --shadow-md:     0 14px 36px color-mix(in srgb, var(--color-ink-900)    18%, transparent);
+  --shadow-brand:  0 4px 12px  color-mix(in srgb, var(--color-brand-500)  36%, transparent);
+  --shadow-accent: 0 8px 20px  color-mix(in srgb, var(--color-accent-500) 14%, transparent);
 
   /* focus ring */
-  --ring-brand:  0 0 0 4px rgba(85, 150, 42, 0.35);
+  --ring-brand:  0 0 0 4px color-mix(in srgb, var(--color-brand-600) 35%, transparent);
   --ring-accent: 0 0 0 4px var(--color-accent-300);
 
   /* spacing — 페이지가 직접 참조할 수 있는 의미 단위 (Tailwind p-N/m-N 스케일과 분리) */
