@@ -415,6 +415,7 @@ function macroPct(v: number, g: number) {
             <button
               type="button"
               class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-brand-deep)] hover:underline"
+              @click="router.push({ name: 'me-photos' })"
             >
               전체 기록 →
             </button>
