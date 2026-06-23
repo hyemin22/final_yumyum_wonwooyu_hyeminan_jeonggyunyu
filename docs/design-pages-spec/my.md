@@ -17,7 +17,7 @@
 
 - **앱 셸**: 영속 헤더 + 하단 TabBar(`frontend/src/layouts/AppLayout.vue`). `/me`(마이 허브)·`/me/recipes`(내 영상, #28)는 **탭 화면**(`meta.chrome` + `variant:'home'` + `tab:'mypage'`, title "마이"). 설정 서브 페이지(`/me/settings`·`/account`·`/goal`·`/password`)는 **back 크롬**(`variant:'back'`, 탭바 없음, back=`router.back()`).
 - **마이 store 수화(공통)**: 진입 전 전역 가드가 `GET /me`로 `useMeStore`를 수화하므로(`features/me/store.ts`), 마이 화면들은 추가 fetch 없이 store ref(`nickname`·`avatarUrl`·`heightCm`·`targetKcal` 등)만 읽는다.
-- **웹 split/전용 레이아웃(공통 델타)**: 프로토타입 web은 좌측 글로벌 nav(로고·홈/레시피/추천·검색·끼니/영상/스토리 액션) + 우측 패널 + 브레드크럼(`마이 › 설정 › …`) 구성. 현 구현의 글로벌 web 바는 `AppLayout`이 제공하고, **브레드크럼은 미구현**. `mypage`만 페이지 자체에 `md:` 분기 전용 web 레이아웃(좌 사이드바 + 본문)을 둔다 — 설정 서브 4페이지는 **단일 반응형 컬럼**(`max-w-screen-sm`/`md:max-w-screen-xl` 폭만 조절, 앱/웹 공용). 화면별 델타에서 재언급.
+- **웹 split/전용 레이아웃(공통 델타)**: 프로토타입 web은 좌측 글로벌 nav(로고·홈/레시피/추천·검색·끼니/영상/스토리 액션) + 우측 패널 + 브레드크럼(`마이 › 설정 › …`) 구성. 현 구현의 글로벌 web 바는 `AppLayout`이 제공하고, 브레드크럼은 `MyBreadcrumb.vue` 공유 컴포넌트로 #44에서 구현 완료 — 설정 8화면·갤러리·허브 전체 적용, `›` 구분자·RouterLink 클릭화. `mypage`만 페이지 자체에 `md:` 분기 전용 web 레이아웃(좌 사이드바 + 본문)을 둔다 — 설정 서브 4페이지는 **단일 반응형 컬럼**(`max-w-screen-sm`/`md:max-w-screen-xl` 폭만 조절, 앱/웹 공용). 화면별 델타에서 재언급.
 - **저장 레시피**: `saved_recipes` 테이블, 토글 방식(`saved` 화면 — 마이②).
 - **영상 가져오기 ASYNC 패턴**: `POST /my-recipes/import`(body `{ source:"youtube|instagram", source_url }`) → `{ recipe_id, status:"processing" }` 즉시 반환 후 `GET /my-recipes/{recipeId}/status` 폴링(1.5~2초 · `{ status, stage? }`). `stage`(download/transcript/ai/nutrition/publish)는 **DB 미저장 휘발성 진행률**(워커 캐시 기록)이라 진행 표시 전용, `status`(processing/review/live/failed)만 영속(`importVideo*` — 마이②). ⚠️ 구 develop의 `POST /videos/import`·`{ id, status }`는 stale — `docs/API.md §8` 기준 정정. **단 import·status·내 영상 목록(`GET /me/recipes`)·`publish` BE 엔드포인트는 모두 미구현**(§5 BE wiring 범위 외).
 - **반영 모드 기준**: §2 FE/BE 컬럼 + 실 BE 컨트롤러(`ProfileController`·`StatisticsController`/`StatisticsStatsController`·`AuthController`) 확인. 둘 다 동작이면 실동작, 그 외 모킹/미구현. **설정 그룹 실 BE 표면**: `ProfileController`에 `GET /me`·`PATCH /me`·`PATCH /me/body`·`POST /me/goal/preview`·`PUT /me/goal`·`POST /me/avatar`·`DELETE /me` 존재. **비밀번호 변경·연결계정·데이터 내보내기·약관/개인정보 문서 엔드포인트는 부재**(§5 BE wiring 범위 외). **마이② 실 BE 표면**(`recipe`·`story` 컨트롤러): 저장 목록 `GET /me/saved`(`SavedRecipeListController`)·레시피 상세 `GET /recipes/{id}`·`/chapters`·메타/영양/재료/단계 편집 `PATCH /recipes/{id}`·`PATCH /recipes/{id}/nutrition`·`PUT /recipes/{id}/ingredients`·`PUT /recipes/{id}/steps`·삭제 `DELETE /recipes/{id}`(`RecipeController`)·스토리 목록 `GET /me/stories`(`MyStoryController`)·스토리 삭제 `DELETE /stories/{id}`(`StoryController`) 존재. **영상 import/status·`GET /me/recipes`·`publish`·사진 목록 전용 엔드포인트는 부재**, 공유(shareSheet)는 네이티브/Web Share API라 BE 불요.
@@ -53,7 +53,7 @@
   - **frontend 경로**: 뷰 `features/me/pages/MyHubPage.vue` · 스토어 `features/me/store.ts`(`nickname`·`avatarUrl`) · 컴포넌트 `features/me/components/UserAvatar.vue` · `shared/design-system`(`Card`) · `shared/composables/useAppHeader`(`⚙` teleport).
   - **프로토타입 대비 델타**:
     - [FUNCTIONAL] **월간 AI 코치 인사이트만 미연동** — 통계 본체(평균 카드·6개월 추이·Top5·영양소 비율·식사 시간대)는 구현 완료. 다만 백엔드에 월간 AI 인사이트 계약이 없어 안내 placeholder로 유지.
-    - [FUNCTIONAL] **연속 기록 배지(🔥 32일)·내 사진/영상/스토리 카운트** 미구현 — 서브 네비 탭만(카운트 없음), 사진/영상/스토리 탭 비활성.
+    - [FUNCTIONAL] **연속 기록 배지(🔥 32일)** — 사이드바/프로필탭 이모지·순서 정합 완료(#44). **내 사진/영상/스토리 카운트** 미구현(BE-blocked: 실 카운트/streak 집계 엔드포인트 미보유, 더미 상수 유지).
     - [LAYOUT] 웹 전용 레이아웃은 구현됨(좌 사이드바 + 본문) — 단 본문 통계는 placeholder.
 
 ---
@@ -87,7 +87,7 @@
   - **가져갈 영역**: 섹션형 설정 리스트(행 = 라벨 + `›` chevron) + 로그아웃 행.
   - **frontend 경로**: 뷰 `features/me/pages/SettingsHubPage.vue` · API `features/auth/api.ts`(`postLogout`) · 스토어 `features/auth/store.ts`(`refreshToken`·`logout`) · `shared/design-system`(`Card`).
   - **프로토타입 대비 델타**:
-    - [FUNCTIONAL] 구현은 **5행 + 로그아웃**만 — 프로토타입의 알림(리마인더·주간 리포트)·공개 범위·다크 모드·기록 삭제·앱 버전·회원 탈퇴는 **미구현**.
+    - [FUNCTIONAL] **앱 버전**(`package.json` 동적 바인딩)·**회원 탈퇴**(BottomSheet 확인 다이얼로그 + `DELETE /me` FE 배선) #44에서 구현 완료. 미구현(BE-blocked): 알림(리마인더·주간 리포트)·공개 범위·다크 모드·기록 삭제.
     - [FUNCTIONAL] **연결계정·데이터 내보내기**는 비활성 placeholder(이번 범위 밖), **이용약관·개인정보 처리방침 행은 설정 허브에 미노출**(라우트도 없음).
     - [VISUAL] 계정 헤더(이메일 표시·편집 버튼)·아이콘 글리프 미반영(텍스트 행만).
 
@@ -121,7 +121,7 @@
   - **프로토타입 대비 델타**:
     - [IMPROVE] **닉네임 + 아바타만 편집** — 프로토타입의 아이디·이메일(읽기)·휴대폰·생년월일·성별 필드는 미구현(이메일은 미영속이라 의도적 제외).
     - [COSMETIC] 사진 제한 표기 차이(프로토타입 "최대 5MB" ↔ 구현 ≤10MB).
-    - [LAYOUT] 웹 split 미구현(단일 반응형 컬럼) + 브레드크럼 미구현(공통 델타).
+    - [LAYOUT] 웹 split 미구현(단일 반응형 컬럼). 브레드크럼 `마이 › 설정 › 프로필 편집` 구현 완료(#44 공통 델타).
 
 ---
 
@@ -150,9 +150,9 @@
   - **가져갈 영역**: 현재/새/확인 비밀번호 `Input` 3개 + "비밀번호 변경" `Button`.
   - **frontend 경로**: 뷰 `features/me/pages/PasswordSettingsPage.vue` · API `features/auth/api.ts`(`postChangePassword`) · 에러 판별 `shared/services/http`(`isApiError`) · `shared/design-system`(`Input`·`Button`) · mock `frontend/src/mocks/handlers.ts`.
   - **프로토타입 대비 델타**:
-    - [FUNCTIONAL] **비밀번호 강도 미터 미구현** — 프로토타입 "강도: 보통" 표시 대신 helper "영문·숫자 조합 권장"만.
+    - [FUNCTIONAL] **비밀번호 강도 미터** #44에서 DS `PasswordStrength.vue` 재사용으로 구현 완료.
     - [FUNCTIONAL] **BE 부재 → MSW 모킹**(BE wiring 범위 외).
-    - [LAYOUT] 웹 split 미구현(단일 반응형 컬럼) + 브레드크럼 미구현(공통 델타).
+    - [LAYOUT] 웹 split 미구현(단일 반응형 컬럼). 브레드크럼 `마이 › 설정 › 비밀번호 변경` 구현 완료(#44 공통 델타).
 
 ---
 
@@ -210,9 +210,9 @@
   - **가져갈 영역**: 목표 칼로리 `Input` + 탄/단/지 비율 `Input`(합 100 검증) + 저장 `Button`.
   - **frontend 경로**: 뷰 `features/me/pages/GoalSettingsPage.vue` · API `features/me/api.ts`(`postGoalPreview`·`putGoal`) · 스토어 `features/me/store.ts`(`updateGoal`·신체/목표 ref) · `shared/design-system`(`Input`·`Button`). 온보딩 원본 `features/onboarding/.../GoalStepPage.vue`.
   - **프로토타입 대비 델타**:
-    - [FUNCTIONAL] **신체정보 인라인 편집·슬라이더·그램↔비율 자동 연동 미구현** — 구현은 number `Input` 폼(비율 %만, 그램 표기 없음). 신체정보 수정은 별도(온보딩 body STEP).
-    - [FUNCTIONAL] **"추천값으로 리셋" 버튼 없음** — 마운트 시 preview 자동 prefill로 대체.
-    - [LAYOUT] 웹 split 미구현(단일 반응형 컬럼) + 브레드크럼 미구현(공통 델타).
+    - [FUNCTIONAL] **신체정보 인라인 편집** #44에서 구현 완료 — 키/현재/목표 `Input`(number), 저장 시 `PATCH /me/body`. **슬라이더·그램↔비율 자동 연동** 미구현(스트레치 범위 외).
+    - [FUNCTIONAL] **"추천값으로 리셋" 버튼** #44에서 `POST /me/goal/preview` 재연결 완료.
+    - [LAYOUT] 웹 split 미구현(단일 반응형 컬럼). 브레드크럼 `마이 › 설정 › 목표 다시 설정` 구현 완료(#44 공통 델타).
 
 ---
 
@@ -357,7 +357,7 @@
   - **프로토타입 대비 델타**:
     - [LAYOUT] **마이 허브 탭 ↔ 독립 back 페이지** — 프로토타입은 "저장"을 마이 허브 안 가로 탭(프로필+탭 스트립+TabBar 동거)으로 렌더하나, 구현은 `variant:'back'` 독립 페이지(`/me/saved`)로 허브에서 push.
     - [FUNCTIONAL] 정렬은 `<select>` 드롭다운(프로토타입 "최근 저장순 ▾" 동일) · 필터 미지원(정렬만).
-    - [LAYOUT] 웹 사이드바·브레드크럼 미구현(공통 델타) — 글로벌 web 바는 `AppLayout` 제공.
+    - [LAYOUT] 브레드크럼 `마이 › 저장` #44에서 구현 완료. 웹 사이드바는 `MyHubSidebar`로 구현됨.
 
 ---
 
@@ -392,7 +392,7 @@
   - **프로토타입 대비 델타**:
     - [LAYOUT] **마이 허브 탭 화면 정합 완료(#28)** — `variant:'home'`+`tab:'mypage'`, `MyProfileTabs`/`MyHubSidebar` 크롬 공유. 모바일 가로 카드 1열·웹 카드 그리드.
     - [FUNCTIONAL] **정렬 미지원**(API.md §8 cursor·limit만) → "최근 저장순" 단일·비활성. 프로필 "12편·총 저장 412"·연속 기록(🔥)·사이드바 카운트는 BE 미보유 → 더미.
-    - [FUNCTIONAL] **가져오기 CTA 활성**(→`/me/videos/import`, #23 구현) · 웹 카드별 `✎ 편집` 오버레이는 미반영(편집은 상세 `✎ 수정`→수정 허브 진입) · `GET /me/recipes` BE 부재 → MSW 모킹.
+    - [FUNCTIONAL] **가져오기 CTA 활성**(→`/me/videos/import`, #23 구현) · 웹 카드별 **`✎ 편집` 오버레이** #44에서 구현 완료 — `live`/`review` 카드 우상단, `@click.stop` → `/me/videos/:id/edit`. `GET /me/recipes` BE 부재 → MSW 모킹.
 
 ---
 
