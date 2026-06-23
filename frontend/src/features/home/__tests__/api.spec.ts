@@ -85,6 +85,19 @@ describe('getHomeMeals', () => {
     expect(meals[0]!.foodNames).toEqual([])
   })
 
+  it('케이스 5: food_names null(이형 BE 응답) → foodNames 빈 배열 default', async () => {
+    server.use(
+      mswHttp.get(`${BASE}/meals`, () =>
+        HttpResponse.json([{ ...summaryDto(), food_names: null }]),
+      ),
+    )
+
+    const meals = await getHomeMeals('2026-06-16')
+
+    expect(meals).toHaveLength(1)
+    expect(meals[0]!.foodNames).toEqual([])
+  })
+
   it('케이스 2: 빈 목록 응답 → 빈 배열 반환', async () => {
     server.use(
       mswHttp.get(`${BASE}/meals`, () => HttpResponse.json([])),

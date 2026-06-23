@@ -129,7 +129,7 @@ function macroPct(v: number, g: number) {
                   v-if="meal.foodNames.length"
                   class="mt-0.5 truncate text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]"
                 >
-                  {{ meal.foodNames.join(', ') }}
+                  {{ [...new Set(meal.foodNames)].join(', ') }}
                 </p>
                 <div class="mt-1 flex gap-3 text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]">
                   <span>탄 {{ meal.nutrition.carbG ?? 0 }}<span class="text-[color:var(--color-text-muted)]">g</span></span>
@@ -329,7 +329,7 @@ function macroPct(v: number, g: number) {
                         v-if="meal.foodNames.length"
                         class="mt-0.5 truncate text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]"
                       >
-                        {{ meal.foodNames.join(', ') }}
+                        {{ [...new Set(meal.foodNames)].join(', ') }}
                       </p>
                       <div class="mt-1 flex items-baseline justify-between">
                         <span class="text-[length:var(--font-size-body)] font-semibold text-[color:var(--color-text)]">

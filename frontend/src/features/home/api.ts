@@ -10,10 +10,10 @@ import type { MealListItem } from '@/features/home/types'
  * MealSummaryResponse = MealDetailResponse에서 items를 제거하고
  * food_names(삽입순 음식명, 없으면 [])를 더한 subset.
  * MealDetailDtoSchema를 omit·extend로 재사용해 드리프트를 방지한다.
- * food_names 배선 완료(BE 이슈 #11 해결) — BE: MealSummaryResponse.foodNames.
+ * food_names 배선 완료(BE 이슈 #11 해결) — BE: MealSummaryResponse.foodNames (JSON: food_names).
  */
 const MealListItemDtoSchema = MealDetailDtoSchema.omit({ items: true }).extend({
-  food_names: z.array(z.string()).default([]),
+  food_names: z.array(z.string()).nullish().transform((v) => v ?? []),
 })
 type MealListItemDto = z.infer<typeof MealListItemDtoSchema>
 
