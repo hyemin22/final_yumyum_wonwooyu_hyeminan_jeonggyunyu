@@ -45,3 +45,6 @@ transcript-service/__pycache__/
 .env
 */.env
 **/.env
+
+# CodeGraph
+.codegraph/

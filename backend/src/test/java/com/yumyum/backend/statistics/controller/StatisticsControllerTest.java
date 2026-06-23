@@ -136,7 +136,7 @@ class StatisticsControllerTest {
                         85,
                         List.of(),
                         List.of(new MonthlyTrendResponse(
-                                2026, 6, 2, 1350, 85))));
+                                2026, 6, 75, 85))));
 
         mockMvc.perform(get("/summaries/monthly")
                         .header("Authorization", BEARER)
@@ -147,8 +147,8 @@ class StatisticsControllerTest {
                         .value(2))
                 .andExpect(jsonPath("$.average.kcal_total")
                         .value(1350))
-                .andExpect(jsonPath("$.six_month_trend[0].average_kcal")
-                        .value(1350))
+                .andExpect(jsonPath("$.six_month_trend[0].kcal_achievement_rate")
+                        .value(75))
                 .andExpect(jsonPath("$.six_month_trend[0].balance_score")
                         .value(85));
 

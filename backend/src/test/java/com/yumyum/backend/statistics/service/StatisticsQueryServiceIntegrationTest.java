@@ -205,13 +205,13 @@ class StatisticsQueryServiceIntegrationTest {
                         tuple(2025, 12),
                         tuple(2026, 1));
         assertThat(result.getSixMonthTrend().get(0)
-                .getAverageKcal()).isZero();
+                .getKcalAchievementRate()).isNull();
         assertThat(result.getSixMonthTrend().get(0)
                 .getBalanceScore()).isNull();
         assertThat(result.getSixMonthTrend().get(4)
-                .getAverageKcal()).isEqualTo(1000);
+                .getKcalAchievementRate()).isEqualTo(50);
         assertThat(result.getSixMonthTrend().get(5)
-                .getAverageKcal()).isEqualTo(1200);
+                .getKcalAchievementRate()).isEqualTo(60);
     }
 
     // 목표 미설정 사용자는 실제 섭취값을 반환하되 목표 비율은 null로 유지한다.

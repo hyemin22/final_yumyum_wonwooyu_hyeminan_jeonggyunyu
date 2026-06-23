@@ -114,7 +114,7 @@ public class StatisticsQueryService {
                 createAverageNutrition(total, recordedDays, user),
                 total.balanceScore(),
                 createCalendar(requestedMonth, dailySummaries, user),
-                createTrends(userId, requestedMonth));
+                createTrends(userId, requestedMonth, user));
     }
 
     // 요청 월에 가장 자주 먹은 음식 다섯 개를 조회한다.
@@ -231,7 +231,8 @@ public class StatisticsQueryService {
     // 요청 월을 포함한 이전 6개월의 일평균 열량과 균형 점수 추이를 생성한다.
     private List<MonthlyTrendResponse> createTrends(
             Long userId,
-            YearMonth requestedMonth) {
+            YearMonth requestedMonth,
+            User user) {
         YearMonth startMonth =
                 requestedMonth.minusMonths(TREND_MONTH_COUNT - 1L);
         List<DailySummary> dailySummaries =
@@ -249,25 +250,42 @@ public class StatisticsQueryService {
                 .map(month -> createTrend(
                         month,
                         summariesByMonth.getOrDefault(
-                                month, List.of())))
+                                month, List.of()),
+                        user))
                 .toList();
     }
 
     // 한 달의 일간 통계 목록을 6개월 추이 항목으로 변환한다.
     private MonthlyTrendResponse createTrend(
             YearMonth yearMonth,
-            List<DailySummary> summaries) {
+            List<DailySummary> summaries,
+            User user) {
         int recordedDays = summaries.size();
         SummaryTotal total = sumDailySummaries(summaries);
-        int averageKcal = recordedDays == 0
-                ? 0
-                : Math.round((float) total.kcalTotal() / recordedDays);
+        Integer kcalAchievementRate =
+                createKcalAchievementRate(
+                        total.kcalTotal(),
+                        recordedDays,
+                        user);
         return new MonthlyTrendResponse(
                 yearMonth.getYear(),
                 yearMonth.getMonthValue(),
-                recordedDays,
-                averageKcal,
+                kcalAchievementRate,
                 total.balanceScore());
+    }
+
+    private Integer createKcalAchievementRate(
+            int kcalTotal,
+            int recordedDays,
+            User user) {
+        if (recordedDays == 0
+                || user.getTargetKcal() == null
+                || user.getTargetKcal() <= 0) {
+            return null;
+        }
+
+        float averageKcal = (float) kcalTotal / recordedDays;
+        return Math.round(averageKcal * 100 / user.getTargetKcal());
     }
 
     // 평균 분을 24시간 형식의 시각으로 변환하고 빈 유형을 보정한다.
