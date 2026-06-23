@@ -190,7 +190,7 @@ async function onSubmit() {
               {{ isDragging ? '여기에 놓기' : '사진을 끌어다 놓거나 클릭해서 선택' }}
             </span>
             <span class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">
-              JPG · PNG · HEIC · 10MB 이하
+              JPG · PNG · 10MB 이하
             </span>
           </template>
         </button>

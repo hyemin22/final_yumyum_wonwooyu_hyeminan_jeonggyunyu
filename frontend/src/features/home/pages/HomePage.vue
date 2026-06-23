@@ -29,7 +29,11 @@ const {
   error,
 } = useHome()
 
-const DAY_LABELS = ['월', '화', '수', '목', '금', '토', '일']
+// getDay() 0=일…6=토 → 한글 요일. 인덱스 의존 대신 날짜 문자열로 도출.
+const KO_WEEKDAY = ['일', '월', '화', '수', '목', '금', '토']
+function dayLabel(dateStr: string): string {
+  return KO_WEEKDAY[new Date(dateStr).getDay()] ?? ''
+}
 
 /** 인라인 SVG 라인차트 포인트 계산 */
 function chartPoints(days: typeof weeklyTrend.value) {
@@ -322,7 +326,7 @@ function macroPct(v: number, g: number) {
                 </svg>
                 <!-- 요일 레이블 -->
                 <div class="mt-1 grid grid-cols-7 text-center text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">
-                  <span v-for="(d, i) in weeklyTrend" :key="d.date">{{ DAY_LABELS[i] }}</span>
+                  <span v-for="d in weeklyTrend" :key="d.date">{{ dayLabel(d.date) }}</span>
                 </div>
               </div>
             </Card>

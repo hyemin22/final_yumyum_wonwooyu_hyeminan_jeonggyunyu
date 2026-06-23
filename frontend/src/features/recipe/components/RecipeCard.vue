@@ -125,7 +125,6 @@ const durationLabel = computed(() => {
                opacity-0 transition-opacity duration-150 motion-reduce:transition-none
                md:group-hover:pointer-events-auto md:group-hover:opacity-100
                md:group-focus-within:pointer-events-auto md:group-focus-within:opacity-100"
-        aria-hidden="true"
       >
         <!-- 🔖 저장 토글 (클릭 버블업 차단) -->
         <button
