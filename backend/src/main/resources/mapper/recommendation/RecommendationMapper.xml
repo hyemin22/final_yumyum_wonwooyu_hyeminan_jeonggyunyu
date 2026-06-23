@@ -22,8 +22,18 @@
             </foreach>
         </if>
 
-        <!-- 추천은 인기순(popular) 고정 정렬이라 RecipeMapper의 popular 분기와 동일한 복합 커서를 쓴다 -->
-        <if test="cursor != null">
+        <!-- sort별 keyset 커서 (RecipeMapper.findPublicRecipes와 동일 규칙) -->
+        <if test="cursor != null and sort == 'latest'">
+            AND (
+                r.created_at &lt; #{cursor.createdAt}
+                OR (
+                    r.created_at = #{cursor.createdAt}
+                    AND r.id &lt; #{cursor.id}
+                )
+            )
+        </if>
+
+        <if test="cursor != null and sort == 'popular'">
             AND (
                 r.save_count &lt; #{cursor.saveCount}
                 OR (
@@ -32,6 +42,46 @@
                 )
             )
         </if>
+
+        <!-- 조리시간이 존재하는 구간의 커서 -->
+        <if test="cursor != null and sort == 'shortest' and cursor.cookMinutes != null">
+            AND (
+                (
+                    r.cook_minutes IS NOT NULL
+                    AND (
+                        r.cook_minutes &gt; #{cursor.cookMinutes}
+                        OR (
+                            r.cook_minutes = #{cursor.cookMinutes}
+                            AND r.id &lt; #{cursor.id}
+                        )
+                    )
+                )
+                OR r.cook_minutes IS NULL
+            )
+        </if>
+
+        <!-- 조리시간이 없는 마지막 구간의 커서 -->
+        <if test="cursor != null and sort == 'shortest' and cursor.cookMinutes == null">
+            AND r.cook_minutes IS NULL
+            AND r.id &lt; #{cursor.id}
+        </if>
+    </sql>
+
+    <!-- sort별 동적 정렬 (RecipeMapper와 동일 규칙) -->
+    <sql id="orderBySort">
+        <choose>
+            <when test="sort == 'popular'">
+                ORDER BY r.save_count DESC, r.id DESC
+            </when>
+            <when test="sort == 'shortest'">
+                ORDER BY r.cook_minutes IS NULL ASC,
+                         r.cook_minutes ASC,
+                         r.id DESC
+            </when>
+            <otherwise>
+                ORDER BY r.created_at DESC, r.id DESC
+            </otherwise>
+        </choose>
     </sql>
 
     <select id="findRecommendedRecipes"
@@ -64,7 +114,7 @@
 
         <include refid="commonFilters"/>
 
-        ORDER BY r.save_count DESC, r.id DESC
+        <include refid="orderBySort"/>
         LIMIT #{limit}
     </select>
 
@@ -86,7 +136,7 @@
 
         <include refid="commonFilters"/>
 
-        ORDER BY r.save_count DESC, r.id DESC
+        <include refid="orderBySort"/>
         LIMIT #{limit}
     </select>
 

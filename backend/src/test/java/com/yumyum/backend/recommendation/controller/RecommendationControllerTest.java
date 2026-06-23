@@ -6,6 +6,7 @@ import com.yumyum.backend.common.exception.ErrorCode;
 import com.yumyum.backend.common.exception.GlobalExceptionHandler;
 import com.yumyum.backend.config.SecurityConfig;
 import com.yumyum.backend.recipe.dto.RecipeListResponse;
+import com.yumyum.backend.recommendation.dto.NutritionBalanceItem;
 import com.yumyum.backend.recommendation.dto.RecommendationKeywordsResponse;
 import com.yumyum.backend.recommendation.service.RecommendationKeywordService;
 import com.yumyum.backend.recommendation.service.RecommendationService;
@@ -68,7 +69,7 @@ class RecommendationControllerTest {
     @DisplayName("추천 목록 기본 조회 → 200")
     void getRecommendations_기본조회_200() throws Exception {
         when(recommendationService.getRecommendations(
-                eq(USER_ID), isNull(), isNull(), isNull(), isNull(), isNull()))
+                eq(USER_ID), isNull(), isNull(), isNull(), isNull(), isNull(), isNull()))
                 .thenReturn(new RecipeListResponse(List.of(), null));
 
         mockMvc.perform(get("/recommendations").header("Authorization", BEARER))
@@ -77,15 +78,15 @@ class RecommendationControllerTest {
                 .andExpect(jsonPath("$.next_cursor").isEmpty());
 
         verify(recommendationService).getRecommendations(
-                USER_ID, null, null, null, null, null);
+                USER_ID, null, null, null, null, null, null);
     }
 
-    // 쿼리 파라미터(max_minutes·difficulty·exclude·cursor·limit)를 그대로 서비스에 전달한다.
+    // 쿼리 파라미터(max_minutes·difficulty·exclude·sort·cursor·limit)를 그대로 서비스에 전달한다.
     @Test
     @DisplayName("추천 목록 쿼리 파라미터 전달")
     void getRecommendations_파라미터전달() throws Exception {
         when(recommendationService.getRecommendations(
-                eq(USER_ID), eq(30), eq("easy"), eq(List.of("1", "2")), eq("cursor-value"), eq(10)))
+                eq(USER_ID), eq(30), eq("easy"), eq(List.of("1", "2")), eq("latest"), eq("cursor-value"), eq(10)))
                 .thenReturn(new RecipeListResponse(List.of(), "next"));
 
         mockMvc.perform(get("/recommendations")
@@ -93,13 +94,14 @@ class RecommendationControllerTest {
                         .param("max_minutes", "30")
                         .param("difficulty", "easy")
                         .param("exclude", "1", "2")
+                        .param("sort", "latest")
                         .param("cursor", "cursor-value")
                         .param("limit", "10"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.next_cursor").value("next"));
 
         verify(recommendationService).getRecommendations(
-                USER_ID, 30, "easy", List.of("1", "2"), "cursor-value", 10);
+                USER_ID, 30, "easy", List.of("1", "2"), "latest", "cursor-value", 10);
     }
 
     // 서비스가 INVALID_INPUT을 던지면 공통 예외 처리로 400을 반환한다.
@@ -107,7 +109,7 @@ class RecommendationControllerTest {
     @DisplayName("추천 목록 잘못된 파라미터 → 400")
     void getRecommendations_잘못된파라미터_400() throws Exception {
         when(recommendationService.getRecommendations(
-                eq(USER_ID), eq(0), isNull(), isNull(), isNull(), isNull()))
+                eq(USER_ID), eq(0), isNull(), isNull(), isNull(), isNull(), isNull()))
                 .thenThrow(new BusinessException(ErrorCode.INVALID_INPUT));
 
         mockMvc.perform(get("/recommendations")
@@ -133,12 +135,18 @@ class RecommendationControllerTest {
     void getKeywords_조회_200() throws Exception {
         when(recommendationKeywordService.getKeywords(USER_ID))
                 .thenReturn(new RecommendationKeywordsResponse(
-                        List.of("고단백", "두부"), "단백질이 부족해요", LocalDateTime.of(2026, 6, 19, 9, 0)));
+                        List.of("고단백", "두부"),
+                        "단백질이 부족해요",
+                        List.of(new NutritionBalanceItem("단백질", 62, "부족")),
+                        LocalDateTime.of(2026, 6, 19, 9, 0)));
 
         mockMvc.perform(get("/recommendations/keywords").header("Authorization", BEARER))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.keywords[0]").value("고단백"))
                 .andExpect(jsonPath("$.insight").value("단백질이 부족해요"))
+                .andExpect(jsonPath("$.balance[0].label").value("단백질"))
+                .andExpect(jsonPath("$.balance[0].percent").value(62))
+                .andExpect(jsonPath("$.balance[0].status").value("부족"))
                 .andExpect(jsonPath("$.generated_at").exists());
 
         verify(recommendationKeywordService).getKeywords(USER_ID);

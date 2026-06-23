@@ -32,6 +32,9 @@ public class RecommendationService {
     private static final int MAX_LIMIT = 100;
 
     private static final Set<String> ALLOWED_DIFFICULTIES = Set.of("easy", "medium", "hard");
+    private static final Set<String> ALLOWED_SORTS = Set.of("latest", "popular", "shortest");
+    // 추천의 기존 동작(인기순)을 유지하는 기본 정렬 — 공개 피드(RecipeService)의 기본 latest와 다름.
+    private static final String DEFAULT_SORT = "popular";
 
     private final RecommendationMapper recommendationMapper;
     private final RecipeMapper recipeMapper;
@@ -45,6 +48,7 @@ public class RecommendationService {
             Integer maxMinutes,
             String difficulty,
             List<String> exclude,
+            String sort,
             String encodedCursor,
             Integer requestedLimit) {
 
@@ -56,32 +60,34 @@ public class RecommendationService {
         RecommendationCursor cursor = recommendationCursorCodec.decode(encodedCursor);
         validateCursor(cursor);
 
+        String effectiveSort;
         boolean fallback;
         String keyword;
         List<RecipeListItem> queried;
 
         if (cursor != null) {
-            // 2페이지 이후 — 1페이지에서 결정한 모드와 키워드를 그대로 신뢰한다(재산정 X).
-            // 페이지마다 부족 매크로를 다시 산정하면 정렬 기준(키워드 매칭 여부)이 페이지 중간에
-            // 바뀌어 keyset pagination이 깨진다.
+            // 2페이지 이후 — 1페이지에서 결정한 정렬·모드·키워드를 그대로 신뢰한다(재산정 X).
+            // 페이지마다 정렬이나 키워드 매칭 여부가 바뀌면 keyset pagination이 중간에 깨진다.
+            effectiveSort = cursor.getSort();
             fallback = cursor.isFallback();
             keyword = fallback ? null : cursor.getKeyword();
-            queried = query(keyword, excludeIds, maxMinutes, difficulty, cursor, limit, fallback);
+            queried = query(keyword, excludeIds, maxMinutes, difficulty, effectiveSort, cursor, limit, fallback);
         } else {
-            // 1페이지 — 부족 매크로 키워드를 산정해 모드를 결정한다.
+            // 1페이지 — 요청 정렬을 확정하고, 부족 매크로 키워드를 산정해 모드를 결정한다.
+            effectiveSort = normalizeSort(sort);
             keyword = deficitKeywordResolver.resolve(userId);
             fallback = keyword == null;
-            queried = query(keyword, excludeIds, maxMinutes, difficulty, null, limit, fallback);
+            queried = query(keyword, excludeIds, maxMinutes, difficulty, effectiveSort, null, limit, fallback);
 
             if (!fallback && queried.isEmpty()) {
-                // 키워드 매칭 결과가 0건이면 인기순으로 전환한다(태그가 자유 텍스트라 매칭이 비는 경우 대비).
+                // 키워드 매칭 결과가 0건이면 폴백(공개 레시피 풀)으로 전환한다(정렬은 그대로 유지).
                 fallback = true;
                 keyword = null;
-                queried = query(null, excludeIds, maxMinutes, difficulty, null, limit, true);
+                queried = query(null, excludeIds, maxMinutes, difficulty, effectiveSort, null, limit, true);
             }
         }
 
-        return buildPage(queried, limit, fallback, keyword);
+        return buildPage(queried, limit, fallback, keyword, effectiveSort);
     }
 
     private List<RecipeListItem> query(
@@ -89,21 +95,22 @@ public class RecommendationService {
             List<Long> excludeIds,
             Integer maxMinutes,
             String difficulty,
+            String sort,
             RecommendationCursor cursor,
             int limit,
             boolean fallback) {
 
         RecommendationQuery query = new RecommendationQuery(
-                keyword, excludeIds, maxMinutes, difficulty, cursor, limit + 1);
+                keyword, excludeIds, maxMinutes, difficulty, sort, cursor, limit + 1);
 
         return fallback
                 ? recommendationMapper.findPopularFallback(query)
                 : recommendationMapper.findRecommendedRecipes(query);
     }
 
-    // 초과 조회 항목을 제거하고 태그 목록과 다음 페이지 커서(폴백 모드·키워드 포함)를 조립한다.
+    // 초과 조회 항목을 제거하고 태그 목록과 다음 페이지 커서(정렬·폴백 모드·키워드 포함)를 조립한다.
     private RecipeListResponse buildPage(
-            List<RecipeListItem> queriedRecipes, int limit, boolean fallback, String keyword) {
+            List<RecipeListItem> queriedRecipes, int limit, boolean fallback, String keyword, String sort) {
         List<RecipeListItem> pageRecipes = new ArrayList<>(queriedRecipes);
         boolean hasNext = pageRecipes.size() > limit;
         if (hasNext) {
@@ -119,19 +126,40 @@ public class RecommendationService {
 
         String nextCursor = hasNext && !pageRecipes.isEmpty()
                 ? recommendationCursorCodec.encode(
-                        createCursor(pageRecipes.get(pageRecipes.size() - 1), fallback, keyword))
+                        createCursor(pageRecipes.get(pageRecipes.size() - 1), fallback, keyword, sort))
                 : null;
 
         return new RecipeListResponse(items, nextCursor);
     }
 
-    private RecommendationCursor createCursor(RecipeListItem recipe, boolean fallback, String keyword) {
+    // 마지막 레시피의 정렬 기준값으로 다음 페이지 커서를 만든다(sort별 keyset 컬럼만 채움).
+    private RecommendationCursor createCursor(
+            RecipeListItem recipe, boolean fallback, String keyword, String sort) {
         RecommendationCursor cursor = new RecommendationCursor();
-        cursor.setSaveCount(recipe.getSaveCount());
+        cursor.setSort(sort);
         cursor.setId(recipe.getId());
+
+        switch (sort) {
+            case "latest" -> cursor.setCreatedAt(recipe.getCreatedAt());
+            case "popular" -> cursor.setSaveCount(recipe.getSaveCount());
+            case "shortest" -> cursor.setCookMinutes(recipe.getCookMinutes());
+            default -> throw new IllegalStateException("지원하지 않는 추천 정렬 방식입니다");
+        }
+
         cursor.setFallback(fallback);
         cursor.setKeyword(keyword);
         return cursor;
+    }
+
+    private String normalizeSort(String sort) {
+        String normalized = sort == null || sort.isBlank()
+                ? DEFAULT_SORT
+                : sort.trim().toLowerCase();
+
+        if (!ALLOWED_SORTS.contains(normalized)) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+        return normalized;
     }
 
     // 조회된 레시피들의 태그를 한 번에 조회해 레시피 ID별 목록으로 묶는다(RecipeService와 동일 패턴).
@@ -199,11 +227,25 @@ public class RecommendationService {
         return List.copyOf(excludeIds);
     }
 
+    // 서버가 발급한 커서가 정렬 방식에 필요한 keyset 값을 갖췄는지 검증한다(RecipeService와 동일 규칙).
     private void validateCursor(RecommendationCursor cursor) {
         if (cursor == null) {
             return;
         }
-        if (cursor.getSaveCount() == null || cursor.getId() == null) {
+        if (cursor.getId() == null
+                || cursor.getSort() == null
+                || !ALLOWED_SORTS.contains(cursor.getSort())) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+
+        boolean valid = switch (cursor.getSort()) {
+            case "latest" -> cursor.getCreatedAt() != null;
+            case "popular" -> cursor.getSaveCount() != null;
+            case "shortest" -> true; // cook_minutes는 NULL 구간(마지막 페이지)이 정상이라 검사 제외
+            default -> false;
+        };
+
+        if (!valid) {
             throw new BusinessException(ErrorCode.INVALID_INPUT);
         }
     }
