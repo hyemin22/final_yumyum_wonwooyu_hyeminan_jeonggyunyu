@@ -43,10 +43,41 @@ class JwtProviderTest {
     void createRefreshToken_extractUserId() {
         Long userId = 7L;
 
-        String token = jwtProvider.createRefreshToken(userId);
+        String token = jwtProvider.createRefreshToken(userId, "fam-1");
         Long extracted = jwtProvider.extractUserId(token);
 
         assertThat(extracted).isEqualTo(userId);
+    }
+
+    @Test
+    @DisplayName("refresh 토큰의 family_id claim은 createRefreshToken에 넘긴 값과 같다")
+    void createRefreshToken_hasFamilyIdClaim() {
+        String token = jwtProvider.createRefreshToken(1L, "fam-abc");
+
+        Claims claims = jwtProvider.getClaims(token);
+
+        assertThat(claims.get("family_id", String.class)).isEqualTo("fam-abc");
+    }
+
+    @Test
+    @DisplayName("access 토큰에는 family_id claim이 없다")
+    void accessToken_hasNoFamilyIdClaim() {
+        String token = jwtProvider.createAccessToken(1L);
+
+        Claims claims = jwtProvider.getClaims(token);
+
+        assertThat(claims.get("family_id", String.class)).isNull();
+    }
+
+    @Test
+    @DisplayName("같은 family_id로 회전해도 토큰 값(jti)은 매번 다르다")
+    void createRefreshToken_sameFamilyId_tokensAreDifferent() {
+        String first = jwtProvider.createRefreshToken(1L, "fam-1");
+        String second = jwtProvider.createRefreshToken(1L, "fam-1");
+
+        assertThat(first).isNotEqualTo(second);
+        assertThat(jwtProvider.getClaims(first).get("family_id", String.class))
+                .isEqualTo(jwtProvider.getClaims(second).get("family_id", String.class));
     }
 
     @Test
@@ -62,7 +93,7 @@ class JwtProviderTest {
     @Test
     @DisplayName("refresh 토큰의 type claim은 'refresh'")
     void refreshToken_hasRefreshTypeClaim() {
-        String token = jwtProvider.createRefreshToken(1L);
+        String token = jwtProvider.createRefreshToken(1L, "fam-1");
 
         Claims claims = jwtProvider.getClaims(token);
 
@@ -91,8 +122,8 @@ class JwtProviderTest {
     @Test
     @DisplayName("같은 userId로 연속 발급한 refresh 토큰은 서로 다름 (jti 보장)")
     void createRefreshToken_sameUser_tokensAreDifferent() {
-        String first = jwtProvider.createRefreshToken(1L);
-        String second = jwtProvider.createRefreshToken(1L);
+        String first = jwtProvider.createRefreshToken(1L, "fam-1");
+        String second = jwtProvider.createRefreshToken(1L, "fam-1");
 
         assertThat(first).isNotEqualTo(second);
     }

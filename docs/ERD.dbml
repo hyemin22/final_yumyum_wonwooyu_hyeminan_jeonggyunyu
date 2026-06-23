@@ -70,6 +70,7 @@ Table REFRESH_TOKEN {
   id ulid [pk]
   user_id ulid
   token_hash string [unique, note: 'SHA-256 hex (64자) — 원본 JWT는 클라이언트에만 존재']
+  family_id string [note: '로그인 1회=신규 UUID, 회전(rotation)에도 유지 — 로그아웃이 이 값으로 family 전체 폐기']
   expires_at timestamp
   created_at timestamp
 }
