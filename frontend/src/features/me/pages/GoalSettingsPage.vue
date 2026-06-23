@@ -19,9 +19,9 @@ const {
   macroFatPct,
 } = storeToRefs(meStore)
 
-const editHeight = ref<number | null>(null)
-const editWeight = ref<number | null>(null)
-const editTarget = ref<number | null>(null)
+const editHeight = ref('')
+const editWeight = ref('')
+const editTarget = ref('')
 
 const targetKcal = ref('1720')
 const carbPct = ref('50')
@@ -38,9 +38,9 @@ function prefillFromStoredGoal() {
 }
 
 async function fetchPreview() {
-  const h = editHeight.value
-  const w = editWeight.value
-  const t = editTarget.value
+  const h = Number(editHeight.value)
+  const w = Number(editWeight.value)
+  const t = Number(editTarget.value)
   if (!h || !w || !t) return
   try {
     const prev = await meService.postGoalPreview({ height_cm: h, weight_kg: w, target_weight_kg: t })
@@ -54,9 +54,9 @@ async function fetchPreview() {
 }
 
 onMounted(async () => {
-  editHeight.value = heightCm.value
-  editWeight.value = weightKg.value
-  editTarget.value = targetWeightKg.value
+  if (heightCm.value != null) editHeight.value = String(heightCm.value)
+  if (weightKg.value != null) editWeight.value = String(weightKg.value)
+  if (targetWeightKg.value != null) editTarget.value = String(targetWeightKg.value)
   if (editHeight.value && editWeight.value && editTarget.value) {
     await fetchPreview()
   } else {
@@ -81,12 +81,15 @@ async function onSubmit() {
   formError.value = undefined
   submitting.value = true
   try {
-    if (editHeight.value != null && editWeight.value != null && editTarget.value != null) {
+    const h = Number(editHeight.value)
+    const w = Number(editWeight.value)
+    const t = Number(editTarget.value)
+    if (h && w && t) {
       try {
         await meStore.updateBody({
-          height_cm: editHeight.value,
-          weight_kg: editWeight.value,
-          target_weight_kg: editTarget.value,
+          height_cm: h,
+          weight_kg: w,
+          target_weight_kg: t,
         })
       } catch {
         // 신체정보 저장 실패는 목표 저장을 막지 않음
@@ -123,17 +126,17 @@ async function onSubmit() {
           <div class="mt-4 grid grid-cols-3 gap-3">
             <div class="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-white p-3 text-center">
               <p class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">키</p>
-              <Input type="number" v-model.number="editHeight" placeholder="172" min="100" max="250" size="md" class="mt-1" />
+              <Input type="number" v-model="editHeight" placeholder="172" min="100" max="250" size="md" class="mt-1" />
               <span class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">cm</span>
             </div>
             <div class="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-white p-3 text-center">
               <p class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">현재</p>
-              <Input type="number" v-model.number="editWeight" placeholder="68" min="20" max="300" size="md" class="mt-1" />
+              <Input type="number" v-model="editWeight" placeholder="68" min="20" max="300" size="md" class="mt-1" />
               <span class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">kg</span>
             </div>
             <div class="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-white p-3 text-center">
               <p class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">목표</p>
-              <Input type="number" v-model.number="editTarget" placeholder="62" min="20" max="300" size="md" class="mt-1" />
+              <Input type="number" v-model="editTarget" placeholder="62" min="20" max="300" size="md" class="mt-1" />
               <span class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">kg</span>
             </div>
           </div>
