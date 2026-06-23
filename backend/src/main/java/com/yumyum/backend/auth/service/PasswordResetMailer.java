@@ -27,8 +27,9 @@ public class PasswordResetMailer {
     }
 
     // 원본 토큰은 메일 링크로만 전달한다(DB엔 해시만 저장).
+    // 경로는 프론트 재설정 화면 라우트(/auth/reset?token=, EmailResetPage.vue)와 일치시킨다.
     public void sendResetLink(String email, String rawToken) {
-        String link = frontendBaseUrl + "/reset-password?token="
+        String link = frontendBaseUrl + "/auth/reset?token="
                 + URLEncoder.encode(rawToken, StandardCharsets.UTF_8);
 
         SimpleMailMessage message = new SimpleMailMessage();

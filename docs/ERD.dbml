@@ -1,4 +1,4 @@
-// 냠냠 ERD v6.5 — dbdiagram.io (DBML)
+// 냠냠 ERD v6.6 — dbdiagram.io (DBML)
 // https://dbdiagram.io 에 그대로 붙여넣기
 // 붙여넣은 뒤 테이블을 드래그해서 위치 정리하면 깔끔하게 보임
 //
@@ -33,6 +33,10 @@
 // v6.5 → v6.6 변경점
 //  ~ CHAT_SESSION.recipe_id: ON DELETE CASCADE 추가 (레시피 하드 삭제 시 채팅 세션이
 //    FK로 막혀 실패하던 문제 — recipe-import 재시도 삭제 경로에서 발견)
+//  ~ REFRESH_TOKEN.family_id 추가 (로그인 1회=UUID, 회전에도 유지 — 로그아웃이
+//    family 전체를 폐기, 회전 토큰 재사용(reuse) 탐지 시 family 단위 차단)
+//  + PASSWORD_RESET_TOKEN 신설 (비밀번호 재설정 — 원본은 메일 링크에만, DB엔
+//    SHA-256 해시만 저장, 짧은 만료·1회용)
 
 Table USER {
   id ulid [pk]
@@ -72,6 +76,16 @@ Table REFRESH_TOKEN {
   token_hash string [unique, note: 'SHA-256 hex (64자) — 원본 JWT는 클라이언트에만 존재']
   family_id string [note: '로그인 1회=신규 UUID, 회전(rotation)에도 유지 — 로그아웃이 이 값으로 family 전체 폐기']
   expires_at timestamp
+  created_at timestamp
+}
+
+// 비밀번호 재설정 토큰 — 원본은 메일 링크로만 전달, DB엔 해시만 저장. 1회용·짧은 만료.
+Table PASSWORD_RESET_TOKEN {
+  id ulid [pk]
+  user_id ulid
+  token_hash string [unique, note: 'SHA-256 hex (64자) — 원본은 메일 링크에만 존재']
+  expires_at timestamp
+  used_at timestamp [note: 'nullable - 사용 시각(1회용, 한 번 쓰면 NOT NULL)']
   created_at timestamp
 }
 
@@ -255,6 +269,7 @@ Table INSIGHT {
 // (회원 탈퇴 정책 — account_deletion_decisions.md 결정 1·2)
 Ref: AUTH_IDENTITY.user_id > USER.id [delete: cascade]
 Ref: REFRESH_TOKEN.user_id > USER.id [delete: cascade]
+Ref: PASSWORD_RESET_TOKEN.user_id > USER.id [delete: cascade]
 Ref: MEAL_ENTRY.user_id > USER.id [delete: cascade]
 Ref: RECIPE.uploader_user_id > USER.id [delete: set null]
 Ref: SAVED_RECIPE.user_id > USER.id [delete: cascade]
