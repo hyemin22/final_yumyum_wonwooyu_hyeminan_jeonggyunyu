@@ -99,7 +99,7 @@ function fmt(v: number | null): string {
         </p>
       </div>
 
-      <!-- 분析 완료(done) — 편집 모드 / 읽기 모드 -->
+      <!-- 분석 완료(done) — 편집 모드 / 읽기 모드 -->
       <template v-if="meal && meal.status === 'done' && !loading">
         <!-- ① 편집 모드 -->
         <PhotoAnalysisEditV1
@@ -172,11 +172,11 @@ function fmt(v: number | null): string {
           </section>
 
           <!-- 음식 항목 리스트 -->
-          <section aria-label="분析된 음식 목록" class="mt-4">
+          <section aria-label="분석된 음식 목록" class="mt-4">
             <h2
               class="mb-2 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text)]"
             >
-              분析된 음식
+              분석된 음식
             </h2>
             <ul class="flex flex-col gap-2">
               <li

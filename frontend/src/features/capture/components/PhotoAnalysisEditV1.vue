@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * 사진 분析 결果 편집 (PhotoAnalysisEditV1) — 이슈 #3 커밋 4·5.
+ * 사진 분석 결과 편집 (PhotoAnalysisEditV1) — 이슈 #3 커밋 4·5.
  *
  * - grams 인라인 편집(blur 시 PATCH) + AI 항목 스냅샷 유지(서버 권위).
  * - 항목 삭제(DELETE) + 클라이언트 side 총량 재계산(= 항목 합산).
