@@ -37,6 +37,8 @@ async function fillAndSubmit(wrapper: ReturnType<typeof mount>, email: string, p
 describe('EmailSignupPage', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
+    localStorage.clear()
+    sessionStorage.clear()
   })
 
   it('가입 성공 후 /onboard로 push한다 (is_onboarded:false)', async () => {
@@ -55,6 +57,8 @@ describe('EmailSignupPage', () => {
     await fillAndSubmit(wrapper, 'a@b.com', 'password123')
 
     expect(router.currentRoute.value.path).toBe('/onboard')
+    // 가입 직후 항상 localStorage 영속 (회귀 잠금: MR #95 리뷰 #1)
+    expect(localStorage.getItem('nyam_remember')).toBe('1')
   })
 
   it('이메일 중복(409) 시 인라인 에러를 표시한다', async () => {

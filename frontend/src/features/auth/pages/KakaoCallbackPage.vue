@@ -54,7 +54,7 @@ onMounted(async () => {
   }
   // 토큰 저장 이후의 내비게이션 실패가 "로그인 실패"로 표시되지 않도록 try 밖에서 수행 —
   // replace로 콜백 URL을 히스토리에 남기지 않아 뒤로가기 재진입(→401)도 막는다
-  auth.login(data)
+  auth.login(data, true) // 소셜 로그인 항상 localStorage 영속 (회귀 방지: MR #95 리뷰 #1)
   await router.replace(data.is_onboarded ? '/home' : '/onboard')
 })
 </script>

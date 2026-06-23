@@ -39,6 +39,8 @@ describe('EmailLoginPage', () => {
   beforeEach(() => {
     pinia = createPinia()
     setActivePinia(pinia)
+    localStorage.clear()
+    sessionStorage.clear()
   })
 
   it('로그인 성공(is_onboarded:false) 시 토큰 저장 후 /onboard로 push한다', async () => {
@@ -59,6 +61,8 @@ describe('EmailLoginPage', () => {
     expect(auth.accessToken).toBe('tok')
     expect(auth.refreshToken).toBe('ref')
     expect(auth.isOnboarded).toBe(false)
+    // 기본 체크박스(remember=true) 경로 → localStorage 영속 (캡처 정합, 회귀 잠금)
+    expect(localStorage.getItem('nyam_remember')).toBe('1')
   })
 
   it('로그인 성공(is_onboarded:true) 시 /home으로 push한다', async () => {

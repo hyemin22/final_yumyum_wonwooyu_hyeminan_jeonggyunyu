@@ -51,7 +51,7 @@ async function onSubmit() {
       password: password.value,
       agree_terms: agreeTerms.value,
     })
-    auth.login(data)
+    auth.login(data, true) // 가입 직후 항상 localStorage 영속 (회귀 방지: MR #95 리뷰 #1)
     router.push(data.is_onboarded ? '/home' : '/onboard')
   } catch (e: unknown) {
     const status = (e as { response?: { status?: number } })?.response?.status

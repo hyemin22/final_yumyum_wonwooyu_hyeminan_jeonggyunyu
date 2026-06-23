@@ -45,6 +45,7 @@ describe('KakaoCallbackPage', () => {
   beforeEach(() => {
     pinia = createPinia()
     setActivePinia(pinia)
+    localStorage.clear()
     sessionStorage.clear()
   })
 
@@ -70,6 +71,8 @@ describe('KakaoCallbackPage', () => {
     expect(auth.accessToken).toBe('tok')
     expect(auth.refreshToken).toBe('ref')
     expect(auth.isOnboarded).toBe(false)
+    // 소셜 로그인 항상 localStorage 영속 (회귀 잠금: MR #95 리뷰 #1)
+    expect(localStorage.getItem('nyam_remember')).toBe('1')
   })
 
   it('code 교환 성공(is_onboarded:true) 시 /home으로 replace한다', async () => {

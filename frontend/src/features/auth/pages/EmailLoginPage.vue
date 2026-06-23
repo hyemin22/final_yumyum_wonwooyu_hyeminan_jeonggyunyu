@@ -18,7 +18,8 @@ const router = useRouter()
 const auth = useAuthStore()
 const email = ref('')
 const password = ref('')
-const remember = ref(false)
+// 기본 true: 캡처(authLogin-web.png)에서 체크박스 기본 체크됨. 모바일은 체크박스 hidden이라 이 기본값으로 항상 영속.
+const remember = ref(true)
 const submitting = ref(false)
 const formError = ref<string>()
 
