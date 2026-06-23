@@ -8,17 +8,27 @@ import { useAuthStore } from '@/features/auth/store'
 import { useMeStore } from '@/features/me/store'
 import UserAvatar from '@/features/me/components/UserAvatar.vue'
 import SettingsPageShell from '@/features/me/components/SettingsPageShell.vue'
+import { version } from '../../../../package.json'
 
 const router = useRouter()
 const auth = useAuthStore()
 const meStore = useMeStore()
-const { nickname, avatarUrl, targetWeightKg } = storeToRefs(meStore)
+const { nickname, avatarUrl, targetWeightKg, weightKg } = storeToRefs(meStore)
+
+const goalMeta = computed(() => {
+  if (!targetWeightKg.value) return '목표 없음'
+  const current = weightKg.value ?? targetWeightKg.value
+  const diff = targetWeightKg.value - current
+  if (diff > 0) return `${diff.toFixed(1)}kg 증량 목표`
+  if (diff < 0) return `${Math.abs(diff).toFixed(1)}kg 감량 목표`
+  return '체중 유지 목표'
+})
 
 const accountItems = computed(() => [
   { to: '/me/settings/account', label: '프로필 편집', meta: '' },
   { to: '/me/settings/password', label: '비밀번호 변경', meta: '' },
   { to: '/me/settings/linked', label: '연결된 계정', meta: '카카오' },
-  { to: '/me/settings/goal', label: '목표 다시 설정', meta: targetWeightKg.value ? `${targetWeightKg.value - 65}kg` : '-3kg' },
+  { to: '/me/settings/goal', label: '목표 다시 설정', meta: goalMeta.value },
 ])
 
 const privacyItems = [
@@ -28,7 +38,7 @@ const privacyItems = [
 ]
 
 const appItems = [
-  { label: '버전', meta: 'v1.0.2', disabled: true },
+  { label: '버전', meta: `v${version}`, disabled: true },
   { to: '/me/settings/terms', label: '이용약관', meta: '' },
   { to: '/me/settings/privacy', label: '개인정보 처리방침', meta: '' },
 ]
