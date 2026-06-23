@@ -8,6 +8,7 @@ import { useCursorList } from '@/shared/composables/useCursorList'
 import MyProfileTabs from '@/features/me/components/MyProfileTabs.vue'
 import MyHubSidebar from '@/features/me/components/MyHubSidebar.vue'
 import { createMySidebarStats } from '@/features/me/components/mySidebarStats'
+import MyBreadcrumb from '@/features/me/components/MyBreadcrumb.vue'
 
 const router = useRouter()
 const { items, nextCursor, loading, error, initialized, reload, loadMore } =
@@ -131,9 +132,7 @@ function goImport() {
       <section class="px-8 py-8">
         <header class="mb-5 flex items-start justify-between gap-4">
           <div>
-            <p class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">
-              마이 · 내 영상
-            </p>
+            <MyBreadcrumb :crumbs="[{ label: '마이', to: '/me' }, { label: '내 영상' }]" class="hidden mb-3 md:block" />
             <h1 class="text-[28px] font-extrabold text-[color:var(--color-text)]">내 영상</h1>
             <p class="mt-1 text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
               {{ initialized ? `총 ${items.length}편` : WEB_SUBTITLE }}
