@@ -56,7 +56,7 @@ class MyRecipeListControllerTest {
                         .header("Authorization", BEARER))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].id").value(1))
-                .andExpect(jsonPath("$.items[0].status").value("review"))
+                .andExpect(jsonPath("$.items[0].status").value("live"))
                 .andExpect(jsonPath("$.items[0].save_count").value(0))
                 .andExpect(jsonPath("$.next_cursor").value("next-cursor"));
 
@@ -95,7 +95,7 @@ class MyRecipeListControllerTest {
         recipe.setTitle("내 영상");
         recipe.setSource("youtube");
         recipe.setSaveCount(0);
-        recipe.setStatus("review");
+        recipe.setStatus("live");
         return new MyRecipeListItemResponse(recipe, List.of());
     }
 }

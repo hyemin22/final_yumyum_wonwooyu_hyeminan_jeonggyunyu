@@ -155,7 +155,7 @@ ENT: RECIPE(uploader_user_id) + INGREDIENT/STEP
 | POST | /my-recipes/import | ASYNC 링크 등록 → { recipe_id, status:"processing" } 즉시반환 · body { source:"youtube", source_url } · 중복 URL → 409(RECIPE_URL_DUPLICATE) |
 | GET | /my-recipes/{recipeId}/status | ASYNC 등록 상태 폴링 → { status: processing/review/live/failed, stage? } |
 | POST | /recipes/{recipeId}/publish | review → live 게시. review 아닌 상태 → 409(RECIPE_NOT_PUBLISHABLE) |
-| GET | /me/recipes?cursor=&limit= | 내 영상 목록 (processing·review·live·failed, 최신순=id DESC, 저장수·태그 포함) |
+| GET | /me/recipes?cursor=&limit= | 내 영상 목록 (게시 완료 live만, 최신순=id DESC, 저장수·태그 포함) · 처리중·실패 import는 §status 폴링으로 관리 |
 
 > **상태 흐름**: `processing`(분석 중) → `review`(완료, 유저 검토·수정) → `live`(게시). 자막 없거나 요리 영상으로 인식되지 않으면 `failed`.
 > status(processing/review/live/failed)는 RECIPE.status에 영속.

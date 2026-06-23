@@ -57,7 +57,7 @@ class MyRecipeListServiceTest {
     @DisplayName("내 영상 목록 status·태그 매핑")
     void getMyRecipes_mapsStatusAndTags() {
         when(recipeMapper.findRecipesByUploader(any()))
-                .thenReturn(List.of(recipe(1L, "review")));
+                .thenReturn(List.of(recipe(1L, "live")));
         when(recipeMapper.findTagsByRecipeIds(List.of(1L)))
                 .thenReturn(List.of(tag(1L, "한식"), tag(1L, "고단백")));
 
@@ -65,7 +65,7 @@ class MyRecipeListServiceTest {
                 myRecipeListService.getMyRecipes(3L, null, 24);
 
         assertThat(result.getItems()).hasSize(1);
-        assertThat(result.getItems().get(0).getStatus()).isEqualTo("review");
+        assertThat(result.getItems().get(0).getStatus()).isEqualTo("live");
         assertThat(result.getItems().get(0).getTags())
                 .containsExactly("한식", "고단백");
     }

@@ -48,38 +48,37 @@ class MyRecipeMapperTest {
         registry.add("spring.datasource.driver-class-name", MYSQL::getDriverClassName);
     }
 
-    // 업로더 기준으로 모든 status를 id 내림차순으로 조회하고 status를 매핑한다.
+    // 업로더의 게시 완료(live)만 id 내림차순으로 조회하고, 비-live(processing/review/failed)는 제외한다.
     @Test
-    @DisplayName("findRecipesByUploader → 최신순 + 모든 status 매핑")
-    void findRecipesByUploader_orderAndAllStatuses() {
+    @DisplayName("findRecipesByUploader → 최신순 + live만 노출")
+    void findRecipesByUploader_orderAndLiveOnly() {
         assertThat(recipeMapper.findRecipesByUploader(
                 new MyRecipeListQuery(3L, null, 10)))
                 .extracting(MyRecipeListItem::getId, MyRecipeListItem::getStatus)
                 .containsExactly(
-                        tuple(4L, "failed"),
+                        tuple(6L, "live"),
                         tuple(3L, "live"),
-                        tuple(2L, "review"),
-                        tuple(1L, "processing"));
+                        tuple(1L, "live"));
     }
 
-    // 커서(recipeId 미만) 조건이 적용된다.
+    // 커서(recipeId 미만) 조건이 적용되고, 그 안에서도 live만 노출한다.
     @Test
     @DisplayName("findRecipesByUploader → 커서 필터")
     void findRecipesByUploader_cursor() {
         MyRecipeCursor cursor = new MyRecipeCursor();
-        cursor.setRecipeId(3L);
+        cursor.setRecipeId(6L);
 
         assertThat(recipeMapper.findRecipesByUploader(
                 new MyRecipeListQuery(3L, cursor, 10)))
                 .extracting(MyRecipeListItem::getId)
-                .containsExactly(2L, 1L);
+                .containsExactly(3L, 1L);
     }
 
-    // 업로더 기준 총 개수는 status와 무관하게 전부 센다.
+    // 업로더 기준 총 개수는 목록과 동일하게 live만 센다(processing/review/failed 제외).
     @Test
-    @DisplayName("countRecipesByUploader → 모든 status 합산")
-    void countRecipesByUploader_countsAll() {
-        assertThat(recipeMapper.countRecipesByUploader(3L)).isEqualTo(4L);
+    @DisplayName("countRecipesByUploader → live만 합산")
+    void countRecipesByUploader_liveOnly() {
+        assertThat(recipeMapper.countRecipesByUploader(3L)).isEqualTo(3L);
         assertThat(recipeMapper.countRecipesByUploader(9L)).isEqualTo(1L);
     }
 

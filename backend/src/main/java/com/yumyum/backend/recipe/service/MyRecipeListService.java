@@ -30,8 +30,8 @@ public class MyRecipeListService {
     private final RecipeMapper recipeMapper;
     private final MyRecipeCursorCodec myRecipeCursorCodec;
 
-    // 로그인 사용자가 import한 영상(레시피)을 최신순으로 페이지네이션 조회한다.
-    // 마이페이지 목록이라 processing/review/live/failed 모든 status를 포함한다(공개 피드와 달리 본인만 조회).
+    // 로그인 사용자가 게시 완료(live)한 영상(레시피)을 최신순으로 페이지네이션 조회한다.
+    // 마이페이지 탭은 도메인 공통으로 완료 상태만 노출한다(사진=done, 저장=live) — 처리중/실패 import는 import 화면에서 관리.
     public MyRecipeListResponse getMyRecipes(
             Long userId,
             String encodedCursor,
@@ -65,7 +65,7 @@ public class MyRecipeListService {
         return new MyRecipeListResponse(items, nextCursor);
     }
 
-    // 로그인 사용자가 import한 영상(레시피)의 총 개수를 조회한다(마이 요약용).
+    // 로그인 사용자가 게시 완료(live)한 영상(레시피)의 총 개수를 조회한다(마이 요약용).
     public long countMyRecipes(Long userId) {
         return recipeMapper.countRecipesByUploader(userId);
     }
