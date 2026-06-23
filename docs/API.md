@@ -23,11 +23,11 @@ ENT: USER · AUTH_IDENTITY
 | POST | /auth/email/login | 이메일 로그인 (탈퇴 유예기간 내 계정이면 복구 후 로그인) · body { email, password } → { access, refresh, is_onboarded } |
 | POST | /auth/password/forgot | 재설정 링크 메일 발송(가입 여부 무관 항상 204, 계정 열거 방지) · body { email } · 로컬/데모는 Mailpit(:8025)에서 메일 확인 |
 | POST | /auth/password/reset | 메일 링크의 1회용 토큰으로 새 비밀번호 설정(성공 시 기존 세션 전부 폐기) · body { reset_token, new_password(min 8) } |
-| PATCH | /me/password | 로그인 상태 비밀번호 변경(현재 비번 확인 후 교체, 성공 시 기존 세션 전부 폐기) · body { current_password, new_password(min 8) } · 카카오 전용 계정 409 |
+| POST | /auth/password/change | 로그인 상태 비밀번호 변경(현재 비번 확인 후 교체, 성공 시 기존 세션 전부 폐기) · body { current_password, new_password(min 8) } · 현재 비번 불일치 422 INVALID_PASSWORD · 새 비번<8 422 INVALID_NEW_PASSWORD · 카카오 전용 계정 409 |
 | POST | /auth/token/refresh | access 토큰 재발급 · body { refresh } |
 | POST | /auth/logout | refresh 토큰 폐기 |
 
-> **비밀번호 재설정 흐름**: `/forgot` → 1회용 토큰을 만들어 메일로 `{frontend}/auth/reset?token=...` 링크 발송(원본은 메일에만, DB엔 SHA-256 해시·짧은 만료·1회용). 사용자가 링크의 토큰으로 `/reset` 호출 → 비번 교체. 변경(`PATCH /me/password`)·재설정 모두 성공 시 해당 유저 refresh를 전부 폐기해 기존 세션을 무효화한다.
+> **비밀번호 재설정 흐름**: `/forgot` → 1회용 토큰을 만들어 메일로 `{frontend}/auth/reset?token=...` 링크 발송(원본은 메일에만, DB엔 SHA-256 해시·짧은 만료·1회용). 사용자가 링크의 토큰으로 `/reset` 호출 → 비번 교체. 변경(`POST /auth/password/change`)·재설정 모두 성공 시 해당 유저 refresh를 전부 폐기해 기존 세션을 무효화한다.
 > **메일 발송**: 로컬/데모는 Mailpit(가짜 SMTP, compose 서비스)로 보내 `http://localhost:8025`에서 확인한다. 운영은 `SPRING_MAIL_*`만 실 SMTP로 바꾸면 코드 변경 없이 전환된다.
 
 ## 2. 온보딩 · 프로필 · 목표

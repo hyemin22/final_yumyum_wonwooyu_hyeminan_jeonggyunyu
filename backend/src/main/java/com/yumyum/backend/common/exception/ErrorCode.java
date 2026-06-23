@@ -16,7 +16,6 @@ public enum ErrorCode {
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "인증이 필요합니다"),
     INVALID_TOKEN(HttpStatus.UNAUTHORIZED, "유효하지 않은 토큰입니다"),
     INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 올바르지 않습니다"),
-    PASSWORD_MISMATCH(HttpStatus.UNAUTHORIZED, "현재 비밀번호가 올바르지 않습니다"),
 
     // 403
     FORBIDDEN(HttpStatus.FORBIDDEN, "접근 권한이 없습니다"),
@@ -39,6 +38,9 @@ public enum ErrorCode {
 
     // 422
     MEAL_DATE_NOT_ALLOWED(HttpStatus.UNPROCESSABLE_ENTITY, "오늘 날짜의 식사만 등록·수정·삭제할 수 있습니다"),
+    // 비밀번호 변경 — 401을 쓰지 않는다: 전역 인터셉터가 보호 경로 401을 세션 만료로 보고 refresh→로그아웃을 태운다(단순 오타가 강제 로그아웃이 됨).
+    INVALID_PASSWORD(HttpStatus.UNPROCESSABLE_ENTITY, "현재 비밀번호가 올바르지 않습니다"),
+    INVALID_NEW_PASSWORD(HttpStatus.UNPROCESSABLE_ENTITY, "비밀번호는 8자 이상이어야 합니다"),
 
     // 500
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버 오류가 발생했습니다"),
