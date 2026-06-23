@@ -5,8 +5,8 @@ mock(MSW) 대신 실제 백엔드에 붙여 화면 구현 여부·데이터 정�
 
 > 주의: 모두 **dev 전용**이다. 비밀번호 해시·계정은 운영에 절대 사용하지 말 것.
 >
-> 포트: 아래 예시의 백엔드 포트 `8082`는 이 머신의 `BACKEND_HOST_PORT` 값이다. 커밋 기본값은
-> `8080`이니 본인 `BACKEND_HOST_PORT`에 맞춰 치환할 것(§3 참고).
+> 포트: 아래 예시는 커밋 기본값(백엔드 `8080` · DB `3306`)을 쓴다. 본인 `BACKEND_HOST_PORT`/
+> `DB_HOST_PORT`가 다르면 그 값으로 치환할 것(§3 참고).
 
 ---
 
@@ -22,7 +22,7 @@ mock(MSW) 대신 실제 백엔드에 붙여 화면 구현 여부·데이터 정�
 
 로그인:
 ```bash
-curl -s -X POST http://localhost:8082/auth/email/login \
+curl -s -X POST http://localhost:8080/auth/email/login \
   -H 'Content-Type: application/json' \
   -d '{"email":"demo@nyam.test","password":"nyamnyam1234"}'
 # → { "access": "...", "refresh": "...", "is_onboarded": true }
@@ -74,8 +74,8 @@ docker compose logs -f backend
 docker compose exec db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"'
 ```
 
-> 포트: 백엔드 호스트 포트 = 루트 `.env`의 `BACKEND_HOST_PORT`(이 환경 `8082`, 템플릿 기본 `8080`).
-> DB 호스트 포트 = `DB_HOST_PORT`(이 환경 `3308`). 프론트는 §3 참고.
+> 포트: 백엔드 호스트 포트 = 루트 `.env`의 `BACKEND_HOST_PORT`(커밋 기본 `8080`).
+> DB 호스트 포트 = `DB_HOST_PORT`(커밋 기본 `3306`). 본인 `.env`가 다르면 그 값으로 치환. 프론트는 §3 참고.
 
 프론트는 dev 스크립트와 무관하게 `cd frontend && npm install && npm run dev`(Vite). 로그인은 §1.
 
@@ -92,7 +92,6 @@ docker compose exec db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATA
 - **base URL**: 커밋 기본값은 `http://localhost:8080` (`frontend/.env.development` · 루트 `.env.example`의 `BACKEND_HOST_PORT=8080`과 일치, `/api` 프리픽스 없음).
   **본인 `BACKEND_HOST_PORT`가 다르면**(예: 루트 `.env`에서 8082) gitignore된 `frontend/.env.development.local`에
   `VITE_API_BASE_URL=http://localhost:<포트>`로 오버라이드한다(루트 `.env`로 backend 포트를 바꾸는 것과 대칭, Vite 우선순위상 최우선).
-  → 아래 예시의 `8082`는 이 머신의 `BACKEND_HOST_PORT` 값이니 **본인 포트로 치환**할 것.
 - **CORS**: 백엔드 허용 origin에 `http://localhost:5173`(vite dev) 포함됨.
 - **테스트용 MSW는 유지**: `src/mocks/{server,handlers,db}.ts` + `vitest.setup.ts`는 단위테스트 스텁으로 남는다.
   브라우저에서 특정 엔드포인트만 다시 모킹하려면 `setupWorker`를 쓰는 4줄짜리 `browser.ts`를
@@ -107,10 +106,10 @@ docker compose exec db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATA
 > **중요: 프론트 통계 화면(MyHubPage·Home 통계 섹션)은 아직 '준비중' 플레이스홀더**라 차트가
 > 렌더되지 않는다. 통계 API는 정상 동작하므로 **Swagger/curl로 검증**한다.
 
-Swagger UI: `http://localhost:8082/swagger-ui/index.html`
+Swagger UI: `http://localhost:8080/swagger-ui/index.html`
 
 ```bash
-ACCESS=$(curl -s -X POST http://localhost:8082/auth/email/login \
+ACCESS=$(curl -s -X POST http://localhost:8080/auth/email/login \
   -H 'Content-Type: application/json' \
   -d '{"email":"demo@nyam.test","password":"nyamnyam1234"}' | python3 -c 'import sys,json;print(json.load(sys.stdin)["access"])')
 
@@ -118,11 +117,11 @@ TODAY=$(date +%F)
 MONDAY=$(date -v-mon +%F 2>/dev/null || date -d "last monday" +%F)   # 이번 주 월요일
 Y=$(date +%Y); M=$(date +%-m)
 
-curl -s "http://localhost:8082/summaries/daily?date=$TODAY"        -H "Authorization: Bearer $ACCESS"
-curl -s "http://localhost:8082/summaries/weekly?week_start=$MONDAY" -H "Authorization: Bearer $ACCESS"  # 월요일 아니면 400
-curl -s "http://localhost:8082/summaries/monthly?year=$Y&month=$M"  -H "Authorization: Bearer $ACCESS"  # six_month_trend 6개월 채워짐
-curl -s "http://localhost:8082/stats/top-foods?year=$Y&month=$M"    -H "Authorization: Bearer $ACCESS"  # Top5(계란·백미밥·현미밥…)
-curl -s "http://localhost:8082/stats/meal-times?year=$Y&month=$M"   -H "Authorization: Bearer $ACCESS"  # 아침/점심/저녁 평균 시각
+curl -s "http://localhost:8080/summaries/daily?date=$TODAY"        -H "Authorization: Bearer $ACCESS"
+curl -s "http://localhost:8080/summaries/weekly?week_start=$MONDAY" -H "Authorization: Bearer $ACCESS"  # 월요일 아니면 400
+curl -s "http://localhost:8080/summaries/monthly?year=$Y&month=$M"  -H "Authorization: Bearer $ACCESS"  # six_month_trend 6개월 채워짐
+curl -s "http://localhost:8080/stats/top-foods?year=$Y&month=$M"    -H "Authorization: Bearer $ACCESS"  # Top5(계란·백미밥·현미밥…)
+curl -s "http://localhost:8080/stats/meal-times?year=$Y&month=$M"   -H "Authorization: Bearer $ACCESS"  # 아침/점심/저녁 평균 시각
 ```
 
 기대값:
