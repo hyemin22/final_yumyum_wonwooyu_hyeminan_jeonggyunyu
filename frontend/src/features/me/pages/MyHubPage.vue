@@ -335,7 +335,7 @@ function monthShortLabel(_year: number, month: number) {
 
         <section class="flex flex-col gap-4">
           <header class="space-y-2 md:space-y-1">
-            <MyBreadcrumb :crumbs="[{ label: '마이' }, { label: monthTitle }]" class="hidden mb-3 md:block" />
+            <MyBreadcrumb :crumbs="[{ label: '마이', to: '/me' }, { label: monthTitle }]" class="hidden mb-3 md:block" />
             <div class="flex items-center gap-3">
               <button
                 type="button"
