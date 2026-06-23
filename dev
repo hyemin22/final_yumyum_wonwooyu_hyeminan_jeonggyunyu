@@ -443,6 +443,11 @@ cmd_up() {
   ensure_env     || return 1
   load_env
 
+  # GMS 키 미설정 경고 (비차단 — AI 기능만 비동작, 앱 기동은 계속)
+  if [[ -z "${GMS_API_KEY:-}" ]]; then
+    log_warn "AI 기능 비활성(GMS_API_KEY 미설정) — .env에 키 입력 시 활성화"
+  fi
+
   # 2. stale PID 정리
   read_pid_file "$VITE_PID_FILE" >/dev/null
 
