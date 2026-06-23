@@ -199,7 +199,7 @@ function macroPct(v: number, g: number) {
                 준비중
               </span>
             </div>
-            <Card variant="surface" radius="md" interactive class="flex items-center gap-3 p-3">
+            <Card variant="surface" radius="md" class="flex items-center gap-3 p-3">
               <div class="flex-1">
                 <p class="text-[length:var(--font-size-body)] font-semibold text-[color:var(--color-text)]">
                   {{ dinnerSuggestion.name }}
@@ -488,7 +488,7 @@ function macroPct(v: number, g: number) {
             </button>
           </header>
           <div class="grid grid-cols-6 gap-3">
-            <Card v-for="r in recent" :key="r.name" variant="surface" radius="md" interactive class="flex flex-col gap-1 p-3">
+            <Card v-for="r in recent" :key="r.name" variant="surface" radius="md" class="flex flex-col gap-1 p-3">
               <span class="text-[length:var(--font-size-h1)] font-extrabold text-[color:var(--color-brand-deep)]">
                 {{ r.kcal }}
               </span>
