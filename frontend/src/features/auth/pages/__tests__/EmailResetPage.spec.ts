@@ -15,6 +15,7 @@ function makeRouter() {
     routes: [
       { path: '/auth/reset', name: 'auth-reset', component: EmailResetPage },
       { path: '/auth/login', name: 'auth-login', component: { template: '<div/>' } },
+      { path: '/auth/forgot', name: 'auth-forgot', component: { template: '<div/>' } },
     ],
   })
 }
