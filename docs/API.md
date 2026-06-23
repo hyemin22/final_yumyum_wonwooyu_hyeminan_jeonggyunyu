@@ -39,6 +39,10 @@ ENT: USER
 | PATCH | /me/body | 신체정보 수정 · body { height_cm?, weight_kg?, target_weight_kg? } |
 | POST | /me/onboarding/complete | 온보딩 종료 → is_onboarded=true |
 | DELETE | /me | 회원 탈퇴 → soft delete(`deleted_at` 기록), 30일 후 연관 데이터 hard delete (단, 레시피는 콘텐츠 보존·업로더 정보만 NULL 처리) |
+| GET | /me/summary | 마이페이지 허브 집계 → { photos, videos, saved, stories }(각 개수). 각 도메인 개수만 모아 한 번에 반환 |
+| GET | /me/photos?cursor=&limit= | 내 사진 목록 — **분석완료(done)·사진 있는** 끼니 최신순(`eaten_at` DESC). 항목: { id, photo_url(presigned), slot, slot_label, eaten_at, kcal, carb_g, protein_g, fat_g, status } |
+
+> 마이페이지 4종(사진·영상·저장·스토리)의 개수는 `/me/summary`로 한 번에, 목록은 각 엔드포인트(`/me/photos` §2 · `/me/recipes` §8 · `/me/saved` §7 · `/me/stories` §10)로 조회한다.
 
 ## 3. 식사 기록 · 분석
 ENT: MEAL_ENTRY · MEAL_FOOD_ITEM · FOOD
@@ -156,7 +160,7 @@ ENT: RECIPE(uploader_user_id) + INGREDIENT/STEP
 | POST | /my-recipes/import | ASYNC 링크 등록 → { recipe_id, status:"processing" } 즉시반환 · body { source:"youtube", source_url } · 중복 URL → 409(RECIPE_URL_DUPLICATE) |
 | GET | /my-recipes/{recipeId}/status | ASYNC 등록 상태 폴링 → { status: processing/review/live/failed, stage? } |
 | POST | /recipes/{recipeId}/publish | review → live 게시. review 아닌 상태 → 409(RECIPE_NOT_PUBLISHABLE) |
-| GET | /me/recipes?cursor=&limit= | 내 영상 목록 (processing·review·live·failed·저장수) — 미구현 |
+| GET | /me/recipes?cursor=&limit= | 내 영상 목록 (게시 완료 live만, 최신순=id DESC, 저장수·태그 포함) · 처리중·실패 import는 §status 폴링으로 관리 |
 
 > **상태 흐름**: `processing`(분석 중) → `review`(완료, 유저 검토·수정) → `live`(게시). 자막 없거나 요리 영상으로 인식되지 않으면 `failed`.
 > status(processing/review/live/failed)는 RECIPE.status에 영속.

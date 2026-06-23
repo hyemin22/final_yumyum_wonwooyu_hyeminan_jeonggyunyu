@@ -13,6 +13,7 @@ public class RefreshToken {
     private Long id;
     private Long userId;
     private String tokenHash;
+    private String familyId;
     private LocalDateTime expiresAt;
     private LocalDateTime createdAt;
 }

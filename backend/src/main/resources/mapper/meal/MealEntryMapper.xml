@@ -26,6 +26,35 @@
         ORDER BY eaten_at
     </select>
 
+    <!-- 분석완료(done)·사진 있는 끼니를 최신순(eaten_at DESC)·커서 조건으로 조회한다 (내 사진 갤러리) -->
+    <select id="findPhotosByUser"
+            parameterType="com.yumyum.backend.meal.query.MealPhotoListQuery"
+            resultType="com.yumyum.backend.meal.domain.MealEntry">
+        SELECT id, user_id, eaten_at, slot, slot_label, photo_url, status,
+               kcal, carb_g, protein_g, fat_g, created_at
+        FROM meal_entry
+        WHERE user_id = #{userId}
+          AND status = 'done'
+          AND photo_url IS NOT NULL
+        <if test="cursor != null">
+            AND (
+                eaten_at &lt; #{cursor.eatenAt}
+                OR (eaten_at = #{cursor.eatenAt} AND id &lt; #{cursor.id})
+            )
+        </if>
+        ORDER BY eaten_at DESC, id DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 분석완료·사진 있는 끼니의 총 개수를 조회한다 -->
+    <select id="countPhotosByUser" resultType="long">
+        SELECT COUNT(*)
+        FROM meal_entry
+        WHERE user_id = #{userId}
+          AND status = 'done'
+          AND photo_url IS NOT NULL
+    </select>
+
     <update id="updateStatus">
         UPDATE meal_entry
         SET status = #{status}

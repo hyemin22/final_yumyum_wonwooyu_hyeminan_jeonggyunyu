@@ -3,33 +3,36 @@ import { http } from '@/shared/services/http'
 import { parseOrThrow } from '@/shared/services/parse'
 import { toMeal } from '@/features/capture/api'
 import { MealDetailDtoSchema } from '@/features/capture/types'
-import type { Meal } from '@/features/capture/types'
+import type { MealListItem } from '@/features/home/types'
 
 /**
  * GET /meals?date= 응답 요소 스키마.
- * MealSummaryResponse = MealDetailResponse에서 items를 제거한 subset.
- * MealDetailDtoSchema를 omit으로 재사용해 드리프트를 방지한다.
- * 음식명(items[].name)은 목록 API 미제공 — GitLab 이슈 #11 참조.
+ * MealSummaryResponse = MealDetailResponse에서 items를 제거하고
+ * food_names(삽입순 음식명, 없으면 [])를 더한 subset.
+ * MealDetailDtoSchema를 omit·extend로 재사용해 드리프트를 방지한다.
+ * food_names 배선 완료(BE 이슈 #11 해결) — BE: MealSummaryResponse.foodNames (JSON: food_names).
  */
-const MealListItemDtoSchema = MealDetailDtoSchema.omit({ items: true })
+const MealListItemDtoSchema = MealDetailDtoSchema.omit({ items: true }).extend({
+  food_names: z.array(z.string()).nullish().transform((v) => v ?? []),
+})
 type MealListItemDto = z.infer<typeof MealListItemDtoSchema>
 
 const MealListResponseSchema = z.array(MealListItemDtoSchema)
 
 /**
- * 목록 DTO(items 없음)를 Meal 도메인 객체로 변환한다.
+ * 목록 DTO를 MealListItem 도메인 객체로 변환한다.
  * toMeal은 items 배열을 반드시 받으므로 빈 배열을 합성해 위임한다.
  * 목록 뷰에서 items를 사용하지 않으므로 빈 배열은 의미상 정확하다.
  */
-function toMealFromListItem(dto: MealListItemDto): Meal {
-  return toMeal({ ...dto, items: [] })
+function toMealFromListItem(dto: MealListItemDto): MealListItem {
+  return { ...toMeal({ ...dto, items: [] }), foodNames: dto.food_names }
 }
 
 /**
  * 하루치 끼니 목록 조회.
  * @param dateStr 'YYYY-MM-DD' 형식
  */
-export async function getHomeMeals(dateStr: string): Promise<Meal[]> {
+export async function getHomeMeals(dateStr: string): Promise<MealListItem[]> {
   const res = await http.get('/meals', { params: { date: dateStr } })
   const dtos = parseOrThrow(MealListResponseSchema, res.data)
   return dtos.map(toMealFromListItem)

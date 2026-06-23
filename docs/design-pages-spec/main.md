@@ -37,7 +37,7 @@
   - → [recommend](#recommend) — 바텀탭 [추천] · 웹 nav (⚠ 라우트 미구현 dead-link — [recommend](#recommend) 참조)
   - → [story](story.md#story) — 웹 `✨ 스토리 만들기` CTA
   - (프로토타입 ROUTES `to`: `fabPicker` · `capture1` · `recommend` · `feed` · `mypage` · `story`)
-- **behavior**: 모바일 — 날짜/타이틀 + 영양 도넛(끼니 합산 / 목표) + 끼니 타임라인 카드 + 미기록 끼니 `＋ 기록` 액션. 데이터 = `GET /me`(목표) + `GET /meals?date=`(`useHome` 컴포저블), 도넛은 끼니 합산·null 방어. 카드 탭 → `/meals/:id`(음식명은 목록 API 미제공[이슈 #11]으로 상세 이동 후 확인). 웹 — 좌측 nav + 2-column(오늘 합계 도넛 / 타임라인). FAB·TabBar 는 셸(`AppLayout`)이 소유.
+- **behavior**: 모바일 — 날짜/타이틀 + 영양 도넛(끼니 합산 / 목표) + 끼니 타임라인 카드 + 미기록 끼니 `＋ 기록` 액션. 데이터 = `GET /me`(목표) + `GET /meals?date=`(`useHome` 컴포저블), 도넛은 끼니 합산·null 방어. 카드 탭 → `/meals/:id`. 웹 — 좌측 nav + 2-column(오늘 합계 도넛 / 타임라인). FAB·TabBar 는 셸(`AppLayout`)이 소유.
 - **QA TODO**:
   - 로딩/빈 상태 ✅ — `isLoading` 분기 + 스켈레톤, 0건 빈 상태 + 기록 유도
   - 도넛 재계산 ✅ — `GET /me` 목표 + 끼니 합산, null 방어
@@ -55,7 +55,7 @@
   - **프로토타입 대비 델타**:
     - **주간 추이·칼로리 달성률 차트 미구현** — `/summaries`(BE 존재) FE 미배선(정적/미표시).
     - **AI 저녁 추천 카드 미구현** — `/recommendations` BE 부재 → 미반영.
-    - 타임라인 음식명은 목록 API 미제공 → 카드엔 끼니 라벨·썸네일만, 음식명은 상세에서.
+    - 타임라인 카드에 대표 음식명(`food_names`) 표시 ✅ — `GET /meals?date=` 목록 응답이 `food_names: string[]` 제공(BE 이슈 #11 완료), FE 배선 완료.
     - 웹 split(2-col 합계/추세) 부분 구현(단일 반응형 흐름).
 
 ---

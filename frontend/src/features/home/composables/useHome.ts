@@ -12,8 +12,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { getHomeMeals, macroGoalGrams } from '@/features/home/api'
 import { meService } from '@/features/me/api'
-import type { Meal } from '@/features/capture/types'
-import type { DailyTotal, RecentEntry, Recommendation } from '@/features/home/types'
+import type { MealListItem, DailyTotal, RecentEntry, Recommendation } from '@/features/home/types'
 import {
   MOCK_RECENT,
   MOCK_DINNER_SUGGESTION,
@@ -72,7 +71,7 @@ export function useHome() {
     ],
   })
 
-  const meals = ref<Meal[]>([])
+  const meals = ref<MealListItem[]>([])
 
   // 준비중 영역: mock 초기값 유지
   const recent = computed<RecentEntry[]>(() => buildMockRecent(today.value))

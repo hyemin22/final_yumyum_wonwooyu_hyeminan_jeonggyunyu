@@ -17,6 +17,7 @@ function mealSummaryDto(overrides: Partial<{
   carb_g: number | null
   protein_g: number | null
   fat_g: number | null
+  food_names: string[]
 }> = {}) {
   return {
     id: 1,
@@ -29,6 +30,7 @@ function mealSummaryDto(overrides: Partial<{
     carb_g: 60,
     protein_g: 30,
     fat_g: 15,
+    food_names: ['김치찌개'],
     ...overrides,
   }
 }
@@ -100,6 +102,8 @@ describe('useHome composable', () => {
     expect(home.todayTotal.value.kcal).toBe(300 + 500)
     expect(home.isLoading.value).toBe(false)
     expect(home.error.value).toBeNull()
+    expect(home.meals.value[0]!.foodNames).toEqual(['김치찌개'])
+    expect(home.meals.value[1]!.foodNames).toEqual(['김치찌개'])
   })
 
   it('케이스 (c) 목표 일치: goalKcal=2000, carb goal≈250', async () => {

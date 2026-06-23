@@ -40,6 +40,39 @@
         </if>
     </sql>
 
+    <!-- 로그인 사용자가 게시 완료(live)한 영상(레시피)을 최신순(id DESC)·커서 조건으로 조회한다. -->
+    <select id="findRecipesByUploader"
+            parameterType="com.yumyum.backend.recipe.query.MyRecipeListQuery"
+            resultType="com.yumyum.backend.recipe.query.MyRecipeListItem">
+        SELECT id,
+               title,
+               thumbnail_url AS thumbnailUrl,
+               source,
+               duration_sec AS durationSec,
+               cook_minutes AS cookMinutes,
+               difficulty,
+               kcal,
+               save_count AS saveCount,
+               status,
+               created_at AS createdAt
+        FROM recipe
+        WHERE uploader_user_id = #{userId}
+          AND status = 'live'
+        <if test="cursor != null">
+            AND id &lt; #{cursor.recipeId}
+        </if>
+        ORDER BY id DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 로그인 사용자가 게시 완료(live)한 영상(레시피)의 총 개수를 조회한다 -->
+    <select id="countRecipesByUploader" resultType="long">
+        SELECT COUNT(*)
+        FROM recipe
+        WHERE uploader_user_id = #{userId}
+          AND status = 'live'
+    </select>
+
     <!-- 공개 레시피 목록을 필터, 정렬, 커서 조건에 따라 조회한다 -->
     <select id="findPublicRecipes"
             parameterType="com.yumyum.backend.recipe.query.RecipeListQuery"

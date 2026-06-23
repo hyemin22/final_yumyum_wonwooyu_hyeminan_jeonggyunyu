@@ -1,4 +1,4 @@
--- 냠냠 DDL (ERD v6.5 기반)
+-- 냠냠 DDL (ERD v6.6 기반)
 -- PK: BIGINT AUTO_INCREMENT, 문자셋 utf8mb4
 --
 -- v6 → v6.1
@@ -28,6 +28,11 @@
 --  ~ auth_identity, meal_entry, story, chat_session, daily_summary,
 --    insight: user_id FK에 ON DELETE CASCADE 추가 (탈퇴 30일 후 하드 삭제 배치 대비 —
 --    account_deletion_decisions.md 결정2 정책과 정합. 운영 데이터 적재 전 정정)
+--
+-- v6.5 → v6.6
+--  ~ refresh_token: family_id 추가 (#36 — 회전(rotation)마다 바뀌는 token_hash 대신
+--    회전 전체에서 불변인 family_id로 로그아웃을 지목. 회전과 로그아웃이 같은 token_hash
+--    row를 동시에 두고 경쟁하던 레이스를 근본 제거)
 
 CREATE DATABASE IF NOT EXISTS nyamnyam
     CHARACTER SET utf8mb4
@@ -73,11 +78,13 @@ CREATE TABLE refresh_token (
     id         BIGINT       AUTO_INCREMENT PRIMARY KEY,
     user_id    BIGINT       NOT NULL,
     token_hash CHAR(64)     NOT NULL,              -- SHA-256 hex (원본 JWT는 서버 메모리에만 존재)
+    family_id  CHAR(36)     NOT NULL,              -- 로그인 1회= 신규 UUID, 이후 회전(rotation)에도 유지
     expires_at TIMESTAMP    NOT NULL,
     created_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_rt_user    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     CONSTRAINT uk_rt_token   UNIQUE (token_hash),
-    INDEX idx_rt_user (user_id)
+    INDEX idx_rt_user (user_id),
+    INDEX idx_rt_family (family_id, user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 4. 식사 기록

@@ -19,6 +19,7 @@ CLAUDE.md
 # Claude Code / Playwright MCP 임시 산출물 (루트 한정)
 /.playwright-mcp/
 /*.png
+/.codegraph/
 
 # 구조 추출 도구(extract-structure.mjs) playwright 설치 산출물 (루트 한정 — 실행 의존성, 커밋 제외)
 /node_modules/

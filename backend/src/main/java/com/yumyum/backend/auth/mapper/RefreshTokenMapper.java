@@ -10,7 +10,7 @@ public interface RefreshTokenMapper {
     RefreshToken findByToken(String token);
     int consume(String token);
     void deleteByToken(String token);
-    void deleteByTokenAndUserId(@Param("token") String token, @Param("userId") Long userId);
+    void deleteByFamilyId(@Param("familyId") String familyId, @Param("userId") Long userId);
     void deleteByUserId(Long userId);
     void deleteExpired();
 }

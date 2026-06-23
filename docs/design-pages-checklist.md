@@ -28,7 +28,7 @@
 
 ## MAIN (9 / 9)
 
-- [x] [홈 · 대시보드](design-pages-spec/main.md#home) — `home/HomePage.vue` · `/home` · 배선 부분 ✅ (끼니 타임라인·영양 도넛·목표 배선 완료 / 주간 추세·저녁 추천·최근 7일은 `/summaries`·`/recommendations` 미구현으로 준비중)
+- [x] [홈 · 대시보드](design-pages-spec/main.md#home) — `home/HomePage.vue` · `/home` · 배선 부분 ✅ (끼니 타임라인·영양 도넛·목표 배선 완료 / 주간 추세·저녁 추천·최근 7일은 **백엔드 구현 완료**(`/summaries/weekly`·`/recommendations`·`/insights`)이나 FE 미배선=준비중 · [_followup C](design-pages-spec/_followup.md#c-백엔드-구현-완료--fe-배선-대기-실-be--mock-격차) 참조)
 - [x] [└ FAB 탭 시 선택 시트 📱](design-pages-spec/main.md#fabPicker) — `layouts/AppLayout.vue` · BottomSheet · 배선 ✅ (끼니 기록 / 스토리 제작 모두 연결)
 - [x] [레시피](design-pages-spec/main.md#feed) — `recipe/pages/FeedPage.vue` · `/feed` · 배선 ✅ · ⚠ 태그 필터는 백엔드 500 버그로 E2E 보류(spec QA 참조)
 - [x] [└ 검색 (앱+웹)](design-pages-spec/main.md#feedSearch) — `recipe/pages/FeedSearchPage.vue` · `/feed/search` · 배선 ✅
@@ -49,7 +49,8 @@
 
 ## 마이 (10 / 24)
 
-- [x] [월간 통계](design-pages-spec/my.md#mypage) — `me/pages/MyHubPage.vue` · `/me` · 배선 및 월간 통계 본구현 ✅ (`/summaries/monthly`·`/stats/top-foods`·`/stats/meal-times` 연동, 월 이동·빈 상태·vitest 완료 / 월간 AI 인사이트 API는 BE 부재)
+- [x] [월간 통계](design-pages-spec/my.md#mypage) — `me/pages/MyHubPage.vue` · `/me` · 배선 및 월간 통계 본구현 ✅ (`/summaries/monthly`·`/stats/top-foods`·`/stats/meal-times` 연동, 월 이동·빈 상태·vitest 완료 / 월간 통계 본구현은 FE 연동 완료. 단, AI 인사이트는 아직 실제 API미연동/백엔드는 구현완료)
+
 - [x] [└ 설정](design-pages-spec/my.md#settings) — `me/pages/SettingsHubPage.vue` · `/me/settings` · 배선 ✅
 - [x] [└└ 설정 · 프로필 편집](design-pages-spec/my.md#setAccount) — `me/pages/AccountSettingsPage.vue` · `/me/settings/account` · 배선 ✅
 - [x] [└└ 설정 · 비밀번호 변경](design-pages-spec/my.md#setPassword) — `me/pages/PasswordSettingsPage.vue` · `/me/settings/password` · 배선 ✅ (MSW 모킹 · 실 BE `/auth/password/change`는 후속 #15, 422+code 계약)
@@ -58,9 +59,9 @@
 - [ ] [└└ 설정 · 데이터 내보내기](design-pages-spec/my.md#setExport) — _planned_
 - [ ] [└└ 설정 · 이용약관](design-pages-spec/my.md#setTerms) — _planned_
 - [ ] [└└ 설정 · 개인정보 처리방침](design-pages-spec/my.md#setPrivacy) — _planned_
-- [ ] [내 사진](design-pages-spec/my.md#photos) — _planned_
+- [ ] [내 사진](design-pages-spec/my.md#photos) — _planned_ (실 BE `GET /me/photos` 구현됨, API.md §2 · FE 화면 미구현)
 - [x] [저장한 레시피](design-pages-spec/my.md#saved) — `me/pages/SavedRecipesPage.vue` · `/me/saved` · 배선 ✅ (마이 허브(`/me`) 저장 탭·모바일 TabBar로 진입 동선 연결)
-- [x] [내 영상](design-pages-spec/my.md#myVideos) — `me/pages/MyVideosPage.vue` · `/me/recipes` · 배선 ✅ (MSW 모킹 · 실 BE `GET /me/recipes` 미구현, API.md §8 · 마이 허브 "내 영상" 탭 진입 · status 배지 · 가져오기 CTA 준비중)
+- [x] [내 영상](design-pages-spec/my.md#myVideos) — `me/pages/MyVideosPage.vue` · `/me/recipes` · 배선 ✅ (MSW 모킹 · 실 BE `GET /me/recipes` **구현됨**(live-only, API.md §8) — FE는 processing/review/failed status 노출이라 의미 갭(배선 시 정합) · 마이 허브 "내 영상" 탭 진입 · 가져오기 CTA 준비중)
 - [x] [└ 내 영상 상세 (레시피)](design-pages-spec/my.md#myVideoDetail) — `recipe/pages/RecipeDetailPage.vue` 재사용 · `/recipes/:id` · 배선 ✅ (detail 재사용 + is_owner 소유자 액션: 🗑삭제 `DELETE /recipes/{id}` 실배선 · ✎수정 → `/me/videos/:id/edit` #23)
 - [x] [└└ 내 영상 · 따라 만들기](design-pages-spec/my.md#myVideoDetailChapter) — `recipe/pages/detail/DetailChapterTab.vue` 재사용 · 상세 내 탭 · 배선 ✅
 - [x] [└└ 내 영상 · 영양](design-pages-spec/my.md#myVideoDetailNutrition) — `recipe/pages/detail/DetailNutritionTab.vue` 재사용 · 상세 내 탭 · 배선 ✅
