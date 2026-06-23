@@ -35,7 +35,7 @@ const sections = [
 </script>
 
 <template>
-  <SettingsPageShell title="이용약관" crumb="마이 · 설정 · 이용약관">
+  <SettingsPageShell title="이용약관" leaf="이용약관">
     <Card variant="surface" radius="md" class="p-5 md:p-7">
       <p class="text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
         최종 업데이트 · 시행일: 2026년 3월 1일

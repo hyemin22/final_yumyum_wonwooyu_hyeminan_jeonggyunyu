@@ -47,7 +47,7 @@ async function onLogout() {
 </script>
 
 <template>
-  <SettingsPageShell title="설정" crumb="마이 · 설정">
+  <SettingsPageShell title="설정">
     <div class="grid gap-5 lg:grid-cols-[1fr_1fr]">
       <Card variant="surface" radius="md" class="p-4 md:hidden">
         <div class="flex items-center gap-4">

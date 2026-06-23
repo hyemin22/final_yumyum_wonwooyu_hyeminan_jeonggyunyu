@@ -20,7 +20,7 @@ const formats = [
   <SettingsPageShell
     title="내 데이터 내보내기"
     subtitle="기록한 데이터를 파일로 내려받을 수 있어요. 준비되면 이메일로 링크를 보내드려요."
-    crumb="마이 · 설정 · 내 데이터 내보내기"
+    leaf="내 데이터 내보내기"
   >
     <section class="pb-24 md:pb-0">
       <p class="mb-2 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-soft)]">

@@ -90,7 +90,7 @@ async function onSubmit() {
   <SettingsPageShell
     title="목표 다시 설정"
     subtitle="목표 칼로리와 탄단지를 자동으로 다시 계산해요. 필드를 탭해 직접 수정할 수 있어요."
-    crumb="마이 · 설정 · 목표 다시 설정"
+    leaf="목표 다시 설정"
   >
     <form class="pb-24 md:pb-0" novalidate @submit.prevent="onSubmit">
       <div class="grid gap-5 md:grid-cols-[1.1fr_1fr]">

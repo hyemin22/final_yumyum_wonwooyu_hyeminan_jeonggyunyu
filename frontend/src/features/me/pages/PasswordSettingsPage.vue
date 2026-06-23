@@ -67,7 +67,7 @@ async function onSubmit() {
   <SettingsPageShell
     title="비밀번호 변경"
     subtitle="안전을 위해 주기적으로 변경해주세요."
-    crumb="마이 · 설정 · 비밀번호 변경"
+    leaf="비밀번호 변경"
     narrow
   >
     <form class="pb-24 md:pb-0" novalidate @submit.prevent="onSubmit">

@@ -31,7 +31,7 @@ const sections = [
 </script>
 
 <template>
-  <SettingsPageShell title="개인정보 처리방침" crumb="마이 · 설정 · 개인정보 처리방침">
+  <SettingsPageShell title="개인정보 처리방침" leaf="개인정보 처리방침">
     <Card variant="surface" radius="md" class="p-5 md:p-7">
       <p class="text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
         최종 업데이트 · 시행일: 2026년 3월 1일
