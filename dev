@@ -659,7 +659,9 @@ cmd_seed() {
       log_info "  완료: db/$f"
     else
       log_err "  실패: db/$f (db 로그 확인: ./dev logs db)"
+      log_warn "  이후 시드는 앞 시드(recipe·food)에 의존 — 중단합니다(FK 연쇄 에러 방지)."
       rc=1
+      break
     fi
   done
 
