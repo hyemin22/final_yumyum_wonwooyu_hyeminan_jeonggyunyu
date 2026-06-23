@@ -43,6 +43,7 @@ class AuthServiceTest {
     @Mock UserMapper userMapper;
     @Mock AuthIdentityMapper authIdentityMapper;
     @Mock RefreshTokenMapper refreshTokenMapper;
+    @Mock RefreshTokenRevoker refreshTokenRevoker;
     @Mock JwtProvider jwtProvider;
     @Mock PasswordEncoder passwordEncoder;
     @Mock KakaoClient kakaoClient;
@@ -338,7 +339,8 @@ class AuthServiceTest {
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.INVALID_TOKEN);
 
-        verify(refreshTokenMapper).deleteByFamilyId("fam-1", 1L);
+        // 폐기는 REQUIRES_NEW 별도 빈으로 위임돼야 한다 — throw로 인한 롤백과 분리해 실제 커밋되도록
+        verify(refreshTokenRevoker).revokeFamily("fam-1", 1L);
         verify(refreshTokenMapper, never()).consume(any());
     }
 
@@ -371,7 +373,7 @@ class AuthServiceTest {
                 .isEqualTo(ErrorCode.INVALID_TOKEN);
 
         // consume()==0은 동일 유효 토큰의 동시 요청 race(정상 케이스) — reuse 탐지와 달리 family를 폐기하면 안 된다
-        verify(refreshTokenMapper, never()).deleteByFamilyId(any(), any());
+        verify(refreshTokenRevoker, never()).revokeFamily(any(), any());
     }
 
     // ─── logout ────────────────────────────────────────────────────────────

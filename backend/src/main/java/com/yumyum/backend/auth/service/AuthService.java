@@ -39,6 +39,7 @@ public class AuthService {
     private final UserMapper userMapper;
     private final AuthIdentityMapper authIdentityMapper;
     private final RefreshTokenMapper refreshTokenMapper;
+    private final RefreshTokenRevoker refreshTokenRevoker;
     private final JwtProvider jwtProvider;
     private final PasswordEncoder passwordEncoder;
     private final KakaoClient kakaoClient;
@@ -133,9 +134,11 @@ public class AuthService {
             // 같은 family 전체를 폐기해 공격자가 들고 있는 회전 토큰과 피해자 세션을 함께 무효화한다
             // (RTR reuse 탐지, #36). family_id·userId 모두 같은 서명 JWT에서 나오므로 타 유저 family는
             // 지목 불가. consume()==0(동일 유효 토큰의 동시 요청 race)은 정상이라 여기서 폐기하지 않는다.
+            // 폐기는 REQUIRES_NEW 빈으로 분리한다 — 아래 throw로 이 메서드 트랜잭션이 롤백돼도
+            // 독립 트랜잭션에서 먼저 커밋돼 살아남아야 reuse 탐지가 실제로 동작한다.
             String familyId = claims.get("family_id", String.class);
             if (familyId != null) {
-                refreshTokenMapper.deleteByFamilyId(familyId, userId);
+                refreshTokenRevoker.revokeFamily(familyId, userId);
             }
             throw new BusinessException(ErrorCode.INVALID_TOKEN);
         }
