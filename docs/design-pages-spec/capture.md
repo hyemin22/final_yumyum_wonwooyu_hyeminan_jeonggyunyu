@@ -49,7 +49,7 @@
   - **가져갈 영역**: 끼니 폼 — 끼니 라디오 + 시각 `Input` + 사진 슬롯(file input) + 등록 `Button`.
   - **frontend 경로**: 뷰 `CaptureStep1Page.vue` · API `features/capture/api.ts`(`captureApi.postMeal`) · 스토어 `features/capture/store.ts`(`useCaptureStore.enqueue`·`analyzing`) · 에러 `shared/services/http`(`isApiError`) · 컴포넌트 `shared/design-system`(`Card`·`Input`·`Button`).
   - **프로토타입 대비 델타**:
-    - [LAYOUT] 웹 split/전용 레이아웃 미구현(단일 반응형 컬럼 `max-w-screen-md`, 앱/웹 공용).
+    - [LAYOUT] 웹 split/전용 레이아웃 미구현(단일 반응형 컬럼 `max-w-screen-md`, 앱/웹 공용). **#43 구현**: 드래그앤드롭(사진 끌어다 놓기/클릭 선택 카피·isDragging 상태·onDrop) + 취소/등록 버튼 행(`flex gap-3`) 추가.
     - [LAYOUT] **STEP 진행 도트(1→2→3) 미구현** — 단일 STEP1 폼(갤러리 STEP2는 미구현, 아래 [capture2](#capture2)).
     - [FUNCTIONAL] **갤러리 선택(capture2) 미통합** — "사진 찍기 / 갤러리에서 추가" 2버튼 대신 단일 숨김 `<input type=file>`(브라우저 파일 선택).
     - [FUNCTIONAL] **날짜 입력 없음** — `eaten_at`은 오늘+입력 시각 합성(과거일·전날 끼니 기록은 날짜 입력 도입 시 후속).
@@ -146,10 +146,10 @@
   - **가져갈 영역**: 끼니 메타 + 총 영양 카드(kcal·탄단지) + 분석 음식 리스트(AI 추정 배지) + 수정하기/홈으로.
   - **frontend 경로**: 뷰 `MealResultPage.vue` · API `captureApi.getMeal` · 에러 `shared/services/http`(`isApiError` status 404/403) · 편집 `features/capture/components/PhotoAnalysisEditV1.vue` · 컴포넌트 `shared/design-system`(`Button`).
   - **프로토타입 대비 델타**:
-    - [LAYOUT] 웹 split/전용 레이아웃 미구현 — 단일 반응형 컬럼(`md:max-w-screen-xl` 와이드 중앙, 좌 사진/우 정보 split 아님).
-    - [VISUAL] **등록 사진 썸네일 미표시** — 읽기 모드는 끼니 메타(끼니·시각) 라인만, 사진(`meal.photoUrl`) 미렌더(프로토타입엔 등록 사진 썸네일 + 날짜).
+    - [LAYOUT] ~~웹 split/전용 레이아웃 미구현.~~ **#43 구현**: `lg:grid-cols-[1fr_1.2fr]` 좌=사진, 우=영양정보.
+    - [VISUAL] ~~등록 사진 썸네일 미표시.~~ **#43 구현**: 좌 컬럼 `meal.photoUrl` 썸네일(null 가드 "사진 없음").
     - [COSMETIC] 헤더 "✎ 수정" CTA 대신 본문 [수정하기] 버튼 + [홈으로].
-    - [FUNCTIONAL] **일일 목표 대비 %**(720kcal·40%) 미표시 — 총 영양 카드는 절대값(kcal·탄단지)만.
+    - [FUNCTIONAL] ~~일일 목표 대비 % 미표시.~~ **#43 구현**: 총칼로리 hero 카드 + `useMeStore.targetKcal` 기반 % 표시(미설정 시 숨김) + 탄단지 진행바(`goalMacroG` computed).
 
 ---
 

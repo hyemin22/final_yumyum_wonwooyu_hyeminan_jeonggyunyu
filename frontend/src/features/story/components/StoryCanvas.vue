@@ -25,7 +25,7 @@ const props = withDefaults(
   }>(),
   {
     dateLabel: '',
-    brandLabel: 'NYAMNYAM',
+    brandLabel: 'SNAPEAT',
     totalKcal: null,
     carbLabel: '탄수',
     proteinLabel: '단백',

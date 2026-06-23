@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { Card } from '@/shared/design-system'
 import type { RecipeListItem } from '../api'
+import { recipeService } from '../api'
 
 // 내 영상 목록(my.md#myVideos)에서만 넘기는 옵셔널 prop — 피드·저장 호출부는 미전달(기존 동작 유지).
 // processing/failed = 분석 미완(메타 미확정·진입 불가), live/review·미전달 = 정상 카드.
@@ -29,6 +30,35 @@ const PLATFORM_LABEL: Record<string, string> = {
 const pending = computed(() => props.status === 'processing' || props.status === 'failed')
 // status prop 유무 = 내 영상 카드 여부. 내 영상은 플랫폼·저장수 메타(난이도·태그 없음), 그 외는 기존 레시피 메타.
 const isVideo = computed(() => props.status !== undefined)
+
+// ── 웹 hover 저장 토글 (md+ 전용, !isVideo 카드만) ──────────────────────────
+// RecipeListItem에 is_saved 없음 → null=초기 미확정.
+// 첫 클릭: postSave(is_saved 미확정→저장 시도), 이후 서버 응답으로 확정.
+const localSaved = ref<boolean | null>(null)
+const localSaveCount = ref(props.recipe.save_count)
+const saving = ref(false)
+
+async function toggleSave() {
+  if (saving.value) return
+  saving.value = true
+  const wasSaved = localSaved.value === true // null은 false(미저장)로 간주
+  // 낙관 업데이트
+  localSaved.value = !wasSaved
+  localSaveCount.value = wasSaved ? localSaveCount.value - 1 : localSaveCount.value + 1
+  try {
+    const res = wasSaved
+      ? await recipeService.deleteSave(props.recipe.id)
+      : await recipeService.postSave(props.recipe.id)
+    localSaved.value = res.is_saved
+    localSaveCount.value = res.save_count
+  } catch {
+    // 실패 시 낙관 업데이트 복원
+    localSaved.value = wasSaved
+    localSaveCount.value = wasSaved ? localSaveCount.value + 1 : localSaveCount.value - 1
+  } finally {
+    saving.value = false
+  }
+}
 const platform = computed(() => PLATFORM_LABEL[props.recipe.source] ?? props.recipe.source)
 const durationLabel = computed(() => {
   const s = props.recipe.duration_sec
@@ -43,7 +73,7 @@ const durationLabel = computed(() => {
     radius="md"
     :interactive="!pending"
     :disabled="pending"
-    class="overflow-hidden p-0 text-left"
+    class="group overflow-hidden p-0 text-left"
     :class="layout === 'list' ? 'flex flex-row items-stretch' : 'flex flex-col'"
     @click="$emit('click')"
   >
@@ -87,6 +117,26 @@ const durationLabel = computed(() => {
       >
         {{ durationLabel }}
       </span>
+
+      <!-- 웹 hover 액션(md+, 레시피 카드만 — 내 영상/미완료 카드 제외) -->
+      <div
+        v-if="!isVideo && !pending"
+        class="pointer-events-none absolute inset-0 flex items-end justify-end gap-1.5 bg-gradient-to-t from-black/50 to-transparent p-2
+               opacity-0 transition-opacity duration-150 motion-reduce:transition-none
+               md:group-hover:pointer-events-auto md:group-hover:opacity-100
+               md:group-focus-within:pointer-events-auto md:group-focus-within:opacity-100"
+      >
+        <!-- 🔖 저장 토글 (클릭 버블업 차단) -->
+        <button
+          type="button"
+          :aria-label="localSaved ? '저장 취소' : '저장하기'"
+          :disabled="saving"
+          class="grid size-8 place-items-center rounded-full bg-white/90 text-[13px] shadow-sm transition-colors hover:bg-white disabled:opacity-50"
+          @click.stop="toggleSave"
+        >
+          {{ localSaved ? '🔖' : '🔲' }}
+        </button>
+      </div>
     </div>
 
     <div
@@ -104,7 +154,7 @@ const durationLabel = computed(() => {
           {{ recipe.cook_minutes ? `${recipe.cook_minutes}분` : '—' }}
         </p>
         <p class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]">
-          🔖 {{ recipe.save_count }}
+          🔖 {{ localSaveCount }}
         </p>
       </template>
 
@@ -114,7 +164,7 @@ const durationLabel = computed(() => {
           <span v-if="recipe.kcal">{{ recipe.kcal }}kcal</span>
           <span v-if="recipe.cook_minutes">{{ recipe.cook_minutes }}분</span>
           <span v-if="recipe.difficulty">{{ DIFFICULTY_LABEL[recipe.difficulty] }}</span>
-          <span>🔖 {{ recipe.save_count }}</span>
+          <span>🔖 {{ localSaveCount }}</span>
         </div>
         <div v-if="recipe.tags.length" class="flex flex-wrap gap-1">
           <span

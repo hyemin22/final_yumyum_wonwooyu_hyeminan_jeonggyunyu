@@ -37,7 +37,7 @@ export interface Recommendation {
 
 // ── 준비중 영역 목록 ─────────────────────────────────────────────────────────────
 /** 아직 실 API가 연결되지 않은 홈 대시보드 영역 식별자 */
-export const PENDING_AREAS = ['recent', 'dinnerSuggestion', 'weeklyTrend'] as const
+export const PENDING_AREAS = ['recent', 'dinnerSuggestion'] as const
 export type PendingArea = (typeof PENDING_AREAS)[number]
 
 // ── Mock 초기값 상수 ────────────────────────────────────────────────────────────

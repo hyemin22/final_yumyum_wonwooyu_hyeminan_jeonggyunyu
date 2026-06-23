@@ -92,7 +92,7 @@ function drawOverlay(ctx: CanvasRenderingContext2D, options: StoryCanvasOverlayO
   const sideInset = 56
   const bottomInset = 60
   const dateLabel = options.dateLabel ?? 'DATE'
-  const brandLabel = options.brandLabel ?? 'NYAMNYAM'
+  const brandLabel = options.brandLabel ?? 'SNAPEAT'
   const totalKcalLabel = options.totalKcalLabel ?? '0'
   const carbLabel = options.macroLabels?.carb ?? '0g 탄수'
   const proteinLabel = options.macroLabels?.protein ?? '0g 단백'

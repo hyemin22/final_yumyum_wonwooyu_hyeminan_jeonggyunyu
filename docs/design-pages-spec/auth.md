@@ -36,7 +36,7 @@
   - → [home](main.md#home) | [onboard](#onboard) — 콜백에서 `POST /auth/kakao` 교환 성공 → `is_onboarded` 분기(`/home` | `/onboard`)
   - 토큰 보유 시 `/home` 리다이렉트 — 라우터 guard(`router/guard.ts`) 담당, 이 화면 밖
   - (프로토타입 ROUTES `to`: `authLogin` · `authSignup` · `home`)
-- **behavior**: 첫 진입 화면. 카카오 `Button`(primary, "K · 카카오로 계속") → `redirectToKakaoAuthorize()`(`kakao.ts`: `VITE_KAKAO_CLIENT_ID` 확인, `crypto.randomUUID()` state를 `sessionStorage`에 저장 후 kauth authorize redirect). 이메일 `Button`(secondary) → `/auth/login`. "가입하기 →" 텍스트 링크 → `/auth/signup`. `todayBadge`는 `Intl`('TODAY · MON D'). 콜백(`KakaoCallbackPage`): `onMounted`에서 query(`code`·`error`·`state`) 검사 — `error=access_denied` → "카카오 로그인이 취소되었습니다."; code 없음·`consumeKakaoState()` 불일치(login CSRF 방어) → "잘못된 접근입니다…"; `replaceState`로 1회용 code를 URL에서 제거한 뒤 `POST /auth/kakao { code, redirect_uri }` 교환 → 실패 시 "카카오 로그인에 실패했습니다…"; 성공 시 `auth.login(data)` → `router.replace(is_onboarded ? '/home' : '/onboard')`(토큰 저장 후 내비 실패가 "로그인 실패"로 표시되지 않게 try 밖에서, replace로 콜백 URL 히스토리 미잔류).
+- **behavior**: 첫 진입 화면. 카카오 `Button`(primary, "K · 카카오로 계속") → `redirectToKakaoAuthorize()`(`kakao.ts`: `VITE_KAKAO_CLIENT_ID` 확인, `crypto.randomUUID()` state를 `sessionStorage`에 저장 후 kauth authorize redirect). 이메일 `Button`(secondary) → `/auth/login`. "가입하기 →" 텍스트 링크 → `/auth/signup`. `todayBadge`는 `Intl`('TODAY · MON D'). 콜백(`KakaoCallbackPage`): `onMounted`에서 query(`code`·`error`·`state`) 검사 — `error=access_denied` → "카카오 로그인이 취소되었습니다."; code 없음·`consumeKakaoState()` 불일치(login CSRF 방어) → "잘못된 접근입니다…"; `replaceState`로 1회용 code를 URL에서 제거한 뒤 `POST /auth/kakao { code, redirect_uri }` 교환 → 실패 시 "카카오 로그인에 실패했습니다…"; 성공 시 `auth.login(data, true)` → `router.replace(is_onboarded ? '/home' : '/onboard')`(토큰 저장 후 내비 실패가 "로그인 실패"로 표시되지 않게 try 밖에서, replace로 콜백 URL 히스토리 미잔류). `remember=true` 고정으로 소셜 로그인도 localStorage 영속.
 - **QA TODO**:
   - 카카오 오류 상태 ✅ — 동의 취소(`?error=access_denied`)·code 없는 직접 진입·state 불일치(외부 주입 URL)·교환 4xx/5xx 각각 에러 UI. "다시 시도"=authorize 재시작(1회용 code 재전송 금지), "처음으로"=`/` 복귀
   - 로딩 인디케이터 ✅ — 콜백이 code 교환 중 "카카오 로그인 중…" 표시
@@ -71,7 +71,7 @@
   - → [authSignup](#authSignup) — "회원가입 →" 버튼 → `/auth/signup`
   - 카카오 authorize — "K · 카카오로 계속" → `redirectToKakaoAuthorize()` (외부 kauth, 콜백 처리는 [auth](#auth) 참조)
   - (프로토타입 ROUTES `to`: `home` · `authForgot1` — `authSignup` · `onboard` · 카카오 전이는 구현에서 추가됨)
-- **behavior**: email·password `Input` → 로그인 `Button`. 둘 중 하나라도 비면 `canSubmit=false`로 버튼 비활성(제출 차단). 제출 시 `submitting` 가드로 중복 차단, `POST /auth/email/login`(`authService.postEmailLogin`) → `auth.login(data)` 토큰 저장 → `data.is_onboarded` 분기(`/home` | `/onboard`). 401 → "이메일 또는 비밀번호가 맞지 않습니다.", 그 외 실패 → "로그인에 실패했습니다. 잠시 후 다시 시도해주세요." 인라인(password `Input` `:error`). 카카오 secondary 버튼 → `redirectToKakaoAuthorize()`.
+- **behavior**: email·password `Input` → 로그인 `Button`. 둘 중 하나라도 비면 `canSubmit=false`로 버튼 비활성(제출 차단). 제출 시 `submitting` 가드로 중복 차단, `POST /auth/email/login`(`authService.postEmailLogin`) → `auth.login(data, remember)` 토큰 저장 → `data.is_onboarded` 분기(`/home` | `/onboard`). `remember`는 웹 체크박스(캡처 기준 기본 체크=`ref(true)`)로 제어 — 웹에서 해제 시 sessionStorage, 모바일은 체크박스 `hidden`이라 기본값 `true`로 항상 localStorage 영속. 401 → "이메일 또는 비밀번호가 맞지 않습니다.", 그 외 실패 → "로그인에 실패했습니다. 잠시 후 다시 시도해주세요." 인라인(password `Input` `:error`). 카카오 secondary 버튼 → `redirectToKakaoAuthorize()`.
 - **QA TODO**:
   - 빈 값 에러 ✅ — email·password 중 하나라도 비면 버튼 비활성으로 제출 차단(인라인 에러 대신 비활성, 가입 STEP1과 동일 패턴)
   - 네트워크 오류 ✅ — 응답 미수신·5xx 시 "로그인에 실패했습니다. 잠시 후 다시 시도해주세요." 인라인 표시, 화면 잔류
@@ -171,7 +171,7 @@
   - → [home](main.md#home) — 가입 성공 · `is_onboarded=true` → `/home`
   - → (뒤로) — "← 뒤로" `router.back()`
   - (프로토타입 ROUTES `to`: `onboard`)
-- **behavior**: email·password·password-confirm `Input` → "다음" `Button`. 정책: `password ≥8자`(passwordError), 두 입력 일치(passwordConfirmError). `canSubmit` = `email>0 && len≥8 && 일치`. `POST /auth/email/signup { email, password, agree_terms: true }`(`postEmailSignup`) → `auth.login(data)` → `router.push(is_onboarded ? '/home' : '/onboard')`. 409 → "이미 사용 중인 이메일입니다."(email `Input` `:error`, `UNIQUE(provider,email)`); 그 외 → "가입에 실패했습니다. 잠시 후 다시 시도해주세요." `submitting` 가드.
+- **behavior**: email·password·password-confirm `Input` → "다음" `Button`. 정책: `password ≥8자`(passwordError), 두 입력 일치(passwordConfirmError). `canSubmit` = `email>0 && len≥8 && 일치`. `POST /auth/email/signup { email, password, agree_terms: true }`(`postEmailSignup`) → `auth.login(data, true)` → `router.push(is_onboarded ? '/home' : '/onboard')`. `remember=true` 고정으로 가입 직후 localStorage 영속. 409 → "이미 사용 중인 이메일입니다."(email `Input` `:error`, `UNIQUE(provider,email)`); 그 외 → "가입에 실패했습니다. 잠시 후 다시 시도해주세요." `submitting` 가드.
 - **QA TODO**:
   - 비번 정책 ✅ — 8자 미만·확인 불일치 인라인, 버튼 비활성
   - 중복 이메일 ✅ — 409 → email 인라인(사전 체크 없이 제출 시 검증)

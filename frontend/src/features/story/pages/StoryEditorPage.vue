@@ -64,7 +64,7 @@ async function saveStory(): Promise<void> {
 async function download(): Promise<void> {
   if (!blob.value) return
   try {
-    await downloadStoryBlob(blob.value, { fileName: `nyamnyam-${draftStore.draft.value.date}.png` })
+    await downloadStoryBlob(blob.value, { fileName: `snapeat-${draftStore.draft.value.date}.png` })
   } catch (reason) {
     handleRenderError(reason instanceof Error ? reason : new Error('이미지를 저장하지 못했습니다.'))
   }
