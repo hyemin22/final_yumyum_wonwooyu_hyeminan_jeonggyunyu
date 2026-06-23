@@ -50,6 +50,35 @@ curl -s -X POST http://localhost:8082/auth/email/login \
 ./dev reset && ./dev up   # 볼륨 초기화 후 처음부터(스키마 드리프트 해소)
 ```
 
+### dev 스크립트 없이 직접 실행 (docker compose)
+
+`./dev`는 「루트 `.env` 로드 + `docker compose` 기동 + 시드 주입」 래퍼일 뿐이다. 직접 실행:
+
+```bash
+# 1) 스택 기동 — compose가 루트 .env를 자동 substitution.
+#    신규 볼륨이면 initdb 마운트가 schema + 3시드를 자동 1회 주입.
+docker compose up -d --build
+
+# 2) 기존 볼륨에 시드 재주입 (멱등). 순서 중요: dev → foods → demo.
+#    비밀번호는 db 컨테이너 env(MYSQL_ROOT_PASSWORD)를 그대로 써 호스트에 노출 안 함.
+for f in seed-dev.sql seed-foods.sql seed-demo.sql; do
+  docker compose exec -T db sh -c 'exec mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' < "db/$f"
+done
+
+# 3) 처음부터(볼륨 초기화) — 주의: dev DB 전체 삭제
+docker compose down -v && docker compose up -d --build
+
+# 상태 / 로그 / DB 접속
+docker compose ps
+docker compose logs -f backend
+docker compose exec db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"'
+```
+
+> 포트: 백엔드 호스트 포트 = 루트 `.env`의 `BACKEND_HOST_PORT`(이 환경 `8082`, 템플릿 기본 `8080`).
+> DB 호스트 포트 = `DB_HOST_PORT`(이 환경 `3308`). 프론트는 §3 참고.
+
+프론트는 dev 스크립트와 무관하게 `cd frontend && npm install && npm run dev`(Vite). 로그인은 §1.
+
 ### 성능
 대량 적재는 볼륨당 1회(initdb). `./dev up`마다 도는 멱등 재주입은 전체 < 600행이라 1초 미만.
 6개월 추이를 더 길게/촘촘히 늘릴 때만 `daily_summary`에 count-guard를 고려한다.
