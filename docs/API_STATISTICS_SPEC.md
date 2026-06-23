@@ -303,15 +303,13 @@ GET /summaries/monthly?year=2026&month=6
     {
       "year": 2026,
       "month": 1,
-      "recorded_days": 0,
-      "average_kcal": 0,
+      "kcal_achievement_rate": null,
       "balance_score": null
     },
     {
       "year": 2026,
       "month": 6,
-      "recorded_days": 12,
-      "average_kcal": 1800,
+      "kcal_achievement_rate": 90,
       "balance_score": 84
     }
   ]
@@ -328,7 +326,8 @@ GET /summaries/monthly?year=2026&month=6
 - `six_month_trend`: 요청 월을 포함한 이전 6개월
 - 오래된 월부터 요청 월 순서
 - 기록 없는 월도 포함
-- 추이의 `average_kcal`도 해당 월 `recorded_days` 기준
+- 추이의 `kcal_achievement_rate`는 `average_kcal / target_kcal * 100`을 반올림한 값
+- 기록이 없거나 `target_kcal`이 없으면 `kcal_achievement_rate: null`
 
 ## 6. 자주 먹은 음식
 
