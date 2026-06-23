@@ -62,12 +62,15 @@ async function confirmDelete() {
   deleteError.value = undefined
   try {
     await meStore.deleteAccount()
-    auth.logout()
-    await router.push({ name: 'intro' })
   } catch {
     deleteError.value = '탈퇴 처리 중 오류가 발생했습니다.'
+    showDeleteConfirm.value = false
+    return
   }
+  // 계정 삭제 성공 — 세션 종료·네비게이션은 실패해도 탈퇴 자체는 완료됐으므로 try 밖에서 처리
+  auth.logout()
   showDeleteConfirm.value = false
+  await router.push({ name: 'intro' })
 }
 </script>
 
