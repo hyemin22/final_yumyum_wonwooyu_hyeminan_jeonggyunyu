@@ -1,4 +1,4 @@
--- 냠냠 DDL (ERD v6.5 기반)
+-- 냠냠 DDL (ERD v6.6 기반)
 -- PK: BIGINT AUTO_INCREMENT, 문자셋 utf8mb4
 --
 -- v6 → v6.1

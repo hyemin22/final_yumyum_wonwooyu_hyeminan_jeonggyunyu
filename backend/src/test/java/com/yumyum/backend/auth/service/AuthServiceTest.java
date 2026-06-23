@@ -323,16 +323,23 @@ class AuthServiceTest {
                 .isEqualTo(ErrorCode.INVALID_TOKEN);
     }
 
+    // 서명·만료(exp)는 유효한데 DB에 없음 = 이미 회전돼 소비된 refresh의 재사용 → 탈취 의심.
+    // 같은 family 전체를 폐기(reuse 탐지)하고 INVALID_TOKEN을 던진다 (#36)
     @Test
-    void tokenRefresh_DB에없는토큰_401() {
-        when(jwtProvider.getClaims("revoked")).thenReturn(claims);
+    void tokenRefresh_회전된토큰재사용_family폐기_401() {
+        when(jwtProvider.getClaims("reused")).thenReturn(claims);
         when(claims.get("type", String.class)).thenReturn("refresh");
-        when(refreshTokenMapper.findByToken(hash("revoked"))).thenReturn(null);
+        when(claims.getSubject()).thenReturn("1");
+        when(claims.get("family_id", String.class)).thenReturn("fam-1");
+        when(refreshTokenMapper.findByToken(hash("reused"))).thenReturn(null);
 
-        assertThatThrownBy(() -> authService.tokenRefresh(refreshRequest("revoked")))
+        assertThatThrownBy(() -> authService.tokenRefresh(refreshRequest("reused")))
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.INVALID_TOKEN);
+
+        verify(refreshTokenMapper).deleteByFamilyId("fam-1", 1L);
+        verify(refreshTokenMapper, never()).consume(any());
     }
 
     @Test
@@ -362,6 +369,9 @@ class AuthServiceTest {
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.INVALID_TOKEN);
+
+        // consume()==0은 동일 유효 토큰의 동시 요청 race(정상 케이스) — reuse 탐지와 달리 family를 폐기하면 안 된다
+        verify(refreshTokenMapper, never()).deleteByFamilyId(any(), any());
     }
 
     // ─── logout ────────────────────────────────────────────────────────────
@@ -394,6 +404,21 @@ class AuthServiceTest {
         authService.logout("stale-refresh");
 
         verify(refreshTokenMapper).deleteByFamilyId("fam-1", 1L);
+    }
+
+    // 배포 이전 발급된 refresh는 family_id claim이 없다(null) → deleteByFamilyId(null)은 0행 no-op라
+    // 로그아웃해도 세션이 남는 버그를 막기 위해 유저 전체 refresh를 폐기한다 (legacy 가드, #36)
+    @Test
+    void logout_family_id없는_legacy토큰_유저전체폐기() {
+        when(jwtProvider.getClaims("legacy-refresh")).thenReturn(claims);
+        when(claims.get("type", String.class)).thenReturn("refresh");
+        when(claims.getSubject()).thenReturn("1");
+        when(claims.get("family_id", String.class)).thenReturn(null);
+
+        authService.logout("legacy-refresh");
+
+        verify(refreshTokenMapper).deleteByUserId(1L);
+        verify(refreshTokenMapper, never()).deleteByFamilyId(any(), any());
     }
 
     // 서명 검증 실패(위조·깨진 JWT) → INVALID_TOKEN, 폐기 시도 안 함

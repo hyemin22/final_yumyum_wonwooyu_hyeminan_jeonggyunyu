@@ -124,14 +124,23 @@ public class AuthService {
             throw new BusinessException(ErrorCode.INVALID_TOKEN);
         }
 
+        Long userId = Long.parseLong(claims.getSubject());
+
         // DB에서 토큰 조회 (만료된 토큰은 expires_at > NOW() 조건으로 이미 걸러짐)
         RefreshToken stored = refreshTokenMapper.findByToken(hash(req.getRefresh()));
         if (stored == null) {
+            // 서명·만료(exp)는 통과했는데 DB에 없음 = 이미 회전돼 소비된 refresh의 재사용 → 탈취 의심.
+            // 같은 family 전체를 폐기해 공격자가 들고 있는 회전 토큰과 피해자 세션을 함께 무효화한다
+            // (RTR reuse 탐지, #36). family_id·userId 모두 같은 서명 JWT에서 나오므로 타 유저 family는
+            // 지목 불가. consume()==0(동일 유효 토큰의 동시 요청 race)은 정상이라 여기서 폐기하지 않는다.
+            String familyId = claims.get("family_id", String.class);
+            if (familyId != null) {
+                refreshTokenMapper.deleteByFamilyId(familyId, userId);
+            }
             throw new BusinessException(ErrorCode.INVALID_TOKEN);
         }
 
         // JWT subject와 DB user_id 교차검증 — DB 이상 상태에서 다른 유저 세션 생성 방지
-        Long userId = Long.parseLong(claims.getSubject());
         if (!stored.getUserId().equals(userId)) {
             throw new BusinessException(ErrorCode.INVALID_TOKEN);
         }
@@ -167,6 +176,12 @@ public class AuthService {
 
         Long userId = Long.parseLong(claims.getSubject());
         String familyId = claims.get("family_id", String.class);
+        if (familyId == null) {
+            // 배포 이전 발급된 refresh는 family_id claim이 없다 → deleteByFamilyId(null)은 0행 no-op라
+            // 로그아웃해도 세션이 남는다. legacy 구간 가드로 해당 유저의 전체 refresh를 폐기한다.
+            refreshTokenMapper.deleteByUserId(userId);
+            return;
+        }
         // userId 조건을 함께 걸어 다른 유저의 family를 폐기하는 것을 방지
         refreshTokenMapper.deleteByFamilyId(familyId, userId);
     }
