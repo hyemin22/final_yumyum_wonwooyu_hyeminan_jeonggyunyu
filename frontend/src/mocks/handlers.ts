@@ -500,6 +500,10 @@ export const handlers = [
     return new HttpResponse(null, { status: 204 })
   }),
 
+  http.delete(`${BASE}/me`, () => {
+    return new HttpResponse(null, { status: 204 })
+  }),
+
   // 실서버(ResponseEntity<Void>)와 동일하게 204 No Content
   http.post(`${BASE}/me/onboarding/complete`, () => {
     currentUser.is_onboarded = true

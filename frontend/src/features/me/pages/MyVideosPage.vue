@@ -8,6 +8,7 @@ import { useCursorList } from '@/shared/composables/useCursorList'
 import MyProfileTabs from '@/features/me/components/MyProfileTabs.vue'
 import MyHubSidebar from '@/features/me/components/MyHubSidebar.vue'
 import { createMySidebarStats } from '@/features/me/components/mySidebarStats'
+import MyBreadcrumb from '@/features/me/components/MyBreadcrumb.vue'
 
 const router = useRouter()
 const { items, nextCursor, loading, error, initialized, reload, loadMore } =
@@ -131,9 +132,7 @@ function goImport() {
       <section class="px-8 py-8">
         <header class="mb-5 flex items-start justify-between gap-4">
           <div>
-            <p class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">
-              마이 · 내 영상
-            </p>
+            <MyBreadcrumb :crumbs="[{ label: '마이', to: '/me' }, { label: '내 영상' }]" class="hidden mb-3 md:block" />
             <h1 class="text-[28px] font-extrabold text-[color:var(--color-text)]">내 영상</h1>
             <p class="mt-1 text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
               {{ initialized ? `총 ${items.length}편` : WEB_SUBTITLE }}
@@ -181,7 +180,7 @@ function goImport() {
           <article
             v-for="video in items"
             :key="video.id"
-            class="overflow-hidden rounded-[var(--radius-md)] bg-white shadow-sm"
+            class="relative overflow-hidden rounded-[var(--radius-md)] bg-white shadow-sm"
             @click="openVideo(video)"
           >
             <div
@@ -205,6 +204,15 @@ function goImport() {
               >
                 --
               </span>
+              <button
+                v-if="video.status === 'live' || video.status === 'review'"
+                type="button"
+                class="absolute right-2 top-2 rounded bg-black/60 px-2 py-1 text-xs text-white hover:bg-black/80"
+                :aria-label="`${video.title} 편집`"
+                @click.stop="router.push(`/me/videos/${video.id}/edit`)"
+              >
+                ✎ 편집
+              </button>
             </div>
             <div class="p-4">
               <p class="truncate font-bold text-[color:var(--color-text)]">{{ video.title }}</p>

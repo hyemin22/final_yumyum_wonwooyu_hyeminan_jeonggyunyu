@@ -11,6 +11,7 @@ import {
 } from '@/features/me/api'
 import { useMeStore } from '@/features/me/store'
 import { createMySidebarStats } from '@/features/me/components/mySidebarStats'
+import MyBreadcrumb from '@/features/me/components/MyBreadcrumb.vue'
 
 const meStore = useMeStore()
 
@@ -30,7 +31,10 @@ const monthTitle = computed(() => {
   return `${value.getFullYear()}년 ${value.getMonth() + 1}월`
 })
 
-const breadcrumb = computed(() => `마이 › ${monthTitle.value}`)
+const hubBreadcrumbs = computed(() => [
+  { label: '마이', to: '/me' },
+  { label: monthTitle.value },
+])
 const recordedDays = computed(() => summary.value?.recorded_days ?? 0)
 const isEmptyMonth = computed(() => recordedDays.value === 0)
 const averageNutrition = computed(() => summary.value?.average ?? null)
@@ -330,14 +334,12 @@ function monthShortLabel(_year: number, month: number) {
         <MyProfileTabs active="stats" :subtitle="mobileSubtitle" />
       </div>
 
-      <div class="mx-auto md:grid md:max-w-screen-xl md:grid-cols-[260px_minmax(0,1fr)] md:gap-6">
+      <div class="mx-auto md:grid md:max-w-screen-xl md:grid-cols-[220px_minmax(0,1fr)] md:gap-6">
         <MyHubSidebar active="stats" :stats="sidebarStats" class="hidden md:flex" />
 
         <section class="flex flex-col gap-4">
           <header class="space-y-2 md:space-y-1">
-            <p class="hidden text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)] md:block">
-              {{ breadcrumb }}
-            </p>
+            <MyBreadcrumb :crumbs="hubBreadcrumbs" class="hidden mb-3 md:block" />
             <div class="flex items-center gap-3">
               <button
                 type="button"

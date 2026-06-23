@@ -19,6 +19,10 @@ const {
   macroFatPct,
 } = storeToRefs(meStore)
 
+const editHeight = ref('')
+const editWeight = ref('')
+const editTarget = ref('')
+
 const targetKcal = ref('1720')
 const carbPct = ref('50')
 const proteinPct = ref('30')
@@ -33,24 +37,31 @@ function prefillFromStoredGoal() {
   if (macroFatPct.value != null) fatPct.value = String(macroFatPct.value)
 }
 
-onMounted(async () => {
-  if (heightCm.value != null && weightKg.value != null && targetWeightKg.value != null) {
-    try {
-      const preview = await meService.postGoalPreview({
-        height_cm: heightCm.value,
-        weight_kg: weightKg.value,
-        target_weight_kg: targetWeightKg.value,
-      })
-      targetKcal.value = String(preview.target_kcal)
-      carbPct.value = String(preview.macro_carb_pct)
-      proteinPct.value = String(preview.macro_protein_pct)
-      fatPct.value = String(preview.macro_fat_pct)
-      return
-    } catch {
-      // Keep stored values if the recommendation API is unavailable.
-    }
+async function fetchPreview() {
+  const h = Number(editHeight.value)
+  const w = Number(editWeight.value)
+  const t = Number(editTarget.value)
+  if (!h || !w || !t) return
+  try {
+    const prev = await meService.postGoalPreview({ height_cm: h, weight_kg: w, target_weight_kg: t })
+    targetKcal.value = String(prev.target_kcal)
+    carbPct.value = String(prev.macro_carb_pct)
+    proteinPct.value = String(prev.macro_protein_pct)
+    fatPct.value = String(prev.macro_fat_pct)
+  } catch {
+    // 실패 시 현재 값 유지
   }
-  prefillFromStoredGoal()
+}
+
+onMounted(async () => {
+  if (heightCm.value != null) editHeight.value = String(heightCm.value)
+  if (weightKg.value != null) editWeight.value = String(weightKg.value)
+  if (targetWeightKg.value != null) editTarget.value = String(targetWeightKg.value)
+  if (editHeight.value && editWeight.value && editTarget.value) {
+    await fetchPreview()
+  } else {
+    prefillFromStoredGoal()
+  }
 })
 
 const kcal = computed(() => Number(targetKcal.value) || 0)
@@ -70,6 +81,20 @@ async function onSubmit() {
   formError.value = undefined
   submitting.value = true
   try {
+    const h = Number(editHeight.value)
+    const w = Number(editWeight.value)
+    const t = Number(editTarget.value)
+    if (h && w && t) {
+      try {
+        await meStore.updateBody({
+          height_cm: h,
+          weight_kg: w,
+          target_weight_kg: t,
+        })
+      } catch {
+        // 신체정보 저장 실패는 목표 저장을 막지 않음
+      }
+    }
     await meStore.updateGoal({
       target_kcal: kcal.value,
       macro_carb_pct: Number(carbPct.value),
@@ -90,7 +115,7 @@ async function onSubmit() {
   <SettingsPageShell
     title="목표 다시 설정"
     subtitle="목표 칼로리와 탄단지를 자동으로 다시 계산해요. 필드를 탭해 직접 수정할 수 있어요."
-    crumb="마이 · 설정 · 목표 다시 설정"
+    leaf="목표 다시 설정"
   >
     <form class="pb-24 md:pb-0" novalidate @submit.prevent="onSubmit">
       <div class="grid gap-5 md:grid-cols-[1.1fr_1fr]">
@@ -101,18 +126,18 @@ async function onSubmit() {
           <div class="mt-4 grid grid-cols-3 gap-3">
             <div class="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-white p-3 text-center">
               <p class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">키</p>
-              <strong class="text-[length:var(--font-size-h1)]">{{ heightCm ?? 172 }}</strong>
-              <span class="ml-1 text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">cm</span>
+              <Input type="number" v-model="editHeight" placeholder="172" min="100" max="250" size="md" class="mt-1" />
+              <span class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">cm</span>
             </div>
             <div class="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-white p-3 text-center">
               <p class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">현재</p>
-              <strong class="text-[length:var(--font-size-h1)]">{{ weightKg ?? 68 }}</strong>
-              <span class="ml-1 text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">kg</span>
+              <Input type="number" v-model="editWeight" placeholder="68" min="20" max="300" size="md" class="mt-1" />
+              <span class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">kg</span>
             </div>
             <div class="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-white p-3 text-center">
               <p class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">목표</p>
-              <strong class="text-[length:var(--font-size-h1)]">{{ targetWeightKg ?? 62 }}</strong>
-              <span class="ml-1 text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">kg</span>
+              <Input type="number" v-model="editTarget" placeholder="62" min="20" max="300" size="md" class="mt-1" />
+              <span class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">kg</span>
             </div>
           </div>
 
@@ -132,7 +157,7 @@ async function onSubmit() {
             <button
               type="button"
               class="text-[length:var(--font-size-caption)] font-bold text-[color:var(--color-accent-hover)]"
-              @click="prefillFromStoredGoal"
+              @click="fetchPreview"
             >
               추천값으로 리셋
             </button>

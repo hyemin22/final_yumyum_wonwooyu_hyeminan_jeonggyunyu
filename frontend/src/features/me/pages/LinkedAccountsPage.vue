@@ -34,7 +34,7 @@ const accounts = [
   <SettingsPageShell
     title="연결된 계정"
     subtitle="소셜 계정을 연결하면 더 빠르게 로그인할 수 있어요."
-    crumb="마이 · 설정 · 연결된 계정"
+    leaf="연결된 계정"
     narrow
   >
     <Card variant="surface" radius="md" class="overflow-hidden">

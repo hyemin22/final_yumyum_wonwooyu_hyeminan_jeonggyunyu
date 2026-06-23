@@ -37,7 +37,7 @@ onMounted(async () => {
         {{ nickname ?? '남냠러' }}
       </p>
       <p class="text-[length:var(--font-size-label)] text-[color:var(--color-accent)]">
-        {{ subtitle ?? '연속 32일 기록' }}
+        {{ subtitle ?? '🔥 32일 연속 기록' }}
       </p>
     </div>
     <RouterLink

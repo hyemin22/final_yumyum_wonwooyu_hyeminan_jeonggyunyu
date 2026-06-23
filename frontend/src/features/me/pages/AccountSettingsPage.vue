@@ -103,7 +103,7 @@ onBeforeUnmount(revokePreview)
   <SettingsPageShell
     title="프로필 편집"
     subtitle="계정에 등록된 기본 정보예요. 변경 후 저장을 눌러주세요."
-    crumb="마이 · 설정 · 프로필 편집"
+    leaf="프로필 편집"
   >
     <form class="pb-24 md:pb-0" novalidate @submit.prevent="onSubmit">
       <Card variant="surface" radius="md" class="overflow-hidden p-5 md:p-7">

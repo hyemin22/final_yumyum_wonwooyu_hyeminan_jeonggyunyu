@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import MyProfileTabs from '@/features/me/components/MyProfileTabs.vue'
 import MyHubSidebar from '@/features/me/components/MyHubSidebar.vue'
 import { createMySidebarStats } from '@/features/me/components/mySidebarStats'
+import MyBreadcrumb from '@/features/me/components/MyBreadcrumb.vue'
 import { getHomeMeals } from '@/features/home/api'
 import type { MealListItem } from '@/features/home/types'
 
@@ -111,9 +112,7 @@ onMounted(loadPhotos)
       <MyHubSidebar active="photos" :stats="sidebarStats" />
 
       <section class="px-8 py-8">
-        <p class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">
-          마이 › 내 사진
-        </p>
+        <MyBreadcrumb :crumbs="[{ label: '마이', to: '/me' }, { label: '내 사진' }]" class="hidden mb-3 md:block" />
         <h1 class="mt-1 text-[28px] font-extrabold text-[color:var(--color-text)]">내 사진</h1>
         <p class="mt-1 text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
           총 {{ totalCount }}장 · 최근순
