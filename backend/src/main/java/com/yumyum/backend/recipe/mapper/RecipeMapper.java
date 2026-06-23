@@ -6,6 +6,8 @@ import com.yumyum.backend.recipe.query.RecipeChapter;
 import com.yumyum.backend.recipe.query.RecipeDetail;
 import com.yumyum.backend.recipe.query.RecipeIngredient;
 import com.yumyum.backend.recipe.query.RecipeIngredientReplaceRow;
+import com.yumyum.backend.recipe.query.MyRecipeListItem;
+import com.yumyum.backend.recipe.query.MyRecipeListQuery;
 import com.yumyum.backend.recipe.query.RecipeListItem;
 import com.yumyum.backend.recipe.query.RecipeListQuery;
 import com.yumyum.backend.recipe.query.RecipeSearchQuery;
@@ -24,6 +26,12 @@ public interface RecipeMapper {
 
     // 공개 상태인 레시피를 필터·정렬·커서 조건에 따라 조회한다
     List<RecipeListItem> findPublicRecipes(RecipeListQuery query);
+
+    // 로그인 사용자가 import한 영상(레시피)을 최신순·커서 조건으로 조회한다. 모든 status 포함.
+    List<MyRecipeListItem> findRecipesByUploader(MyRecipeListQuery query);
+
+    // 로그인 사용자가 import한 영상(레시피)의 총 개수를 조회한다.
+    long countRecipesByUploader(@Param("userId") Long userId);
 
     // 목록에 포함된 레시피의 태그를 한 번에 조회한다
     List<RecipeTagRow> findTagsByRecipeIds(@Param("recipeIds") List<Long> recipeIds);

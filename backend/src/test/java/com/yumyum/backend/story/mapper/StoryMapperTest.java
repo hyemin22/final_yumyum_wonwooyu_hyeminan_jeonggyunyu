@@ -125,4 +125,12 @@ class StoryMapperTest {
         assertThat(storyMapper.findById(1L)).isNull();
         assertThat(storyMapper.findPhotosByStoryIds(List.of(1L))).isEmpty();
     }
+
+    // 사용자별 스토리 총 개수를 센다.
+    @Test
+    @DisplayName("countByUser → 사용자 스토리 개수")
+    void countByUser_countsUserStories() {
+        assertThat(storyMapper.countByUser(3L)).isEqualTo(2L);
+        assertThat(storyMapper.countByUser(99L)).isEqualTo(0L);
+    }
 }
