@@ -49,7 +49,7 @@ services:
 
   # 개발/데모용 가짜 SMTP — 1025로 메일을 받아 8025 웹 UI에 보여준다(외부 발송 없음).
   mailpit:
-    image: axllent/mailpit:latest
+    image: axllent/mailpit:v1.21
     restart: unless-stopped
     ports:
       - "${MAILPIT_SMTP_PORT:-1025}:1025"
