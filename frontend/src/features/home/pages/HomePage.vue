@@ -9,7 +9,7 @@
  * 주간 추이: GET /summaries/weekly 실 배선(#43).
  */
 import { useRouter } from 'vue-router'
-import { Card } from '@/shared/design-system'
+import { Card, Icon } from '@/shared/design-system'
 import { useHome } from '@/features/home/composables/useHome'
 
 const router = useRouter()
@@ -188,7 +188,7 @@ function macroPct(v: number, g: number) {
                 class="rounded-full bg-[var(--color-accent)] px-3 py-1 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-on-accent)]"
                 @click="router.push('/capture')"
               >
-                ＋ 기록
+                <Icon name="plus" /> 기록
               </button>
             </div>
             <div class="flex items-center gap-2">
@@ -432,7 +432,7 @@ function macroPct(v: number, g: number) {
                       class="rounded-full bg-[var(--color-accent)] px-3 py-1 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-on-accent)]"
                       @click="router.push('/capture')"
                     >
-                      ＋ 기록하기
+                      <Icon name="plus" /> 기록하기
                     </button>
                   </div>
                   <div class="flex flex-col gap-2">
