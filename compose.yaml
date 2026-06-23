@@ -24,6 +24,17 @@ services:
       retries: 20
       start_period: 10s
 
+  transcript:
+    build:
+      context: ./transcript-service
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
   backend:
     build:
       context: ./backend
@@ -32,12 +43,28 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      transcript:
+        condition: service_started
     environment:
-      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL}
-      SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME}
-      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD}
-      JWT_ACCESS_EXPIRY_MS: ${JWT_ACCESS_EXPIRY_MS:-3600000}
-      JWT_REFRESH_EXPIRY_MS: ${JWT_REFRESH_EXPIRY_MS:-604800000}
+      # ── DB / JWT (필수) ──────────────────────────────────────────────────────
+      - SPRING_DATASOURCE_URL=${SPRING_DATASOURCE_URL}
+      - SPRING_DATASOURCE_USERNAME=${SPRING_DATASOURCE_USERNAME}
+      - SPRING_DATASOURCE_PASSWORD=${SPRING_DATASOURCE_PASSWORD}
+      - JWT_ACCESS_EXPIRY_MS=${JWT_ACCESS_EXPIRY_MS:-3600000}
+      - JWT_REFRESH_EXPIRY_MS=${JWT_REFRESH_EXPIRY_MS:-604800000}
+      # ── GMS AI 게이트웨이 (필수: GMS_API_KEY, TRANSCRIPT_BASE_URL) ────────────
+      # GMS_API_KEY: 빈값 → GMS 인증 실패(AI 기능 비동작)이나 앱 기동에는 영향 없음
+      - GMS_API_KEY=${GMS_API_KEY:-}
+      # TRANSCRIPT_BASE_URL: compose 내부 서비스명으로 고정 (application.properties의
+      # localhost:8000 기본값을 반드시 오버라이드)
+      - TRANSCRIPT_BASE_URL=${TRANSCRIPT_BASE_URL:-http://transcript:8000}
+      # ── GMS 선택 오버라이드 (미설정 시 application.properties 기본값 사용) ──────
+      # bare 패스스루: 호스트/.env에 변수가 없으면 컨테이너에 주입 안 함
+      # → Spring ${VAR:default} 기본값이 그대로 적용됨 (빈 문자열로 덮지 않음)
+      - GMS_BASE_URL
+      - GMS_MODEL
+      - GMS_MAX_TOKENS
+      - GMS_MEAL_MAX_TOKENS
     ports:
       - "${BACKEND_HOST_PORT:-8080}:8080"
 
