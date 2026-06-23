@@ -33,7 +33,6 @@
 | ⚪ | [B4-3 emoji 아이콘 placeholder](#b4-3-emoji-아이콘-placeholder) | L4 | 아이콘셋 도입 |
 | ⚪ | [B4-5 3차 토큰 승격 신호](#b4-5-3차-토큰-승격-신호) | L4 | 부위값 3회 반복 |
 | ⚪ | [B4-6 Storybook 검토](#b4-6-storybook-임계-초과) | L4 | — |
-| 🟡 | [D1-2 끼니 목록 대표 음식명 누락](#d1-2-끼니-목록-대표-음식명-누락) | — | BE 완료(food_names) · FE 배선 후속 |
 | 🟡 | [C1 홈 통계·추천·인사이트 배선](#c1-홈-통계추천인사이트-배선) | 리뷰 | 지금 — BE 완료, FE는 mock/준비중 |
 | 🟡 | [C2 MyHub 월간 대시보드](#c2-myhub-월간-대시보드-배선구현) | 리뷰 | 지금 — BE 완료, FE는 placeholder(신규 화면) |
 
@@ -222,28 +221,6 @@
 
 ---
 
-## D1-2 끼니 목록 대표 음식명 누락
-
-> **상태: ✅ 백엔드 완료 · FE 배선 후속** — BE 이슈 #11 해소. `GET /meals?date=` 응답 각 항목에
-> `food_names: string[]`(삽입순 음식명, 없으면 `[]`)가 추가됨(`MealSummaryResponse.foodNames`,
-> `docs/API.md` §3). **FE는 아직 미배선** — 목록 스키마가 `food_names`를 받지도 카드에 표시하지도 않는다.
-
-**근거:** 과거 `MealSummaryResponse`는 `slot`·`slot_label`·`photo_url`·영양 총량만 반환하고 음식명이
-없어, 홈 타임라인에서 "점심에 뭘 먹었는지"를 보여주려면 끼니마다 `GET /meals/{id}` 상세를 추가 호출하는
-N+1 구조였다. 이제 목록 응답이 `food_names`를 직접 제공해 N+1 없이 해결 가능하다.
-
-**현재 FE 상태(미배선):** `home/api.ts`의 `MealListItemDtoSchema = MealDetailDtoSchema.omit({ items: true })`는
-`food_names`를 포함하지 않고(주석도 "음식명 미제공 #11"로 stale), 타임라인 카드는 사진 썸네일 + 끼니 라벨 +
-상세 이동(`/meals/:id`)으로만 식별을 보완한다.
-
-**반영할 것:** `MealListItemDtoSchema`에 `food_names: z.array(z.string()).default([])` 추가 + `Meal`
-(또는 home 전용 타입) 확장 + 타임라인 카드에 대표 음식명 렌더. 저위험 quick-win(단독 PR 가능).
-아래 **C 섹션 C3**에서 배선 대기 항목으로 함께 추적.
-
-**트리거:** 지금(백엔드 완료) — 차기 home 배선 PR.
-
----
-
 ## C. 백엔드 구현 완료 · FE 배선 대기 (실 BE ↔ mock 격차)
 
 > **출처: 2026-06-23 실 BE↔FE 격차 리뷰.** dev에서 MSW 런타임 worker 제거 후 FE가 실 백엔드와 직결되며,
@@ -278,12 +255,6 @@ N+1 구조였다. 이제 목록 응답이 `food_names`를 직접 제공해 N+1 �
   신규 화면 구현** → home 배선과 분리한 별도 이슈 권장.
 - **트리거**: 지금(백엔드 실재) — 마이 월간 통계 PR.
 - **출처**: 본 리뷰.
-
-#### C3 홈 끼니 카드 음식명(food_names) — BE 완료
-
-- = [D1-2](#d1-2-끼니-목록-대표-음식명-누락). `GET /meals?date=`가 `food_names: string[]` 반환(BE 완료). FE는
-  `MealListItemDtoSchema`에 필드 추가 + 타임라인 카드 렌더만 하면 됨(저위험 quick-win, 단독 PR 가능).
-- **트리거**: 지금 — D1-2 참조.
 
 #### C4 마이페이지 목록·집계 배선 (mypage-content-api 머지로 신규 가용)
 

@@ -4,13 +4,13 @@ import MyProfileTabs from '@/features/me/components/MyProfileTabs.vue'
 import MyHubSidebar from '@/features/me/components/MyHubSidebar.vue'
 import { createMySidebarStats } from '@/features/me/components/mySidebarStats'
 import { getHomeMeals } from '@/features/home/api'
-import type { Meal } from '@/features/capture/types'
+import type { MealListItem } from '@/features/home/types'
 
 const LOOKBACK_DAYS = 14
 
 const isLoading = ref(true)
 const error = ref<string | null>(null)
-const meals = ref<Meal[]>([])
+const meals = ref<MealListItem[]>([])
 const skeletonItems = Array.from({ length: 24 }, (_, index) => index)
 
 const photos = computed(() =>
@@ -47,7 +47,7 @@ async function loadPhotos() {
       Array.from({ length: LOOKBACK_DAYS }, (_, index) => getHomeMeals(dateStrFromOffset(index))),
     )
     meals.value = responses
-      .filter((result): result is PromiseFulfilledResult<Meal[]> => result.status === 'fulfilled')
+      .filter((result): result is PromiseFulfilledResult<MealListItem[]> => result.status === 'fulfilled')
       .flatMap((result) => result.value)
 
     if (meals.value.length === 0 && responses.every((result) => result.status === 'rejected')) {
