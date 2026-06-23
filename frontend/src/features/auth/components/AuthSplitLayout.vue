@@ -19,9 +19,9 @@
  *
  * 주의: teleport 미사용 (셸 teleport 함정 회피 — 단일 컴포넌트 CSS 분기)
  */
-import { computed } from 'vue'
+import { computed, useSlots } from 'vue'
 
-const props = withDefaults(
+withDefaults(
   defineProps<{
     thumbnails?: boolean
     todayBadge?: string
@@ -33,8 +33,6 @@ const props = withDefaults(
 )
 
 const hasMobileTop = computed(() => !!useSlots()['mobile-top'])
-
-import { useSlots } from 'vue'
 </script>
 
 <template>
