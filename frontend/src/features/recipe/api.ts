@@ -113,6 +113,32 @@ export interface RecipeSaveResponse {
   save_count: number
 }
 
+// ── 소유자 편집(영상 가져오기 #23) — RecipeController PATCH/PUT/publish, 전부 실재 ──
+export interface RecipeMetaUpdate {
+  title?: string
+  tags?: string[]
+}
+
+// 전체 분량 영양 편집(PATCH /recipes/{id}/nutrition). null은 미입력(@PositiveOrZero가 null 허용).
+export interface RecipeNutritionUpdate {
+  kcal: number | null
+  carb_g: number | null
+  protein_g: number | null
+  fat_g: number | null
+}
+
+// 재료 일괄 교체 항목(PUT /recipes/{id}/ingredients). amount는 양수(@Positive)거나 생략, 순서=배열 순서.
+export interface RecipeIngredientInput {
+  name: string
+  amount?: number | null
+  unit?: string | null
+}
+
+// 조리 단계 일괄 교체 항목(PUT /recipes/{id}/steps). 순서=배열 순서.
+export interface RecipeStepInput {
+  text: string
+}
+
 export interface RecipeFilters {
   tags?: string[]
   difficulties?: RecipeDifficulty[]
@@ -163,4 +189,24 @@ export const recipeService = {
 
   deleteSave: (id: number) =>
     http.delete<RecipeSaveResponse>(`/recipes/${id}/save`).then((r) => r.data),
+
+  // 소유자 영상/레시피 삭제 (DELETE /recipes/{id} — RecipeController, 204). 내 영상 상세(my.md#myVideoDetail).
+  deleteRecipe: (id: number) => http.delete(`/recipes/${id}`).then(() => undefined),
+
+  // ── 소유자 편집(영상 가져오기 #23). 전부 RecipeController 실재, 204 No Content. ──
+  patchRecipeMeta: (id: number, body: RecipeMetaUpdate) =>
+    http.patch(`/recipes/${id}`, body).then(() => undefined),
+
+  patchRecipeNutrition: (id: number, body: RecipeNutritionUpdate) =>
+    http.patch(`/recipes/${id}/nutrition`, body).then(() => undefined),
+
+  // 배열 순서가 곧 order_idx — 백엔드가 순서대로 자동 부여(전체 교체).
+  putRecipeIngredients: (id: number, items: RecipeIngredientInput[]) =>
+    http.put(`/recipes/${id}/ingredients`, { items }).then(() => undefined),
+
+  putRecipeSteps: (id: number, items: RecipeStepInput[]) =>
+    http.put(`/recipes/${id}/steps`, { items }).then(() => undefined),
+
+  // review→live 공개 (POST /recipes/{id}/publish). review 아닌 상태 → 409(RECIPE_NOT_PUBLISHABLE).
+  publishRecipe: (id: number) => http.post(`/recipes/${id}/publish`).then(() => undefined),
 }

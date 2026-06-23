@@ -39,6 +39,10 @@ ENT: USER
 | PATCH | /me/body | 신체정보 수정 · body { height_cm?, weight_kg?, target_weight_kg? } |
 | POST | /me/onboarding/complete | 온보딩 종료 → is_onboarded=true |
 | DELETE | /me | 회원 탈퇴 → soft delete(`deleted_at` 기록), 30일 후 연관 데이터 hard delete (단, 레시피는 콘텐츠 보존·업로더 정보만 NULL 처리) |
+| GET | /me/summary | 마이페이지 허브 집계 → { photos, videos, saved, stories }(각 개수). 각 도메인 개수만 모아 한 번에 반환 |
+| GET | /me/photos?cursor=&limit= | 내 사진 목록 — **분석완료(done)·사진 있는** 끼니 최신순(`eaten_at` DESC). 항목: { id, photo_url(presigned), slot, slot_label, eaten_at, kcal, carb_g, protein_g, fat_g, status } |
+
+> 마이페이지 4종(사진·영상·저장·스토리)의 개수는 `/me/summary`로 한 번에, 목록은 각 엔드포인트(`/me/photos` §2 · `/me/recipes` §8 · `/me/saved` §7 · `/me/stories` §10)로 조회한다.
 
 ## 3. 식사 기록 · 분석
 ENT: MEAL_ENTRY · MEAL_FOOD_ITEM · FOOD
@@ -84,8 +88,13 @@ ENT: DAILY_SUMMARY
 | GET | /summaries/monthly?year=&month= | 월간 합계·일평균·전체 달력·요청 월 포함 6개월 추이 |
 | GET | /stats/top-foods?year=&month= | 지정 월에 가장 자주 먹은 음식 상위 5개 |
 | GET | /stats/meal-times?year=&month= | 지정 월의 아침·점심·저녁 평균 식사 시각 |
+| GET | /insights | 홈·마이용 일·주·월 AI 영양 인사이트 → { daily, weekly, monthly, generated_at } |
 
 > 균형 점수: 일간 점수는 목표 열량 40점, 탄수화물·단백질·지방 목표 비율 각 20점으로 계산한다. 목표가 완전하게 설정되지 않았다면 `null`이다. 주·월 점수는 기록된 일간 점수의 평균이다.
+>
+> **AI 인사이트(`/insights`)**: 오늘·이번 주(월~오늘)·이번 달(1일~오늘) 일별 통계를 GMS에 한 번에 보내 기간별 1~2문장 인사이트를 생성한다.
+> 결과는 INSIGHT(scope='nutrition')에 하루 1회만 캐싱하고 같은 날 재호출 시 캐시를 반환한다(추천 키워드 §6과 별도 scope·별도 캐시).
+> 전 기간 기록이 없으면 GMS를 호출하지 않고 안내 문구를 반환한다(캐시도 하지 않아 첫 기록 직후 바로 생성). GMS 호출 실패 시 502.
 
 ## 5. 레시피 탐색 · 상세
 ENT: RECIPE · RECIPE_INGREDIENT/STEP/CHAPTER · TAG
@@ -151,7 +160,7 @@ ENT: RECIPE(uploader_user_id) + INGREDIENT/STEP
 | POST | /my-recipes/import | ASYNC 링크 등록 → { recipe_id, status:"processing" } 즉시반환 · body { source:"youtube", source_url } · 중복 URL → 409(RECIPE_URL_DUPLICATE) |
 | GET | /my-recipes/{recipeId}/status | ASYNC 등록 상태 폴링 → { status: processing/review/live/failed, stage? } |
 | POST | /recipes/{recipeId}/publish | review → live 게시. review 아닌 상태 → 409(RECIPE_NOT_PUBLISHABLE) |
-| GET | /me/recipes?cursor=&limit= | 내 영상 목록 (processing·review·live·failed·저장수) — 미구현 |
+| GET | /me/recipes?cursor=&limit= | 내 영상 목록 (게시 완료 live만, 최신순=id DESC, 저장수·태그 포함) · 처리중·실패 import는 §status 폴링으로 관리 |
 
 > **상태 흐름**: `processing`(분석 중) → `review`(완료, 유저 검토·수정) → `live`(게시). 자막 없거나 요리 영상으로 인식되지 않으면 `failed`.
 > status(processing/review/live/failed)는 RECIPE.status에 영속.

@@ -3,7 +3,6 @@
 기반 프로토타입: `docs/prototype/f5-standalone.html` (런타임 SPA)
 
 > **작성 상태.** 스토리 그룹 **4화면 전체 작성 완료**(Step 4 그룹 루프 6/6 · 루프 마지막). `story` · `storyShareSheet` · `storyPick` · `storyDone`. 각 블록 = 9불릿 스키마 + 구조 요약 · 구현 매핑 2항목. **4화면 모두 미구현(planned)** — FE 라우트/컴포넌트 부재(`frontend/src/features/story/` 없음)이나 **스토리 BE는 전부 실재**(`StoryController`·`MyStoryController`: `GET /stories/photo-sources` · `POST /stories` · `GET`/`DELETE /stories/{id}` · `GET /me/stories`, `docs/API.md §10`). FE 부재 시 권위 = BE·API.md. 공유(`storyShareSheet`)는 네이티브/Web Share API·SDK라 BE 불요. 진행 추적은 `_structure-rebuild-plan.md` §6.2. ⚠️ 라이브러리 화면(`storyLib`·`storyLibActions`·`shareSheet`)은 **별개 그룹** — `my.md`(마이②) 참조.
->>>>>>> develop
 
 ## 프로토타입 진입 방법
 

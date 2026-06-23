@@ -118,6 +118,12 @@ public class SavedRecipeService {
         return new RecipeListResponse(items, nextCursor);
     }
 
+    // 사용자가 저장한 공개 레시피의 총 개수를 조회한다(마이 요약용).
+    @Transactional(readOnly = true)
+    public long countSavedRecipes(Long userId) {
+        return savedRecipeMapper.countByUser(userId);
+    }
+
     // 공개 상태인 레시피를 잠금 조회하고 존재하지 않으면 레시피 없음 예외를 발생시킨다.
     private int findLiveRecipeSaveCount(Long recipeId) {
         Integer saveCount =

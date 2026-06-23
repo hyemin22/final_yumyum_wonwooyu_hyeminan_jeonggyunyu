@@ -54,4 +54,11 @@
         DELETE FROM story WHERE id = #{id}
     </delete>
 
+    <!-- 사용자의 스토리 총 개수를 조회한다 -->
+    <select id="countByUser" resultType="long">
+        SELECT COUNT(*)
+        FROM story
+        WHERE user_id = #{userId}
+    </select>
+
 </mapper>

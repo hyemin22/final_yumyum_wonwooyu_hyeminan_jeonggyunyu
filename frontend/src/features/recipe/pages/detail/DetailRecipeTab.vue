@@ -4,12 +4,6 @@ import type { RecipeDetail } from '../../api'
 
 defineProps<{ detail: RecipeDetail }>()
 
-const DIFFICULTY_LABEL: Record<string, string> = {
-  easy: '쉬움',
-  medium: '보통',
-  hard: '어려움',
-}
-
 function amountText(amount: number | null, unit: string | null) {
   if (amount === null) return unit ?? ''
   return `${amount}${unit ?? ''}`
@@ -18,14 +12,19 @@ function amountText(amount: number | null, unit: string | null) {
 
 <template>
   <div class="flex flex-col gap-5">
-    <div class="flex gap-3 text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
-      <span v-if="detail.cook_minutes">⏱ {{ detail.cook_minutes }}분</span>
-      <span v-if="detail.difficulty">난이도 {{ DIFFICULTY_LABEL[detail.difficulty] }}</span>
+    <!-- AI 요약 배너 — 재료·만드는 법은 영상에서 AI 자동 추출(my.md#myVideoDetail). -->
+    <div class="flex items-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-accent-tint)] px-3 py-2">
+      <span class="text-[length:var(--font-size-label)] font-bold text-[color:var(--color-accent)]">
+        ✨ AI 요약
+      </span>
+      <span class="hidden text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)] md:inline">
+        영상에서 자동추출
+      </span>
     </div>
 
     <section class="flex flex-col gap-2">
       <h2 class="text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-soft)]">
-        재료
+        재료 (1인분)
       </h2>
       <Card variant="muted" radius="md" class="p-4">
         <ul class="flex flex-col gap-2">
@@ -43,7 +42,7 @@ function amountText(amount: number | null, unit: string | null) {
 
     <section class="flex flex-col gap-2">
       <h2 class="text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-soft)]">
-        조리 단계
+        만드는 법
       </h2>
       <ol class="flex flex-col gap-3">
         <li v-for="step in detail.steps" :key="step.id" class="flex gap-3">

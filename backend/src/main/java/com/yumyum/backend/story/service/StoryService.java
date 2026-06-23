@@ -101,6 +101,11 @@ public class StoryService {
         return new StoryListResponse(items, nextCursor);
     }
 
+    // 사용자의 스토리 총 개수를 조회한다(마이 요약용).
+    public long countMyStories(Long userId) {
+        return storyMapper.countByUser(userId);
+    }
+
     // 본인 소유 스토리 단건을 조회한다.
     public StoryResponse getStory(Long userId, Long storyId) {
         Story story = findOwnedStory(userId, storyId);

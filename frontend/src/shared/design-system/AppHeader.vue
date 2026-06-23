@@ -166,6 +166,7 @@ function onBack() {
         <button
           type="button"
           class="rounded-[var(--radius-pill)] border border-[var(--color-border)] px-3 py-2 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text)]"
+          @click="router.push('/stories/new')"
         >
           ✨ 스토리 만들기
         </button>

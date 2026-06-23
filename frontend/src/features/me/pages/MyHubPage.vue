@@ -1,183 +1,144 @@
 <script setup lang="ts">
-/**
- * 마이 허브 (MyV1 / WebV4) — 라우트: /me
- *
- * 한 페이지에서 md 분기로 모바일/웹 두 레이아웃 모두 렌더.
- * 데이터는 useMeStore의 nickname/avatarUrl ref만 읽음(반응형).
- * 진입 전 전역 가드가 GET /me로 store를 수화하므로 여기서 추가 fetch·가드 없음.
- *
- * 서브 네비: 저장 → /me/saved(구현됨), ⚙ → /me/settings(구현됨). 통계·내 사진·내 영상·스토리는 준비중(라우트 미연결).
- * 어느 레이아웃 subtree에서도 API 호출/타이머/구독을 만들지 않는다(store ref 읽기만).
- */
-import { onMounted, nextTick, ref } from 'vue'
-import { storeToRefs } from 'pinia'
 import { Card } from '@/shared/design-system'
-import { useMeStore } from '@/features/me/store'
-import UserAvatar from '@/features/me/components/UserAvatar.vue'
-import { useAppHeader } from '@/shared/composables/useAppHeader'
+import MyProfileTabs from '@/features/me/components/MyProfileTabs.vue'
+import MyHubSidebar from '@/features/me/components/MyHubSidebar.vue'
+import { createMySidebarStats } from '@/features/me/components/mySidebarStats'
 
-const meStore = useMeStore()
-const { nickname, avatarUrl } = storeToRefs(meStore)
+const sidebarStats = createMySidebarStats()
 
-// ⚙ 설정 자리 버튼을 셸 헤더(모바일) 우측 액션 슬롯으로 teleport.
-// AppLayout 밖(단독 mount)에서는 teleportTarget 이 null → :disabled 로 안전 무동작.
-// 초기 마운트(딥링크) 시 슬롯이 아직 document 에 attach 전이라, FeedSearch 와 동일하게
-// onMounted+nextTick 이후 v-if 로 Teleport 를 마운트해 타깃에 곧바로 fresh-mount 한다.
-const appHeader = useAppHeader()
-const teleportReady = ref(false)
-onMounted(async () => {
-  await nextTick()
-  teleportReady.value = true
-})
+const pendingSections = [
+  {
+    title: '평균 카드',
+    description: '평균 칼로리와 탄수·단백·지방 통계가 여기에 연결될 예정입니다.',
+  },
+  {
+    title: '6개월 추이',
+    description: '월간 추이 그래프와 균형 점수가 여기에 표시될 예정입니다.',
+  },
+  {
+    title: '자주 먹은 음식 Top5',
+    description: '이번 달 자주 먹은 음식 통계가 여기에 표시될 예정입니다.',
+  },
+  {
+    title: '식사 시간대',
+    description: '아침·점심·저녁 평균 식사 시각이 여기에 표시될 예정입니다.',
+  },
+]
 </script>
 
 <template>
-  <!-- ⚙ 설정 → /me/settings. 셸 헤더(모바일) 우측 슬롯으로 teleport. -->
-  <Teleport v-if="teleportReady" :to="appHeader.teleportTarget" :disabled="!appHeader.teleportTarget">
-    <RouterLink
-      to="/me/settings"
-      aria-label="설정"
-      class="rounded-full p-1 text-[length:var(--font-size-body)] text-[color:var(--color-text-soft)]"
-    >
-      ⚙
-    </RouterLink>
-  </Teleport>
+  <div class="bg-[var(--color-bg)] md:hidden">
+    <main class="px-5 pt-6 pb-24">
+      <MyProfileTabs active="stats" />
 
-  <!-- ─────────────────────────── 모바일 ─────────────────────────── -->
-  <div class="md:hidden bg-[var(--color-bg)]">
-    <main class="px-5 pt-6">
-      <!-- 프로필 헤더 -->
-      <div class="mt-5 flex items-center gap-4">
-        <UserAvatar :nickname="nickname" :avatar-url="avatarUrl" size="lg" />
-        <p class="text-[length:var(--font-size-display)] font-extrabold text-[color:var(--color-text)]">
-          {{ nickname ?? '냠냠 회원' }}
-        </p>
-      </div>
-
-      <!-- 가로 탭 스트립: 통계(활성)·내 사진·저장·내 영상·스토리 -->
-      <nav
-        aria-label="마이 메뉴"
-        class="mt-6 flex gap-2 overflow-x-auto pb-1 text-[length:var(--font-size-label)] font-semibold"
-      >
-        <span
-          aria-current="page"
-          class="shrink-0 rounded-full bg-[var(--color-brand-tint)] px-3 py-1.5 text-[color:var(--color-brand-deep)]"
+      <section class="mt-5 flex items-center justify-between">
+        <button
+          type="button"
+          disabled
+          class="rounded-[var(--radius-pill)] bg-[var(--color-bg-muted)] px-3 py-1 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-muted)] disabled:cursor-not-allowed"
         >
-          통계
-        </span>
-        <span
-          aria-disabled="true"
-          class="shrink-0 rounded-full bg-[var(--color-bg-muted)] px-3 py-1.5 text-[color:var(--color-text-muted)]"
-        >
-          내 사진
-        </span>
-        <RouterLink
-          to="/me/saved"
-          class="shrink-0 rounded-full bg-[var(--color-bg-muted)] px-3 py-1.5 text-[color:var(--color-text-soft)]"
-        >
-          저장
-        </RouterLink>
-        <span
-          aria-disabled="true"
-          class="shrink-0 rounded-full bg-[var(--color-bg-muted)] px-3 py-1.5 text-[color:var(--color-text-muted)]"
-        >
-          내 영상
-        </span>
-        <span
-          aria-disabled="true"
-          class="shrink-0 rounded-full bg-[var(--color-bg-muted)] px-3 py-1.5 text-[color:var(--color-text-muted)]"
-        >
-          스토리
-        </span>
-      </nav>
-
-      <!-- 본문: 월간 통계 준비중 placeholder -->
-      <!-- TODO(#summaries): GET /summaries/monthly 구현 시 월 캘린더·추세 차트로 교체 -->
-      <Card variant="surface" radius="lg" class="mt-4 flex flex-col gap-3 p-5">
-        <div class="flex items-center gap-2">
-          <p class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]">
-            월간 통계
-          </p>
-          <span class="rounded-full bg-[var(--color-bg-muted)] px-2 py-0.5 text-xs font-semibold text-[color:var(--color-text-muted)]">
-            준비중
-          </span>
+          ←
+        </button>
+        <div class="text-center">
+          <h1 class="font-extrabold text-[color:var(--color-text)]">2026년 5월</h1>
+          <p class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">월간 통계</p>
         </div>
-        <p class="text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
-          월별 식사 기록과 추세를 곧 여기에서 확인할 수 있어요.
+        <button
+          type="button"
+          disabled
+          class="rounded-[var(--radius-pill)] bg-[var(--color-bg-muted)] px-3 py-1 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-muted)] disabled:cursor-not-allowed"
+        >
+          →
+        </button>
+      </section>
+
+      <Card variant="accent-tint" radius="md" class="mt-5 border-[var(--color-accent)] p-4">
+        <p class="text-[length:var(--font-size-label)] font-extrabold text-[color:var(--color-accent-hover)]">
+          AI 코치 · 월간 인사이트
+        </p>
+        <p class="mt-3 text-[length:var(--font-size-label)] leading-6 text-[color:var(--color-text)]">
+          월간 통계 API 연결 전까지 이 영역은 준비 중입니다.
         </p>
       </Card>
+
+      <section class="mt-4 space-y-3">
+        <Card
+          v-for="section in pendingSections"
+          :key="section.title"
+          variant="surface"
+          radius="md"
+          class="p-4"
+        >
+          <p class="text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text)]">
+            {{ section.title }}
+          </p>
+          <p class="mt-2 text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
+            {{ section.description }}
+          </p>
+          <span class="mt-3 inline-flex rounded-full bg-[var(--color-bg-muted)] px-2 py-1 text-[length:var(--font-size-caption)] font-semibold text-[color:var(--color-text-muted)]">
+            Coming Soon
+          </span>
+        </Card>
+      </section>
     </main>
   </div>
 
-  <!-- ─────────────────────────── 웹 ─────────────────────────── -->
-  <div class="hidden md:block bg-[var(--color-bg)]">
-    <main class="px-8 py-8">
-      <div class="mx-auto grid max-w-screen-xl grid-cols-[260px_minmax(0,1fr)] gap-6">
-        <!-- 좌측 사이드바: 프로필 + 세로 메뉴 -->
-        <aside class="flex flex-col gap-4">
-          <Card variant="surface" radius="lg" class="flex flex-col items-center gap-3 p-6 text-center">
-            <UserAvatar :nickname="nickname" :avatar-url="avatarUrl" size="lg" />
-            <p class="text-[length:var(--font-size-h1)] font-extrabold text-[color:var(--color-text)]">
-              {{ nickname ?? '냠냠 회원' }}
-            </p>
-          </Card>
+  <div class="hidden bg-[var(--color-bg)] md:block">
+    <main class="mx-auto grid max-w-screen-xl grid-cols-[220px_minmax(0,1fr)]">
+      <MyHubSidebar active="stats" :stats="sidebarStats" />
 
-          <nav
-            aria-label="마이 메뉴"
-            class="flex flex-col gap-1 text-[length:var(--font-size-label)] font-semibold"
+      <section class="px-8 py-8">
+        <header class="mb-6 flex items-center gap-4">
+          <button
+            type="button"
+            disabled
+            class="grid size-10 place-items-center rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-bg-muted)] text-[22px] text-[color:var(--color-text-muted)] disabled:cursor-not-allowed"
           >
-            <span
-              aria-current="page"
-              class="rounded-[var(--radius-sm)] bg-[var(--color-brand-tint)] px-3 py-2 text-[color:var(--color-brand-deep)]"
-            >
-              통계
-            </span>
-            <span
-              aria-disabled="true"
-              class="rounded-[var(--radius-sm)] px-3 py-2 text-[color:var(--color-text-muted)]"
-            >
-              내 사진
-            </span>
-            <RouterLink
-              to="/me/saved"
-              class="rounded-[var(--radius-sm)] px-3 py-2 text-[color:var(--color-text-soft)] hover:bg-[var(--color-bg-muted)]"
-            >
-              저장
-            </RouterLink>
-            <span
-              aria-disabled="true"
-              class="rounded-[var(--radius-sm)] px-3 py-2 text-[color:var(--color-text-muted)]"
-            >
-              내 영상
-            </span>
-            <span
-              aria-disabled="true"
-              class="rounded-[var(--radius-sm)] px-3 py-2 text-[color:var(--color-text-muted)]"
-            >
-              스토리
-            </span>
-          </nav>
-        </aside>
-
-        <!-- 본문: 월간 통계 준비중 placeholder -->
-        <!-- TODO(#summaries): GET /summaries/monthly 구현 시 월 캘린더·추세 차트로 교체 -->
-        <Card variant="surface" radius="lg" class="flex flex-col gap-4 p-6">
-          <header class="flex items-center gap-2">
-            <p class="text-[length:var(--font-size-h1)] font-extrabold text-[color:var(--color-text)]">
+            ←
+          </button>
+          <div>
+            <h1 class="text-[28px] font-extrabold text-[color:var(--color-text)]">2026년 5월</h1>
+            <p class="text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
               월간 통계
             </p>
-            <span class="rounded-full bg-[var(--color-bg-muted)] px-2 py-0.5 text-xs font-semibold text-[color:var(--color-text-muted)]">
-              준비중
-            </span>
-          </header>
-          <div
-            class="grid h-48 place-items-center rounded-[var(--radius-md)] bg-[var(--color-bg-muted)] text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
-            aria-label="월간 통계 차트(자리표시자)"
-          >
-            월별 식사 기록과 추세를 곧 여기에서 확인할 수 있어요.
           </div>
+          <button
+            type="button"
+            disabled
+            class="grid size-10 place-items-center rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-bg-muted)] text-[22px] text-[color:var(--color-text-muted)] disabled:cursor-not-allowed"
+          >
+            →
+          </button>
+        </header>
+
+        <Card variant="accent-tint" radius="md" class="border-[var(--color-accent)] p-6">
+          <div class="mb-4 flex items-center gap-3 text-[length:var(--font-size-label)] font-extrabold text-[color:var(--color-accent-hover)]">
+            <span>AI 코치</span>
+            <span>월간 인사이트</span>
+          </div>
+          <p class="text-[length:var(--font-size-label)] leading-6 text-[color:var(--color-text)]">
+            월간 통계 대시보드는 API 연동 전까지 준비 중 상태로 유지합니다.
+          </p>
         </Card>
-      </div>
+
+        <section class="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <Card
+            v-for="section in pendingSections"
+            :key="section.title"
+            variant="surface"
+            radius="md"
+            class="p-5"
+          >
+            <p class="font-extrabold text-[color:var(--color-text)]">{{ section.title }}</p>
+            <p class="mt-2 text-[length:var(--font-size-label)] leading-6 text-[color:var(--color-text-soft)]">
+              {{ section.description }}
+            </p>
+            <span class="mt-4 inline-flex rounded-full bg-[var(--color-bg-muted)] px-2.5 py-1 text-[length:var(--font-size-caption)] font-semibold text-[color:var(--color-text-muted)]">
+              Coming Soon
+            </span>
+          </Card>
+        </section>
+      </section>
     </main>
   </div>
 </template>
