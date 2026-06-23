@@ -10,6 +10,10 @@ import com.yumyum.backend.auth.dto.PasswordResetRequest;
 import com.yumyum.backend.auth.dto.TokenRefreshRequest;
 import com.yumyum.backend.auth.service.AuthService;
 import com.yumyum.backend.auth.service.PasswordService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -19,6 +23,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+@Tag(name = "인증")
 @RestController
 @RequestMapping("/auth")
 @RequiredArgsConstructor
@@ -55,16 +60,30 @@ public class AuthController {
         return ResponseEntity.noContent().build();
     }
 
-    // 비밀번호 재설정 1단계 — 가입 여부와 무관하게 항상 204(계정 열거 방지).
-    // 가입된 이메일이면 재설정 링크 메일을 보낸다.
+    @Operation(
+            summary = "비밀번호 재설정 링크 발송",
+            description = "가입한 이메일로 1회용 재설정 링크를 보낸다. 계정 열거(존재 여부 노출)를 막기 위해 "
+                    + "가입/미가입과 무관하게 항상 204를 반환한다(미가입이면 메일을 보내지 않음). "
+                    + "토큰 원본은 메일 링크에만 담기고 DB에는 SHA-256 해시만 저장하며, 짧은 만료·1회용이다. "
+                    + "로컬/데모 환경에서는 Mailpit UI(http://localhost:8025)에서 발송 메일을 확인한다.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "요청 접수(가입 여부와 무관하게 동일 응답)"),
+            @ApiResponse(responseCode = "400", description = "이메일 형식 오류")
+    })
     @PostMapping("/password/forgot")
     public ResponseEntity<Void> passwordForgot(@Valid @RequestBody PasswordForgotRequest request) {
         passwordService.forgotPassword(request.getEmail());
         return ResponseEntity.noContent().build();
     }
 
-    // 비밀번호 재설정 2단계 — 메일 링크의 1회용 토큰으로 새 비밀번호 설정.
-    // 성공 시 해당 유저의 기존 세션(refresh)이 모두 폐기된다.
+    @Operation(
+            summary = "비밀번호 재설정 실행",
+            description = "재설정 메일 링크의 1회용 토큰으로 새 비밀번호를 설정한다. 토큰은 검증 후 즉시 소진(1회용)되며, "
+                    + "성공 시 해당 사용자의 모든 refresh 토큰이 폐기돼 기존 세션이 전부 무효화된다(재로그인 필요).")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "재설정 성공"),
+            @ApiResponse(responseCode = "400", description = "유효하지 않거나 만료·사용된 토큰(INVALID_RESET_TOKEN) 또는 비밀번호 형식 오류")
+    })
     @PostMapping("/password/reset")
     public ResponseEntity<Void> passwordReset(@Valid @RequestBody PasswordResetRequest request) {
         passwordService.resetPassword(request.getResetToken(), request.getNewPassword());
