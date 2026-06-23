@@ -38,6 +38,34 @@ export async function getHomeMeals(dateStr: string): Promise<MealListItem[]> {
   return dtos.map(toMealFromListItem)
 }
 
+// ── 주간 통계 ──────────────────────────────────────────────────────────────────
+
+const WeeklyDaySchema = z.object({
+  date: z.string(),
+  nutrition: z.object({ kcal_total: z.number() }),
+  balance_score: z.number().nullable(),
+})
+
+const WeeklySummarySchema = z.object({
+  week_start: z.string(),
+  week_end: z.string(),
+  total: z.object({ kcal_total: z.number() }),
+  balance_score: z.number().nullable(),
+  days: z.array(WeeklyDaySchema),
+})
+
+export type WeeklyDay = z.infer<typeof WeeklyDaySchema>
+export type WeeklySummary = z.infer<typeof WeeklySummarySchema>
+
+/**
+ * GET /summaries/weekly?week_start=YYYY-MM-DD
+ * 이번 주 월요일을 week_start로 넘긴다.
+ */
+export async function getWeeklySummary(weekStart: string): Promise<WeeklySummary> {
+  const res = await http.get('/summaries/weekly', { params: { week_start: weekStart } })
+  return parseOrThrow(WeeklySummarySchema, res.data)
+}
+
 /**
  * 목표 칼로리에서 매크로 영양소의 그램 수를 환산한다.
  * 탄·단 4 kcal/g, 지방 9 kcal/g.

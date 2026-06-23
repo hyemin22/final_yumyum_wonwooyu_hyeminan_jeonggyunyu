@@ -5,7 +5,8 @@
  *
  * 한 페이지에서 md 분기로 모바일/웹 두 레이아웃 모두 렌더.
  * 데이터는 useHome (실 API: GET /meals?date=오늘 + GET /me).
- * 준비중 영역(주간 추세·저녁 추천·최근 7일)은 mock 초기값 유지 + 배지 표시.
+ * 준비중 영역(저녁 추천·최근 7일)은 mock 초기값 유지 + 배지 표시.
+ * 주간 추이: GET /summaries/weekly 실 배선(#43).
  */
 import { useRouter } from 'vue-router'
 import { Card } from '@/shared/design-system'
@@ -21,9 +22,31 @@ const {
   recent,
   dinnerSuggestion,
   dinnerSuggestionWeb,
+  weeklyTrend,
+  weeklyTrendLoading,
+  weeklyTrendError,
   isLoading,
   error,
 } = useHome()
+
+const DAY_LABELS = ['월', '화', '수', '목', '금', '토', '일']
+
+/** 인라인 SVG 라인차트 포인트 계산 */
+function chartPoints(days: typeof weeklyTrend.value) {
+  if (!days.length) return ''
+  const vals = days.map((d) => d.nutrition.kcal_total)
+  const maxVal = Math.max(...vals, 1)
+  const W = 280
+  const H = 64
+  const PAD = 8
+  return vals
+    .map((v, i) => {
+      const x = days.length === 1 ? W / 2 : (i / (days.length - 1)) * W
+      const y = PAD + (1 - v / maxVal) * (H - PAD * 2)
+      return `${x.toFixed(1)},${y.toFixed(1)}`
+    })
+    .join(' ')
+}
 
 function macroPct(v: number, g: number) {
   if (g <= 0) return 0
@@ -241,25 +264,65 @@ function macroPct(v: number, g: number) {
               </ul>
             </Card>
 
-            <!-- 주간 추세 — 준비중 -->
+            <!-- 이번 주 칼로리 추이 — 실 API 배선 -->
             <Card variant="surface" radius="lg" class="flex flex-col gap-4 p-6">
               <header class="flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                  <p class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]">
-                    이번 주 추이
-                  </p>
-                  <span class="rounded-full bg-[var(--color-bg-muted)] px-2 py-0.5 text-xs font-semibold text-[color:var(--color-text-muted)]">
-                    준비중
-                  </span>
-                </div>
+                <p class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]">
+                  이번 주 추이
+                </p>
               </header>
-              <div
-                class="grid h-24 grid-cols-7 items-end gap-2 rounded-[var(--radius-md)] bg-[var(--color-bg-muted)] px-3 py-2 text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]"
-                aria-label="이번 주 일별 추이 차트(자리표시자)"
+
+              <!-- 로딩 -->
+              <div v-if="weeklyTrendLoading" class="h-24 animate-pulse rounded-[var(--radius-md)] bg-[var(--color-bg-muted)]" />
+
+              <!-- 에러 -->
+              <p
+                v-else-if="weeklyTrendError"
+                class="py-6 text-center text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]"
               >
-                <div v-for="d in ['월','화','수','목','금','토','일']" :key="d" class="flex flex-col items-center gap-1">
-                  <div class="w-full flex-1 rounded-[var(--radius-xs)] bg-f5-brand-soft" />
-                  <span>{{ d }}</span>
+                추이를 불러오지 못했습니다.
+              </p>
+
+              <!-- 데이터 없음 -->
+              <p
+                v-else-if="!weeklyTrend.length"
+                class="py-6 text-center text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]"
+              >
+                아직 기록이 없어요.
+              </p>
+
+              <!-- 라인차트 -->
+              <div v-else>
+                <svg
+                  viewBox="0 0 280 80"
+                  class="w-full overflow-visible"
+                  aria-label="이번 주 일별 칼로리 추이"
+                  role="img"
+                >
+                  <!-- 그리드 라인(선택) -->
+                  <line x1="0" y1="40" x2="280" y2="40" stroke="var(--color-border)" stroke-width="1" />
+                  <!-- 라인 -->
+                  <polyline
+                    :points="chartPoints(weeklyTrend)"
+                    fill="none"
+                    stroke="var(--color-brand)"
+                    stroke-width="2"
+                    stroke-linejoin="round"
+                    stroke-linecap="round"
+                  />
+                  <!-- 데이터 포인트 -->
+                  <circle
+                    v-for="(d, i) in weeklyTrend"
+                    :key="d.date"
+                    :cx="(weeklyTrend.length === 1 ? 140 : (i / (weeklyTrend.length - 1)) * 280).toFixed(1)"
+                    :cy="(8 + (1 - d.nutrition.kcal_total / Math.max(...weeklyTrend.map(x => x.nutrition.kcal_total), 1)) * 48).toFixed(1)"
+                    r="3"
+                    fill="var(--color-brand)"
+                  />
+                </svg>
+                <!-- 요일 레이블 -->
+                <div class="mt-1 grid grid-cols-7 text-center text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">
+                  <span v-for="(d, i) in weeklyTrend" :key="d.date">{{ DAY_LABELS[i] }}</span>
                 </div>
               </div>
             </Card>

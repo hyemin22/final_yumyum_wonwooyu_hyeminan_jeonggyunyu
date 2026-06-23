@@ -55,7 +55,7 @@
   - **가져갈 영역**: 영양 도넛(합계/목표) + 끼니 타임라인 카드 + 미기록 `＋ 기록` 액션.
   - **frontend 경로**: 뷰 `features/home/pages/HomePage.vue` · 컴포저블 `features/home/composables/useHome.ts`(`GET /me`·`GET /meals?date=`) · 셸 `layouts/AppLayout.vue`(TabBar · FAB).
   - **프로토타입 대비 델타**:
-    - [FUNCTIONAL] **주간 추이·칼로리 달성률 차트 미구현** — `/summaries`(BE 존재) FE 미배선(정적/미표시).
+    - [FUNCTIONAL] 주간 추이·칼로리 달성률 차트. **#43 구현**: `GET /summaries/weekly?week_start=` 배선 → `weeklyTrend`(7 days) → 인라인 SVG 라인차트. 로딩/에러/빈 상태 처리.
     - [FUNCTIONAL] **AI 저녁 추천 카드 미구현** — `/recommendations` BE 부재 → 미반영.
     - 타임라인 카드에 대표 음식명(`food_names`) 표시 ✅ — `GET /meals?date=` 목록 응답이 `food_names: string[]` 제공(BE 이슈 #11 완료), FE 배선 완료.
     - [LAYOUT] 웹 split(2-col 합계/추세) 부분 구현(단일 반응형 흐름).
