@@ -7,7 +7,7 @@ import { isApiError } from '@/shared/services/http'
 
 const BASE = 'http://localhost:3000'
 
-/** MealSummaryResponse(items 없음) 팩토리 */
+/** MealSummaryResponse(items 없음, food_names 포함) 팩토리 */
 function summaryDto(overrides: Partial<{
   id: number
   slot: string
@@ -19,6 +19,7 @@ function summaryDto(overrides: Partial<{
   carb_g: number | null
   protein_g: number | null
   fat_g: number | null
+  food_names: string[]
 }> = {}) {
   return {
     id: 1,
@@ -31,6 +32,7 @@ function summaryDto(overrides: Partial<{
     carb_g: 60,
     protein_g: 30,
     fat_g: 15,
+    food_names: ['김치찌개', '공기밥'],
     ...overrides,
   }
 }
@@ -59,12 +61,28 @@ describe('getHomeMeals', () => {
     expect(breakfast.eatenAtHHMM).toBe('08:00')
     expect(breakfast.nutrition).toEqual({ kcal: 300, carbG: 40, proteinG: 20, fatG: 8 })
     expect(breakfast.items).toEqual([])
+    expect(breakfast.foodNames).toEqual(['김치찌개', '공기밥'])
 
     const lunch = meals[1]!
     expect(lunch.id).toBe(2)
     expect(lunch.slotLabelKo).toBe('점심')
     expect(lunch.eatenAtHHMM).toBe('12:30')
     expect(lunch.nutrition).toEqual({ kcal: 600, carbG: 70, proteinG: 35, fatG: 18 })
+    expect(lunch.foodNames).toEqual(['김치찌개', '공기밥'])
+  })
+
+  it('케이스 4: food_names 키 부재(구버전 BE) → foodNames 빈 배열 default', async () => {
+    const { food_names: _omit, ...dtoWithoutFoodNames } = summaryDto()
+    server.use(
+      mswHttp.get(`${BASE}/meals`, () =>
+        HttpResponse.json([dtoWithoutFoodNames]),
+      ),
+    )
+
+    const meals = await getHomeMeals('2026-06-16')
+
+    expect(meals).toHaveLength(1)
+    expect(meals[0]!.foodNames).toEqual([])
   })
 
   it('케이스 2: 빈 목록 응답 → 빈 배열 반환', async () => {

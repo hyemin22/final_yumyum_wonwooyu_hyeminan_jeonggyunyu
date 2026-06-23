@@ -6,6 +6,11 @@ import type { Meal } from '@/features/capture/types'
 
 export type { Meal }
 
+/** 끼니 목록 카드용 — Meal + 대표 음식명(food_names, 삽입순, 없으면 []) */
+export interface MealListItem extends Meal {
+  foodNames: string[]
+}
+
 export interface Macro {
   key: string
   label: string
