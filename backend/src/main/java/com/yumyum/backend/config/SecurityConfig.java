@@ -50,7 +50,10 @@ public class SecurityConfig {
                                 "/auth/token/refresh",
                                 "/auth/kakao",
                                 // bearer 불요 — refresh 토큰 자체로 본인 확인 후 폐기 (AuthService.logout)
-                                "/auth/logout"
+                                "/auth/logout",
+                                // 비로그인 비밀번호 재설정 — 본인 확인은 메일 토큰으로 한다(변경 /me/password는 인증 필요)
+                                "/auth/password/forgot",
+                                "/auth/password/reset"
                         ).permitAll()
                         .requestMatchers(
                                 HttpMethod.GET,

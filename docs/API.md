@@ -21,8 +21,9 @@ ENT: USER · AUTH_IDENTITY
 | POST | /auth/kakao | 카카오 OAuth 로그인/가입 (없으면 USER 자동생성, 탈퇴 유예기간 내 계정이면 복구) · body { code, redirect_uri } → { access, refresh, is_onboarded } |
 | POST | /auth/email/signup | 이메일 회원가입 · body { email, password(min 8자), agree_terms } → { access, refresh, is_onboarded:false } (가입 즉시 로그인 처리, 이메일 중복 시 409) |
 | POST | /auth/email/login | 이메일 로그인 (탈퇴 유예기간 내 계정이면 복구 후 로그인) · body { email, password } → { access, refresh, is_onboarded } |
-| POST | /auth/password/forgot | 재설정 링크 메일 발송 · body { email } |
-| POST | /auth/password/reset | 새 비밀번호 설정 · body { reset_token, new_password } |
+| POST | /auth/password/forgot | 재설정 링크 메일 발송(가입 여부 무관 항상 204, 계정 열거 방지) · body { email } · 로컬/데모는 Mailpit(:8025)에서 메일 확인 |
+| POST | /auth/password/reset | 메일 링크의 1회용 토큰으로 새 비밀번호 설정(성공 시 기존 세션 전부 폐기) · body { reset_token, new_password(min 8) } |
+| PATCH | /me/password | 로그인 상태 비밀번호 변경(현재 비번 확인 후 교체, 성공 시 기존 세션 전부 폐기) · body { current_password, new_password(min 8) } · 카카오 전용 계정 409 |
 | POST | /auth/token/refresh | access 토큰 재발급 · body { refresh } |
 | POST | /auth/logout | refresh 토큰 폐기 |
 

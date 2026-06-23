@@ -10,11 +10,13 @@ public enum ErrorCode {
 
     // 400
     INVALID_INPUT(HttpStatus.BAD_REQUEST, "잘못된 요청입니다"),
+    INVALID_RESET_TOKEN(HttpStatus.BAD_REQUEST, "유효하지 않거나 만료된 재설정 링크입니다"),
 
     // 401
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "인증이 필요합니다"),
     INVALID_TOKEN(HttpStatus.UNAUTHORIZED, "유효하지 않은 토큰입니다"),
     INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 올바르지 않습니다"),
+    PASSWORD_MISMATCH(HttpStatus.UNAUTHORIZED, "현재 비밀번호가 올바르지 않습니다"),
 
     // 403
     FORBIDDEN(HttpStatus.FORBIDDEN, "접근 권한이 없습니다"),
@@ -30,6 +32,7 @@ public enum ErrorCode {
 
     // 409
     EMAIL_DUPLICATE(HttpStatus.CONFLICT, "이미 가입된 이메일입니다"),
+    PASSWORD_LOGIN_NOT_SET(HttpStatus.CONFLICT, "비밀번호 로그인이 설정되지 않은 계정입니다"),
     RECIPE_URL_DUPLICATE(HttpStatus.CONFLICT, "이미 등록된 레시피 URL입니다"),
     RECIPE_NOT_PUBLISHABLE(HttpStatus.CONFLICT, "검토(review) 상태의 레시피만 게시할 수 있습니다"),
     CHAT_IN_PROGRESS(HttpStatus.CONFLICT, "이미 답변을 생성 중입니다"),

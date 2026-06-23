@@ -87,6 +87,19 @@ CREATE TABLE refresh_token (
     INDEX idx_rt_family (family_id, user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 비밀번호 재설정 토큰 — 원본은 메일 링크로만 전달, DB엔 SHA-256 해시만 저장. 1회용·짧은 만료.
+CREATE TABLE password_reset_token (
+    id         BIGINT       AUTO_INCREMENT PRIMARY KEY,
+    user_id    BIGINT       NOT NULL,
+    token_hash CHAR(64)     NOT NULL,              -- SHA-256 hex (원본은 메일 링크에만 존재)
+    expires_at TIMESTAMP    NOT NULL,
+    used_at    TIMESTAMP    NULL,                  -- 사용 시각(1회용 — 한 번 쓰면 NOT NULL)
+    created_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_prt_user   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT uk_prt_token  UNIQUE (token_hash),
+    INDEX idx_prt_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- 4. 식사 기록
 CREATE TABLE meal_entry (
     id         BIGINT       AUTO_INCREMENT PRIMARY KEY,
