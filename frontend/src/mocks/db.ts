@@ -580,12 +580,22 @@ function buildCalendar(year: number, month: number, recordedDays: number) {
     const day = index + 1
     const active = day <= recordedDays
     const ratio = day / Math.max(recordedDays || 1, 1)
+    const carbGrams = active ? Math.round((150 + ratio * 20) * 10) / 10 : 0
+    const proteinGrams = active ? Math.round((52 + ratio * 8) * 10) / 10 : 0
+    const fatGrams = active ? Math.round((32 + ratio * 6) * 10) / 10 : 0
+    const macroKcal = carbGrams * 4 + proteinGrams * 4 + fatGrams * 9
+    const pctOf = (grams: number, factor: number) =>
+      macroKcal === 0 ? 0 : Math.round(((grams * factor * 100) / macroKcal) * 10) / 10
+
     return {
       date: `${year}-${pad2(month)}-${pad2(day)}`,
-      kcal: active ? Math.round(1380 + ratio * 120) : null,
-      carb_g: active ? Math.round(150 + ratio * 20) : null,
-      protein_g: active ? Math.round(52 + ratio * 8) : null,
-      fat_g: active ? Math.round(32 + ratio * 6) : null,
+      nutrition: {
+        kcal_total: active ? Math.round(1380 + ratio * 120) : 0,
+        carb: { grams: carbGrams, actual_pct: pctOf(carbGrams, 4), target_pct: 50 },
+        protein: { grams: proteinGrams, actual_pct: pctOf(proteinGrams, 4), target_pct: 30 },
+        fat: { grams: fatGrams, actual_pct: pctOf(fatGrams, 9), target_pct: 20 },
+      },
+      balance_score: active ? Math.round(68 + ratio * 16) : null,
     }
   })
 }
@@ -597,9 +607,9 @@ const monthlyStatsSeed: Record<
     average_kcal: number | null
     balance_score: number | null
     nutrition: {
-      carb: { actual_g: number | null; actual_pct: number | null; target_g: number | null; target_pct: number | null }
-      protein: { actual_g: number | null; actual_pct: number | null; target_g: number | null; target_pct: number | null }
-      fat: { actual_g: number | null; actual_pct: number | null; target_g: number | null; target_pct: number | null }
+      carb: { grams: number | null; actual_pct: number | null; target_pct: number | null }
+      protein: { grams: number | null; actual_pct: number | null; target_pct: number | null }
+      fat: { grams: number | null; actual_pct: number | null; target_pct: number | null }
     }
     topFoods: { rank: number; food_id: number | null; name: string; meal_count: number }[]
     mealTimes: { slot: 'breakfast' | 'lunch' | 'dinner'; average_time: string | null; meal_count: number }[]
@@ -611,9 +621,9 @@ const monthlyStatsSeed: Record<
     average_kcal: null,
     balance_score: null,
     nutrition: {
-      carb: { actual_g: null, actual_pct: null, target_g: 215, target_pct: 50 },
-      protein: { actual_g: null, actual_pct: null, target_g: 129, target_pct: 30 },
-      fat: { actual_g: null, actual_pct: null, target_g: 38, target_pct: 20 },
+      carb: { grams: 0, actual_pct: 0, target_pct: 50 },
+      protein: { grams: 0, actual_pct: 0, target_pct: 30 },
+      fat: { grams: 0, actual_pct: 0, target_pct: 20 },
     },
     topFoods: [],
     mealTimes: [
@@ -635,9 +645,9 @@ const monthlyStatsSeed: Record<
     average_kcal: 1420,
     balance_score: 81,
     nutrition: {
-      carb: { actual_g: 167, actual_pct: 47, target_g: 215, target_pct: 50 },
-      protein: { actual_g: 58, actual_pct: 29, target_g: 129, target_pct: 30 },
-      fat: { actual_g: 38, actual_pct: 24, target_g: 38, target_pct: 20 },
+      carb: { grams: 167, actual_pct: 47, target_pct: 50 },
+      protein: { grams: 58, actual_pct: 29, target_pct: 30 },
+      fat: { grams: 38, actual_pct: 24, target_pct: 20 },
     },
     topFoods: [
       { rank: 1, food_id: 1, name: '닭가슴살', meal_count: 14 },
@@ -669,9 +679,9 @@ function buildDefaultMonthlyStats(year: number, month: number) {
     average_kcal: 1480,
     balance_score: 76,
     nutrition: {
-      carb: { actual_g: 174, actual_pct: 48, target_g: 215, target_pct: 50 },
-      protein: { actual_g: 63, actual_pct: 27, target_g: 129, target_pct: 30 },
-      fat: { actual_g: 41, actual_pct: 25, target_g: 38, target_pct: 20 },
+      carb: { grams: 174, actual_pct: 48, target_pct: 50 },
+      protein: { grams: 63, actual_pct: 27, target_pct: 30 },
+      fat: { grams: 41, actual_pct: 25, target_pct: 20 },
     },
     topFoods: [
       { rank: 1, food_id: 1, name: '현미밥', meal_count: 11 },
@@ -709,15 +719,28 @@ export function getMonthlySummaryMock(year: number, month: number) {
     month,
     recorded_days: recordedDays,
     total: {
-      kcal: seed.average_kcal === null ? null : seed.average_kcal * recordedDays,
-      carb_g: seed.nutrition.carb.actual_g === null ? null : seed.nutrition.carb.actual_g * recordedDays,
-      protein_g:
-        seed.nutrition.protein.actual_g === null ? null : seed.nutrition.protein.actual_g * recordedDays,
-      fat_g: seed.nutrition.fat.actual_g === null ? null : seed.nutrition.fat.actual_g * recordedDays,
+      kcal_total: seed.average_kcal === null ? 0 : seed.average_kcal * recordedDays,
+      carb: {
+        grams: seed.nutrition.carb.grams === null ? 0 : seed.nutrition.carb.grams * recordedDays,
+        actual_pct: seed.nutrition.carb.actual_pct ?? 0,
+        target_pct: seed.nutrition.carb.target_pct,
+      },
+      protein: {
+        grams: seed.nutrition.protein.grams === null ? 0 : seed.nutrition.protein.grams * recordedDays,
+        actual_pct: seed.nutrition.protein.actual_pct ?? 0,
+        target_pct: seed.nutrition.protein.target_pct,
+      },
+      fat: {
+        grams: seed.nutrition.fat.grams === null ? 0 : seed.nutrition.fat.grams * recordedDays,
+        actual_pct: seed.nutrition.fat.actual_pct ?? 0,
+        target_pct: seed.nutrition.fat.target_pct,
+      },
     },
     average: {
-      kcal: seed.average_kcal,
-      nutrition: seed.nutrition,
+      kcal_total: seed.average_kcal ?? 0,
+      carb: seed.nutrition.carb,
+      protein: seed.nutrition.protein,
+      fat: seed.nutrition.fat,
     },
     balance_score: seed.balance_score,
     calendar: buildCalendar(year, month, recordedDays),

@@ -9,11 +9,8 @@ public class MonthlyTrendResponse {
     private final int year;
     private final int month;
 
-    @JsonProperty("recorded_days")
-    private final int recordedDays;
-
-    @JsonProperty("average_kcal")
-    private final int averageKcal;
+    @JsonProperty("kcal_achievement_rate")
+    private final Integer kcalAchievementRate;
 
     @JsonProperty("balance_score")
     private final Integer balanceScore;
@@ -22,13 +19,11 @@ public class MonthlyTrendResponse {
     public MonthlyTrendResponse(
             int year,
             int month,
-            int recordedDays,
-            int averageKcal,
+            Integer kcalAchievementRate,
             Integer balanceScore) {
         this.year = year;
         this.month = month;
-        this.recordedDays = recordedDays;
-        this.averageKcal = averageKcal;
+        this.kcalAchievementRate = kcalAchievementRate;
         this.balanceScore = balanceScore;
     }
 }

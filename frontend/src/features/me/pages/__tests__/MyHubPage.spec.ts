@@ -63,14 +63,17 @@ describe('MyHubPage', () => {
           year: 2026,
           month: 5,
           recorded_days: 24,
-          total: { kcal: 34080, carb_g: 4008, protein_g: 1392, fat_g: 912 },
+          total: {
+            kcal_total: 34080,
+            carb: { grams: 4008, actual_pct: 47, target_pct: 50 },
+            protein: { grams: 1392, actual_pct: 29, target_pct: 30 },
+            fat: { grams: 912, actual_pct: 24, target_pct: 20 },
+          },
           average: {
-            kcal: 1420,
-            nutrition: {
-              carb: { actual_g: 167, actual_pct: 47, target_g: 215, target_pct: 50 },
-              protein: { actual_g: 58, actual_pct: 29, target_g: 129, target_pct: 30 },
-              fat: { actual_g: 38, actual_pct: 24, target_g: 38, target_pct: 20 },
-            },
+            kcal_total: 1420,
+            carb: { grams: 167, actual_pct: 47, target_pct: 50 },
+            protein: { grams: 58, actual_pct: 29, target_pct: 30 },
+            fat: { grams: 38, actual_pct: 24, target_pct: 20 },
           },
           balance_score: 81,
           calendar: [],
@@ -126,14 +129,17 @@ describe('MyHubPage', () => {
           year: Number(url.searchParams.get('year')),
           month: Number(url.searchParams.get('month')),
           recorded_days: 1,
-          total: { kcal: 1500, carb_g: 180, protein_g: 60, fat_g: 35 },
+          total: {
+            kcal_total: 1500,
+            carb: { grams: 180, actual_pct: 48, target_pct: 50 },
+            protein: { grams: 60, actual_pct: 28, target_pct: 30 },
+            fat: { grams: 35, actual_pct: 24, target_pct: 20 },
+          },
           average: {
-            kcal: 1500,
-            nutrition: {
-              carb: { actual_g: 180, actual_pct: 48, target_g: 215, target_pct: 50 },
-              protein: { actual_g: 60, actual_pct: 28, target_g: 129, target_pct: 30 },
-              fat: { actual_g: 35, actual_pct: 24, target_g: 38, target_pct: 20 },
-            },
+            kcal_total: 1500,
+            carb: { grams: 180, actual_pct: 48, target_pct: 50 },
+            protein: { grams: 60, actual_pct: 28, target_pct: 30 },
+            fat: { grams: 35, actual_pct: 24, target_pct: 20 },
           },
           balance_score: 72,
           calendar: [],
@@ -169,14 +175,17 @@ describe('MyHubPage', () => {
           year: 2026,
           month: 6,
           recorded_days: 0,
-          total: { kcal: null, carb_g: null, protein_g: null, fat_g: null },
+          total: {
+            kcal_total: 0,
+            carb: { grams: 0, actual_pct: 0, target_pct: 50 },
+            protein: { grams: 0, actual_pct: 0, target_pct: 30 },
+            fat: { grams: 0, actual_pct: 0, target_pct: 20 },
+          },
           average: {
-            kcal: null,
-            nutrition: {
-              carb: { actual_g: null, actual_pct: null, target_g: 215, target_pct: 50 },
-              protein: { actual_g: null, actual_pct: null, target_g: 129, target_pct: 30 },
-              fat: { actual_g: null, actual_pct: null, target_g: 38, target_pct: 20 },
-            },
+            kcal_total: 0,
+            carb: { grams: 0, actual_pct: 0, target_pct: 50 },
+            protein: { grams: 0, actual_pct: 0, target_pct: 30 },
+            fat: { grams: 0, actual_pct: 0, target_pct: 20 },
           },
           balance_score: null,
           calendar: [],
@@ -205,8 +214,8 @@ describe('MyHubPage', () => {
     vi.setSystemTime(new Date('2026-06-16T09:00:00+09:00'))
     const wrapper = await mountPage(makeRouter(), pinia)
 
-    expect(wrapper.text()).toContain('아직 이 달에 기록된 식사가 없어서')
-    expect(wrapper.text()).toContain('기록된 음식이 아직 없어요.')
+    expect(wrapper.text()).toContain('아직 이번 달에 기록된 식사가 없어 평균, 상위 음식, 식사 시간대가 비어 있어요.')
+    expect(wrapper.text()).toContain('이번 달에 집계된 음식이 아직 없어요.')
     expect(wrapper.text()).toContain('영양 비율을 계산할 기록이 아직 없어요.')
   })
 })

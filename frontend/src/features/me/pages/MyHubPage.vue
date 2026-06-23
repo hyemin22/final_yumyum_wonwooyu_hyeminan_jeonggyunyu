@@ -33,7 +33,7 @@ const monthTitle = computed(() => {
 const breadcrumb = computed(() => `마이 › ${monthTitle.value}`)
 const recordedDays = computed(() => summary.value?.recorded_days ?? 0)
 const isEmptyMonth = computed(() => recordedDays.value === 0)
-const averageNutrition = computed(() => summary.value?.average?.nutrition ?? null)
+const averageNutrition = computed(() => summary.value?.average ?? null)
 const isInitialLoading = computed(() => loading.value && !summary.value)
 const hasBlockingError = computed(() => !summary.value && !!error.value)
 const mobileSubtitle = '32일 연속 기록'
@@ -44,33 +44,30 @@ const averageCards = computed(() => {
     {
       key: 'kcal',
       label: '평균 칼로리',
-      value: avg?.kcal ?? null,
+      value: avg?.kcal_total ?? null,
       unit: 'kcal',
-      state: getTargetState(avg?.kcal, meStore.targetKcal ?? 1720),
+      state: getTargetState(avg?.kcal_total, meStore.targetKcal ?? 1720),
     },
     {
       key: 'carb',
       label: '탄수화물 평균',
-      value: avg?.nutrition?.carb.actual_g ?? null,
+      value: avg?.carb.grams ?? null,
       unit: 'g',
-      state: getTargetState(avg?.nutrition?.carb.actual_pct, avg?.nutrition?.carb.target_pct),
+      state: getTargetState(avg?.carb.actual_pct, avg?.carb.target_pct),
     },
     {
       key: 'protein',
       label: '단백질 평균',
-      value: avg?.nutrition?.protein.actual_g ?? null,
+      value: avg?.protein.grams ?? null,
       unit: 'g',
-      state: getTargetState(
-        avg?.nutrition?.protein.actual_pct,
-        avg?.nutrition?.protein.target_pct,
-      ),
+      state: getTargetState(avg?.protein.actual_pct, avg?.protein.target_pct),
     },
     {
       key: 'fat',
       label: '지방 평균',
-      value: avg?.nutrition?.fat.actual_g ?? null,
+      value: avg?.fat.grams ?? null,
       unit: 'g',
-      state: getTargetState(avg?.nutrition?.fat.actual_pct, avg?.nutrition?.fat.target_pct),
+      state: getTargetState(avg?.fat.actual_pct, avg?.fat.target_pct),
     },
   ]
 })
@@ -84,21 +81,21 @@ const macroStats = computed(() => {
       label: '탄수',
       color: '#67ad43',
       pct: averageNutrition.value.carb.actual_pct ?? 0,
-      grams: averageNutrition.value.carb.actual_g,
+      grams: averageNutrition.value.carb.grams,
     },
     {
       key: 'protein',
       label: '단백',
       color: '#f28a22',
       pct: averageNutrition.value.protein.actual_pct ?? 0,
-      grams: averageNutrition.value.protein.actual_g,
+      grams: averageNutrition.value.protein.grams,
     },
     {
       key: 'fat',
       label: '지방',
       color: '#d8a32d',
       pct: averageNutrition.value.fat.actual_pct ?? 0,
-      grams: averageNutrition.value.fat.actual_g,
+      grams: averageNutrition.value.fat.grams,
     },
   ]
 })
@@ -134,7 +131,7 @@ const chartSeries = computed(() => {
   const items = summary.value?.six_month_trend ?? []
   const width = 520
   const height = 220
-  const paddingX = 24
+  const paddingX = 40
   const paddingY = 20
   const min = 0
   const max = 100
@@ -159,6 +156,17 @@ const chartSeries = computed(() => {
 
   const kcalPoints = pointsFor('kcal_achievement_rate')
   const scorePoints = pointsFor('balance_score')
+  const gridValues = [0, 25, 50, 75, 100]
+  const currentItem = items[items.length - 1] ?? null
+  const previousItem = items.length > 1 ? items[items.length - 2] : null
+
+  const changeFromPrevious = (
+    current: number | null | undefined,
+    previous: number | null | undefined,
+  ) => {
+    if (current == null || previous == null) return null
+    return current - previous
+  }
 
   return {
     width,
@@ -169,7 +177,12 @@ const chartSeries = computed(() => {
     kcalPolyline: kcalPoints.map((point) => `${point.x},${point.y}`).join(' '),
     scorePolyline: scorePoints.map((point) => `${point.x},${point.y}`).join(' '),
     hasData: kcalPoints.length > 0 || scorePoints.length > 0,
-    gridLines: [0, 25, 50, 75, 100].map((value) => yFor(value)),
+    gridLines: gridValues.map((value) => ({ value, y: yFor(value) })),
+    kcalChange: changeFromPrevious(
+      currentItem?.kcal_achievement_rate,
+      previousItem?.kcal_achievement_rate,
+    ),
+    scoreChange: changeFromPrevious(currentItem?.balance_score, previousItem?.balance_score),
   }
 })
 
@@ -279,6 +292,20 @@ function timeBarWidth(minutes: number) {
 
 function formatNumber(value: number | null | undefined) {
   return value == null ? '--' : value.toLocaleString('ko-KR')
+}
+
+function formatDelta(value: number | null | undefined) {
+  if (value == null) return null
+  if (value > 0) return `+${value}%p`
+  if (value < 0) return `${value}%p`
+  return '0%p'
+}
+
+function deltaClass(value: number | null | undefined, positiveColor: string) {
+  if (value == null) return 'text-[color:var(--color-text-muted)]'
+  if (value > 0) return positiveColor
+  if (value < 0) return 'text-[#d94938]'
+  return 'text-[color:var(--color-text-soft)]'
 }
 
 function monthShortLabel(_year: number, month: number) {
@@ -433,23 +460,25 @@ function monthShortLabel(_year: number, month: number) {
                   >
                     <line
                       v-for="line in chartSeries.gridLines"
-                      :key="line"
-                      x1="24"
-                      :x2="chartSeries.width - 24"
-                      :y1="line"
-                      :y2="line"
+                      :key="line.value"
+                      :x1="40"
+                      :x2="chartSeries.width - 40"
+                      :y1="line.y"
+                      :y2="line.y"
                       stroke="#ece7dc"
                       stroke-dasharray="4 4"
                     />
-                    <polyline
-                      v-if="chartSeries.kcalPolyline"
-                      :points="chartSeries.kcalPolyline"
-                      fill="none"
-                      stroke="#ef7c1d"
-                      stroke-width="3"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    />
+                    <g v-for="line in chartSeries.gridLines" :key="`label-${line.value}`">
+                      <text
+                        x="28"
+                        :y="line.y + 4"
+                        text-anchor="end"
+                        font-size="11"
+                        fill="#b7b2a8"
+                      >
+                        {{ line.value }}
+                      </text>
+                    </g>
                     <polyline
                       v-if="chartSeries.scorePolyline"
                       :points="chartSeries.scorePolyline"
@@ -459,6 +488,29 @@ function monthShortLabel(_year: number, month: number) {
                       stroke-linecap="round"
                       stroke-linejoin="round"
                     />
+                    <polyline
+                      v-if="chartSeries.kcalPolyline"
+                      :points="chartSeries.kcalPolyline"
+                      fill="none"
+                      stroke="#ef7c1d"
+                      stroke-width="4"
+                      stroke-dasharray="8 6"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                    <g v-for="point in chartSeries.scorePoints" :key="`s-${point.x}`">
+                      <circle :cx="point.x" :cy="point.y" r="4" fill="#4d8c61" />
+                      <text
+                        :x="point.x"
+                        :y="point.y - 10"
+                        text-anchor="middle"
+                        font-size="12"
+                        fill="#4d8c61"
+                        font-weight="700"
+                      >
+                        {{ point.value }}
+                      </text>
+                    </g>
                     <g v-for="point in chartSeries.kcalPoints" :key="`k-${point.x}`">
                       <circle :cx="point.x" :cy="point.y" r="4" fill="#ef7c1d" />
                       <text
@@ -472,12 +524,9 @@ function monthShortLabel(_year: number, month: number) {
                         {{ point.value }}
                       </text>
                     </g>
-                    <g v-for="point in chartSeries.scorePoints" :key="`s-${point.x}`">
-                      <circle :cx="point.x" :cy="point.y" r="4" fill="#4d8c61" />
-                    </g>
                     <g v-for="(item, index) in chartSeries.items" :key="`${item.year}-${item.month}`">
                       <text
-                        :x="24 + (chartSeries.items.length > 1 ? ((chartSeries.width - 48) / (chartSeries.items.length - 1)) * index : 0)"
+                        :x="40 + (chartSeries.items.length > 1 ? ((chartSeries.width - 80) / (chartSeries.items.length - 1)) * index : 0)"
                         :y="chartSeries.height - 2"
                         text-anchor="middle"
                         font-size="12"
@@ -487,6 +536,14 @@ function monthShortLabel(_year: number, month: number) {
                       </text>
                     </g>
                   </svg>
+                  <div class="mt-3 flex flex-wrap gap-4 text-xs font-semibold">
+                    <p :class="deltaClass(chartSeries.kcalChange, 'text-[#ef7c1d]')">
+                      {{ formatDelta(chartSeries.kcalChange) ?? '--' }} 칼로리 달성률
+                    </p>
+                    <p :class="deltaClass(chartSeries.scoreChange, 'text-[#4d8c61]')">
+                      {{ formatDelta(chartSeries.scoreChange) ?? '--' }} 영양 균형 점수
+                    </p>
+                  </div>
                 </div>
                 <p
                   v-else

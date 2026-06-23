@@ -38,24 +38,15 @@ export interface RecipeImportStatusResponse {
 }
 
 export interface SummaryNutritionMetric {
-  actual_g: number | null
+  grams: number | null
   actual_pct: number | null
-  target_g: number | null
   target_pct: number | null
-}
-
-export interface SummaryNutrition {
-  carb: SummaryNutritionMetric
-  protein: SummaryNutritionMetric
-  fat: SummaryNutritionMetric
 }
 
 export interface DailySummaryItem {
   date: string
-  kcal: number | null
-  carb_g: number | null
-  protein_g: number | null
-  fat_g: number | null
+  nutrition: SummaryNutrition
+  balance_score: number | null
 }
 
 export interface MonthlyTrendItem {
@@ -65,20 +56,19 @@ export interface MonthlyTrendItem {
   balance_score: number | null
 }
 
+export interface SummaryNutrition {
+  kcal_total: number | null
+  carb: SummaryNutritionMetric
+  protein: SummaryNutritionMetric
+  fat: SummaryNutritionMetric
+}
+
 export interface MonthlySummaryResponse {
   year: number
   month: number
   recorded_days: number
-  total: {
-    kcal: number | null
-    carb_g: number | null
-    protein_g: number | null
-    fat_g: number | null
-  }
-  average: {
-    kcal: number | null
-    nutrition: SummaryNutrition
-  }
+  total: SummaryNutrition
+  average: SummaryNutrition
   balance_score: number | null
   calendar: DailySummaryItem[]
   six_month_trend: MonthlyTrendItem[]
