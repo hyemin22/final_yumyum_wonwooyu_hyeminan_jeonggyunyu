@@ -1,11 +1,21 @@
 <script setup lang="ts">
+import Icon from './Icon.vue'
+import type { IconName } from './Icon.vue'
+
 type TabKey = 'home' | 'feed' | 'recommend' | 'mypage'
 
 interface Tab {
   key: TabKey
   label: string
-  icon: string // emoji placeholder; 추후 아이콘 컴포넌트로 교체
   to: string
+}
+
+// key → Phosphor 아이콘 이름(비활성). 활성 탭은 fill 변형(-fill)으로 weight 모핑.
+const ICON_MAP: Record<TabKey, IconName> = {
+  home: 'home',
+  feed: 'book',
+  recommend: 'sparkle',
+  mypage: 'user',
 }
 
 withDefaults(
@@ -16,10 +26,10 @@ withDefaults(
   {
     tabs: () =>
       [
-        { key: 'home', label: '홈', icon: '🏠', to: '/home' },
-        { key: 'feed', label: '레시피', icon: '📖', to: '/feed' },
-        { key: 'recommend', label: '추천', icon: '✨', to: '/recommend' },
-        { key: 'mypage', label: '마이', icon: '👤', to: '/me' },
+        { key: 'home', label: '홈', to: '/home' },
+        { key: 'feed', label: '레시피', to: '/feed' },
+        { key: 'recommend', label: '추천', to: '/recommend' },
+        { key: 'mypage', label: '마이', to: '/me' },
       ] as const,
   },
 )
@@ -40,7 +50,11 @@ withDefaults(
         active === tab.key ? 'text-[color:var(--color-brand-deep)]' : 'text-[color:var(--color-text-muted)]',
       ]"
     >
-      <span class="text-[18px] leading-none" aria-hidden="true">{{ tab.icon }}</span>
+      <!-- 활성 탭: fill weight → 라인→면 color 모핑이 상태를 인코딩 -->
+      <Icon
+        :name="active === tab.key ? (`${ICON_MAP[tab.key]}-fill` as IconName) : ICON_MAP[tab.key]"
+        class="text-[18px]"
+      />
       <span>{{ tab.label }}</span>
     </RouterLink>
 
