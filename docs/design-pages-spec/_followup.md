@@ -7,7 +7,7 @@
 >
 > B 항목 형식은 **근거 → 반영할 것 → 트리거(언제) → 출처(L#)** 다. A 와 겹치는 항목은 중복 서술 없이 역참조한다.
 > 본문 항목 헤딩의 코드(`B5-2` 등)는 검색·링크용 안정 키다.
-> **해소된 항목은 문서에서 제거한다** — 해소 경위는 git 히스토리 참조. 마지막 정리: 2026-06-15.
+> **해소된 항목은 문서에서 제거한다** — 해소 경위는 git 히스토리 참조. 마지막 정리: 2026-06-23.
 
 ---
 
@@ -20,9 +20,8 @@
 | 🔴 | [B5-1 XSS 방어선](#b5-1-xss-방어선) | L5 | 외부콘텐츠·사용자 입력 렌더 화면 (lint ✅, sanitize·CSP 잔여) |
 | 🔴 | [Item 4 모바일·웹 동거 분리](#item-4--모바일웹-동거-분리-homepage-외-후속-페이지-패턴) | A | 숨긴 레이아웃에 API 호출 들어갈 때 |
 | 🟡 | [B3-1 feature-slice 전환](#b3-1-feature-slice-전환) | L3 | 구조 전환 ✅ (MR4) — 배럴·경계 lint 잔여 |
-| 🟡 | [B6-3 dead catch](#b6-3-도달-불가-catch-잔재) | L6 | 로그인 http 전환 시 (잔여 1곳) |
-| 🟡 | [B7-1 zod 경계 검증](#b7-1-zod-경계-검증) | L7 | capture ✅ — home·레시피 import 잔여 |
-| 🟡 | [B7-2 3겹 변환 매퍼](#b7-2-3겹-변환-매퍼) | L7 | capture ✅ — home·레시피 잔여 |
+| 🟡 | [B7-1 zod 경계 검증](#b7-1-zod-경계-검증) | L7 | capture·home ✅ — 레시피 import 잔여 |
+| 🟡 | [B7-2 3겹 변환 매퍼](#b7-2-3겹-변환-매퍼) | L7 | capture·home ✅ — 레시피 잔여 |
 | 🟡 | [B4-2 shadow·ring raw rgba](#b4-2-shadowring-raw-rgba-미참조) | L4 | 다크/리브랜딩 도입 |
 | 🟡 | [B4-4 다크 테마 자리만 예약](#b4-4-다크-테마-미구현) | L4 | 다크 도입 |
 | 🟡 | [B8-3 aria-live 부재](#b8-3-aria-live-0-동적-알림-무고지) | L8 | 폼·로딩 화면 |
@@ -34,8 +33,9 @@
 | ⚪ | [B4-3 emoji 아이콘 placeholder](#b4-3-emoji-아이콘-placeholder) | L4 | 아이콘셋 도입 |
 | ⚪ | [B4-5 3차 토큰 승격 신호](#b4-5-3차-토큰-승격-신호) | L4 | 부위값 3회 반복 |
 | ⚪ | [B4-6 Storybook 검토](#b4-6-storybook-임계-초과) | L4 | — |
-| ⚪ | [D1-1 refresh 응답 계약 미명문화](#d1-1-refresh-응답-계약-미명문화) | — | 백엔드 협의 완료 시 |
-| 🟡 | [D1-2 끼니 목록 대표 음식명 누락](#d1-2-끼니-목록-대표-음식명-누락) | — | BE 이슈 #11 해결 시 |
+| 🟡 | [D1-2 끼니 목록 대표 음식명 누락](#d1-2-끼니-목록-대표-음식명-누락) | — | BE 완료(food_names) · FE 배선 후속 |
+| 🟡 | [C1 홈 통계·추천·인사이트 배선](#c1-홈-통계추천인사이트-배선) | 리뷰 | 지금 — BE 완료, FE는 mock/준비중 |
+| 🟡 | [C2 MyHub 월간 대시보드](#c2-myhub-월간-대시보드-배선구현) | 리뷰 | 지금 — BE 완료, FE는 placeholder(신규 화면) |
 
 ---
 
@@ -189,22 +189,13 @@
 
 ### L6 — 도메인 기능 흐름
 
-#### B6-3 도달 불가 catch 잔재
-
-> **상태: 거의 해소** — 에러 정규화 1곳(`shared/services/http.ts` 응답 인터셉터의 `ApiError`) 확보. signup(서버 409 처리)·온보드 3스텝(Profile/Body/Goal)은 http 전환으로 catch 가 살아남(완료). **잔여 = 로그인 1곳**.
-
-- **근거(잔여)**: `EmailLoginPage.vue` 의 `catch(formError = ...)` 가 mock Promise(`setTimeout` 250ms)가 reject 를 안 해 도달 불가능한 죽은 코드다(TODO: POST /auth/login 미연결). 로그인 에러 UI 가 한 번도 렌더되지 않아 미검증.
-- **반영할 것**: 로그인 http 전환 시 mock `setTimeout` 을 실 호출로 바꾸고 `catch` 를 살리되, **에러 정규화는 `shared/services/http.ts` 응답 인터셉터 1곳**에서 처리(화면은 정규화된 에러만 표시, 중복 try/catch 회피).
-- **트리거**: 로그인 http 전환 시.
-- **출처**: L6.
-
 > ★ `md:hidden`/`hidden md:grid` 동시 mount 플랫폼 분기 → [A Item 4](#item-4--모바일웹-동거-분리-homepage-외-후속-페이지-패턴). 보강: 레이아웃만 다른 화면은 현 md 토글 유지, **동작이 갈리는 화면**(capture STEP2 앱 갤러리 등)은 `useMediaQuery`+`<component :is>` 나 라우트 meta 로 컴포넌트 자체를 분기.
 
 ### L7 — 데이터 계약
 
 #### B7-1 zod 경계 검증
 
-> **상태: 부분 해소** — capture 경계(`features/capture/{types,api}.ts`)에 zod 도입(`z.infer` 타입 추론·`.parse`는 `api.ts` 한 곳, `SCHEMA_MISMATCH`→`ApiError` 정규화). `zod`(full) 채택. **잔여 = 레시피 import·home 등 다른 신뢰 못 할 경계.**
+> **상태: 부분 해소** — capture·home 경계에 zod 도입. capture(`features/capture/{types,api}.ts`)는 `z.infer` 타입 추론·`.parse`는 `api.ts` 한 곳, `SCHEMA_MISMATCH`→`ApiError` 정규화. home(`features/home/api.ts`)도 `parseOrThrow(MealListResponseSchema)`로 `GET /meals` 목록 경계를 검증한다. `zod`(full) 채택. **잔여 = 레시피 import·`/recommendations/keywords`(AI 응답) 등 다른 신뢰 못 할 경계.**
 
 - **근거**: TypeScript 타입은 빌드 시 지워져 실제 응답을 런타임에 검사하지 않는다. `API.md` 는 "자주 바뀜"이라 명시된 문서라, 명세가 바뀌거나 외부 데이터가 깨지면 잘못된 값이 타입의 거짓 안심을 업고 흘러 화면 깊은 곳에서 터진다. OpenAPI codegen 은 백엔드 Swagger 가 정확·안정해야 하는데 controller·DTO 미구현이라 현재 소스가 없다.
 - **반영할 것**: zod 스키마를 `features/<domain>/types.ts` 에 두고(`type X = z.infer<typeof Schema>` 로 타입 자동 추론 → 중복 `interface` 선언 해소), `.parse` 는 **도메인 경계 `api.ts` 한 곳**에서 호출. **신뢰 못 할 경계에만**(레시피 import·AI 응답·잦은 변경) — 내부 신뢰 데이터·hot path 엔 생략. `optional/nullable/nullish/default` 를 백엔드 실제 "없음" 규약(undefined/null/""/[])에 맞춰 정확히 선택. 모바일 우선이라 zod4(`zod/mini`) vs valibot 번들 저울질. [B5-1 XSS](#b5-1-xss-방어선)의 타입 측 짝.
@@ -213,20 +204,12 @@
 
 #### B7-2 3겹 변환 매퍼
 
-> **상태: 부분 해소** — capture `api.ts`의 `toMeal(dto)`가 3겹(① 평면 `carb_g`→중첩 `nutrition`, ② `slot` enum→한글, ③ `eaten_at` ISO→`HH:MM`)을 한 함수에서 변환. 전역 camelize 미도입 유지. **잔여 = home/레시피 등 다른 도메인 매퍼.**
+> **상태: 부분 해소** — capture `api.ts`의 `toMeal(dto)`가 3겹(① 평면 `carb_g`→중첩 `nutrition`, ② `slot` enum→한글, ③ `eaten_at` ISO→`HH:MM`)을 한 함수에서 변환. home(`features/home/api.ts`)은 `toMealFromListItem`이 빈 `items`를 합성해 `toMeal`에 위임(목록 뷰 재사용). 전역 camelize 미도입 유지. **잔여 = 레시피 등 다른 도메인 매퍼.**
 
 - **근거**: 프론트 표현형과 백엔드 명세가 **세 축에서 동시에** 어긋난다 — ① 형태(중첩 `macros[]` ↔ 평면 `carb_g`), ② 의미(enum `breakfast` ↔ 한글 `'아침'`), ③ 표현(ISO8601 `eaten_at` ↔ `HH:MM`). 전역 응답 인터셉터 camelize 는 ①(평면→중첩)·②(의미)·③(날짜)를 못 풀고 키 이름만 바꿀 뿐이며, 의도 안 한 전역 변환은 디버깅을 흐린다.
 - **반영할 것**: 변환을 **도메인 api 모듈 한 곳**(`features/<domain>/api.ts` 의 `toMeal(dto)` 같은 매퍼)에서 명시적으로. 3겹을 한 함수가 책임지면 테스트도 그 함수에 집중(테스트 ROI 최고). `useHome`/`HomePage` 는 무수정. 전역 camelize 금지.
 - **트리거**: capture/home 첫 http 소비자 시점([B7-1](#b7-1-zod-경계-검증)과 한 묶음).
 - **출처**: L7.
-
-#### D1-1 refresh 응답 계약 미명문화
-
-> **상태: ⏳ 백엔드 협의 대기** — `http.ts` 인터셉터는 refresh 시 새 `{ access, refresh }` 쌍을 받아 토큰을 교체(회전)하도록 구현돼 있다. 그러나 `/auth/token/refresh` 응답이 `{ access, refresh, is_onboarded }`를 반환한다는 계약은 백엔드와 아직 미협의 상태로, `docs/API.md`에서 제외했다.
-
-- **반영할 것**: 백엔드 확인 후 `docs/API.md` 26번째 줄을 `→ { access, refresh, is_onboarded } (회전 — 기존 refresh는 소비되고 새 토큰 쌍 발급)`으로 복원.
-- **트리거**: 백엔드 협의 완료 시.
-- ⚠️ **협의 필수 사유**: 프론트 코드는 refresh 응답에 `access`·`refresh` 둘 다 필수로 검증한다(백엔드 `AuthService.tokenRefresh()` rotation 기준) — 백엔드가 access-only 로 응답하면 전원 로그아웃된다.
 
 ### L8 — 구현 디테일 · 품질
 
@@ -241,22 +224,106 @@
 
 ## D1-2 끼니 목록 대표 음식명 누락
 
-**근거:** `GET /meals?date=` (`MealSummaryResponse`)는 `slot`·`slot_label`·`photo_url`·영양
-총량만 반환하며 음식명이 없다. 음식명은 `GET /meals/{id}` (`MealDetailResponse.items[].name`)에만
-존재한다. 홈 타임라인에서 "점심에 뭘 먹었는지"를 한눈에 보여주려면 끼니마다 상세를 추가 호출해야
-하는 N+1 구조가 된다.
+> **상태: ✅ 백엔드 완료 · FE 배선 후속** — BE 이슈 #11 해소. `GET /meals?date=` 응답 각 항목에
+> `food_names: string[]`(삽입순 음식명, 없으면 `[]`)가 추가됨(`MealSummaryResponse.foodNames`,
+> `docs/API.md` §3). **FE는 아직 미배선** — 목록 스키마가 `food_names`를 받지도 카드에 표시하지도 않는다.
 
-**현재 우회:** 홈 타임라인 카드는 사진 썸네일(`photo_url`) + 끼니 라벨 + 상세 이동(`/meals/:id`)으로
-식별을 보완한다.
+**근거:** 과거 `MealSummaryResponse`는 `slot`·`slot_label`·`photo_url`·영양 총량만 반환하고 음식명이
+없어, 홈 타임라인에서 "점심에 뭘 먹었는지"를 보여주려면 끼니마다 `GET /meals/{id}` 상세를 추가 호출하는
+N+1 구조였다. 이제 목록 응답이 `food_names`를 직접 제공해 N+1 없이 해결 가능하다.
 
-**반영할 것:** 백엔드 `MealSummaryResponse`에 대표 음식명 필드 추가 후 `MealListItemDtoSchema`를
-확장하고 홈 타임라인 카드에 표시.
-- BE 이슈 #11 참조: `representative_food_name + item_count` 또는 `food_names: List<String>` 중
-  협의된 형태로.
-- 프런트 변경 범위: `home/api.ts`의 `MealListItemDtoSchema`, `types.ts`의 `Meal` 확장 또는
-  home 전용 타입 추가, 타임라인 카드 렌더.
+**현재 FE 상태(미배선):** `home/api.ts`의 `MealListItemDtoSchema = MealDetailDtoSchema.omit({ items: true })`는
+`food_names`를 포함하지 않고(주석도 "음식명 미제공 #11"로 stale), 타임라인 카드는 사진 썸네일 + 끼니 라벨 +
+상세 이동(`/meals/:id`)으로만 식별을 보완한다.
 
-**트리거:** BE 이슈 #11 해결 시.
+**반영할 것:** `MealListItemDtoSchema`에 `food_names: z.array(z.string()).default([])` 추가 + `Meal`
+(또는 home 전용 타입) 확장 + 타임라인 카드에 대표 음식명 렌더. 저위험 quick-win(단독 PR 가능).
+아래 **C 섹션 C3**에서 배선 대기 항목으로 함께 추적.
+
+**트리거:** 지금(백엔드 완료) — 차기 home 배선 PR.
+
+---
+
+## C. 백엔드 구현 완료 · FE 배선 대기 (실 BE ↔ mock 격차)
+
+> **출처: 2026-06-23 실 BE↔FE 격차 리뷰.** dev에서 MSW 런타임 worker 제거 후 FE가 실 백엔드와 직결되며,
+> 문서에 "백엔드 미구현이라 mock"이라 적혀 있던 영역 다수가 **이미 백엔드 구현 완료**임이 확인됐다. 아래는
+> BE는 됐는데 FE가 아직 mock/"준비중" 플레이스홀더인 격차다. **배선 코드는 본 PR 범위 밖**(사용자 결정:
+> 검토·정합·제안만) — 후속 트리거로만 등록한다. 형식은 B 섹션과 동일: **근거 → 반영할 것 → 트리거 → 출처**.
+
+### 배선 대기 (BE 완료 · FE mock/준비중)
+
+#### C1 홈 통계·추천·인사이트 배선
+
+- **근거**: `features/home/composables/useHome.ts`의 `recent`·`dinnerSuggestion`·주간 추세는 mock 상수
+  (`MOCK_RECENT`·`MOCK_DINNER_SUGGESTION*`)와 "준비중" 배지로 채워져 있고 http 호출이 없다. 그러나 백엔드는
+  `GET /summaries/weekly`(주간 합계 + 일별 `days[]`), `GET /recommendations`(부족 매크로 기반 추천),
+  `GET /insights`(→`{ daily, weekly, monthly, generated_at }`)를 모두 구현 완료(`StatisticsController`·
+  `RecommendationController`·`NutritionInsightController`, `docs/API.md` §4·6).
+- **반영할 것**: `features/home/api.ts`에 `getWeeklySummary`(zod 경계 — [B7-1](#b7-1-zod-경계-검증) 트리거)·
+  `getInsight` 추가 → 최근 7일·주간 추세는 `/summaries/weekly`의 `days[]`로, 저녁 추천은 `/recommendations`로,
+  AI 한 줄 인사이트는 `/insights.daily|weekly`로 치환. `MOCK_*` 상수·"준비중" 배지·`PENDING_AREAS` 정리.
+- **트리거**: 지금(백엔드 실재) — 차기 home 배선 PR.
+- **출처**: 본 리뷰.
+
+#### C2 MyHub 월간 대시보드 배선/구현
+
+- **근거**: `features/me/pages/MyHubPage.vue`는 `pendingSections` 4종(평균 카드·6개월 추이·Top5·식사 시간대)
+  + 월 네비게이션 `disabled` + "Coming Soon"의 **정적 placeholder**다(http 호출·실데이터 0). 백엔드는
+  `GET /summaries/monthly`(합계·일평균·`calendar[]`·`six_month_trend[]`·`balance_score`),
+  `GET /stats/top-foods`(Top5), `GET /stats/meal-times`(끼니별 평균 시각), `GET /insights`의 `monthly` 모두
+  구현 완료(`StatisticsController`·`StatisticsStatsController`, `docs/API.md` §4).
+- **반영할 것**: statistics api 모듈(`getMonthlySummary`·`getTopFoods`·`getMealTimes`·`getInsight`) + 월 네비/
+  평균 카드/6개월 추이/Top5/식사 시간대/AI 월간 인사이트 실데이터 렌더. **placeholder 교체가 아니라 사실상
+  신규 화면 구현** → home 배선과 분리한 별도 이슈 권장.
+- **트리거**: 지금(백엔드 실재) — 마이 월간 통계 PR.
+- **출처**: 본 리뷰.
+
+#### C3 홈 끼니 카드 음식명(food_names) — BE 완료
+
+- = [D1-2](#d1-2-끼니-목록-대표-음식명-누락). `GET /meals?date=`가 `food_names: string[]` 반환(BE 완료). FE는
+  `MealListItemDtoSchema`에 필드 추가 + 타임라인 카드 렌더만 하면 됨(저위험 quick-win, 단독 PR 가능).
+- **트리거**: 지금 — D1-2 참조.
+
+#### C4 마이페이지 목록·집계 배선 (mypage-content-api 머지로 신규 가용)
+
+- **근거**: develop `feat/jeonggyun/mypage-content-api` 머지(ffd5e5a)로 `GET /me/recipes`(내 영상, **live만**·최신순·커서·`MyRecipeListController`),
+  `GET /me/photos`(내 사진, done+사진 끼니·presigned URL·`MyPhotoController`), `GET /me/summary`(허브 집계 `{photos,videos,saved,stories}`·`MySummaryController`)가
+  실 BE로 추가됐다(`docs/API.md` §2·8). 그러나 FE `me/api.ts`의 `getMyRecipes`는 여전히 "BE 미구현 → MSW 모킹" 주석으로 MSW에 의존(주석 stale).
+- **반영할 것**: `/me/recipes` MSW 의존 제거 + 실 BE 배선. **⚠️ 의미 갭**: 실 BE는 **live만** 반환하나 FE `MyVideosPage`는 processing·review·failed status 배지를 노출 —
+  처리중·실패분은 import status 폴링(§8)으로 분리 관리하는 BE 설계와 정합 필요(목록=live, 진행분=폴링). `/me/photos`는 "내 사진"(체크리스트 _planned_) 화면 신규 구현 시,
+  `/me/summary`는 MyHub 사이드바 집계(`createMySidebarStats`) 배선 시 소비.
+- **트리거**: 지금(BE 실재) — 마이 영상/사진/허브 배선 PR.
+- **출처**: 본 리뷰(develop ffd5e5a 시점).
+
+> **배선 시 횡단 고려**: ① `/insights`는 home·MyHub 양쪽이 동일 응답(daily/weekly/monthly 한 번에)을 소비 —
+> 공유 composable/캐시로 중복 호출 회피. ② 신규 http 경계(`/summaries`·`/insights`·`/recommendations/keywords`)는
+> [B7-1](#b7-1-zod-경계-검증) 트리거 발화 — zod 스키마로 검증(특히 keywords=AI=신뢰 못 할 경계).
+
+### BE 진짜 미구현 — MSW 유지 (배선 불가)
+
+다음 엔드포인트만 백엔드 컨트롤러가 **실재하지 않아** FE가 MSW로 모킹 중이다(배선 불가, 실 BE 선행 필요). 과거 같은 분류였던 `/me/recipes`는 develop 머지로 실재화 → 위 C4.
+
+- **`POST /auth/password/change`** (이슈 #15): 백엔드 컨트롤러 없음·`docs/API.md` 미기재. FE는 `422 + { code }`
+  계약(`INVALID_PASSWORD`/`INVALID_NEW_PASSWORD`)으로 MSW 모킹(`PasswordSettingsPage.vue` 소비). → BE 구현 이슈 제안.
+
+### BE 부분구현 — 필드/파라미터 갭
+
+- **`/recommendations/keywords` `balance` 미반환**: 실 응답은 `{ keywords, insight, generated_at }`뿐(`balance` 없음).
+  FE는 프로토타입 정합용 mock `balance`를 DEV 404 fallback으로만 쓰고, 실응답엔 `v-if="balance.length"`로 graceful
+  숨김(`recommend/api.ts`·`RecommendPage.vue`). **결정 필요**: balance를 `/summaries/weekly`의 매크로
+  `actual_pct/target_pct`에서 FE 파생할지, BE가 keywords 응답에 추가할지.
+- **`/recommendations` `sort` 미지원**: FE는 `sort`를 쿼리로 보내지만(`recommend/api.ts`) 컨트롤러가 받지 않아 무시됨.
+  UI에 sort 노출 시 무효 동작 — UI 정합 검토 또는 BE 파라미터 추가.
+
+### ⚠️ MSW 테스트 하네스 드리프트 (배선 시 정렬)
+
+vitest MSW(`src/mocks/handlers.ts`)가 **실 BE와 다른 계약**을 모킹하는 곳이 있어, 테스트가 green이어도 실서버와 어긋난다.
+배선 PR에서 MSW를 실 계약으로 정렬할 것:
+
+- `GET /recommendations/keywords` 핸들러가 `balance`를 반환(실 BE 미반환) → 테스트가 거짓 계약 통과.
+- `GET /recommendations` 핸들러가 `sort` 파라미터를 수용(실 BE 무시).
+- `POST /auth/password/change`는 실 BE 미구현이므로 MSW 유지가 정상. `GET /me/recipes`는 실 BE 실재화(live만)됐으니 MSW를 live-only 계약에 맞추거나 배선으로 대체(C4).
 
 ---
 
@@ -264,4 +331,5 @@
 
 1. **우선순위 인덱스** — 지금 손댈 것(🔴) vs 트리거 대기(🟡⚪) 한눈 파악.
 2. 손대는 기능의 트리거가 걸린 항목을 인덱스에서 찾아 본문(A/B)으로 점프.
-3. 다수 트리거가 **"capture/home 첫 http 소비자(신뢰 못 할 경계)"** 로 수렴 — 그 시점엔 [B7-1](#b7-1-zod-경계-검증)·[B7-2](#b7-2-3겹-변환-매퍼)를 한 묶음으로 처리. [B6-3](#b6-3-도달-불가-catch-잔재) 잔여(로그인)는 로그인 http 전환 시 별도.
+3. 다수 트리거가 **"capture/home 첫 http 소비자(신뢰 못 할 경계)"** 로 수렴 — 그 시점엔 [B7-1](#b7-1-zod-경계-검증)·[B7-2](#b7-2-3겹-변환-매퍼)를 한 묶음으로 처리.
+4. **백엔드 구현 완료인데 FE가 mock/"준비중"인 영역**은 [C. 백엔드 구현 완료 · FE 배선 대기](#c-백엔드-구현-완료--fe-배선-대기-실-be--mock-격차)에 모았다 — home·MyHub 배선 PR 전 필독.
