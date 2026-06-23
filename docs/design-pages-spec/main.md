@@ -16,7 +16,7 @@
 ## 카테고리 공통 규약
 
 - **앱 셸**: 영속 헤더 + 하단 TabBar(`frontend/src/layouts/AppLayout.vue` — 네비마다 언마운트 안 됨). TabBar 4탭(홈/레시피/추천/마이) + 중앙 accent FAB(→ [fabPicker](#fabpicker) BottomSheet) + 우측 아바타. 크롬은 opt-in: `meta.chrome`면 헤더, `meta.tab`면 TabBar.
-- **웹 공통 헤더**: 로고(`n nyamnyam`) + nav(홈·레시피·추천) + `🔍 레시피 검색` + 액션(`＋ 끼니 기록` · `＋ 레시피 영상` · `✨ 스토리 만들기`) + 우측 아바타(→ `/me`).
+- **웹 공통 헤더**: 로고(`n nyamnyam`) + nav(홈·레시피·추천) + `🔍 레시피 검색` + 액션(`＋ 끼니 기록` · `＋ 레시피 영상` · `✨ 스토리 만들기`) + 우측 아바타(→ `/me`). **구현 브랜드 = SnapEat**(배지 'S'·워드마크 'SnapEat' — 캡처의 'n nyamnyam'과 의도적 divergence, 제품 결정 #43, #40/#35 비채택).
 - **웹 split/전용 레이아웃 미구현(공통 델타)**: 프로토타입 web은 화면별 전용 구성(좌 히어로/영상 + 우 패널 등)이나, 현 구현은 **단일 반응형 컬럼**(앱/웹 공용, 화면 폭으로 grid 열 수만 조절 `grid-cols-2 → md:3 → lg:4`). 화면별 델타에서 재언급.
 - **상태 = 라우트 query 단일 진실 소스(B2-3)**: 필터·정렬·검색어를 `?tags=&difficulties=&max_minutes=&sort=&q=`로 표현(기본값 생략) → 뒤로가기·새로고침 복원이 store 없이 해결.
 

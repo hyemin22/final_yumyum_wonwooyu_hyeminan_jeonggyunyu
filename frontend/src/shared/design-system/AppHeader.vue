@@ -110,9 +110,9 @@ function onBack() {
           aria-hidden="true"
           class="grid size-8 place-items-center rounded-[var(--radius-sm)] bg-[var(--color-brand)] font-extrabold text-[color:var(--color-text-on-brand)]"
         >
-          n
+          S
         </span>
-        <span class="text-[length:var(--font-size-body)] font-extrabold text-[color:var(--color-text)]">nyamnyam</span>
+        <span class="text-[length:var(--font-size-body)] font-extrabold text-[color:var(--color-text)]">SnapEat</span>
       </div>
       <nav class="flex gap-5 text-[length:var(--font-size-label)] font-semibold">
         <RouterLink

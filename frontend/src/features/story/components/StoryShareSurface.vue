@@ -13,7 +13,7 @@ const props = withDefaults(
     description?: string
   }>(),
   {
-    fileName: 'nyamnyam-story.png',
+    fileName: 'snapeat-story.png',
     title: '스토리 공유',
     description: '스토리 이미지를 카카오톡으로 공유하거나 기기에 저장할 수 있어요.',
   },

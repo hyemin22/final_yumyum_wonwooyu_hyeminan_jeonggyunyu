@@ -57,7 +57,7 @@ const todayBadge = computed(() => {
     </section>
 
     <footer class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">
-      NYAMNYAM · 2026
+      SNAPEAT · 2026
     </footer>
   </main>
 </template>

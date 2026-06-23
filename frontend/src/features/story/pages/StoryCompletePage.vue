@@ -35,7 +35,7 @@ async function hydrate(): Promise<void> {
 
 async function download(): Promise<void> {
   if (blob.value && story.value)
-    await downloadStoryBlob(blob.value, { fileName: `nyamnyam-${story.value.date}.png` })
+    await downloadStoryBlob(blob.value, { fileName: `snapeat-${story.value.date}.png` })
 }
 
 async function remove(): Promise<void> {
