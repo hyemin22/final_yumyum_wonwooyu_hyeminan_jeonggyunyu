@@ -125,6 +125,53 @@ free_port() { kill "$1" 2>/dev/null || true; wait "$1" 2>/dev/null || true; }
 # fake binary를 임시 디렉토리에 생성. 반환: 디렉토리 경로
 make_fake_dir() { mktemp -d /tmp/dev-test-fake.XXXXXX; }
 
+# base에서 위로 LISTEN 비어있는 첫 TCP 포트 탐색. 반환: 포트 번호 (없으면 1)
+pick_free_port() {
+  local p="$1" max=$(( $1 + 200 ))
+  while [[ "$p" -lt "$max" ]]; do
+    if ! lsof -nP -iTCP:"$p" -sTCP:LISTEN >/dev/null 2>&1; then echo "$p"; return 0; fi
+    p=$(( p + 1 ))
+  done
+  return 1
+}
+
+# 가짜 docker 생성 (issue #32 가드 테스트용).
+#   info=OK / compose up=실패(start_vite 도달 차단) / inspect·volume 등=무해
+#   ps --filter|-a → 빈 출력 (zombie·my_container 통과)
+#   ps --format(plain) →
+#     - $3="fail"      : exit 1 (docker ps 실패 모사 → fail-closed 검증)
+#     - published_port : 그 포트를 publish 중인 것처럼 보고 (occupant_is_docker=true)
+#     - 빈 값          : 빈 출력 (=컨테이너 없음, host-native)
+# 실 docker로 위임하지 않음 — 현재 머신의 실제 컨테이너 간섭 차단.
+make_fake_docker() {
+  local dir="$1" published_port="$2" plain_ps="${3:-}"
+  local ps_body
+  if [[ "$plain_ps" == "fail" ]]; then
+    ps_body="exit 1"
+  elif [[ -n "$published_port" ]]; then
+    ps_body="echo \"0.0.0.0:${published_port}->3306/tcp, [::]:${published_port}->3306/tcp\"; exit 0"
+  else
+    ps_body="exit 0"
+  fi
+  cat > "$dir/docker" <<FAKE
+#!/bin/sh
+case "\$1" in
+  info) exit 0 ;;
+  compose)
+    for a in "\$@"; do [ "\$a" = "up" ] && exit 1; done
+    exit 0 ;;
+  ps)
+    for a in "\$@"; do
+      [ "\$a" = "--filter" ] && exit 0
+      [ "\$a" = "-a" ] && exit 0
+    done
+    ${ps_body} ;;
+  *) exit 0 ;;
+esac
+FAKE
+  chmod +x "$dir/docker"
+}
+
 # timeout 크로스플랫폼 래퍼 — macOS 기본에는 GNU timeout 없음
 # 반환 코드: 실제 명령 코드, 시간 초과 시 124 (GNU timeout 호환)
 _timeout() {
@@ -661,9 +708,126 @@ test_G1_auto_npm_install() {
     || fail "G1: node_modules 생성 안 됨"
 }
 
+# ── P: Docker 엔진/컨테이너 점유 포트 kill 금지 (issue #32) ──────────────────
+#
+# OrbStack/Docker Desktop은 컨테이너 publish 포트를 단일 엔진 프로세스가 호스트 측
+# LISTEN한다. 따라서 lsof PID = 엔진이고, kill하면 Docker가 통째로 내려간다.
+# resolve_port가 점유자=Docker(엔진/컨테이너)임을 인지하면 kill을 거부해야 한다.
+#
+# 검증 전략(환경 무관·실 docker 미사용): 가짜 docker로 "해당 포트를 컨테이너가
+# publish 중"이라고 보고하고, 실제 nc로 그 포트를 점유(=죽일 수 있는 실 PID 확보)한 뒤
+# DEV_PORT_POLICY=kill ./dev up 실행 → nc(엔진 대역)가 살아있어야 한다.
+
+# $1=시나리오 ID, $2=target 역할(db|backend), $3=mode(engine|host|ps-fail)
+#   engine : 가짜 docker가 target 포트를 컨테이너가 publish 중이라고 보고 → kill 금지 기대
+#   host   : 가짜 docker가 아무 컨테이너도 보고 안 함 → host-native 점유로 보고 kill 유지 기대
+#   ps-fail: 가짜 docker ps가 실패 → Docker 여부 확정 불가 → fail-closed로 kill 금지 기대
+_run_port_kill_case() {
+  local id="$1" target_role="$2" mode="$3"
+  require_dev "$id" || return
+
+  # 세 포트 모두 통제 — target만 nc로 점유, 나머지는 free(=충돌 없음, 다른 프로세스 불간섭)
+  local p_db p_be p_vite
+  p_db=$(pick_free_port 35300)             || { skip "$id: free port 탐색 실패"; return; }
+  p_be=$(pick_free_port $(( p_db + 1 )))   || { skip "$id: free port 탐색 실패"; return; }
+  p_vite=$(pick_free_port $(( p_be + 1 ))) || { skip "$id: free port 탐색 실패"; return; }
+
+  local target
+  case "$target_role" in
+    db)      target="$p_db" ;;
+    backend) target="$p_be" ;;
+    *)       fail "$id: 알 수 없는 target 역할 $target_role"; return ;;
+  esac
+
+  # target 포트를 nc로 점유 (점유자가 LISTEN하는 상황 모사)
+  local nc_pid; nc_pid=$(occupy_port "$target")
+  sleep 0.4
+  if ! lsof -nP -iTCP:"$target" -sTCP:LISTEN >/dev/null 2>&1; then
+    free_port "$nc_pid"; skip "$id: nc가 포트 $target 점유 실패"; return
+  fi
+
+  # 가짜 docker + 통제 .env 준비 (load_env가 .env를 source하며 export 변수를 덮으므로 .env로 통제)
+  local fdir; fdir=$(make_fake_dir)
+  local fake_port="" plain_ps=""
+  case "$mode" in
+    engine)  fake_port="$target" ;;   # 컨테이너가 target 포트 publish 중
+    host)    : ;;                      # 빈 포트 → 컨테이너 없음(host-native)
+    ps-fail) plain_ps="fail" ;;        # docker ps 실패 모사
+  esac
+  make_fake_docker "$fdir" "$fake_port" "$plain_ps"
+  local env_snapshot; env_snapshot=$(cat "$REPO_ROOT/.env" 2>/dev/null || true)
+
+  # 인터럽트/단언실패 시에도 nc·fake·.env 복원 보장
+  trap 'free_port "$nc_pid" 2>/dev/null || true
+        rm -rf "$fdir" 2>/dev/null || true
+        if [[ -n "$env_snapshot" ]]; then printf "%s\n" "$env_snapshot" > "$REPO_ROOT/.env"; else rm -f "$REPO_ROOT/.env"; fi' RETURN
+
+  { printf "%s\n" "$env_snapshot"
+    printf "DB_HOST_PORT=%s\nBACKEND_HOST_PORT=%s\nVITE_HOST_PORT=%s\n" "$p_db" "$p_be" "$p_vite"
+  } > "$REPO_ROOT/.env"
+
+  # 실행 — 무프롬프트 kill 정책. PATH/정책은 서브셸에서만 export(부모 환경 불오염)
+  local out exit_code=0
+  out=$(
+    export PATH="$fdir:$PATH"
+    export DEV_PORT_POLICY=kill
+    _timeout 20 "$DEV_SCRIPT" up 2>&1
+  ) || exit_code=$?
+
+  local nc_alive=1; kill -0 "$nc_pid" 2>/dev/null || nc_alive=0
+  local saw_guard=0; echo "$out" | grep -qiE "Docker 엔진|컨테이너.*멈|docker ps" && saw_guard=1
+
+  if [[ "$mode" != "host" ]]; then
+    # 핵심: 점유자(nc=엔진 대역)는 죽지 않아야 한다 (engine·ps-fail 공통)
+    [[ "$nc_alive" -eq 1 ]] \
+      && pass "$id: 포트($target) 점유자를 kill하지 않음 ($mode)" \
+      || fail "$id: 포트($target) 점유자가 kill됨 ($mode, nc 사망)"
+    [[ "$saw_guard" -eq 1 ]] \
+      && pass "$id: kill 거부 안내 출력 ($mode)" \
+      || { fail "$id: kill 거부 안내 없음 ($mode)"; echo "$out" | head -8 | sed 's/^/    /' >&2; }
+    [[ "$exit_code" -ne 0 ]] \
+      && pass "$id: 가드 발동 시 기동 중단 (exit $exit_code)" \
+      || fail "$id: 가드 발동인데 exit 0"
+  else
+    # host-native 점유자는 기존대로 kill 되어야 한다 (가드 과발동 회귀 방지)
+    [[ "$nc_alive" -eq 0 ]] \
+      && pass "$id: host-native 점유 포트($target)는 기존대로 kill됨" \
+      || fail "$id: host-native 점유자가 kill되지 않음 (가드 과발동)"
+    [[ "$saw_guard" -eq 0 ]] \
+      && pass "$id: host-native에는 엔진 가드 메시지 미출력" \
+      || { fail "$id: host-native인데 엔진 가드 발동"; echo "$out" | head -8 | sed 's/^/    /' >&2; }
+  fi
+
+  # 수동 복원 (trap은 보조)
+  free_port "$nc_pid"
+  rm -rf "$fdir"
+  trap '' RETURN
+  if [[ -n "$env_snapshot" ]]; then printf "%s\n" "$env_snapshot" > "$REPO_ROOT/.env"; else rm -f "$REPO_ROOT/.env"; fi
+}
+
+test_P1_engine_port_db_not_killed() {
+  section "P1: DB 포트를 Docker 엔진이 점유 → kill 금지 (#32)"
+  _run_port_kill_case "P1" "db" "engine"
+}
+
+test_P2_engine_port_backend_not_killed() {
+  section "P2: backend 포트를 Docker 엔진이 점유 → kill 금지 (#32)"
+  _run_port_kill_case "P2" "backend" "engine"
+}
+
+test_P3_host_native_still_killed() {
+  section "P3: host-native 점유자는 기존대로 kill (가드 과발동 회귀 방지, #32)"
+  _run_port_kill_case "P3" "db" "host"
+}
+
+test_P4_docker_ps_failure_fail_closed() {
+  section "P4: docker ps 실패 시 fail-closed (확정 불가면 kill 금지, #32)"
+  _run_port_kill_case "P4" "db" "ps-fail"
+}
+
 # ── 러너 ────────────────────────────────────────────────────────────────────
 
-UNIT_IDS="H1 H2 H3 H4 A2 A3 A4 C2"
+UNIT_IDS="H1 H2 H3 H4 A2 A3 A4 C2 P1 P2 P3 P4"
 INTEGRATION_IDS="B1 B2 C1 C2_int D_fmt D6 E1 E1_cancel F2 G1"
 
 dispatch() {
@@ -682,6 +846,10 @@ dispatch() {
     C2_int)    test_C2_stale_recovery_integration ;;
     D_fmt)     test_D_port_conflict_message_format ;;
     D6)        test_D6_non_interactive_auto_shift ;;
+    P1)        test_P1_engine_port_db_not_killed ;;
+    P2)        test_P2_engine_port_backend_not_killed ;;
+    P3)        test_P3_host_native_still_killed ;;
+    P4)        test_P4_docker_ps_failure_fail_closed ;;
     E1)        test_E1_reset_removes_volume ;;
     E1_cancel) test_E1_reset_requires_confirmation ;;
     F2)        test_F2_compile_error_exit ;;

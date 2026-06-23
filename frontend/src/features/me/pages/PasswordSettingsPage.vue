@@ -1,23 +1,12 @@
 <script setup lang="ts">
-/**
- * 설정 · 비밀번호 변경 (#15) — 라우트: /me/settings/password
- *
- * 로그인 사용자가 현재 비밀번호 확인 후 새 비밀번호로 변경한다(POST /auth/password/change).
- * 검증은 가입(EmailSignupPage)과 동일하게 복제 — 새 비번 8자+ & 확인 일치(공용 모듈 추출 없음,
- * 단일 사용처라 인라인이 더 단순). 현재 비번 불일치는 422 code=INVALID_PASSWORD로 분기해
- * 현재 비번 필드 인라인 에러로 표시 — 401을 쓰지 않는다(전역 인터셉터가 401을 세션 만료로 보고
- * refresh→logout을 트리거하므로, 단순 오타가 토큰 회전·강제 로그아웃을 유발).
- *
- * 성공 시 형제(Account/Goal SettingsPage)와 동일하게 router.back()으로 설정 허브 복귀.
- */
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { authService } from '@/features/auth/api'
-import { Button, Input } from '@/shared/design-system'
+import { Button, Card, Input } from '@/shared/design-system'
 import { isApiError } from '@/shared/services/http'
+import SettingsPageShell from '@/features/me/components/SettingsPageShell.vue'
 
 const router = useRouter()
-
 const currentPassword = ref('')
 const newPassword = ref('')
 const newPasswordConfirm = ref('')
@@ -35,7 +24,14 @@ const newPasswordConfirmError = computed(() => {
   if (newPassword.value !== newPasswordConfirm.value) return '비밀번호가 일치하지 않습니다.'
   return undefined
 })
-
+const strength = computed(() => {
+  let score = 0
+  if (newPassword.value.length >= 8) score += 1
+  if (/[A-Za-z]/.test(newPassword.value)) score += 1
+  if (/\d/.test(newPassword.value)) score += 1
+  if (/[^A-Za-z0-9]/.test(newPassword.value)) score += 1
+  return score
+})
 const canSubmit = computed(
   () =>
     currentPassword.value.length > 0 &&
@@ -55,10 +51,12 @@ async function onSubmit() {
       new_password: newPassword.value,
     })
     router.back()
-  } catch (e: unknown) {
-    if (isApiError(e) && e.code === 'INVALID_PASSWORD')
+  } catch (error: unknown) {
+    if (isApiError(error) && error.code === 'INVALID_PASSWORD') {
       currentPasswordError.value = '현재 비밀번호가 일치하지 않습니다.'
-    else formError.value = '비밀번호 변경에 실패했습니다. 잠시 후 다시 시도해주세요.'
+    } else {
+      formError.value = '비밀번호 변경에 실패했습니다. 잠시 후 다시 시도해주세요.'
+    }
   } finally {
     submitting.value = false
   }
@@ -66,49 +64,61 @@ async function onSubmit() {
 </script>
 
 <template>
-  <main class="mx-auto flex min-h-dvh max-w-screen-sm flex-col px-6 pt-8 pb-10">
-    <form class="flex flex-1 flex-col gap-5" novalidate @submit.prevent="onSubmit">
-      <Input
-        v-model="currentPassword"
-        label="현재 비밀번호"
-        type="password"
-        autocomplete="current-password"
-        size="lg"
-        :error="currentPasswordError"
-      />
-      <Input
-        v-model="newPassword"
-        label="새 비밀번호 (8자 이상)"
-        type="password"
-        autocomplete="new-password"
-        size="lg"
-        :error="newPasswordError"
-        helper="영문·숫자 조합 권장"
-      />
-      <Input
-        v-model="newPasswordConfirm"
-        label="새 비밀번호 확인"
-        type="password"
-        autocomplete="new-password"
-        size="lg"
-        :error="newPasswordConfirmError"
-      />
+  <SettingsPageShell
+    title="비밀번호 변경"
+    subtitle="안전을 위해 주기적으로 변경해주세요."
+    crumb="마이 · 설정 · 비밀번호 변경"
+    narrow
+  >
+    <form class="pb-24 md:pb-0" novalidate @submit.prevent="onSubmit">
+      <Card variant="surface" radius="md" class="p-5 md:p-6">
+        <div class="grid gap-4">
+          <Input
+            v-model="currentPassword"
+            label="현재 비밀번호"
+            type="password"
+            autocomplete="current-password"
+            size="lg"
+            :error="currentPasswordError"
+          />
+          <Input
+            v-model="newPassword"
+            label="새 비밀번호"
+            type="password"
+            autocomplete="new-password"
+            size="lg"
+            :error="newPasswordError"
+            helper="8자 이상 · 영문 / 숫자 / 특수문자 조합"
+          />
+          <div class="grid grid-cols-4 gap-1">
+            <span
+              v-for="step in 4"
+              :key="step"
+              class="h-1 rounded-full"
+              :class="step <= strength ? 'bg-[var(--color-brand)]' : 'bg-[var(--color-bg-muted)]'"
+            />
+          </div>
+          <p class="text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
+            강도: <strong class="text-[color:var(--color-brand-deep)]">보통</strong>
+          </p>
+          <Input
+            v-model="newPasswordConfirm"
+            label="새 비밀번호 확인"
+            type="password"
+            autocomplete="new-password"
+            size="lg"
+            :error="newPasswordConfirmError"
+          />
+        </div>
+        <p v-if="formError" class="mt-4 text-[14px] text-red-500">{{ formError }}</p>
+      </Card>
 
-      <p v-if="formError" class="text-[14px] text-red-500">{{ formError }}</p>
-
-      <div class="mt-auto">
-        <Button
-          type="submit"
-          size="lg"
-          variant="primary"
-          pill
-          :disabled="!canSubmit"
-          :loading="submitting"
-          class="w-full"
-        >
-          비밀번호 변경
+      <div class="fixed inset-x-0 bottom-0 z-10 grid grid-cols-[0.45fr_1fr] gap-2 border-t border-[var(--color-border-soft)] bg-white p-4 md:static md:mt-5 md:grid-cols-2 md:border-0 md:p-0">
+        <Button type="button" size="lg" variant="secondary" @click="router.back()">취소</Button>
+        <Button type="submit" size="lg" variant="primary" :disabled="!canSubmit" :loading="submitting">
+          변경하기
         </Button>
       </div>
     </form>
-  </main>
+  </SettingsPageShell>
 </template>

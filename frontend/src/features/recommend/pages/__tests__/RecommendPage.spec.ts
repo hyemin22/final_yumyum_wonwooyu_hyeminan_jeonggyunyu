@@ -128,8 +128,14 @@ describe('RecommendPage', () => {
 
     const timeGroup = wrapper.get('[role="group"][aria-label="조리시간 필터"]')
     const difficultyGroup = wrapper.get('[role="group"][aria-label="난이도 필터"]')
-    await timeGroup.findAll('button').find((button) => button.text().includes('60분'))!.trigger('click')
-    await difficultyGroup.findAll('button').find((button) => button.text() === '어려움')!.trigger('click')
+    await timeGroup
+      .findAll('button')
+      .find((button) => button.text().includes('60분'))!
+      .trigger('click')
+    await difficultyGroup
+      .findAll('button')
+      .find((button) => button.text() === '어려움')!
+      .trigger('click')
     await flush()
 
     expect(wrapper.text()).toContain('오래 끓이는 수프')
@@ -137,30 +143,74 @@ describe('RecommendPage', () => {
     expect(requests[requests.length - 1]).toContain('max_minutes=60')
     expect(requests[requests.length - 1]).toContain('difficulty=hard')
 
-    await difficultyGroup.findAll('button').find((button) => button.text() === '쉬움')!.trigger('click')
+    await difficultyGroup
+      .findAll('button')
+      .find((button) => button.text() === '쉬움')!
+      .trigger('click')
     await flush()
     expect(wrapper.text()).not.toContain('오래 끓이는 수프')
     expect(wrapper.text()).toContain('간단 샐러드')
     expect(requests[requests.length - 1]).toContain('difficulty=easy')
   })
 
-  it('정렬 컨트롤 없이 백엔드가 반환한 추천 순서를 유지한다', async () => {
+  it('정렬 변경 시 sort 파라미터로 첫 페이지를 다시 요청한다', async () => {
+    const requests: string[] = []
     server.use(
-      http.get(`${BASE}/recommendations`, () =>
-        HttpResponse.json({
+      http.get(`${BASE}/recommendations`, ({ request }) => {
+        requests.push(new URL(request.url).search)
+        return HttpResponse.json({
           items: [
             recipe(2, '최근 느린 요리', { cookMinutes: 50 }),
             recipe(1, '빠른 요리', { cookMinutes: 10 }),
           ],
           next_cursor: null,
+        })
+      }),
+    )
+    const wrapper = await mountPage(makeRouter(), pinia)
+
+    // 백엔드가 반환한 순서를 그대로 렌더(프론트 재정렬 없음)
+    expect(wrapper.findAll('[data-testid="recommendation-card"]')[0]!.text()).toContain(
+      '최근 느린 요리',
+    )
+    // 정렬 컨트롤 노출 + 기본 latest 로 첫 요청
+    const sortButton = wrapper.findAll('button').find((button) => button.text().includes('정렬'))!
+    expect(sortButton).toBeTruthy()
+    expect(requests[requests.length - 1]).toContain('sort=latest')
+
+    await sortButton.trigger('click')
+    const shortest = wrapper
+      .findAll('button')
+      .find((button) => button.text().includes('조리시간 짧은 순'))!
+    await shortest.trigger('click')
+    await flush()
+
+    expect(requests[requests.length - 1]).toContain('sort=shortest')
+  })
+
+  it('영양 밸런스 데이터가 있으면 주간 밸런스 섹션을 렌더한다', async () => {
+    server.use(
+      http.get(`${BASE}/recommendations/keywords`, () =>
+        HttpResponse.json({
+          keywords: ['고단백'],
+          insight: '단백질이 부족해요.',
+          balance: [
+            { label: '단백질', percent: 62, status: '부족' },
+            { label: '비타민D', percent: 110, status: '충분' },
+          ],
+          generated_at: '2026-06-19T09:00:00',
         }),
+      ),
+      http.get(`${BASE}/recommendations`, () =>
+        HttpResponse.json({ items: [recipe(1, '닭가슴살 구이')], next_cursor: null }),
       ),
     )
     const wrapper = await mountPage(makeRouter(), pinia)
 
-    expect(wrapper.findAll('[data-testid="recommendation-card"]')[0]!.text()).toContain('최근 느린 요리')
-    expect(wrapper.find('[aria-label="정렬"]').exists()).toBe(false)
-    expect(wrapper.text()).not.toContain('조리시간 짧은 순')
+    expect(wrapper.text()).toContain('이번 주 영양 밸런스')
+    expect(wrapper.text()).toContain('단백질')
+    expect(wrapper.text()).toContain('62%')
+    expect(wrapper.text()).toContain('비타민D')
   })
 
   it('인사이트가 502면 추천 목록을 유지하고 인사이트만 다시 요청한다', async () => {
@@ -185,7 +235,9 @@ describe('RecommendPage', () => {
 
     expect(wrapper.text()).toContain('정상 추천')
     expect(wrapper.text()).toContain('AI 분석을 불러오지 못했어요.')
-    const retry = wrapper.findAll('button').find((button) => button.text().includes('분석 다시 시도'))!
+    const retry = wrapper
+      .findAll('button')
+      .find((button) => button.text().includes('분석 다시 시도'))!
     await retry.trigger('click')
     await flush()
 
@@ -217,7 +269,9 @@ describe('RecommendPage', () => {
     expect(wrapper.text()).toContain('첫 번째 추천')
     expect(wrapper.text()).toContain('두 번째 추천')
     expect(cursors).toEqual([null, 'next-page'])
-    expect(wrapper.findAll('button').some((button) => button.text().includes('더 보기'))).toBe(false)
+    expect(wrapper.findAll('button').some((button) => button.text().includes('더 보기'))).toBe(
+      false,
+    )
   })
 
   it('카드를 누르면 실제 레시피 상세로 이동한다', async () => {
@@ -237,9 +291,7 @@ describe('RecommendPage', () => {
   })
 
   it('추천 요청이 실패하면 재시도 상태를 노출한다', async () => {
-    server.use(
-      http.get(`${BASE}/recommendations`, () => HttpResponse.json({}, { status: 500 })),
-    )
+    server.use(http.get(`${BASE}/recommendations`, () => HttpResponse.json({}, { status: 500 })))
 
     const wrapper = await mountPage(makeRouter(), pinia)
 

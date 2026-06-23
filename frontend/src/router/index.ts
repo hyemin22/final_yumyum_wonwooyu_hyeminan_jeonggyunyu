@@ -3,7 +3,7 @@ import { applyAuthGuard } from './guard'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
-  scrollBehavior(to, from, savedPosition) {
+  scrollBehavior(_to, _from, savedPosition) {
     return savedPosition ?? { top: 0 }
   },
   routes: [
@@ -106,12 +106,18 @@ const router = createRouter({
       name: 'recipe-chat',
       component: () => import('@/features/chatbot/pages/ChatbotPage.vue'),
       props: true,
-      meta: { chrome: true, variant: 'back', title: '츄츄츄' },
+      meta: { chrome: true, variant: 'back', title: '챗봇' },
     },
     {
       path: '/me',
       name: 'me',
       component: () => import('@/features/me/pages/MyHubPage.vue'),
+      meta: { chrome: true, variant: 'home', title: '마이', tab: 'mypage' },
+    },
+    {
+      path: '/me/photos',
+      name: 'me-photos',
+      component: () => import('@/features/me/pages/MyPhotosPage.vue'),
       meta: { chrome: true, variant: 'home', title: '마이', tab: 'mypage' },
     },
     {
@@ -124,8 +130,6 @@ const router = createRouter({
       path: '/me/recipes',
       name: 'me-recipes',
       component: () => import('@/features/me/pages/MyVideosPage.vue'),
-      // 내 영상 = 마이 허브 탭 화면(프로토타입 정합, #28). 모바일 헤더(title='마이' + ⚙ teleport)
-      // + 탭바(mypage). 페이지 자체가 프로필 헤더·가로 탭/웹 사이드바 크롬을 렌더.
       meta: { chrome: true, variant: 'home', title: '마이', tab: 'mypage' },
     },
     // ── 영상 가져오기(import) 플로우 #23 — 전부 보호 라우트(로그인 필요). ──
@@ -196,6 +200,30 @@ const router = createRouter({
       name: 'me-settings-password',
       component: () => import('@/features/me/pages/PasswordSettingsPage.vue'),
       meta: { chrome: true, variant: 'back', title: '비밀번호 변경' },
+    },
+    {
+      path: '/me/settings/linked',
+      name: 'me-settings-linked',
+      component: () => import('@/features/me/pages/LinkedAccountsPage.vue'),
+      meta: { chrome: true, variant: 'back', title: '연결된 계정' },
+    },
+    {
+      path: '/me/settings/export',
+      name: 'me-settings-export',
+      component: () => import('@/features/me/pages/ExportDataPage.vue'),
+      meta: { chrome: true, variant: 'back', title: '데이터 내보내기' },
+    },
+    {
+      path: '/me/settings/terms',
+      name: 'me-settings-terms',
+      component: () => import('@/features/me/pages/TermsOfServicePage.vue'),
+      meta: { chrome: true, variant: 'back', title: '이용약관' },
+    },
+    {
+      path: '/me/settings/privacy',
+      name: 'me-settings-privacy',
+      component: () => import('@/features/me/pages/PrivacyPolicyPage.vue'),
+      meta: { chrome: true, variant: 'back', title: '개인정보 처리방침' },
     },
     {
       path: '/stories/new',

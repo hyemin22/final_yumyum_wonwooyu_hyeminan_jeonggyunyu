@@ -88,8 +88,13 @@ ENT: DAILY_SUMMARY
 | GET | /summaries/monthly?year=&month= | 월간 합계·일평균·전체 달력·요청 월 포함 6개월 추이 |
 | GET | /stats/top-foods?year=&month= | 지정 월에 가장 자주 먹은 음식 상위 5개 |
 | GET | /stats/meal-times?year=&month= | 지정 월의 아침·점심·저녁 평균 식사 시각 |
+| GET | /insights | 홈·마이용 일·주·월 AI 영양 인사이트 → { daily, weekly, monthly, generated_at } |
 
 > 균형 점수: 일간 점수는 목표 열량 40점, 탄수화물·단백질·지방 목표 비율 각 20점으로 계산한다. 목표가 완전하게 설정되지 않았다면 `null`이다. 주·월 점수는 기록된 일간 점수의 평균이다.
+>
+> **AI 인사이트(`/insights`)**: 오늘·이번 주(월~오늘)·이번 달(1일~오늘) 일별 통계를 GMS에 한 번에 보내 기간별 1~2문장 인사이트를 생성한다.
+> 결과는 INSIGHT(scope='nutrition')에 하루 1회만 캐싱하고 같은 날 재호출 시 캐시를 반환한다(추천 키워드 §6과 별도 scope·별도 캐시).
+> 전 기간 기록이 없으면 GMS를 호출하지 않고 안내 문구를 반환한다(캐시도 하지 않아 첫 기록 직후 바로 생성). GMS 호출 실패 시 502.
 
 ## 5. 레시피 탐색 · 상세
 ENT: RECIPE · RECIPE_INGREDIENT/STEP/CHAPTER · TAG
