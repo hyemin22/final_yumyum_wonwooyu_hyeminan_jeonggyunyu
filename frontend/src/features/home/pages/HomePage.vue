@@ -125,6 +125,12 @@ function macroPct(v: number, g: number) {
                     <span class="text-[color:var(--color-text-soft)]"> · {{ meal.nutrition.kcal ?? 0 }}kcal</span>
                   </span>
                 </div>
+                <p
+                  v-if="meal.foodNames.length"
+                  class="mt-0.5 truncate text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]"
+                >
+                  {{ meal.foodNames.join(', ') }}
+                </p>
                 <div class="mt-1 flex gap-3 text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]">
                   <span>탄 {{ meal.nutrition.carbG ?? 0 }}<span class="text-[color:var(--color-text-muted)]">g</span></span>
                   <span>단 {{ meal.nutrition.proteinG ?? 0 }}<span class="text-[color:var(--color-text-muted)]">g</span></span>
@@ -319,6 +325,12 @@ function macroPct(v: number, g: number) {
                       <div class="text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-soft)]">
                         {{ meal.slotLabelKo }}
                       </div>
+                      <p
+                        v-if="meal.foodNames.length"
+                        class="mt-0.5 truncate text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]"
+                      >
+                        {{ meal.foodNames.join(', ') }}
+                      </p>
                       <div class="mt-1 flex items-baseline justify-between">
                         <span class="text-[length:var(--font-size-body)] font-semibold text-[color:var(--color-text)]">
                           {{ meal.nutrition.kcal ?? 0 }} kcal
