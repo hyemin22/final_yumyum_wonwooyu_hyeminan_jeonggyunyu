@@ -1,5 +1,5 @@
 <script setup lang="ts">
-type Variant = 'primary' | 'secondary' | 'ghost' | 'accent'
+type Variant = 'primary' | 'secondary' | 'ghost' | 'accent' | 'kakao'
 type Size = 'sm' | 'md' | 'lg'
 
 const props = withDefaults(
@@ -30,6 +30,8 @@ const variantClass: Record<Variant, string> = {
     'bg-transparent text-[color:var(--color-text)] hover:bg-[var(--color-bg-muted)]',
   accent:
     'bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)] text-[color:var(--color-text-on-accent)] shadow-[var(--shadow-accent)]',
+  kakao:
+    'bg-[var(--color-kakao)] hover:bg-[var(--color-kakao)] text-[color:var(--color-kakao-ink)] active:opacity-85',
 }
 
 const sizeClass: Record<Size, string> = {

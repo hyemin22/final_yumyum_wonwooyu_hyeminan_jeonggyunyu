@@ -4,9 +4,12 @@ import { ref } from 'vue'
 import type {} from 'pinia-plugin-persistedstate'
 import type { AuthResponse } from '@/shared/types/api'
 import { useMeStore } from '@/features/me/store'
+import { rememberStorage, setRemember, clearRemember } from './persist'
 
-// 토큰 영속은 pinia-persist(persist: true)가 단일 진실원으로 전담한다.
-// raw localStorage 'access_token' 미러는 제거됨 — logout의 removeItem은 과거 미러 고아 키 1회 정리용.
+// 토큰 영속은 pinia-persist + rememberStorage 어댑터가 단일 진실원으로 전담한다.
+// remember=true  → localStorage 영속 (브라우저 닫아도 유지)
+// remember=false → sessionStorage (브라우저 종료 시 만료)
+// raw localStorage 'access_token' 미러는 제거됨 — logout의 removeItem은 고아 키 1회 정리용.
 export const useAuthStore = defineStore(
   'auth',
   () => {
@@ -14,7 +17,11 @@ export const useAuthStore = defineStore(
     const refreshToken = ref<string | null>(null)
     const isOnboarded = ref<boolean | null>(null)
 
-    function login(payload: AuthResponse) {
+    /**
+     * @param remember true → localStorage 영속, false(기본) → sessionStorage
+     */
+    function login(payload: AuthResponse, remember = false) {
+      setRemember(remember)
       accessToken.value = payload.access
       refreshToken.value = payload.refresh
       isOnboarded.value = payload.is_onboarded
@@ -30,7 +37,12 @@ export const useAuthStore = defineStore(
       accessToken.value = null
       refreshToken.value = null
       isOnboarded.value = null
+      // 고아 미러 키 정리 (과거 구현 호환)
       localStorage.removeItem('access_token')
+      // pinia-persist 키 양쪽 제거 (스토리지 전환 잔류 방지)
+      localStorage.removeItem('auth')
+      sessionStorage.removeItem('auth')
+      clearRemember()
       sessionStorage.removeItem('onboard_preview')
       useMeStore().$reset()
     }
@@ -41,5 +53,5 @@ export const useAuthStore = defineStore(
 
     return { accessToken, refreshToken, isOnboarded, login, logout, setOnboarded, setTokens }
   },
-  { persist: true },
+  { persist: { storage: rememberStorage } },
 )
