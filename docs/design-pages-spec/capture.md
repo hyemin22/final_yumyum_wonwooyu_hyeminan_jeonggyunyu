@@ -49,7 +49,7 @@
   - **가져갈 영역**: 끼니 폼 — 끼니 라디오 + 시각 `Input` + 사진 슬롯(file input) + 등록 `Button`.
   - **frontend 경로**: 뷰 `CaptureStep1Page.vue` · API `features/capture/api.ts`(`captureApi.postMeal`) · 스토어 `features/capture/store.ts`(`useCaptureStore.enqueue`·`analyzing`) · 에러 `shared/services/http`(`isApiError`) · 컴포넌트 `shared/design-system`(`Card`·`Input`·`Button`).
   - **프로토타입 대비 델타**:
-    - [LAYOUT] 웹 split/전용 레이아웃 미구현(단일 반응형 컬럼 `max-w-screen-md`, 앱/웹 공용).
+    - [LAYOUT] 웹 split/전용 레이아웃 미구현(단일 반응형 컬럼 `max-w-screen-md`, 앱/웹 공용). **#43 구현**: 드래그앤드롭(사진 끌어다 놓기/클릭 선택 카피·isDragging 상태·onDrop) + 취소/등록 버튼 행(`flex gap-3`) 추가.
     - [LAYOUT] **STEP 진행 도트(1→2→3) 미구현** — 단일 STEP1 폼(갤러리 STEP2는 미구현, 아래 [capture2](#capture2)).
     - [FUNCTIONAL] **갤러리 선택(capture2) 미통합** — "사진 찍기 / 갤러리에서 추가" 2버튼 대신 단일 숨김 `<input type=file>`(브라우저 파일 선택).
     - [FUNCTIONAL] **날짜 입력 없음** — `eaten_at`은 오늘+입력 시각 합성(과거일·전날 끼니 기록은 날짜 입력 도입 시 후속).
