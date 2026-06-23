@@ -10,7 +10,8 @@
  *   onMounted 내 await 이후 currentInstance가 null이 돼 computed가 누수됨.)
  */
 import { computed, onMounted, ref } from 'vue'
-import { getHomeMeals, macroGoalGrams } from '@/features/home/api'
+import { getHomeMeals, getWeeklySummary, macroGoalGrams } from '@/features/home/api'
+import type { WeeklyDay } from '@/features/home/api'
 import { meService } from '@/features/me/api'
 import type { MealListItem, DailyTotal, RecentEntry, Recommendation } from '@/features/home/types'
 import {
@@ -31,6 +32,14 @@ function todayDateStr(): string {
   const m = String(d.getMonth() + 1).padStart(2, '0')
   const day = String(d.getDate()).padStart(2, '0')
   return `${y}-${m}-${day}`
+}
+
+/** 이번 주 월요일을 'YYYY-MM-DD' 형식으로 반환한다(주간 통계 week_start). */
+function thisWeekMondayStr(): string {
+  const d = new Date()
+  const offset = d.getDay() === 0 ? -6 : 1 - d.getDay()
+  d.setDate(d.getDate() + offset)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
 function buildMockRecent(base: Date): RecentEntry[] {
@@ -73,6 +82,11 @@ export function useHome() {
 
   const meals = ref<MealListItem[]>([])
 
+  // 주간 추이(이번 주 월~일, 7개 포인트) — 실 API 배선
+  const weeklyTrend = ref<WeeklyDay[]>([])
+  const weeklyTrendLoading = ref(false)
+  const weeklyTrendError = ref(false)
+
   // 준비중 영역: mock 초기값 유지
   const recent = computed<RecentEntry[]>(() => buildMockRecent(today.value))
   const dinnerSuggestion = ref<Recommendation>({ ...MOCK_DINNER_SUGGESTION })
@@ -85,6 +99,20 @@ export function useHome() {
   async function load() {
     isLoading.value = true
     error.value = null
+    // 주간 추이는 독립 fetch — 실패해도 끼니/목표 로딩에 영향 없음.
+    weeklyTrendLoading.value = true
+    weeklyTrendError.value = false
+    getWeeklySummary(thisWeekMondayStr())
+      .then((res) => {
+        weeklyTrend.value = res.days
+      })
+      .catch(() => {
+        weeklyTrendError.value = true
+      })
+      .finally(() => {
+        weeklyTrendLoading.value = false
+      })
+
     try {
       const [fetchedMeals, me] = await Promise.all([
         getHomeMeals(todayDateStr()),
@@ -148,6 +176,9 @@ export function useHome() {
     recent,
     dinnerSuggestion,
     dinnerSuggestionWeb,
+    weeklyTrend,
+    weeklyTrendLoading,
+    weeklyTrendError,
     isLoading,
     error,
     pendingAreas,

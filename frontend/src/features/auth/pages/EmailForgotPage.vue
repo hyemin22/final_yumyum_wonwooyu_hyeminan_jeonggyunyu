@@ -38,7 +38,7 @@ async function onSubmit() {
       <p
         class="text-[length:var(--font-size-label)] font-bold tracking-widest text-[color:var(--color-brand-deep)]"
       >
-        냠냠
+        SnapEat
       </p>
       <h1
         class="text-[length:var(--font-size-h1)] font-extrabold text-[color:var(--color-text)]"

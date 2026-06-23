@@ -105,15 +105,15 @@ function onBack() {
     <div
       class="hidden md:flex h-16 items-center gap-6 border-b border-[var(--color-border)] px-8"
     >
-      <div class="flex items-center gap-2">
+      <RouterLink to="/home" aria-label="홈으로" class="flex items-center gap-2">
         <span
           aria-hidden="true"
           class="grid size-8 place-items-center rounded-[var(--radius-sm)] bg-[var(--color-brand)] font-extrabold text-[color:var(--color-text-on-brand)]"
         >
-          n
+          S
         </span>
-        <span class="text-[length:var(--font-size-body)] font-extrabold text-[color:var(--color-text)]">nyamnyam</span>
-      </div>
+        <span class="text-[length:var(--font-size-body)] font-extrabold text-[color:var(--color-text)]">SnapEat</span>
+      </RouterLink>
       <nav class="flex gap-5 text-[length:var(--font-size-label)] font-semibold">
         <RouterLink
           to="/home"
