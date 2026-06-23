@@ -3,6 +3,8 @@
 기반 프로토타입: `docs/prototype/f5-standalone.html` (런타임 SPA)
 
 > **작성 상태.** 기록 플로우 6화면 전부 작성 완료(Step 4 그룹 루프 3/6 — `capture1` · `capture2` · `capture3` · `photoAnalysis` · `photoAnalysisEdit` · `foodAdd`). 각 블록 = 9불릿 스키마 + 구조 요약 · 구현 매핑 2항목. 반영 모드(실동작/모킹)는 §2 FE/BE 컬럼 + 실 BE 컨트롤러 확인 기준. 진행 추적은 `_structure-rebuild-plan.md` §6.2.
+>
+> **권위 재정렬(2026-06-23).** 본 명세의 **설계 권위 = F5 캡처(`captures/<id>-{app,web}.png`) + 구조(`structure/<id>.json`)**다. 각 화면의 **프로토타입 대비 델타는 "현 구현이 정답"이 아니라 캡처에 맞춰야 할 정합 대상(구현 갭)**으로 읽으며 `[LAYOUT]`/`[VISUAL]`/`[FUNCTIONAL]`/`[COSMETIC]`/`[PLANNED]` 태그로 분류한다. **단 `[IMPROVE]` 항목은 보안·시맨틱 의도적 개선이라 보존(역행 금지)** — `## 보존 목록` 참조. **인벤토리 권위**(어떤 화면이 존재하나 = `window.ROUTES`)와 **반영 모드**(`실동작|모킹|미구현`, 현 코드 상태의 사실 진술)는 본 재정렬과 무관. 정합 구현은 이슈 #41~#45 추적, **이번 변경은 문서만(코드 0)**.
 
 ## 프로토타입 진입 방법
 
@@ -47,10 +49,10 @@
   - **가져갈 영역**: 끼니 폼 — 끼니 라디오 + 시각 `Input` + 사진 슬롯(file input) + 등록 `Button`.
   - **frontend 경로**: 뷰 `CaptureStep1Page.vue` · API `features/capture/api.ts`(`captureApi.postMeal`) · 스토어 `features/capture/store.ts`(`useCaptureStore.enqueue`·`analyzing`) · 에러 `shared/services/http`(`isApiError`) · 컴포넌트 `shared/design-system`(`Card`·`Input`·`Button`).
   - **프로토타입 대비 델타**:
-    - 웹 split/전용 레이아웃 미구현(단일 반응형 컬럼 `max-w-screen-md`, 앱/웹 공용).
-    - **STEP 진행 도트(1→2→3) 미구현** — 단일 STEP1 폼(갤러리 STEP2는 미구현, 아래 [capture2](#capture2)).
-    - **갤러리 선택(capture2) 미통합** — "사진 찍기 / 갤러리에서 추가" 2버튼 대신 단일 숨김 `<input type=file>`(브라우저 파일 선택).
-    - **날짜 입력 없음** — `eaten_at`은 오늘+입력 시각 합성(과거일·전날 끼니 기록은 날짜 입력 도입 시 후속).
+    - [LAYOUT] 웹 split/전용 레이아웃 미구현(단일 반응형 컬럼 `max-w-screen-md`, 앱/웹 공용).
+    - [LAYOUT] **STEP 진행 도트(1→2→3) 미구현** — 단일 STEP1 폼(갤러리 STEP2는 미구현, 아래 [capture2](#capture2)).
+    - [FUNCTIONAL] **갤러리 선택(capture2) 미통합** — "사진 찍기 / 갤러리에서 추가" 2버튼 대신 단일 숨김 `<input type=file>`(브라우저 파일 선택).
+    - [FUNCTIONAL] **날짜 입력 없음** — `eaten_at`은 오늘+입력 시각 합성(과거일·전날 끼니 기록은 날짜 입력 도입 시 후속).
 
 ---
 
@@ -76,8 +78,8 @@
   - **가져갈 영역**: (계획) 앱 네이티브 갤러리 1장 선택 + 완료 — 현재 STEP1 file input 으로 대체.
   - **frontend 경로**: 빌드 시 신설(예: `features/capture/pages/CaptureStep2Page.vue`) · 현재는 `CaptureStep1Page.vue` 의 `fileInput` 으로 대체.
   - **프로토타입 대비 델타**:
-    - **스킵 확정(#25)** — 별도 라우트·컴포넌트 미구현, STEP1 `<input type=file>` 로 대체. 웹앱에서 OS 네이티브 갤러리 STEP은 비대상.
-    - 웹 프레임 없음(앱 전용) — 웹은 STEP1 드래그앤드롭/파일탐색기.
+    - [PLANNED] **스킵 확정(#25)** — 별도 라우트·컴포넌트 미구현, STEP1 `<input type=file>` 로 대체. 웹앱에서 OS 네이티브 갤러리 STEP은 비대상.
+    - [PLANNED] 웹 프레임 없음(앱 전용) — 웹은 STEP1 드래그앤드롭/파일탐색기.
 
 ---
 
@@ -109,9 +111,9 @@
   - **가져갈 영역**: 전역 하단 스낵바 — 진행 스피너 / 완료 확인 CTA / 실패 문구·닫기.
   - **frontend 경로**: 컴포넌트 `features/capture/components/GlobalAnalysisSnackbar.vue`(App.vue 마운트) · 컴포저블 `shared/composables/useAsyncJob` · API `captureApi.postMeal`·`getMealStatus` · 스토어 `useCaptureStore`(`pending`·`analyzing`).
   - **프로토타입 대비 델타**:
-    - 프로토타입은 홈 화면 위 스낵바 표현(등록 완료·AI 분석중)이나 구현은 **App.vue 상주 전역 스낵바**로 모든 라우트를 가로지름.
-    - "등록 완료 · AI 분석중" 단일 문구 → 구현은 상태별 분리(진행 스피너 / 완료 확인 / 실패 reason).
-    - `done` CTA → `/meals/:id`(결과 페이지, [photoAnalysis](#photoanalysis)).
+    - [IMPROVE] 프로토타입은 홈 화면 위 스낵바 표현(등록 완료·AI 분석중)이나 구현은 **App.vue 상주 전역 스낵바**로 모든 라우트를 가로지름.
+    - [FUNCTIONAL] "등록 완료 · AI 분석중" 단일 문구 → 구현은 상태별 분리(진행 스피너 / 완료 확인 / 실패 reason).
+    - [FUNCTIONAL] `done` CTA → `/meals/:id`(결과 페이지, [photoAnalysis](#photoanalysis)).
 
 ---
 
@@ -144,10 +146,10 @@
   - **가져갈 영역**: 끼니 메타 + 총 영양 카드(kcal·탄단지) + 분석 음식 리스트(AI 추정 배지) + 수정하기/홈으로.
   - **frontend 경로**: 뷰 `MealResultPage.vue` · API `captureApi.getMeal` · 에러 `shared/services/http`(`isApiError` status 404/403) · 편집 `features/capture/components/PhotoAnalysisEditV1.vue` · 컴포넌트 `shared/design-system`(`Button`).
   - **프로토타입 대비 델타**:
-    - 웹 split/전용 레이아웃 미구현 — 단일 반응형 컬럼(`md:max-w-screen-xl` 와이드 중앙, 좌 사진/우 정보 split 아님).
-    - **등록 사진 썸네일 미표시** — 읽기 모드는 끼니 메타(끼니·시각) 라인만, 사진(`meal.photoUrl`) 미렌더(프로토타입엔 등록 사진 썸네일 + 날짜).
-    - 헤더 "✎ 수정" CTA 대신 본문 [수정하기] 버튼 + [홈으로].
-    - **일일 목표 대비 %**(720kcal·40%) 미표시 — 총 영양 카드는 절대값(kcal·탄단지)만.
+    - [LAYOUT] 웹 split/전용 레이아웃 미구현 — 단일 반응형 컬럼(`md:max-w-screen-xl` 와이드 중앙, 좌 사진/우 정보 split 아님).
+    - [VISUAL] **등록 사진 썸네일 미표시** — 읽기 모드는 끼니 메타(끼니·시각) 라인만, 사진(`meal.photoUrl`) 미렌더(프로토타입엔 등록 사진 썸네일 + 날짜).
+    - [COSMETIC] 헤더 "✎ 수정" CTA 대신 본문 [수정하기] 버튼 + [홈으로].
+    - [FUNCTIONAL] **일일 목표 대비 %**(720kcal·40%) 미표시 — 총 영양 카드는 절대값(kcal·탄단지)만.
 
 ---
 
@@ -178,11 +180,11 @@
   - **가져갈 영역**: 항목 리스트(grams 인라인 편집 + 삭제) + ⊕ 음식 추가 + 완료.
   - **frontend 경로**: 컴포넌트 `PhotoAnalysisEditV1.vue`(부모 `MealResultPage` `editing`) · API `captureApi.patchItem`·`deleteItem` · `FoodAddSheet` `features/capture/components/FoodAddSheet.vue` · 컴포넌트 `shared/design-system`(`Button`).
   - **프로토타입 대비 델타**:
-    - **독립 화면 아님** — 프로토타입은 별도 "분석 결과 수정" 화면(× 닫기/저장 헤더, 식사유형 선택, 구성 테이블)이나 구현은 `MealResultPage` 편집 모드 토글(읽기↔편집), [완료]는 편집 종료만(저장 헤더 CTA 없음 — blur 즉시 PATCH·삭제 즉시 DELETE).
-    - **식사유형 변경·인분 컬럼 미구현** — grams(g)만 인라인 편집.
-    - **총량 재계산 클라 측 모사** — `recomputeNutrition`(항목 합산), 서버 총량 재집계 미배선(항목별 PATCH/DELETE는 서버 권위 값 반영).
-    - 등록 사진 썸네일 미표시.
-    - 웹 split/전용 레이아웃 미구현.
+    - [LAYOUT] **독립 화면 아님** — 프로토타입은 별도 "분석 결과 수정" 화면(× 닫기/저장 헤더, 식사유형 선택, 구성 테이블)이나 구현은 `MealResultPage` 편집 모드 토글(읽기↔편집), [완료]는 편집 종료만(저장 헤더 CTA 없음 — blur 즉시 PATCH·삭제 즉시 DELETE).
+    - [FUNCTIONAL] **식사유형 변경·인분 컬럼 미구현** — grams(g)만 인라인 편집.
+    - [FUNCTIONAL] **총량 재계산 클라 측 모사** — `recomputeNutrition`(항목 합산), 서버 총량 재집계 미배선(항목별 PATCH/DELETE는 서버 권위 값 반영).
+    - [VISUAL] 등록 사진 썸네일 미표시.
+    - [LAYOUT] 웹 split/전용 레이아웃 미구현.
 
 ---
 
@@ -214,7 +216,17 @@
   - **가져갈 영역**: 검색 `Input`(디바운스) + 결과 리스트(무한 스크롤) + 선택 시 항목 추가.
   - **frontend 경로**: 컴포넌트 `FoodAddSheet.vue`(부모 `PhotoAnalysisEditV1`) · API `captureApi.searchFoods`·`addItem` · 컴포저블 `shared/composables/useCursorList` · `@vueuse/core`(`useDebounceFn`·`useIntersectionObserver`) · 컴포넌트 `shared/design-system`(`BottomSheet`·`Input`).
   - **프로토타입 대비 델타**:
-    - **"자주 먹은 음식" 빠른 추가 미구현** — 검색만(프로토타입 app 6·web 5 빠른 추가 칩).
-    - 라우트 없는 BottomSheet(`size:full`) — 헤더 `×` 닫기/완료 대신 `BottomSheet @close`.
-    - grams 기본 100g(음식 DB 100g 기준) — 추가 후 [photoAnalysisEdit](#photoanalysisedit)에서 편집.
-    - a11y 부채(focus trap·visible 닫기 버튼 미구현 → `_followup.md` Item 5).
+    - [FUNCTIONAL] **"자주 먹은 음식" 빠른 추가 미구현** — 검색만(프로토타입 app 6·web 5 빠른 추가 칩).
+    - [LAYOUT] 라우트 없는 BottomSheet(`size:full`) — 헤더 `×` 닫기/완료 대신 `BottomSheet @close`.
+    - [FUNCTIONAL] grams 기본 100g(음식 DB 100g 기준) — 추가 후 [photoAnalysisEdit](#photoanalysisedit)에서 편집.
+    - [FUNCTIONAL] a11y 부채(focus trap·visible 닫기 버튼 미구현 → `_followup.md` Item 5).
+
+---
+
+## 보존 목록 — IMPROVE 역행 금지
+
+> 아래 항목은 **보안·아키텍처 결정**으로 F5 캡처 대비 의도적으로 다르게 구현된 것이다. 정합 작업(#41~#44)에서 **캡처로 되돌리거나 삭제하지 말 것**. 권위 출처 = 에픽 #41 본문.
+
+| # | 화면 | 설명 | 근거 | 위치 |
+|---|------|------|------|------|
+| ⑦ | `capture3` | **App.vue 상주 전역 스낵바** — 프로토타입은 홈 화면 위에만 표시되나 구현은 모든 라우트를 가로지르는 전역 컴포넌트로 배치 | 홈 이탈 후 분석 완료 알림 전달 필요 · `GlobalAnalysisSnackbar.vue` | 델타 불릿 `[IMPROVE]` 표시됨 |

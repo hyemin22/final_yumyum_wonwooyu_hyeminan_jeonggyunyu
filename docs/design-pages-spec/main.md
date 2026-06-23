@@ -3,6 +3,8 @@
 기반 프로토타입: `docs/prototype/f5-standalone.html` (런타임 SPA)
 
 > **작성 상태.** Main 그룹 10화면 전부 작성 완료(Step 4 그룹 루프 2/6 — `home` · `fabPicker` · `feed` · `feedSearch` · `searchResults` · `recommend` · `detail` · `detailChapter` · `detailNutrition` · `chatbot`). 각 블록 = 9불릿 스키마 + 구조 요약 · 구현 매핑 2항목. 반영 모드(실동작/모킹)는 §2 FE/BE 컬럼 + 실 BE 컨트롤러 확인 기준. 진행 추적은 `_structure-rebuild-plan.md` §6.2.
+>
+> **권위 재정렬(2026-06-23).** 본 명세의 **설계 권위 = F5 캡처(`captures/<id>-{app,web}.png`) + 구조(`structure/<id>.json`)**다. 각 화면의 **프로토타입 대비 델타는 "현 구현이 정답"이 아니라 캡처에 맞춰야 할 정합 대상(구현 갭)**으로 읽으며 `[LAYOUT]`/`[VISUAL]`/`[FUNCTIONAL]`/`[COSMETIC]`/`[PLANNED]` 태그로 분류한다. **단 `[IMPROVE]` 항목은 보안·시맨틱 의도적 개선이라 보존(역행 금지)** — `## 보존 목록` 참조. **인벤토리 권위**(어떤 화면이 존재하나 = `window.ROUTES`)와 **반영 모드**(`실동작|모킹|미구현`, 현 코드 상태의 사실 진술)는 본 재정렬과 무관. 정합 구현은 이슈 #41~#45 추적, **이번 변경은 문서만(코드 0)**.
 
 ## 프로토타입 진입 방법
 
@@ -53,10 +55,10 @@
   - **가져갈 영역**: 영양 도넛(합계/목표) + 끼니 타임라인 카드 + 미기록 `＋ 기록` 액션.
   - **frontend 경로**: 뷰 `features/home/pages/HomePage.vue` · 컴포저블 `features/home/composables/useHome.ts`(`GET /me`·`GET /meals?date=`) · 셸 `layouts/AppLayout.vue`(TabBar · FAB).
   - **프로토타입 대비 델타**:
-    - **주간 추이·칼로리 달성률 차트 미구현** — `/summaries`(BE 존재) FE 미배선(정적/미표시).
-    - **AI 저녁 추천 카드 미구현** — `/recommendations` BE 부재 → 미반영.
+    - [FUNCTIONAL] **주간 추이·칼로리 달성률 차트 미구현** — `/summaries`(BE 존재) FE 미배선(정적/미표시).
+    - [FUNCTIONAL] **AI 저녁 추천 카드 미구현** — `/recommendations` BE 부재 → 미반영.
     - 타임라인 카드에 대표 음식명(`food_names`) 표시 ✅ — `GET /meals?date=` 목록 응답이 `food_names: string[]` 제공(BE 이슈 #11 완료), FE 배선 완료.
-    - 웹 split(2-col 합계/추세) 부분 구현(단일 반응형 흐름).
+    - [LAYOUT] 웹 split(2-col 합계/추세) 부분 구현(단일 반응형 흐름).
 
 ---
 
@@ -86,10 +88,10 @@
   - **가져갈 영역**: 액션 시트 — 끼니 기록 버튼(accent) + 스토리 만들기 버튼(보조).
   - **frontend 경로**: 셸 `layouts/AppLayout.vue`(`fabPickerOpen` · `goToCapture`) · 컴포넌트 `shared/design-system`(`BottomSheet` · `Fab` · `TabBar`).
   - **프로토타입 대비 델타**:
-    - 시트 제목: 프로토타입 "무엇을 할까요?" → 구현 "무엇을 만들까요?".
-    - "사진 기록" 라벨 → 구현 "끼니 기록"(둘 다 `/capture`).
-    - **스토리 만들기 미연결** — `disabled` + "준비 중"(스토리 제작 페이지 진입 미배선).
-    - 웹 전용 화면 없음 → 헤더 CTA 로 대체.
+    - [COSMETIC] 시트 제목: 프로토타입 "무엇을 할까요?" → 구현 "무엇을 만들까요?".
+    - [COSMETIC] "사진 기록" 라벨 → 구현 "끼니 기록"(둘 다 `/capture`).
+    - [FUNCTIONAL] **스토리 만들기 미연결** — `disabled` + "준비 중"(스토리 제작 페이지 진입 미배선).
+    - [LAYOUT] 웹 전용 화면 없음 → 헤더 CTA 로 대체.
 
 ---
 
@@ -120,8 +122,8 @@
   - **가져갈 영역**: FilterBar(태그·난이도·조리시간) + 정렬 드롭다운 + 카드 그리드 + 무한 스크롤.
   - **frontend 경로**: 뷰 `FeedPage.vue` · 컴포저블 `features/recipe/composables/useRecipeList.ts` · 컴포넌트 `features/recipe/components/RecipeCard.vue`·`RecipeFilterBar.vue` · API `recipeService.getRecipes`·`getTags` · query `features/recipe/filterQuery`.
   - **프로토타입 대비 델타**:
-    - 웹 split 미구현(단일 반응형 그리드).
-    - 카드 hover 액션(`▶ 영상`·`🔖 저장`)은 프로토타입 web 표현 — 구현은 카드 탭 진입 + 상세 저장.
+    - [LAYOUT] 웹 split 미구현(단일 반응형 그리드).
+    - [FUNCTIONAL] 카드 hover 액션(`▶ 영상`·`🔖 저장`)은 프로토타입 web 표현 — 구현은 카드 탭 진입 + 상세 저장.
 
 ---
 
@@ -152,9 +154,9 @@
   - **가져갈 영역**: 검색 `Input` + 자동완성 드롭다운(키워드 + match_count) + 인기 태그 칩.
   - **frontend 경로**: 뷰 `FeedSearchPage.vue` · 컴포저블 `useAppHeader`(헤더 teleport) · API `recipeService.getSuggestions`·`getTags` · query `features/recipe/filterQuery`.
   - **프로토타입 대비 델타**:
-    - 웹 split 미구현(단일 반응형).
-    - 활성 태그 칩(`#고단백`)은 검색바 인라인이 아니라 결과 화면 FilterBar 로 흡수.
-    - 자동완성 count 표기: 프로토타입 `12.4k`(조회수 느낌) → 구현 "N개"(동일 제목 공개 레시피 수 `match_count`).
+    - [LAYOUT] 웹 split 미구현(단일 반응형).
+    - [FUNCTIONAL] 활성 태그 칩(`#고단백`)은 검색바 인라인이 아니라 결과 화면 FilterBar 로 흡수.
+    - [COSMETIC] 자동완성 count 표기: 프로토타입 `12.4k`(조회수 느낌) → 구현 "N개"(동일 제목 공개 레시피 수 `match_count`).
 
 ---
 
@@ -186,9 +188,9 @@
   - **가져갈 영역**: 결과 카드 그리드 + 검색 결과 카운트 + FilterBar + 무한 스크롤.
   - **frontend 경로**: 뷰 `FeedSearchPage.vue`(feedSearch 공유) · 컴포저블 `useRecipeList` · API `recipeService.searchRecipes` · 컴포넌트 `RecipeCard.vue`·`RecipeFilterBar.vue`.
   - **프로토타입 대비 델타**:
-    - **별도 화면 미구현** — 프로토타입은 독립 결과 화면(`FeedSearchV3`/`WebSearchResultsV1`, 활성 태그 칩 · 인기순/최신순 토글 · "N건")이나 구현은 feedSearch 페이지에 결과 통합(별도 라우트 없음).
-    - 웹 브레드크럼("레시피 › 검색")·결과 카드의 작성자/조회수 메타 표현 미반영(`RecipeCard` 공용).
-    - 정렬: 프로토타입 인기순/최신순 → 구현은 feed 와 동일 정렬셋(최신순/저장많은순/조리시간짧은순).
+    - [FUNCTIONAL] **별도 화면 미구현** — 프로토타입은 독립 결과 화면(`FeedSearchV3`/`WebSearchResultsV1`, 활성 태그 칩 · 인기순/최신순 토글 · "N건")이나 구현은 feedSearch 페이지에 결과 통합(별도 라우트 없음).
+    - [LAYOUT] 웹 브레드크럼("레시피 › 검색")·결과 카드의 작성자/조회수 메타 표현 미반영(`RecipeCard` 공용).
+    - [FUNCTIONAL] 정렬: 프로토타입 인기순/최신순 → 구현은 feed 와 동일 정렬셋(최신순/저장많은순/조리시간짧은순).
 
 ---
 
@@ -217,10 +219,10 @@
   - **가져갈 영역**: 영양 진단 배너 + 추천 키워드 칩 + 이번 주 영양 밸런스(웹) + 추천 영상 그리드 + 필터/정렬(`RecipeFilterBar` 재사용) + cursor 더 보기.
   - **frontend 경로**: 뷰 `features/recommend/pages/RecommendPage.vue` · API `features/recommend/api.ts`(`recommendationService.getRecommendations`·`getInsight`) · 컴포넌트 `RecommendationCard.vue`·`NutritionBalanceCard.vue` · 필터 `features/recipe/components/RecipeFilterBar.vue`(`show-sort`) · 리스트 `useRecipeList`/`useCursorList`.
   - **프로토타입 대비 델타**:
-    - **번호식 페이지네이션 → `더 보기`(cursor)** — 프로토타입 "← 이전/다음 →"·"1 2 3 4"는 cursor BE와 불일치, load-more 채택.
-    - **"이번 주 영양 밸런스" 웹 전용** — 모바일(앱 프레임)은 프로토타입대로 미표시(`hidden md:block`).
-    - **BE sort·balance 미지원** — 실 `/recommendations`는 `sort` 미수용, `/recommendations/keywords`는 `balance` 미반환. 정렬·영양 밸런스는 FE/MSW 선반영, **백엔드 후속**. (추천 목록·키워드·인사이트 자체는 실 BE 동작.)
-    - 웹 split 미구현 공통 델타(좌 aside + 우 그리드의 단일 반응형 레이아웃으로 근사).
+    - [FUNCTIONAL] **번호식 페이지네이션 → `더 보기`(cursor)** — 프로토타입 "← 이전/다음 →"·"1 2 3 4"는 cursor BE와 불일치, load-more 채택.
+    - [VISUAL] **"이번 주 영양 밸런스" 웹 전용** — 모바일(앱 프레임)은 프로토타입대로 미표시(`hidden md:block`).
+    - [FUNCTIONAL] **BE sort·balance 미지원** — 실 `/recommendations`는 `sort` 미수용, `/recommendations/keywords`는 `balance` 미반환. 정렬·영양 밸런스는 FE/MSW 선반영, **백엔드 후속**. (추천 목록·키워드·인사이트 자체는 실 BE 동작.)
+    - [LAYOUT] 웹 split 미구현 공통 델타(좌 aside + 우 그리드의 단일 반응형 레이아웃으로 근사).
 
 ---
 
@@ -252,10 +254,10 @@
   - **가져갈 영역**: 영상 iframe + 저장 토글(♥/♡ + count) + YouTube 외부 링크 + 탭 3 + 챗봇 FAB.
   - **frontend 경로**: 뷰 `RecipeDetailPage.vue` · 탭 `pages/detail/{DetailRecipeTab,DetailChapterTab,DetailNutritionTab}.vue` · API `recipeService.getRecipeDetail`·`postSave`/`deleteSave`·`getChapters` · 유틸 `features/recipe/youtube`(`extractYoutubeId`·`embedUrl`) · 헤더 `useAppHeader.setTitle` · 컴포넌트 `shared/design-system`(`Fab`·`Button`).
   - **프로토타입 대비 델타**:
-    - 웹 split(좌 영상 / 우 정보) 미구현(단일 반응형 컬럼 `max-w-screen-md`).
-    - `↗ 공유` Web Share API → URL 클립보드 폴백 구현(#28, 외부 링크는 제거).
-    - `✨ AI 요약` 배너 + "재료 (1인분)"·"만드는 법" 라벨 구현(#28, `DetailRecipeTab`).
-    - 소유자 액션은 모바일 헤더 우측 teleport·웹 본문 인라인(#app-header-slot이 md:hidden, #28).
+    - [LAYOUT] 웹 split(좌 영상 / 우 정보) 미구현(단일 반응형 컬럼 `max-w-screen-md`).
+    - [IMPROVE] `↗ 공유` Web Share API → URL 클립보드 폴백 구현(#28, 외부 링크는 제거).
+    - [FUNCTIONAL] `✨ AI 요약` 배너 + "재료 (1인분)"·"만드는 법" 라벨 구현(#28, `DetailRecipeTab`).
+    - [LAYOUT] 소유자 액션은 모바일 헤더 우측 teleport·웹 본문 인라인(#app-header-slot이 md:hidden, #28).
 
 ---
 
@@ -284,8 +286,8 @@
   - **가져갈 영역**: 챕터 리스트(시점·제목) + 영상 seek 연동.
   - **frontend 경로**: 뷰 `pages/detail/DetailChapterTab.vue`(props `chapters`·`error`, emit `seek`) · 부모 `recipeService.getChapters` · 유틸 `youtube.embedUrl`(startSec).
   - **프로토타입 대비 델타**:
-    - 웹 split(좌 영상 / 우 챕터) 미구현(단일 컬럼).
-    - 영상 네이티브 컨트롤(`⏸⏭⚙⛶`)·챕터 마커 대신 src 교체 seek(IFrame API 미사용).
+    - [LAYOUT] 웹 split(좌 영상 / 우 챕터) 미구현(단일 컬럼).
+    - [FUNCTIONAL] 영상 네이티브 컨트롤(`⏸⏭⚙⛶`)·챕터 마커 대신 src 교체 seek(IFrame API 미사용).
 
 ---
 
@@ -312,8 +314,8 @@
   - **가져갈 영역**: kcal·탄단지 표 + 1일 권장량 % + 안내 문구.
   - **frontend 경로**: 뷰 `pages/detail/DetailNutritionTab.vue`(props `nutrition`).
   - **프로토타입 대비 델타**:
-    - **1일 권장량 대비 % 막대 구현(#28)** — 식약처 RDA 클라 계산. **미량성분·grams 편집 재계산은 미구현** — BE 응답에 `base_amount_g`·미량성분 부재.
-    - 웹 split 미구현(단일 컬럼).
+    - [FUNCTIONAL] **1일 권장량 대비 % 막대 구현(#28)** — 식약처 RDA 클라 계산. **미량성분·grams 편집 재계산은 미구현** — BE 응답에 `base_amount_g`·미량성분 부재.
+    - [LAYOUT] 웹 split 미구현(단일 컬럼).
 
 ---
 
@@ -345,5 +347,15 @@
   - **가져갈 영역**: 메시지 리스트(유저/AI 버블) + 입력 컴포저(전송·카운터) + 세션 헤더.
   - **frontend 경로**: 뷰 `features/chatbot/pages/ChatbotPage.vue` · 컴포저블 `features/chatbot/composables/useChatSession.ts` · API `chatbotService.getOrCreateSession`·`getMessages`·`sendMessage`.
   - **프로토타입 대비 델타**:
-    - 웹: 프로토타입은 상세 위 **오버레이 패널**이나 구현은 전용 라우트 전체 페이지(`/recipes/:id/chat`).
-    - **세션 삭제(`🗑`) 미반영** — 챗 삭제 BE 엔드포인트 부재(프로토타입 표현).
+    - [LAYOUT] 웹: 프로토타입은 상세 위 **오버레이 패널**이나 구현은 전용 라우트 전체 페이지(`/recipes/:id/chat`).
+    - [FUNCTIONAL] **세션 삭제(`🗑`) 미반영** — 챗 삭제 BE 엔드포인트 부재(프로토타입 표현).
+
+---
+
+## 보존 목록 — IMPROVE 역행 금지
+
+> 아래 항목은 **보안·비즈니스 결정·#28 실 구현 반영**으로 F5 캡처 대비 의도적으로 다르게 구현된 것이다. 정합 작업(#41~#44)에서 **캡처로 되돌리거나 삭제하지 말 것**. 권위 출처 = 에픽 #41 본문.
+
+| # | 화면 | 설명 | 근거 | 위치 |
+|---|------|------|------|------|
+| ⑥ | `detail` | **공유 Web Share API → URL 클립보드 폴백** — 외부 링크 제거 동반(#28). 프로토타입의 단순 `↗ 공유`를 Web Share API + 폴백으로 대체 | 플랫폼별 공유 API 표준화·외부 링크 노출 제거(#28) | 델타 불릿 `[IMPROVE]` 표시됨 |
