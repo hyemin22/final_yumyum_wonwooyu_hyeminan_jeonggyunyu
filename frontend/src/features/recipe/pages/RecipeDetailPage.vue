@@ -235,7 +235,7 @@ watch(
 <template>
   <main
     aria-live="polite"
-    class="w-full bg-[var(--color-bg)] pb-[calc(7rem+env(safe-area-inset-bottom))] md:mx-auto md:max-w-screen-md md:pb-24"
+    class="w-full bg-[var(--color-bg)] pb-[calc(7rem+env(safe-area-inset-bottom))] md:mx-auto md:max-w-screen-md md:pb-24 lg:max-w-screen-xl"
   >
       <div v-if="loadState === 'loading'" class="mt-16 text-center text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
         불러오는 중…
@@ -281,6 +281,10 @@ watch(
           </div>
         </Teleport>
 
+        <!-- 웹 2-col: lg+ 에서 좌(영상·메타) / 우(탭·내용) 분리. 모바일은 단일 컬럼 스택 유지. -->
+        <div class="lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-6 lg:px-8 lg:pt-4">
+          <!-- 좌 컬럼: 영상 플레이어 + 메타/액션 -->
+          <div>
         <!-- 플레이어: 챕터 클릭 시 start 파라미터로 src 교체(해당 시점부터 재생) -->
         <div class="aspect-video w-full bg-black">
           <iframe
@@ -313,7 +317,7 @@ watch(
           </a>
         </div>
 
-        <section class="flex flex-col gap-3 px-5 pt-4">
+        <section class="flex flex-col gap-3 px-5 pt-4 lg:px-0">
           <!-- 소유자 액션(웹 전용 본문 인라인). 모바일은 위 Teleport 로 헤더에 노출. -->
           <div v-if="detail.is_owner" class="hidden justify-end gap-2 md:flex">
             <button
@@ -400,11 +404,14 @@ watch(
             </span>
           </div>
         </section>
+          </div><!-- /좌 컬럼 -->
 
+          <!-- 우 컬럼: 탭 + 내용 -->
+          <div class="mt-4 lg:mt-0">
         <div
           role="tablist"
           aria-label="상세 탭"
-          class="mt-4 flex border-b border-[var(--color-border)] px-5"
+          class="flex border-b border-[var(--color-border)] px-5 lg:px-0"
         >
           <button
             v-for="t in TABS"
@@ -424,7 +431,7 @@ watch(
           </button>
         </div>
 
-        <div class="px-5 pt-4">
+        <div class="px-5 pt-4 lg:px-0">
           <DetailRecipeTab v-if="tab === 'recipe'" :detail="detail" />
           <DetailChapterTab
             v-else-if="tab === 'chapter'"
@@ -435,6 +442,8 @@ watch(
           />
           <DetailNutritionTab v-else :nutrition="detail.nutrition" />
         </div>
+          </div><!-- /우 컬럼 -->
+        </div><!-- /2-col grid -->
 
         <!-- 챗봇 진입: 콘텐츠 위에 떠 있는 우하단 FAB → /recipes/:id/chat.
              GlobalAnalysisSnackbar 와 동일하게 full-width fixed + max-w-screen-md 정렬로

@@ -254,7 +254,7 @@
   - **가져갈 영역**: 영상 iframe + 저장 토글(♥/♡ + count) + YouTube 외부 링크 + 탭 3 + 챗봇 FAB.
   - **frontend 경로**: 뷰 `RecipeDetailPage.vue` · 탭 `pages/detail/{DetailRecipeTab,DetailChapterTab,DetailNutritionTab}.vue` · API `recipeService.getRecipeDetail`·`postSave`/`deleteSave`·`getChapters` · 유틸 `features/recipe/youtube`(`extractYoutubeId`·`embedUrl`) · 헤더 `useAppHeader.setTitle` · 컴포넌트 `shared/design-system`(`Fab`·`Button`).
   - **프로토타입 대비 델타**:
-    - [LAYOUT] 웹 split(좌 영상 / 우 정보) 미구현(단일 반응형 컬럼 `max-w-screen-md`).
+    - [LAYOUT] ~~웹 split(좌 영상 / 우 정보) 미구현(단일 반응형 컬럼 `max-w-screen-md`).~~ **#43 구현 완료**: `lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-6`, 좌=영상+메타+액션, 우=탭+내용. `lg:max-w-screen-xl`로 확장.
     - [IMPROVE] `↗ 공유` Web Share API → URL 클립보드 폴백 구현(#28, 외부 링크는 제거).
     - [FUNCTIONAL] `✨ AI 요약` 배너 + "재료 (1인분)"·"만드는 법" 라벨 구현(#28, `DetailRecipeTab`).
     - [LAYOUT] 소유자 액션은 모바일 헤더 우측 teleport·웹 본문 인라인(#app-header-slot이 md:hidden, #28).
