@@ -29,7 +29,7 @@
 | ⚪ | [B2-2 scrollBehavior 미정의](#b2-2-scrollbehavior-미정의) | L2 | 정의 ✅ (레시피 흐름 PR) — 비동기 목록 스크롤 복원 잔여(KeepAlive) |
 | ⚪ | [B2-3 화면 분류 기준](#b2-3-화면-51-route-vs-서브상태-분류-기준) | L2 | IA 확장 시 |
 | ⚪ | [B4-1 usage-doc 부재](#b4-1-usage-doc-부재) | L4 | 신규 기여자 |
-| ⚪ | [B4-3 emoji 아이콘 placeholder](#b4-3-emoji-아이콘-placeholder) | L4 | 인프라 ✅ (크롬 적용 완료) — 기능 페이지 emoji ~26파일 잔여 |
+| ✅ | [B4-3 emoji 아이콘 placeholder](#b4-3-emoji-아이콘-placeholder) | L4 | 완전 해소 (2026-06-24) |
 | ⚪ | [B4-5 3차 토큰 승격 신호](#b4-5-3차-토큰-승격-신호) | L4 | 부위값 3회 반복 |
 | ⚪ | [B4-6 Storybook 검토](#b4-6-storybook-임계-초과) | L4 | — |
 | 🟡 | [C1 홈 통계·추천·인사이트 배선](#c1-홈-통계추천인사이트-배선) | 리뷰 | 지금 — BE 완료, FE는 mock/준비중 |
@@ -129,11 +129,10 @@
 
 #### B4-3 emoji 아이콘 placeholder
 
-> **상태: ✅ 부분 해소 (2026-06-24 phosphor-icon-system PR)** — unplugin-icons + Phosphor(`@iconify-json/ph`) 도입, `shared/design-system/Icon.vue` 단일 seam 추가. 전역 크롬(TabBar·Fab·AppHeader·AppLayout)에 Phosphor 아이콘 적용 완료. TabBar 활성 탭은 fill weight로 weight 모핑 상태 인코딩. **잔여 = 기능 페이지 emoji ~26파일**(story/capture/chatbot/me/recipe/recommend).
+> **상태: ✅ 완전 해소 (2026-06-24 phosphor-icon-system PR)** — unplugin-icons + Phosphor(`@iconify-json/ph`) 도입, `shared/design-system/Icon.vue` 단일 seam 추가. 전역 크롬(TabBar·Fab·AppHeader·AppLayout) + 기능 페이지(Home·StepsEditor·IngredientsEditor·VideoEditHubPage·RecommendPage)에 Phosphor 아이콘 적용 완료. **잔여 없음.** ✨ AI 배지·📷 빈 화면 장식은 콘텐츠/브랜드 마커로 미교체(의도적).
 
 - **근거**: TabBar 가 emoji(🏠📖✨👤)를, Fab 이 전각 '＋' 문자를 아이콘 placeholder 로 쓴다. 플랫폼별 렌더 차이(Apple↔Android↔Win), 시각 정체성·접근성·일관성 모두 임시.
-- **반영할 것(잔여)**: 기능 페이지 emoji를 `<Icon>` 으로 교체. Icon.vue ICON_MAP에 필요한 아이콘 키 추가 후 파일별 교체.
-- **트리거**: 기능 페이지 폴리싱 PR 시.
+- **트리거**: 해소 완료.
 - **출처**: L4.
 
 #### B4-4 다크 테마 미구현
