@@ -4,6 +4,9 @@
 mock(MSW) 대신 실제 백엔드에 붙여 화면 구현 여부·데이터 정합을 확인한다.
 
 > 주의: 모두 **dev 전용**이다. 비밀번호 해시·계정은 운영에 절대 사용하지 말 것.
+>
+> 포트: 아래 예시의 백엔드 포트 `8082`는 이 머신의 `BACKEND_HOST_PORT` 값이다. 커밋 기본값은
+> `8080`이니 본인 `BACKEND_HOST_PORT`에 맞춰 치환할 것(§3 참고).
 
 ---
 
@@ -57,8 +60,10 @@ curl -s -X POST http://localhost:8082/auth/email/login \
 
 런타임 MSW worker는 제거됐다(`main.ts`). 이제 `npm run dev`는 `VITE_API_BASE_URL`의 실백엔드로 직접 붙는다.
 
-- **base URL**: `frontend/.env.development` = `http://localhost:8082` (백엔드 호스트 포트, `/api` 프리픽스 없음).
-  로컬 개인값은 gitignore된 `frontend/.env`로 덮을 수 있다(같은 값으로 맞춰둘 것).
+- **base URL**: 커밋 기본값은 `http://localhost:8080` (`frontend/.env.development` · 루트 `.env.example`의 `BACKEND_HOST_PORT=8080`과 일치, `/api` 프리픽스 없음).
+  **본인 `BACKEND_HOST_PORT`가 다르면**(예: 루트 `.env`에서 8082) gitignore된 `frontend/.env.development.local`에
+  `VITE_API_BASE_URL=http://localhost:<포트>`로 오버라이드한다(루트 `.env`로 backend 포트를 바꾸는 것과 대칭, Vite 우선순위상 최우선).
+  → 아래 예시의 `8082`는 이 머신의 `BACKEND_HOST_PORT` 값이니 **본인 포트로 치환**할 것.
 - **CORS**: 백엔드 허용 origin에 `http://localhost:5173`(vite dev) 포함됨.
 - **테스트용 MSW는 유지**: `src/mocks/{server,handlers,db}.ts` + `vitest.setup.ts`는 단위테스트 스텁으로 남는다.
   브라우저에서 특정 엔드포인트만 다시 모킹하려면 `setupWorker`를 쓰는 4줄짜리 `browser.ts`를
