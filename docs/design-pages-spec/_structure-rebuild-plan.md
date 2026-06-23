@@ -48,7 +48,7 @@
 
 ### Step 3 — 인벤토리 재정립
 - **작업**: `_prototype-realign.md`를 새 렌더 기준으로 **신규 작성**(이 브랜치엔 삭제됨 — develop 히스토리의 구 realign을 참조 베이스로).
-- **방식**: 새 `window.ROUTES`를 권위로 인벤토리를 작성하고, **develop 히스토리의 구 realign §2**(`git show develop:docs/design-pages-spec/_prototype-realign.md`) 대비 구↔신 변경(추가/삭제/이름·그룹·app·web·전이)을 diff로 명시. 런타임 동작·앱/웹 크롬 패턴·구현↔프로토타입 mismatch를 새 캡처·현 frontend 기준으로 재검증하되, 구 문서의 html 비파생 지식(컴포넌트명·behavior·mismatch 분석·이력)은 참조·승계. 또한 **FE/BE 작업 모드 반영 정책을 §6(반영 방법)에 수록**한다 — FE·BE 둘 다 완료된 화면만 실동작 유지, 그 외(BE만 / FE만 / 둘 다 미완)는 모킹이며 **백엔드 연결은 작업 범위 외**. (화면별 FE/BE 상태 축은 §2 구현 컬럼에서 다룬다.)
+- **방식**: 새 `window.ROUTES`를 권위로 인벤토리를 작성하고, **develop 히스토리의 구 realign §2**(`git show develop:docs/design-pages-spec/_prototype-realign.md`) 대비 구↔신 변경(추가/삭제/이름·그룹·app·web·전이)을 diff로 명시. 런타임 동작·앱/웹 크롬 패턴·구현↔프로토타입 mismatch를 새 캡처·현 frontend 기준으로 재검증하되, 구 문서의 html 비파생 지식(컴포넌트명·behavior·mismatch 분석·이력)은 참조·승계. 또한 **FE/BE 작업 모드 반영 정책을 §6(반영 방법)에 수록**한다 — FE·BE 둘 다 완료된 화면만 실동작 유지, 그 외(BE만 / FE만 / 둘 다 미완)는 모킹이며 **백엔드 연결은 작업 범위 외**. (화면별 FE/BE 상태 축은 §2 구현 컬럼에서 다룬다.) **설계 권위(캡처) ≠ 반영 모드(구현 상태)** — 설계 권위 재정렬은 `docs/yuwon/spec-capture-realign` 브랜치(이슈 #41)에서 완료됨.
 - **산출물**: 신규 작성된 `docs/design-pages-spec/_prototype-realign.md`.
 - **위임**: 섹션별 구체 서술·diff 판정·mismatch 재평가·화면별 FE/BE 상태 판정은 그 작업에서 분석.
 

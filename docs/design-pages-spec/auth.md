@@ -3,6 +3,8 @@
 기반 프로토타입: `docs/prototype/f5-standalone.html` (런타임 SPA)
 
 > **작성 상태.** Auth 그룹 8화면 전부 작성 완료(Step 4 그룹 루프 1/6 — `auth` · `authLogin` · `authForgot1` · `authForgot2` · `authSignup` · `onboard` · `onboard2` · `onboard3`). 각 블록 = 9불릿 스키마 + 구조 요약 · 구현 매핑 2항목. 반영 모드(실동작/모킹)는 §2 FE/BE 컬럼 + 실 BE 컨트롤러 확인 기준. 진행 추적은 `_structure-rebuild-plan.md` §6.2.
+>
+> **권위 재정렬(2026-06-23).** 본 명세의 **설계 권위 = F5 캡처(`captures/<id>-{app,web}.png`) + 구조(`structure/<id>.json`)**다. 각 화면의 **프로토타입 대비 델타는 "현 구현이 정답"이 아니라 캡처에 맞춰야 할 정합 대상(구현 갭)**으로 읽으며 `[LAYOUT]`/`[VISUAL]`/`[FUNCTIONAL]`/`[COSMETIC]`/`[PLANNED]` 태그로 분류한다. **단 `[IMPROVE]` 항목은 보안·시맨틱 의도적 개선이라 보존(역행 금지)** — `## 보존 목록` 참조. **인벤토리 권위**(어떤 화면이 존재하나 = `window.ROUTES`)와 **반영 모드**(`실동작|모킹|미구현`, 현 코드 상태의 사실 진술)는 본 재정렬과 무관. 정합 구현은 이슈 #41~#45 추적, **이번 변경은 문서만(코드 0)**.
 
 ## 프로토타입 진입 방법
 
@@ -47,10 +49,10 @@
   - **가져갈 영역**: 진입 CTA — 카카오 `Button`(primary) + 이메일 로그인 `Button`(secondary) + 가입 텍스트 링크. 콜백 처리(code 교환·state 대조).
   - **frontend 경로**: 뷰 `IntroPage.vue` · 콜백 `KakaoCallbackPage.vue` · 카카오 `features/auth/kakao.ts`(`redirectToKakaoAuthorize` · `getKakaoRedirectUri` · `consumeKakaoState`) · API `features/auth/api.ts`(`postKakaoLogin`) · 스토어 `features/auth/store.ts`(`login`) · 컴포넌트 `shared/design-system`(`Button`).
   - **프로토타입 대비 델타**:
-    - 배경 일러스트(풀블리드) 미구현 → 로고 타일("n") + 텍스트 카피.
-    - **웹 split 레이아웃 미구현**: 프로토타입 web `auth`=`WebV5`=로그인 split 화면(진입·로그인이 web에서 동일)이나, 구현은 `/`(IntroPage)와 `/auth/login`(EmailLoginPage)을 분리하고 둘 다 단일 반응형 컬럼.
-    - **진입 CTA 구성**: 프로토타입 app은 카카오 / 이메일로 계속 / "이미 계정이 있나요? `로그인`"(→ 로그인), 구현은 카카오 / 이메일로 로그인 / "회원이 아니신가요? `가입하기 →`"(→ 가입).
-    - 토큰 보유 시 `/home` 리다이렉트는 라우터 guard 담당(IntroPage엔 없음).
+    - [VISUAL] 배경 일러스트(풀블리드) 미구현 → 로고 타일("n") + 텍스트 카피.
+    - [LAYOUT] **웹 split 레이아웃 미구현**: 캡처 web `auth`=`WebV5`=로그인 split 화면(진입·로그인이 web에서 동일), 현 구현은 `/`(IntroPage)와 `/auth/login`(EmailLoginPage)을 분리하고 둘 다 단일 반응형 컬럼 — 캡처 기준 정합 필요(이슈 #41~#45 추적).
+    - [FUNCTIONAL] **진입 CTA 구성** — 캡처 app = 카카오 / 이메일로 계속 / "이미 계정이 있나요? `로그인`"(→ 로그인), 현 구현은 카카오 / 이메일로 로그인 / "회원이 아니신가요? `가입하기 →`"(→ 가입), 캡처 기준 정합 필요(이슈 #41~#45 추적).
+    - [FUNCTIONAL] 토큰 보유 시 `/home` 리다이렉트는 라우터 guard 담당(IntroPage엔 없음).
 
 ---
 
@@ -82,10 +84,10 @@
   - **가져갈 영역**: 로그인 폼 — 이메일·비밀번호 `Input` + 로그인 `Button`(primary) + 비밀번호 찾기/회원가입 링크 + 카카오 `Button`(secondary).
   - **frontend 경로**: 뷰 `frontend/src/features/auth/pages/EmailLoginPage.vue` · API `features/auth/api.ts`(`postEmailLogin`) · 스토어 `features/auth/store.ts`(`login`) · 카카오 `features/auth/kakao.ts`(`redirectToKakaoAuthorize`) · 컴포넌트 `shared/design-system`(`Input` · `Button`).
   - **프로토타입 대비 델타**:
-    - 비시맨틱 `div` 목업 → 구현은 시맨틱 `<form novalidate>` + design-system `Input`/`Button`.
-    - **웹 split 레이아웃 미구현**: 프로토타입 web은 좌측 히어로 + 우측 패널이나, 현 `EmailLoginPage.vue`는 `md:` 분기 없는 단일 반응형 컬럼(`max-w-screen-md` 중앙)로 app/web 공용 → 좌측 히어로·웹 전용 구성 미반영.
-    - **카카오 순서**: 프로토타입 web은 카카오 먼저, app은 카카오 마지막 → 구현은 app 순서(카카오 마지막) 채택.
-    - **"로그인 상태 유지" 체크박스**: 프로토타입 web에만 존재, 구현엔 없음.
+    - [IMPROVE] 비시맨틱 `div` 목업 → 구현은 시맨틱 `<form novalidate>` + design-system `Input`/`Button`.
+    - [LAYOUT] **웹 split 레이아웃 미구현**: 캡처 web은 좌측 히어로 + 우측 패널, 현 `EmailLoginPage.vue`는 `md:` 분기 없는 단일 반응형 컬럼(`max-w-screen-md` 중앙)로 app/web 공용 → 좌측 히어로·웹 전용 구성 미반영 — 캡처 기준 정합 필요(이슈 #41~#45 추적).
+    - [COSMETIC] **카카오 순서** — 캡처 web = 카카오 먼저, 현 구현은 app 순서(카카오 마지막), 캡처 기준 정합 필요(이슈 #41~#45 추적).
+    - [FUNCTIONAL] **"로그인 상태 유지" 체크박스** — 캡처 web에 명시, 현 구현엔 없음, 캡처 기준 정합 필요(이슈 #41~#45 추적).
 
 ---
 
@@ -114,11 +116,11 @@
   - **가져갈 영역**: 이메일 입력 폼 — 이메일 `Input` + 발송 `Button` + 로그인 복귀 링크 + (성공) 인라인 안내.
   - **frontend 경로**: 뷰 `EmailForgotPage.vue` · API `features/auth/api.ts`(`postPasswordForgot`) · 컴포넌트 `shared/design-system`(`Input` · `Button`).
   - **프로토타입 대비 델타**:
-    - 비시맨틱 `div` 목업 → 시맨틱 `<form novalidate>` + design-system `Input`/`Button`.
-    - 웹 split 레이아웃 미구현(단일 반응형 컬럼).
-    - "카카오로 가입했나요? `카카오로 로그인`" 링크 미구현(프로토타입 app·web 모두 존재).
-    - 버튼 카피: 프로토타입 "재설정 링크 받기" → 구현 "재설정 링크 보내기".
-    - 열거 방지(204 동일 안내) — 구현 추가 보안 처리(프로토타입엔 없음).
+    - [IMPROVE] 비시맨틱 `div` 목업 → 시맨틱 `<form novalidate>` + design-system `Input`/`Button`.
+    - [LAYOUT] 웹 split 레이아웃 미구현(단일 반응형 컬럼) — 캡처 기준 정합 필요(이슈 #41~#45 추적).
+    - [FUNCTIONAL] "카카오로 가입했나요? `카카오로 로그인`" 링크 미구현(캡처 app·web 모두 존재) — 캡처 기준 정합 필요(이슈 #41~#45 추적).
+    - [COSMETIC] 버튼 카피 — 캡처 "재설정 링크 받기", 현 구현 "재설정 링크 보내기", 캡처 기준 정합 필요(이슈 #41~#45 추적).
+    - [IMPROVE] 열거 방지(204 동일 안내) — 구현 추가 보안 처리(프로토타입엔 없음).
 
 ---
 
@@ -147,12 +149,12 @@
   - **가져갈 영역**: 재설정 폼 — 새 비밀번호·확인 `Input` + 변경 `Button` + 토큰 가드 + 로그인 복귀.
   - **frontend 경로**: 뷰 `EmailResetPage.vue` · API `features/auth/api.ts`(`postPasswordReset`) · 에러 `shared/services/http`(`isApiError`·`e.code`) · 컴포넌트 `shared/design-system`(`Input` · `Button`).
   - **프로토타입 대비 델타**:
-    - 비시맨틱 `div` 목업 → 시맨틱 `<form novalidate>`.
-    - 웹 split 레이아웃 미구현.
-    - 비밀번호 **강도 미터**("강도: 보통") 미구현(프로토타입 web 존재).
-    - "링크가 만료됐나요? `다시 요청하기`" 미구현 → 구현은 토큰 부재 시 가드 메시지 + 로그인 링크로 대체.
-    - 토큰 진입: 구현은 `?token=` query 전용(없으면 가드). 프로토타입 app은 "✓ 이메일 발송 완료" 맥락 표시.
-    - 정책 카피: 프로토타입 app "영문/숫자 조합" · web "영문/숫자/특수문자 조합" → 구현 "영문·숫자 조합 권장"(helper).
+    - [IMPROVE] 비시맨틱 `div` 목업 → 시맨틱 `<form novalidate>`.
+    - [LAYOUT] 웹 split 레이아웃 미구현 — 캡처 기준 정합 필요(이슈 #41~#45 추적).
+    - [VISUAL] 비밀번호 **강도 미터**("강도: 보통") 미구현(캡처 web 존재) — 캡처 기준 정합 필요(이슈 #41~#45 추적).
+    - [FUNCTIONAL] "링크가 만료됐나요? `다시 요청하기`" — 캡처에 존재, 현 구현은 토큰 부재 시 가드 메시지 + 로그인 링크로 대체, 캡처 기준 정합 필요(이슈 #41~#45 추적).
+    - [FUNCTIONAL] 토큰 진입 — 현 구현은 `?token=` query 전용(없으면 가드), 캡처 app은 "✓ 이메일 발송 완료" 맥락 표시, 캡처 기준 정합 필요(이슈 #41~#45 추적).
+    - [COSMETIC] 정책 카피 — 캡처 app "영문/숫자 조합" · web "영문/숫자/특수문자 조합", 현 구현 "영문·숫자 조합 권장"(helper), 캡처 기준 정합 필요(이슈 #41~#45 추적).
 
 ---
 
@@ -183,10 +185,10 @@
   - **가져갈 영역**: 가입 폼 — 이메일·비밀번호·확인 `Input` + 다음 `Button`(+ 약관 동의).
   - **frontend 경로**: 뷰 `EmailSignupPage.vue` · API `features/auth/api.ts`(`postEmailSignup`) · 스토어 `features/auth/store.ts`(`login`) · 컴포넌트 `shared/design-system`(`Input` · `Button`).
   - **프로토타입 대비 델타**:
-    - 비시맨틱 `div` 목업 → 시맨틱 `<form novalidate>`.
-    - **약관 동의 체크박스 UI 미구현**(프로토타입 app·web 명시 체크박스 + 약관 링크) → 구현은 `agree_terms: true` 하드코딩.
-    - **이메일 중복 사전 체크 미구현** → 구현은 가입 `POST` 직행 후 409 인라인 처리.
-    - 웹 STEP 1/2 진행 표시 미구현(단일 반응형 컬럼).
+    - [IMPROVE] 비시맨틱 `div` 목업 → 시맨틱 `<form novalidate>`.
+    - [IMPROVE] **약관 동의 체크박스 UI 미구현**(캡처 app·web 명시 체크박스 + 약관 링크) → 구현은 `agree_terms: true` 하드코딩. ⚠️ **재검토 필요**: 필수 동의 명시 행위 부재 = 법적/UX 리스크(역행 금지 대상이 아닌 별도 판단 대상) — `## 보존 목록` 참조.
+    - [FUNCTIONAL] **이메일 중복 사전 체크 미구현** — 캡처에 사전 체크 흐름 암시, 현 구현은 가입 `POST` 직행 후 409 인라인 처리, 캡처 기준 정합 필요(이슈 #41~#45 추적).
+    - [LAYOUT] 웹 STEP 1/2 진행 표시 미구현(단일 반응형 컬럼) — 캡처 기준 정합 필요(이슈 #41~#45 추적).
 
 ---
 
@@ -220,10 +222,10 @@
   - **가져갈 영역**: 앱 = 닉네임 단일 폼(STEP1). 웹 = 닉네임+신체+목표 단일 페이지 폼 + AI 추천 preview.
   - **frontend 경로**: 진입 `OnboardEntryPage.vue`(`useDeviceLayout`) · 앱 `app/ProfileStepPage.vue` · 웹 `OnboardWebPage.vue` · 컴포저블 `features/onboard/composables/useOnboarding`(`submitProfile`·`submitAll`) · API `features/me/api`(`patchMe`·`patchBody`·`putGoal`·`postGoalPreview`) · me 스토어 `completeOnboarding` · 컴포넌트 `shared/design-system`(`Input` · `Button`).
   - **프로토타입 대비 델타**:
-    - 닉네임 길이: 프로토타입 2-10자 → 구현 2~16자.
-    - 웹: 프로토타입은 "`나중에`"(skip) + 탄단지 **그램↔비율 자동연동**(그램·비율 동시) → 구현은 skip 없음·**비율(%)만**, 대신 신체정보 입력 시 AI preview 디바운스 자동 채움.
-    - 웹 STEP 진행 라벨("STEP 2/2") 미표기.
-    - 앱/웹 분기는 자동(`useDeviceLayout`) — 프로토타입엔 명시 분기 없음.
+    - [COSMETIC] 닉네임 길이 — 캡처 2-10자, 현 구현 2~16자, 캡처 기준 정합 필요(이슈 #41~#45 추적).
+    - [FUNCTIONAL] 웹 — 캡처는 "`나중에`"(skip) + 탄단지 **그램↔비율 자동연동**(그램·비율 동시), 현 구현은 skip 없음·**비율(%)만**(신체정보 입력 시 AI preview 디바운스 자동 채움으로 대체), 캡처 기준 정합 필요(이슈 #41~#45 추적).
+    - [LAYOUT] 웹 STEP 진행 라벨("STEP 2/2") 미표기 — 캡처 기준 정합 필요(이슈 #41~#45 추적).
+    - [FUNCTIONAL] 앱/웹 분기는 자동(`useDeviceLayout`) — 캡처엔 명시 분기 없음.
 
 ---
 
@@ -251,9 +253,9 @@
   - **가져갈 영역**: 신체정보 입력 폼 — 키·현재체중·목표체중 `Input` + 이전/다음.
   - **frontend 경로**: 뷰 `app/BodyStepPage.vue` · 컴포저블 `useOnboarding`(`submitBody`) · API `features/me/api`(`patchBody`·`postGoalPreview`) · me 스토어 prefill · 컴포넌트 `shared/design-system`(`Input` · `Button`).
   - **프로토타입 대비 델타**:
-    - **cm/kg 단위 토글 미구현** — 고정 단위 라벨("키 (cm)") `type="number"` `Input`.
-    - "← 이전"은 `router.back()`(전 단계 ProfileStep).
-    - STEP2→STEP3 preview 전달은 `sessionStorage('onboard_preview')`.
+    - [FUNCTIONAL] **cm/kg 단위 토글 미구현** — 캡처에 단위 전환 UI 암시, 현 구현은 고정 단위 라벨("키 (cm)") `type="number"` `Input`, 캡처 기준 정합 필요(이슈 #41~#45 추적).
+    - [FUNCTIONAL] "← 이전"은 `router.back()`(전 단계 ProfileStep).
+    - [FUNCTIONAL] STEP2→STEP3 preview 전달은 `sessionStorage('onboard_preview')`.
 
 ---
 
@@ -281,8 +283,18 @@
   - **가져갈 영역**: 목표 칼로리·탄단지 입력 폼 — kcal `Input` + 탄단지 % `Input` + 이전/완료.
   - **frontend 경로**: 뷰 `app/GoalStepPage.vue` · 컴포저블 `useOnboarding`(`submitGoal`) · API `features/me/api`(`putGoal`) · me 스토어 `completeOnboarding` · auth 스토어 `setOnboarded` · 컴포넌트 `shared/design-system`(`Input` · `Button`).
   - **프로토타입 대비 델타**:
-    - 탄단지 **그램 표시 + 그램↔비율 자동연동 미구현** — 구현은 비율(%)만(합 100 검증).
-    - kcal: 프로토타입 "`✎ 탭하여 수정`"(인플레이스) → 구현 `type="number"` `Input`.
-    - preview prefill은 `sessionStorage('onboard_preview')`(STEP2 전달); 누락/파싱 실패 시 기본값(50/25/25).
+    - [FUNCTIONAL] 탄단지 **그램 표시 + 그램↔비율 자동연동 미구현** — 현 구현은 비율(%)만(합 100 검증), 캡처 기준 정합 필요(이슈 #41~#45 추적).
+    - [FUNCTIONAL] kcal — 캡처 "`✎ 탭하여 수정`"(인플레이스), 현 구현 `type="number"` `Input`, 캡처 기준 정합 필요(이슈 #41~#45 추적).
+    - [FUNCTIONAL] preview prefill은 `sessionStorage('onboard_preview')`(STEP2 전달); 누락/파싱 실패 시 기본값(50/25/25).
 
 ---
+
+## 보존 목록 — IMPROVE 역행 금지 (에픽 #41 권위)
+
+auth 그룹 IMPROVE 3건. 이 항목들은 **설계·법적·보안 의도가 있어 캡처 기준 역구현 금지**. 각 델타 불릿에 `[IMPROVE]` 태그 + 근거 verbatim 유지.
+
+| 번호 | 화면 | 내용 | 비고 |
+|------|------|------|------|
+| ① | authLogin · authForgot1 · authForgot2 · authSignup | 비시맨틱 `div` 목업 → 시맨틱 `<form novalidate>` + design-system `Input`/`Button` | 시맨틱·접근성 개선, 역행 금지 |
+| ② | authForgot1 | 열거 방지(204 동일 안내) — 구현 추가 보안 처리(프로토타입엔 없음) | 보안 개선, 역행 금지 |
+| ⑧ | authSignup | 약관 동의 체크박스 UI 미구현 → `agree_terms: true` 하드코딩 | ⚠️ **재검토 필요**: 필수 동의 명시 행위 부재 = 법적/UX 리스크. 역행 금지 목록 포함이나 별도 판단 대상 — 체크박스를 통한 명시적 동의 취득 권장 |

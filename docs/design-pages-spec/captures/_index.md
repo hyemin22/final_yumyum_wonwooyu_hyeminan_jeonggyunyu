@@ -7,19 +7,8 @@
 - 파일명: `<route.id>-app.png`, `<route.id>-web.png` (web 없는 앱 전용 화면은 app 만).
 - 화면 id·라벨·그룹·앱/웹·전이(flow) 전체 목록은 [`../_prototype-realign.md`](../_prototype-realign.md).
 
-## 현재 커밋된 캡처 (구현 완료 페이지 + 마이 허브 = 10 화면)
+## 전수 캡처 완료 (51화면 · 94 PNG)
 
-수작업 검증용으로 **구현된 페이지 중심**으로 먼저 캡처했다. 나머지 미구현 화면은 위 스크립트로 일괄 생성한다.
+`node docs/prototype/capture-screens.mjs` 로 전 화면(51개 route.id)을 일괄 생성했다. 앱+웹 양쪽 있는 화면 2장, 앱 전용(`web: null`) 화면 1장(app.png만). 총 94 PNG.
 
-| route.id | 라벨 | app | web |
-|---|---|---|---|
-| `auth` | 진입 (시작 화면) | ✅ | ✅ |
-| `authLogin` | 이메일 로그인 | ✅ | ✅ |
-| `onboard` | 개인정보 STEP1 (닉네임) | ✅ | ✅ |
-| `home` | 홈 · 대시보드 (F5) | ✅ | ✅ |
-| `feed` | 레시피 | ✅ | ✅ |
-| `feedSearch` | 검색 | ✅ | ✅ |
-| `detail` | 영상/레시피 상세 | ✅ | ✅ |
-| `capture1` | STEP 1 식사+사진 | ✅ | ✅ |
-| `saved` | 저장한 레시피 | ✅ | ✅ |
-| `mypage` | 월간 통계(마이 허브) | ✅ | ✅ |
+개별 파일은 `captures/<route.id>-{app,web}.png` 패턴. 화면 목록 전체는 [`../_prototype-realign.md`](../_prototype-realign.md) §2 인벤토리 참조.

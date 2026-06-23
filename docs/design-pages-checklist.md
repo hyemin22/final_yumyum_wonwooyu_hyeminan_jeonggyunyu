@@ -7,10 +7,11 @@
 
 - `[x]` = UI 구현 완료(데이터는 mock이어도 무방). 배선 상태는 별도 표기.
 - `배선 ✅` = `shared/services/http` 경유 실 API 호출 코드로 전환됨(네트워크는 MSW 모킹 포함) · `배선 ☐` = 로컬 mock(setTimeout 등) 단계.
+- **설계 권위** = F5 캡처(`captures/<id>-{app,web}.png`) — `[x]` 구현 상태와 무관. 정합 대상은 캡처(이슈 #41~#45). 역행 금지 9건은 각 그룹 스펙 `## 보존 목록` 참조.
 - 페이지 PR 시 [_followup.md 우선순위 인덱스](design-pages-spec/_followup.md#우선순위-인덱스)에서 트리거 걸린 횡단 작업(http 배선·zod·폴링 등)을 확인한다.
 - 작업 순서는 [flowchart.md](flowchart.md)의 흐름 단위로 묶어 진행(수직 슬라이스). 흐름의 마지막 페이지 PR에서 해당 spec QA TODO에 cross-page 항목(상태 전달·뒤로가기·실패 시 중단)을 채워 흐름 QA를 수행한다.
 
-**진척: 39 / 51** (capture2 스킵 1 포함)
+**진척: 51 / 51** (capture2 스킵 1 포함 · 2026-06-23 stale 정정)
 
 
 ---
@@ -47,19 +48,19 @@
 - [x] [└ 분석 결과 수정](design-pages-spec/capture.md#photoAnalysisEdit) — `capture/components/PhotoAnalysisEditV1.vue` · `/meals/:id` (편집 모드 토글) · 배선 ✅
 - [x] [└└ 음식 추가 (검색)](design-pages-spec/capture.md#foodAdd) — `capture/components/FoodAddSheet.vue` · BottomSheet · 배선 ✅
 
-## 마이 (10 / 24)
+## 마이 (24 / 24)
 
 - [x] [월간 통계](design-pages-spec/my.md#mypage) — `me/pages/MyHubPage.vue` · `/me` · 배선 및 월간 통계 본구현 ✅ (`/summaries/monthly`·`/stats/top-foods`·`/stats/meal-times` 연동, 월 이동·빈 상태·vitest 완료 / 월간 통계 본구현은 FE 연동 완료. 단, AI 인사이트는 아직 실제 API미연동/백엔드는 구현완료)
 
 - [x] [└ 설정](design-pages-spec/my.md#settings) — `me/pages/SettingsHubPage.vue` · `/me/settings` · 배선 ✅
 - [x] [└└ 설정 · 프로필 편집](design-pages-spec/my.md#setAccount) — `me/pages/AccountSettingsPage.vue` · `/me/settings/account` · 배선 ✅
 - [x] [└└ 설정 · 비밀번호 변경](design-pages-spec/my.md#setPassword) — `me/pages/PasswordSettingsPage.vue` · `/me/settings/password` · 배선 ✅ (MSW 모킹 · 실 BE `/auth/password/change`는 후속 #15, 422+code 계약)
-- [ ] [└└ 설정 · 연결된 계정](design-pages-spec/my.md#setLinked) — _planned_
+- [x] [└└ 설정 · 연결된 계정](design-pages-spec/my.md#setLinked) — `me/pages/LinkedAccountsPage.vue` · `/me/settings/linked` · 배선 ☐ (정적 모킹 IDP 목록, BE 연결/해제 엔드포인트 부재)
 - [x] [└└ 설정 · 목표 다시 설정](design-pages-spec/my.md#setGoal) — `me/pages/GoalSettingsPage.vue` · `/me/settings/goal` · 배선 ✅
-- [ ] [└└ 설정 · 데이터 내보내기](design-pages-spec/my.md#setExport) — _planned_
-- [ ] [└└ 설정 · 이용약관](design-pages-spec/my.md#setTerms) — _planned_
-- [ ] [└└ 설정 · 개인정보 처리방침](design-pages-spec/my.md#setPrivacy) — _planned_
-- [ ] [내 사진](design-pages-spec/my.md#photos) — _planned_ (실 BE `GET /me/photos` 구현됨, API.md §2 · FE 화면 미구현)
+- [x] [└└ 설정 · 데이터 내보내기](design-pages-spec/my.md#setExport) — `me/pages/ExportDataPage.vue` · `/me/settings/export` · 배선 ☐ (정적 모킹 선택 UI, BE export 엔드포인트 부재)
+- [x] [└└ 설정 · 이용약관](design-pages-spec/my.md#setTerms) — `me/pages/TermsOfServicePage.vue` · `/me/settings/terms` · 배선 ✅ (정적 콘텐츠, BE 불요)
+- [x] [└└ 설정 · 개인정보 처리방침](design-pages-spec/my.md#setPrivacy) — `me/pages/PrivacyPolicyPage.vue` · `/me/settings/privacy` · 배선 ✅ (정적 콘텐츠, BE 불요)
+- [x] [내 사진](design-pages-spec/my.md#photos) — `me/pages/MyPhotosPage.vue` · `/me/photos` · 배선 ☐ (홈 끼니 API 우회, 전용 사진 엔드포인트 부재)
 - [x] [저장한 레시피](design-pages-spec/my.md#saved) — `me/pages/SavedRecipesPage.vue` · `/me/saved` · 배선 ✅ (마이 허브(`/me`) 저장 탭·모바일 TabBar로 진입 동선 연결)
 - [x] [내 영상](design-pages-spec/my.md#myVideos) — `me/pages/MyVideosPage.vue` · `/me/recipes` · 배선 ✅ (MSW 모킹 · 실 BE `GET /me/recipes` **구현됨**(live-only, API.md §8) — FE는 processing/review/failed status 노출이라 의미 갭(배선 시 정합) · 마이 허브 "내 영상" 탭 진입 · 가져오기 CTA 준비중)
 - [x] [└ 내 영상 상세 (레시피)](design-pages-spec/my.md#myVideoDetail) — `recipe/pages/RecipeDetailPage.vue` 재사용 · `/recipes/:id` · 배선 ✅ (detail 재사용 + is_owner 소유자 액션: 🗑삭제 `DELETE /recipes/{id}` 실배선 · ✎수정 → `/me/videos/:id/edit` #23)

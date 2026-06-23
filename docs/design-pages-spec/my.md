@@ -2,7 +2,9 @@
 
 기반 프로토타입: `docs/prototype/f5-standalone.html` (런타임 SPA)
 
-> **작성 상태.** 마이 그룹 **24화면 전체 작성 완료**(Step 4 그룹 루프 5/6). **마이① settings 9화면**(`mypage` … `setPrivacy`) + **마이② 영상·스토리 15화면**(`photos` · `saved` · `myVideos` · `myVideoDetail` · `myVideoDetailChapter` · `myVideoDetailNutrition` · `importVideo` · `importVideo2` · `importVideo3` · `importEditNutrition` · `importEditIng` · `importEditStep` · `storyLib` · `storyLibActions` · `shareSheet`). 각 블록 = 9불릿 스키마 + 구조 요약 · 구현 매핑 2항목. 반영 모드(실동작/모킹/미구현)는 §2 FE/BE 컬럼 + 실 BE 컨트롤러 확인 기준 — 마이②는 `saved` + 내 영상 보기 4화면(`myVideos`·`myVideoDetail`·`myVideoDetailChapter`·`myVideoDetailNutrition`) 구현(목록=MSW 모킹·상세=detail 재사용+소유자 액션, #22), 나머지 10화면은 **미구현(planned)**(풀 블록 + planned 표기). 진행 추적은 `_structure-rebuild-plan.md` §6.2.
+> **작성 상태.** 마이 그룹 **24화면 전체 작성 완료**(Step 4 그룹 루프 5/6). **마이① settings 9화면**(`mypage` … `setPrivacy`) + **마이② 영상·스토리 15화면**(`photos` · `saved` · `myVideos` · `myVideoDetail` · `myVideoDetailChapter` · `myVideoDetailNutrition` · `importVideo` · `importVideo2` · `importVideo3` · `importEditNutrition` · `importEditIng` · `importEditStep` · `storyLib` · `storyLibActions` · `shareSheet`). 각 블록 = 9불릿 스키마 + 구조 요약 · 구현 매핑 2항목. 반영 모드(실동작/모킹/미구현)는 §2 FE/BE 컬럼 + 실 BE 컨트롤러 확인 기준. **develop 기준 stale 정정**: 마이②의 10개 미구현(planned) 화면 중 importVideo·importVideo2·importVideo3·importEditNutrition·importEditIng·importEditStep·storyLib·storyLibActions·shareSheet 9개 + 마이① setLinked·setExport·setTerms·setPrivacy·photos 5개 = **14화면이 origin/develop에 구현 완료됨** — 각 화면 vue file·route·반영= 실측값으로 정정. 진행 추적은 `_structure-rebuild-plan.md` §6.2.
+>
+> **권위 재정렬(2026-06-23).** 본 명세의 **설계 권위 = F5 캡처(`captures/<id>-{app,web}.png`) + 구조(`structure/<id>.json`)**다. 각 화면의 **프로토타입 대비 델타는 "현 구현이 정답"이 아니라 캡처에 맞춰야 할 정합 대상(구현 갭)**으로 읽으며 `[LAYOUT]`/`[VISUAL]`/`[FUNCTIONAL]`/`[COSMETIC]`/`[PLANNED]` 태그로 분류한다. **단 `[IMPROVE]` 항목은 보안·시맨틱 의도적 개선이라 보존(역행 금지)** — `## 보존 목록` 참조. **인벤토리 권위**(어떤 화면이 존재하나 = `window.ROUTES`)와 **반영 모드**(`실동작|모킹|미구현`, 현 코드 상태의 사실 진술)는 본 재정렬과 무관. 정합 구현은 이슈 #41~#45 추적, **이번 변경은 문서만(코드 0)**.
 
 ## 프로토타입 진입 방법
 
@@ -50,9 +52,9 @@
   - **가져갈 영역**: 프로필 헤더(`UserAvatar` + 닉네임) + 마이 서브 네비(통계/사진/저장/영상/스토리) + (후속) 월간 통계 대시보드(월 네비·합계·추이 차트·Top5·식사 시간대).
   - **frontend 경로**: 뷰 `features/me/pages/MyHubPage.vue` · 스토어 `features/me/store.ts`(`nickname`·`avatarUrl`) · 컴포넌트 `features/me/components/UserAvatar.vue` · `shared/design-system`(`Card`) · `shared/composables/useAppHeader`(`⚙` teleport).
   - **프로토타입 대비 델타**:
-    - **월간 AI 코치 인사이트만 미연동** — 통계 본체(평균 카드·6개월 추이·Top5·영양소 비율·식사 시간대)는 구현 완료. 다만 백엔드에 월간 AI 인사이트 계약이 없어 안내 placeholder로 유지.
-    - **연속 기록 배지(🔥 32일)·내 사진/영상/스토리 카운트** 미구현 — 서브 네비 탭만(카운트 없음), 사진/영상/스토리 탭 비활성.
-    - 웹 전용 레이아웃은 구현됨(좌 사이드바 + 본문) — 단 본문 통계는 placeholder.
+    - [FUNCTIONAL] **월간 AI 코치 인사이트만 미연동** — 통계 본체(평균 카드·6개월 추이·Top5·영양소 비율·식사 시간대)는 구현 완료. 다만 백엔드에 월간 AI 인사이트 계약이 없어 안내 placeholder로 유지.
+    - [FUNCTIONAL] **연속 기록 배지(🔥 32일)·내 사진/영상/스토리 카운트** 미구현 — 서브 네비 탭만(카운트 없음), 사진/영상/스토리 탭 비활성.
+    - [LAYOUT] 웹 전용 레이아웃은 구현됨(좌 사이드바 + 본문) — 단 본문 통계는 placeholder.
 
 ---
 
@@ -85,9 +87,9 @@
   - **가져갈 영역**: 섹션형 설정 리스트(행 = 라벨 + `›` chevron) + 로그아웃 행.
   - **frontend 경로**: 뷰 `features/me/pages/SettingsHubPage.vue` · API `features/auth/api.ts`(`postLogout`) · 스토어 `features/auth/store.ts`(`refreshToken`·`logout`) · `shared/design-system`(`Card`).
   - **프로토타입 대비 델타**:
-    - 구현은 **5행 + 로그아웃**만 — 프로토타입의 알림(리마인더·주간 리포트)·공개 범위·다크 모드·기록 삭제·앱 버전·회원 탈퇴는 **미구현**.
-    - **연결계정·데이터 내보내기**는 비활성 placeholder(이번 범위 밖), **이용약관·개인정보 처리방침 행은 설정 허브에 미노출**(라우트도 없음).
-    - 계정 헤더(이메일 표시·편집 버튼)·아이콘 글리프 미반영(텍스트 행만).
+    - [FUNCTIONAL] 구현은 **5행 + 로그아웃**만 — 프로토타입의 알림(리마인더·주간 리포트)·공개 범위·다크 모드·기록 삭제·앱 버전·회원 탈퇴는 **미구현**.
+    - [FUNCTIONAL] **연결계정·데이터 내보내기**는 비활성 placeholder(이번 범위 밖), **이용약관·개인정보 처리방침 행은 설정 허브에 미노출**(라우트도 없음).
+    - [VISUAL] 계정 헤더(이메일 표시·편집 버튼)·아이콘 글리프 미반영(텍스트 행만).
 
 ---
 
@@ -117,9 +119,9 @@
   - **가져갈 영역**: 아바타 미리보기 + "사진 변경" + 닉네임 `Input` + 저장 `Button`.
   - **frontend 경로**: 뷰 `features/me/pages/AccountSettingsPage.vue` · API `features/me/api.ts`(`patchMe`·`postAvatar`) · 스토어 `features/me/store.ts`(`updateProfile`·`uploadAvatar`·`nickname`·`avatarUrl`) · 컴포넌트 `features/me/components/UserAvatar.vue` · `shared/design-system`(`Input`·`Button`).
   - **프로토타입 대비 델타**:
-    - **닉네임 + 아바타만 편집** — 프로토타입의 아이디·이메일(읽기)·휴대폰·생년월일·성별 필드는 미구현(이메일은 미영속이라 의도적 제외).
-    - 사진 제한 표기 차이(프로토타입 "최대 5MB" ↔ 구현 ≤10MB).
-    - 웹 split 미구현(단일 반응형 컬럼) + 브레드크럼 미구현(공통 델타).
+    - [IMPROVE] **닉네임 + 아바타만 편집** — 프로토타입의 아이디·이메일(읽기)·휴대폰·생년월일·성별 필드는 미구현(이메일은 미영속이라 의도적 제외).
+    - [COSMETIC] 사진 제한 표기 차이(프로토타입 "최대 5MB" ↔ 구현 ≤10MB).
+    - [LAYOUT] 웹 split 미구현(단일 반응형 컬럼) + 브레드크럼 미구현(공통 델타).
 
 ---
 
@@ -148,9 +150,9 @@
   - **가져갈 영역**: 현재/새/확인 비밀번호 `Input` 3개 + "비밀번호 변경" `Button`.
   - **frontend 경로**: 뷰 `features/me/pages/PasswordSettingsPage.vue` · API `features/auth/api.ts`(`postChangePassword`) · 에러 판별 `shared/services/http`(`isApiError`) · `shared/design-system`(`Input`·`Button`) · mock `frontend/src/mocks/handlers.ts`.
   - **프로토타입 대비 델타**:
-    - **비밀번호 강도 미터 미구현** — 프로토타입 "강도: 보통" 표시 대신 helper "영문·숫자 조합 권장"만.
-    - **BE 부재 → MSW 모킹**(BE wiring 범위 외).
-    - 웹 split 미구현(단일 반응형 컬럼) + 브레드크럼 미구현(공통 델타).
+    - [FUNCTIONAL] **비밀번호 강도 미터 미구현** — 프로토타입 "강도: 보통" 표시 대신 helper "영문·숫자 조합 권장"만.
+    - [FUNCTIONAL] **BE 부재 → MSW 모킹**(BE wiring 범위 외).
+    - [LAYOUT] 웹 split 미구현(단일 반응형 컬럼) + 브레드크럼 미구현(공통 델타).
 
 ---
 
@@ -160,15 +162,15 @@
 - **prototype label**: └└ 설정 · 연결된 계정
 - **app component**: `SettingsLinkedV1` (ROUTES `app`)
 - **web component**: `WebSettingsLinked` (ROUTES `web`)
-- **vue file**: _미구현(planned)_ — 라우트/컴포넌트 없음
-- **route**: _미구현_ — 설정 허브([settings](#settings))에 "연결계정" **비활성 placeholder 행**만(라우트 미연결)
+- **vue file**: `frontend/src/features/me/pages/LinkedAccountsPage.vue` ✅
+- **route**: `/me/settings/linked` (`name: me-settings-linked`) — 설정 허브([settings](#settings)) "연결계정" 행 라우트 연결됨
 - **transitions**:
   - → [settings](#settings) — (계획) 뒤로 → 설정 허브
   - (프로토타입 ROUTES `to`: `settings`)
-- **behavior**: **미구현.** 프로토타입 — 소셜 IDP 연결 관리: 카카오(연결됨 · 해제), 구글·애플(연결). "마지막 로그인 수단은 해제할 수 없어요 — 먼저 비밀번호를 설정해주세요" 가드 문구. 현 상태 — **BE 엔드포인트 부재**: `AuthIdentity` 도메인(USER 1:N, kakao/email provider 저장)은 내부에 존재하나 목록/연결/해제 REST(`/me/identities` 등)는 미노출(§5 BE wiring 범위 외) + FE 라우트/컴포넌트 미구현. 설정 허브에는 비활성 자리만.
+- **behavior**: **구현(정적 모킹).** 프로토타입 — 소셜 IDP 연결 관리: 카카오(연결됨 · 해제), 구글·애플(연결). "마지막 로그인 수단은 해제할 수 없어요 — 먼저 비밀번호를 설정해주세요" 가드 문구. 현 상태 — FE `LinkedAccountsPage.vue` + 라우트 구현 완료. **BE 엔드포인트 부재**: `AuthIdentity` 도메인은 있으나 연결/해제 REST 미노출(§5 BE wiring 범위 외). IDP 목록 하드코딩 목업.
 - **QA TODO**:
   - (페이지 구현 PR 에서 작성)
-  - **반영=모킹/미구현** — FE☐(설정 허브 비활성 placeholder) · BE☐(`AuthIdentity` 도메인은 있으나 연결/해제 엔드포인트 부재). "마지막 수단 해제 차단" 정책은 구현 시 서버 검증 필요.
+  - **반영=모킹** — FE☑(`LinkedAccountsPage.vue` 구현, 하드코딩 목업 IDP) · BE☐(`AuthIdentity` 연결/해제 엔드포인트 부재). "마지막 수단 해제 차단" 정책은 실 BE 연동 시 서버 검증 필요.
 - **구조 요약** (추출 `docs/prototype/structure/setLinked.json` · 캡처 `captures/setLinked-{app,web}.png`):
   - **app 아웃라인**: 상태바 → "← 연결된 계정" → 안내("소셜 계정을 연결하면 더 빠르게 로그인…") → K 카카오(nyamnyam@kakao.com · 연결됨 · 해제) → G 구글(연결) → 애플(연결) → 가드 문구("마지막 로그인 수단은 해제할 수 없어요. 먼저 비밀번호를 설정해주세요.").
   - **web 아웃라인**: 크롬(`🔒 …/me/settings`) → 공통 헤더 → 브레드크럼(`마이 › 설정 › 연결된 계정`) → 동일 구성.
@@ -177,7 +179,7 @@
   - **가져갈 영역**: (계획) IDP 행(아이콘 + provider + 상태) + 연결/해제 토글 + 마지막 수단 가드 안내.
   - **frontend 경로**: 빌드 시 신설(예: `features/me/pages/LinkedAccountsPage.vue`) · 카카오 연동은 `features/auth/kakao.ts` 재사용 · BE는 `AuthIdentity` 기반 신규 엔드포인트 필요.
   - **프로토타입 대비 델타**:
-    - **전체 미구현** — 라우트·컴포넌트·연결/해제 엔드포인트 부재.
+    - [PLANNED] **연결/해제 기능 미구현** — FE 정적 UI는 구현됐으나 BE 연결/해제 엔드포인트(`/me/identities` 등) 부재. 현 구현은 하드코딩 목업 IDP 목록(캡처 기준 정합 필요).
     - 설정 허브 "연결계정" 행은 비활성 placeholder(시각적 자리만).
 
 ---
@@ -208,9 +210,9 @@
   - **가져갈 영역**: 목표 칼로리 `Input` + 탄/단/지 비율 `Input`(합 100 검증) + 저장 `Button`.
   - **frontend 경로**: 뷰 `features/me/pages/GoalSettingsPage.vue` · API `features/me/api.ts`(`postGoalPreview`·`putGoal`) · 스토어 `features/me/store.ts`(`updateGoal`·신체/목표 ref) · `shared/design-system`(`Input`·`Button`). 온보딩 원본 `features/onboarding/.../GoalStepPage.vue`.
   - **프로토타입 대비 델타**:
-    - **신체정보 인라인 편집·슬라이더·그램↔비율 자동 연동 미구현** — 구현은 number `Input` 폼(비율 %만, 그램 표기 없음). 신체정보 수정은 별도(온보딩 body STEP).
-    - **"추천값으로 리셋" 버튼 없음** — 마운트 시 preview 자동 prefill로 대체.
-    - 웹 split 미구현(단일 반응형 컬럼) + 브레드크럼 미구현(공통 델타).
+    - [FUNCTIONAL] **신체정보 인라인 편집·슬라이더·그램↔비율 자동 연동 미구현** — 구현은 number `Input` 폼(비율 %만, 그램 표기 없음). 신체정보 수정은 별도(온보딩 body STEP).
+    - [FUNCTIONAL] **"추천값으로 리셋" 버튼 없음** — 마운트 시 preview 자동 prefill로 대체.
+    - [LAYOUT] 웹 split 미구현(단일 반응형 컬럼) + 브레드크럼 미구현(공통 델타).
 
 ---
 
@@ -220,15 +222,15 @@
 - **prototype label**: └└ 설정 · 데이터 내보내기
 - **app component**: `SettingsExportV1` (ROUTES `app`)
 - **web component**: `WebSettingsExport` (ROUTES `web`)
-- **vue file**: _미구현(planned)_ — 라우트/컴포넌트 없음
-- **route**: _미구현_ — 설정 허브([settings](#settings))에 "데이터 내보내기" **비활성 placeholder 행**만(라우트 미연결)
+- **vue file**: `frontend/src/features/me/pages/ExportDataPage.vue` ✅
+- **route**: `/me/settings/export` (`name: me-settings-export`) — 설정 허브([settings](#settings)) "데이터 내보내기" 행 라우트 연결됨
 - **transitions**:
   - → [settings](#settings) — (계획) 뒤로 → 설정 허브
   - (프로토타입 ROUTES `to`: `settings`)
-- **behavior**: **미구현.** 프로토타입 — 내보낼 데이터 선택(식사 기록·사진·내 영상/레시피·통계/리포트 체크) + 파일 형식(CSV 엑셀 / JSON 백업용 / ZIP 사진 포함) + "데이터 준비에는 최대 24시간… 완료되면 이메일로 다운로드 링크" 안내 → 내보내기 요청. 현 상태 — **BE 비동기 작업 엔드포인트(`/export` 등) 부재**(§5 BE wiring 범위 외) + FE 라우트/컴포넌트 미구현. 설정 허브에는 비활성 자리만.
+- **behavior**: **구현(정적 모킹).** 프로토타입 — 내보낼 데이터 선택(식사 기록·사진·내 영상/레시피·통계/리포트 체크) + 파일 형식(CSV 엑셀 / JSON 백업용 / ZIP 사진 포함) + "데이터 준비에는 최대 24시간… 완료되면 이메일로 다운로드 링크" 안내 → 내보내기 요청. 현 상태 — FE `ExportDataPage.vue` + 라우트 구현 완료. **BE 비동기 export 작업 엔드포인트 부재**(§5 BE wiring 범위 외). 데이터 범위·형식 선택 하드코딩 UI.
 - **QA TODO**:
   - (페이지 구현 PR 에서 작성)
-  - **반영=모킹/미구현** — FE☐(설정 허브 비활성 placeholder) · BE☐(내보내기 작업/다운로드 엔드포인트 부재). 비동기 작업 + 이메일 알림 인프라 필요.
+  - **반영=모킹** — FE☑(`ExportDataPage.vue` 구현, 하드코딩 선택 UI) · BE☐(비동기 export 엔드포인트 부재). 실 내보내기 기능은 비동기 작업 + 이메일 알림 인프라 필요.
 - **구조 요약** (추출 `docs/prototype/structure/setExport.json` · 캡처 `captures/setExport-{app,web}.png`):
   - **app 아웃라인**: 상태바 → "← 내 데이터 내보내기" → 안내("기록한 데이터를 파일로… 준비되면 이메일로 링크") → 내보낼 데이터(✓ 식사 기록 1,284개 / ✓ 사진 96장·약 240MB / 내 영상·레시피 12편 / ✓ 통계·리포트 14건) → 파일 형식(CSV 엑셀 / JSON 백업용 / ZIP 사진 포함) → ℹ 24시간 안내 → 내보내기 요청.
   - **web 아웃라인**: 크롬(`🔒 …/me/settings`) → 공통 헤더 → 브레드크럼(`마이 › 설정 › 내 데이터 내보내기`) → 동일 구성(형식 설명 더 상세).
@@ -237,7 +239,7 @@
   - **가져갈 영역**: (계획) 데이터 범위 체크리스트 + 파일 형식 선택 + 내보내기 요청 + 비동기 안내.
   - **frontend 경로**: 빌드 시 신설(예: `features/me/pages/DataExportPage.vue`) · BE 비동기 export 작업 + 다운로드 링크 발송 신규 필요.
   - **프로토타입 대비 델타**:
-    - **전체 미구현** — 라우트·컴포넌트·export 작업 엔드포인트 부재.
+    - [PLANNED] **실제 내보내기 기능 미구현** — FE 선택 UI는 구현됐으나 BE 비동기 export 작업·다운로드 링크 발송 엔드포인트 부재. 현 구현은 하드코딩 선택 UI(캡처 기준 정합 필요).
     - 설정 허브 "데이터 내보내기" 행은 비활성 placeholder.
 
 ---
@@ -248,15 +250,15 @@
 - **prototype label**: └└ 설정 · 이용약관
 - **app component**: `SettingsTermsV1` (ROUTES `app`)
 - **web component**: `WebSettingsTerms` (ROUTES `web`)
-- **vue file**: _미구현(planned)_ — 라우트/컴포넌트 없음
-- **route**: _미구현_ — 설정 허브([settings](#settings))에 **미노출**(행·라우트 모두 없음)
+- **vue file**: `frontend/src/features/me/pages/TermsOfServicePage.vue` ✅
+- **route**: `/me/settings/terms` (`name: me-settings-terms`) — 설정 허브([settings](#settings))에 항목·라우트 연결됨
 - **transitions**:
   - → [settings](#settings) — (계획) 뒤로 → 설정 허브
   - (프로토타입 ROUTES `to`: `settings`)
-- **behavior**: **미구현.** 프로토타입 — 정적 이용약관 문서(시행일 + 제1~6조: 목적·정의·약관 효력 및 변경·서비스 제공·회원 의무·책임의 한계, 문의 privacy@nyamnyam.app), 스크롤 본문. 현 상태 — 문서 서빙 엔드포인트(`/terms` 등)·FE 라우트/컴포넌트 모두 부재(설정 허브 미노출). 정적 콘텐츠라 BE 의존 없이 정적 자산/번들로도 구현 가능(후속).
+- **behavior**: **구현(정적 콘텐츠).** 프로토타입 — 정적 이용약관 문서(시행일 + 제1~6조: 목적·정의·약관 효력 및 변경·서비스 제공·회원 의무·책임의 한계, 문의 privacy@nyamnyam.app), 스크롤 본문. 현 상태 — FE `TermsOfServicePage.vue` + 라우트 구현 완료(정적 약관 섹션 배열). BE 불요. 설정 허브에 항목 연결됨.
 - **QA TODO**:
   - (페이지 구현 PR 에서 작성)
-  - **반영=모킹/미구현** — FE☐(설정 허브 미노출) · BE 의존 없음(`—`, 정적 문서). 구현 시 정적 번들/마크다운으로 처리 가능.
+  - **반영=실동작** — FE☑(`TermsOfServicePage.vue` 정적 약관) · BE 불요(`—`). 설정 허브에 항목 연결됨.
 - **구조 요약** (추출 `docs/prototype/structure/setTerms.json` · 캡처 `captures/setTerms-{app,web}.png`):
   - **app 아웃라인**: 상태바 → "← 이용약관" → "최종 업데이트·시행일: 2026년 3월 1일" → 본문(제1조 목적 / 제2조 정의 / 제3조 약관의 효력 및 변경 / 제4조 서비스의 제공 / 제5조 회원의 의무 / 제6조 책임의 한계) → 문의 privacy@nyamnyam.app.
   - **web 아웃라인**: 크롬(`🔒 …/me/settings`) → 공통 헤더 → 브레드크럼(`마이 › 설정 › 이용약관`) → 동일 본문(web은 제6조 콘텐츠 저작권 + 제7조 책임의 한계로 1개 더 분화).
@@ -265,8 +267,7 @@
   - **가져갈 영역**: (계획) 정적 약관 본문 + 시행일 헤더 + 스크롤.
   - **frontend 경로**: 빌드 시 신설(예: `features/me/pages/TermsPage.vue` 또는 정적 마크다운). BE 불요.
   - **프로토타입 대비 델타**:
-    - **전체 미구현** — 라우트·컴포넌트 부재, 설정 허브 미노출.
-    - 조항 수 차이(app 6조 ↔ web 7조) — 구현 시 최종 약관 텍스트 확정 필요.
+    - [COSMETIC] **약관 조항 수 차이(app 6조 ↔ web 7조)** — 구현 최종 약관 텍스트 확정 필요.
 
 ---
 
@@ -276,15 +277,15 @@
 - **prototype label**: └└ 설정 · 개인정보 처리방침
 - **app component**: `SettingsPrivacyV1` (ROUTES `app`)
 - **web component**: `WebSettingsPrivacy` (ROUTES `web`)
-- **vue file**: _미구현(planned)_ — 라우트/컴포넌트 없음
-- **route**: _미구현_ — 설정 허브([settings](#settings))에 **미노출**(행·라우트 모두 없음)
+- **vue file**: `frontend/src/features/me/pages/PrivacyPolicyPage.vue` ✅
+- **route**: `/me/settings/privacy` (`name: me-settings-privacy`) — 설정 허브([settings](#settings))에 항목·라우트 연결됨
 - **transitions**:
   - → [settings](#settings) — (계획) 뒤로 → 설정 허브
   - (프로토타입 ROUTES `to`: `settings`)
-- **behavior**: **미구현.** 프로토타입 — 정적 개인정보 처리방침 문서(시행일 + 1~6항: 수집 항목·이용 목적·보유 기간·제3자 제공·이용자의 권리·안전성 확보 조치, 문의 privacy@nyamnyam.app), 스크롤 본문. 현 상태 — 문서 서빙 엔드포인트(`/privacy` 등)·FE 라우트/컴포넌트 모두 부재(설정 허브 미노출). 정적 콘텐츠라 BE 의존 없이 구현 가능(후속). 본문 中 "설정 > 내 데이터 내보내기"를 통한 데이터 사본 권리를 명시 — [setExport](#setexport)와 연동 예정.
+- **behavior**: **구현(정적 콘텐츠).** 프로토타입 — 정적 개인정보 처리방침 문서(시행일 + 1~6항: 수집 항목·이용 목적·보유 기간·제3자 제공·이용자의 권리·안전성 확보 조치, 문의 privacy@nyamnyam.app), 스크롤 본문. 현 상태 — FE `PrivacyPolicyPage.vue` + 라우트 구현 완료(정적 처리방침 섹션 배열). BE 불요. 설정 허브에 항목 연결됨. 본문 中 "설정 > 내 데이터 내보내기"를 통한 데이터 사본 권리를 명시 — [setExport](#setexport)와 연동 예정.
 - **QA TODO**:
   - (페이지 구현 PR 에서 작성)
-  - **반영=모킹/미구현** — FE☐(설정 허브 미노출) · BE 의존 없음(`—`, 정적 문서). 구현 시 정적 번들/마크다운으로 처리 가능.
+  - **반영=실동작** — FE☑(`PrivacyPolicyPage.vue` 정적 처리방침) · BE 불요(`—`). 설정 허브에 항목 연결됨.
 - **구조 요약** (추출 `docs/prototype/structure/setPrivacy.json` · 캡처 `captures/setPrivacy-{app,web}.png`):
   - **app 아웃라인**: 상태바 → "← 개인정보 처리방침" → "최종 업데이트·시행일: 2026년 3월 1일" → 본문(1. 수집 항목[필수 이메일·비밀번호·닉네임 / 선택 사진·신체정보·기록 / 자동수집 로그] / 2. 이용 목적 / 3. 보유 및 이용 기간 / 4. 제3자 제공 / 5. 이용자의 권리 / 6. 안전성 확보 조치) → 문의 privacy@nyamnyam.app.
   - **web 아웃라인**: 크롬(`🔒 …/me/settings`) → 공통 헤더 → 브레드크럼(`마이 › 설정 › 개인정보 처리방침`) → 동일 본문.
@@ -293,8 +294,7 @@
   - **가져갈 영역**: (계획) 정적 처리방침 본문 + 시행일 헤더 + 스크롤.
   - **frontend 경로**: 빌드 시 신설(예: `features/me/pages/PrivacyPage.vue` 또는 정적 마크다운). BE 불요.
   - **프로토타입 대비 델타**:
-    - **전체 미구현** — 라우트·컴포넌트 부재, 설정 허브 미노출.
-    - 본문의 "내 데이터 내보내기" 권리는 [setExport](#setexport) 구현과 함께 정합 확인 필요.
+    - [FUNCTIONAL] **"내 데이터 내보내기" 권리 항목** — [setExport](#setexport) BE 구현과 함께 정합 확인 필요.
 
 ---
 
@@ -304,16 +304,16 @@
 - **prototype label**: 내 사진
 - **app component**: `PhotosV1` (ROUTES `app`)
 - **web component**: `WebV9` (ROUTES `web`)
-- **vue file**: _미구현(planned)_ — 라우트/컴포넌트 없음
-- **route**: _미구현_ — 마이 허브([mypage](#mypage)) "내 사진" 서브탭은 **비활성(준비중)**, 라우트 미연결
+- **vue file**: `frontend/src/features/me/pages/MyPhotosPage.vue` ✅
+- **route**: `/me/photos` (`name: me-photos`) — 마이 허브([mypage](#mypage)) "내 사진" 탭 라우트 연결됨
 - **transitions**:
   - → [mypage](#mypage) — (계획) 뒤로/탭 → 마이 허브
   - (계획) 사진 탭 → 끼니 상세([photoAnalysis](capture.md#photoanalysis) 계열) — ROUTES `to`엔 미선언
   - (프로토타입 ROUTES `to`: `mypage`)
-- **behavior**: **미구현.** 프로토타입 — 기록한 끼니 사진을 최근순 그리드로(상단 "312장" 카운트), 사진 탭 → 해당 끼니 상세. 현 상태 — **전용 사진 목록 엔드포인트 부재**(사진은 끼니 기록에 종속, `GET /meals?date=`로만 노출) + FE 라우트/컴포넌트 미구현. 마이 허브 "내 사진" 탭은 비활성 placeholder.
+- **behavior**: **구현(모킹).** 프로토타입 — 기록한 끼니 사진을 최근순 그리드로(상단 "312장" 카운트), 사진 탭 → 해당 끼니 상세. 현 상태 — FE `MyPhotosPage.vue` + 라우트 구현 완료. **전용 사진 목록 엔드포인트 부재** → 홈 끼니 API(`GET /meals` 14일) 우회 사용. 마이 허브 "내 사진" 탭 라우트 연결됨.
 - **QA TODO**:
   - (페이지 구현 PR 에서 작성)
-  - **반영=미구현(planned)** — FE☐(허브 비활성 탭) · BE☐(사진 목록 전용 엔드포인트 부재, 끼니 `GET /meals`만 실재). 끼니 사진 페이지네이션·끼니 상세 진입 라우트 설계 필요.
+  - **반영=모킹** — FE☑(`MyPhotosPage.vue` 구현, 홈 끼니 API 우회) · BE☐(전용 사진 목록 엔드포인트 부재). 마이 허브 "내 사진" 탭 연결됨. 전용 BE 구현 시 API 교체 필요.
 - **구조 요약** (추출 `docs/prototype/structure/photos.json` · 캡처 `captures/photos-{app,web}.png`):
   - **app 아웃라인**: 상태바 → "마이 `⚙`" → 프로필(냠냠러 · 🔥 32일 연속) → 가로 탭(통계/**내 사진**(활성)/저장/내 영상/스토리) → "최근순" + "312장" → 사진 그리드(3열 라운드 썸네일) → TabBar.
   - **web 아웃라인**: 크롬(`🔒 …/me/photos`) → 공통 헤더 → 좌측 프로필 사이드바(냠냠러 · **내 사진 96**(활성)/저장 46/내 영상 12/스토리 24/설정) → 브레드크럼(`마이 › 내 사진`) → "내 사진" + "총 312장 · 최근순" → 4열 사진 그리드.
@@ -322,8 +322,8 @@
   - **가져갈 영역**: (계획) 사진 그리드(최근순) + 사진 수 카운트 + 사진 탭 → 끼니 상세.
   - **frontend 경로**: 빌드 시 신설(예: `features/me/pages/PhotosPage.vue`) · 사진/끼니는 끼니 기록 API(`features/meals` 또는 `GET /meals`) 의존 · `UserAvatar`·서브 네비는 `MyHubPage`와 공유.
   - **프로토타입 대비 델타**:
-    - **전체 미구현** — 라우트·컴포넌트 부재, 마이 허브 "내 사진" 탭 비활성.
-    - 사진 목록 전용 BE 엔드포인트 부재(끼니 기록에서 파생) · 연속 기록 배지(🔥 32일)·탭 카운트(96장) 미구현.
+    - [FUNCTIONAL] **사진 목록 전용 BE 엔드포인트 미구현** — 홈 끼니 API(`GET /meals` 14일) 우회. 전용 엔드포인트 구현 시 교체 필요(캡처 기준 최근순 그리드 + 총 카운트 정합).
+    - [FUNCTIONAL] 연속 기록 배지(🔥 32일)·탭 카운트(96장) 미구현.
 
 ---
 
@@ -355,9 +355,9 @@
   - **가져갈 영역**: 정렬 `<select>` + `RecipeCard` 그리드 + 로딩/빈/에러 상태 + cursor 무한 스크롤.
   - **frontend 경로**: 뷰 `features/me/pages/SavedRecipesPage.vue` · API `features/me/api.ts`(`getSaved` · `SavedRecipeSort`) · 컴포저블 `features/recipe/composables/useRecipeList` · 컴포넌트 `features/recipe/components/RecipeCard.vue` · `shared/design-system`(`Button`).
   - **프로토타입 대비 델타**:
-    - **마이 허브 탭 ↔ 독립 back 페이지** — 프로토타입은 "저장"을 마이 허브 안 가로 탭(프로필+탭 스트립+TabBar 동거)으로 렌더하나, 구현은 `variant:'back'` 독립 페이지(`/me/saved`)로 허브에서 push.
-    - 정렬은 `<select>` 드롭다운(프로토타입 "최근 저장순 ▾" 동일) · 필터 미지원(정렬만).
-    - 웹 사이드바·브레드크럼 미구현(공통 델타) — 글로벌 web 바는 `AppLayout` 제공.
+    - [LAYOUT] **마이 허브 탭 ↔ 독립 back 페이지** — 프로토타입은 "저장"을 마이 허브 안 가로 탭(프로필+탭 스트립+TabBar 동거)으로 렌더하나, 구현은 `variant:'back'` 독립 페이지(`/me/saved`)로 허브에서 push.
+    - [FUNCTIONAL] 정렬은 `<select>` 드롭다운(프로토타입 "최근 저장순 ▾" 동일) · 필터 미지원(정렬만).
+    - [LAYOUT] 웹 사이드바·브레드크럼 미구현(공통 델타) — 글로벌 web 바는 `AppLayout` 제공.
 
 ---
 
@@ -390,9 +390,9 @@
   - **가져갈 영역**: 영상 카드 목록/그리드(썸네일·재생시간·플랫폼·저장수) + 가져오기 CTA + 정렬 + `AI 분석중` 상태 배지.
   - **frontend 경로**: 뷰 `features/me/pages/MyVideosPage.vue` · API `features/me/api.ts`(`getMyRecipes` · `MyVideoListItem`·`MyVideoStatus`) · 컴포저블 `shared/composables/useCursorList` · 카드 `features/recipe/components/RecipeCard.vue`(옵셔널 `status`) · 라우트 `router/index.ts`(`me-recipes`) · 진입 `features/me/pages/MyHubPage.vue`(내 영상 탭) · mock `frontend/src/mocks/handlers.ts`.
   - **프로토타입 대비 델타**:
-    - **마이 허브 탭 화면 정합 완료(#28)** — `variant:'home'`+`tab:'mypage'`, `MyProfileTabs`/`MyHubSidebar` 크롬 공유. 모바일 가로 카드 1열·웹 카드 그리드.
-    - **정렬 미지원**(API.md §8 cursor·limit만) → "최근 저장순" 단일·비활성. 프로필 "12편·총 저장 412"·연속 기록(🔥)·사이드바 카운트는 BE 미보유 → 더미.
-    - **가져오기 CTA 활성**(→`/me/videos/import`, #23 구현) · 웹 카드별 `✎ 편집` 오버레이는 미반영(편집은 상세 `✎ 수정`→수정 허브 진입) · `GET /me/recipes` BE 부재 → MSW 모킹.
+    - [LAYOUT] **마이 허브 탭 화면 정합 완료(#28)** — `variant:'home'`+`tab:'mypage'`, `MyProfileTabs`/`MyHubSidebar` 크롬 공유. 모바일 가로 카드 1열·웹 카드 그리드.
+    - [FUNCTIONAL] **정렬 미지원**(API.md §8 cursor·limit만) → "최근 저장순" 단일·비활성. 프로필 "12편·총 저장 412"·연속 기록(🔥)·사이드바 카운트는 BE 미보유 → 더미.
+    - [FUNCTIONAL] **가져오기 CTA 활성**(→`/me/videos/import`, #23 구현) · 웹 카드별 `✎ 편집` 오버레이는 미반영(편집은 상세 `✎ 수정`→수정 허브 진입) · `GET /me/recipes` BE 부재 → MSW 모킹.
 
 ---
 
@@ -422,8 +422,8 @@
   - **가져갈 영역**: 영상 플레이어 + 저장수/메타 + 영양 칩 + 레시피 저장·공유 + 3탭 + `✨ AI 요약`(재료·만드는 법) + 소유자 수정/삭제.
   - **frontend 경로**: 빌드 시 신설 · 레시피 상세 컴포넌트(`features/recipe/...`) 재사용 · `GET /recipes/{id}`·`/chapters`(실재) 의존 · `✎ 수정` → `importVideo3` 편집 허브 · 삭제 `DELETE /recipes/{id}`.
   - **프로토타입 대비 델타**:
-    - **`RecipeDetailPage` 재사용** — 별도 라우트/컴포넌트 없이 `/recipes/:id`로 충족(소유자면 액션 노출).
-    - **✎ 수정 활성**(→`/me/videos/:id/edit`, #23 구현). `✨ AI 요약` 배너·🔖 저장수·메타줄·영양 칩·`🍴 레시피 저장`/`↗ 공유`·소유자 액션(모바일 헤더 teleport+웹 본문 인라인, race-guard) #28 정합 완료. 조회수 BE 미보유 생략 · 웹 split(좌영상/우정보) 미구현.
+    - [LAYOUT] **`RecipeDetailPage` 재사용** — 별도 라우트/컴포넌트 없이 `/recipes/:id`로 충족(소유자면 액션 노출).
+    - [FUNCTIONAL] **✎ 수정 활성**(→`/me/videos/:id/edit`, #23 구현). `✨ AI 요약` 배너·🔖 저장수·메타줄·영양 칩·`🍴 레시피 저장`/`↗ 공유`·소유자 액션(모바일 헤더 teleport+웹 본문 인라인, race-guard) #28 정합 완료. 조회수 BE 미보유 생략 · 웹 split(좌영상/우정보) 미구현.
 
 ---
 
@@ -451,8 +451,8 @@
   - **가져갈 영역**: 챕터 리스트(썸네일·타임스탬프·재생중 표시) + 챕터 탭 → 영상 seek 연동.
   - **frontend 경로**: 빌드 시 신설 · 상세 따라 만들기 탭 컴포넌트 재사용 · `GET /recipes/{id}/chapters`(실재) 의존.
   - **프로토타입 대비 델타**:
-    - **`DetailChapterTab` 재사용** — `myVideoDetail`(detail 재사용)의 탭으로 충족. 안내문·`▶ 재생중` 강조·챕터 썸네일 #28 구현.
-    - 소유자 수정/삭제 액션은 상세(myVideoDetail) 영역 공유.
+    - [LAYOUT] **`DetailChapterTab` 재사용** — `myVideoDetail`(detail 재사용)의 탭으로 충족. 안내문·`▶ 재생중` 강조·챕터 썸네일 #28 구현.
+    - [FUNCTIONAL] 소유자 수정/삭제 액션은 상세(myVideoDetail) 영역 공유.
 
 ---
 
@@ -480,8 +480,8 @@
   - **가져갈 영역**: 1인분 영양성분 표 + 1일 권장량 대비 % 막대.
   - **frontend 경로**: 빌드 시 신설 · 상세 영양 탭 컴포넌트 재사용 · `GET /recipes/{id}`(영양 포함, 실재) 의존.
   - **프로토타입 대비 델타**:
-    - **`DetailNutritionTab` 재사용** — `myVideoDetail`의 탭으로 충족.
-    - **1일 권장량 대비 % 구현 완료(#28)** — 식약처 RDA(kcal2000·탄324·단55·지54) 클라 계산·막대(일반 상세 영양 탭과 동일, main.md#detailNutrition). 미량성분·grams 편집 재계산은 미구현(BE 부재).
+    - [LAYOUT] **`DetailNutritionTab` 재사용** — `myVideoDetail`의 탭으로 충족.
+    - [FUNCTIONAL] **1일 권장량 대비 % 구현 완료(#28)** — 식약처 RDA(kcal2000·탄324·단55·지54) 클라 계산·막대(일반 상세 영양 탭과 동일, main.md#detailNutrition). 미량성분·grams 편집 재계산은 미구현(BE 부재).
 
 ---
 
@@ -507,8 +507,8 @@
   - **가져갈 영역**: 플랫폼 선택 탭 + URL 입력(붙여넣기) + AI 자동 추출 토글 + 등록 CTA.
   - **frontend 경로**: 빌드 시 신설(예: `features/videos/pages/ImportVideoPage.vue`) · `POST /my-recipes/import`(신규 BE) 의존.
   - **프로토타입 대비 델타**:
-    - 옵션(AI 자동추출 ON·공개 범위)은 대응 API 필드가 없어 **표시 전용**(캡처 정합). 붙여넣기=`navigator.clipboard.readText`.
-    - 기본 플랫폼 = YouTube(BE youtube 전용) · Instagram 탭은 "준비중" 비활성(캡처는 Instagram 기본 선택). 웹은 동일 폼(중앙 정렬).
+    - [FUNCTIONAL] 옵션(AI 자동추출 ON·공개 범위)은 대응 API 필드가 없어 **표시 전용**(캡처 정합). 붙여넣기=`navigator.clipboard.readText`.
+    - [FUNCTIONAL] 기본 플랫폼 = YouTube(BE youtube 전용) · Instagram 탭은 "준비중" 비활성(캡처는 Instagram 기본 선택). 웹은 동일 폼(중앙 정렬).
 
 ---
 
@@ -535,9 +535,9 @@
   - **가져갈 영역**: 원형 진행률 + 단계 체크리스트(`stage`) + 취소/목록 이동.
   - **frontend 경로**: 빌드 시 신설 · `GET /my-recipes/{id}/status` 폴링(신규 BE) 의존.
   - **프로토타입 대비 델타**:
-    - **stage 5↔2 근사 매핑** — 프로토타입 5단계(다운로드/자막/AI/영양/게시)를 BE 2단계(`transcript`→`ai`)에 근사 표시(다운로드+자막→transcript, AI+영양→ai, 게시→review). 진행률 %는 단계 기반 coarse 값.
-    - 진행 `stage`는 캐시 휘발성(영속 X) · `status`만 `review`로 전환 시 수정 화면 진입.
-    - **param 재사용 가드(adversarial-review 반영)**: `numericId` watch(immediate)로 id 변경마다 `reset`+`resume`, 완료 이동은 현재 param 이 아닌 완료된 `job.id` 기준(이전 job 완료가 새 id 화면으로 누수 방지).
+    - [FUNCTIONAL] **stage 5↔2 근사 매핑** — 프로토타입 5단계(다운로드/자막/AI/영양/게시)를 BE 2단계(`transcript`→`ai`)에 근사 표시(다운로드+자막→transcript, AI+영양→ai, 게시→review). 진행률 %는 단계 기반 coarse 값.
+    - [FUNCTIONAL] 진행 `stage`는 캐시 휘발성(영속 X) · `status`만 `review`로 전환 시 수정 화면 진입.
+    - [IMPROVE] **param 재사용 가드(adversarial-review 반영)**: `numericId` watch(immediate)로 id 변경마다 `reset`+`resume`, 완료 이동은 현재 param 이 아닌 완료된 `job.id` 기준(이전 job 완료가 새 id 화면으로 누수 방지).
 
 ---
 
@@ -566,9 +566,9 @@
   - **가져갈 영역**: 제목·소스·태그 편집 + 3 섹션 행(앱 풀스크린 push) / 우측 패널 인라인 편집(웹) + 저장.
   - **frontend 경로**: 빌드 시 신설 · `PATCH /recipes/{id}`·`/nutrition` · `PUT /recipes/{id}/ingredients`·`/steps`(실재) 의존 · `publish`(신규 BE).
   - **프로토타입 대비 델타**:
-    - **앱 풀스크린 push ↔ 웹 인라인 편집** 분기 — 웹은 `NutritionEditor`/`IngredientsEditor`/`StepsEditor` 공용 컴포넌트를 우측 패널에 인라인. 앱 섹션행은 풀스크린 라우트로 push.
-    - 앱: 섹션 행 진입 전 메타 dirty면 `PATCH /recipes/{id}` 먼저 영속(허브 언마운트→복귀 시 재조회로 보존). 서버=단일 SoT(클라 draft store 없음).
-    - **영상 삭제는 상세(myVideoDetail)에 위치** — 수정 허브에는 미포함(중복 제거).
+    - [LAYOUT] **앱 풀스크린 push ↔ 웹 인라인 편집** 분기 — 웹은 `NutritionEditor`/`IngredientsEditor`/`StepsEditor` 공용 컴포넌트를 우측 패널에 인라인. 앱 섹션행은 풀스크린 라우트로 push.
+    - [FUNCTIONAL] 앱: 섹션 행 진입 전 메타 dirty면 `PATCH /recipes/{id}` 먼저 영속(허브 언마운트→복귀 시 재조회로 보존). 서버=단일 SoT(클라 draft store 없음).
+    - [FUNCTIONAL] **영상 삭제는 상세(myVideoDetail)에 위치** — 수정 허브에는 미포함(중복 제거).
 
 ---
 
@@ -594,8 +594,8 @@
   - **가져갈 영역**: 영양 표 인라인 편집(칼로리/탄/단/지) + 저장.
   - **frontend 경로**: 빌드 시 신설(예: `features/videos/pages/ImportEditNutritionPage.vue`) · `PATCH /recipes/{id}/nutrition`(실재) 의존.
   - **프로토타입 대비 델타**:
-    - `NutritionEditor` 컴포넌트는 앱 풀스크린·웹 수정 허브 인라인에서 공용.
-    - **앱 전용 풀스크린** — 웹은 별도 화면 없이 수정 허브 인라인.
+    - [FUNCTIONAL] `NutritionEditor` 컴포넌트는 앱 풀스크린·웹 수정 허브 인라인에서 공용.
+    - [LAYOUT] **앱 전용 풀스크린** — 웹은 별도 화면 없이 수정 허브 인라인.
 
 ---
 
@@ -621,9 +621,9 @@
   - **가져갈 영역**: 드래그 정렬 재료 리스트(이름·수량) + 행 추가/삭제 + 저장.
   - **frontend 경로**: 빌드 시 신설(예: `features/videos/pages/ImportEditIngredientsPage.vue`) · `PUT /recipes/{id}/ingredients`(실재) 의존.
   - **프로토타입 대비 델타**:
-    - **수량 = 단일 자유 텍스트 1칸(사용자 결정 2026-06-22)** — 저장 시 `parseQuantity`로 선행 숫자(정수·소수·`a/b` 분수·혼합분수 `1 1/2`→1.5)→`amount`·나머지→`unit` 분리. "약간" 등 무수량은 `amount=null`. 표시 역변환은 상세 `amountText` 규약 일치(혼합분수 오분해는 adversarial-review 반영 수정).
-    - **순서 변경 = DnD 주 + ↑↓ 보조(사용자 결정)** — 공용 `useSortable`(`shared/composables`, `move(from,to)` 프리미티브, 포인터 DnD + ↑↓, reduced-motion 존중). `IngredientsEditor`는 앱 풀스크린·웹 인라인 공용.
-    - **앱 전용 풀스크린** — 웹은 수정 허브 인라인.
+    - [FUNCTIONAL] **수량 = 단일 자유 텍스트 1칸(사용자 결정 2026-06-22)** — 저장 시 `parseQuantity`로 선행 숫자(정수·소수·`a/b` 분수·혼합분수 `1 1/2`→1.5)→`amount`·나머지→`unit` 분리. "약간" 등 무수량은 `amount=null`. 표시 역변환은 상세 `amountText` 규약 일치(혼합분수 오분해는 adversarial-review 반영 수정).
+    - [FUNCTIONAL] **순서 변경 = DnD 주 + ↑↓ 보조(사용자 결정)** — 공용 `useSortable`(`shared/composables`, `move(from,to)` 프리미티브, 포인터 DnD + ↑↓, reduced-motion 존중). `IngredientsEditor`는 앱 풀스크린·웹 인라인 공용.
+    - [LAYOUT] **앱 전용 풀스크린** — 웹은 수정 허브 인라인.
 
 ---
 
@@ -649,8 +649,8 @@
   - **가져갈 영역**: 드래그 정렬 단계 리스트(설명) + 행 추가/삭제 + 저장.
   - **frontend 경로**: 빌드 시 신설(예: `features/videos/pages/ImportEditStepsPage.vue`) · `PUT /recipes/{id}/steps`(실재) 의존.
   - **프로토타입 대비 델타**:
-    - 순서 변경 = DnD 주 + ↑↓ 보조(공용 `useSortable`) · 단계 번호는 배열 순서로 자동(표시 전용) · `StepsEditor` 앱·웹 공용.
-    - **앱 전용 풀스크린** — 웹은 수정 허브 인라인.
+    - [FUNCTIONAL] 순서 변경 = DnD 주 + ↑↓ 보조(공용 `useSortable`) · 단계 번호는 배열 순서로 자동(표시 전용) · `StepsEditor` 앱·웹 공용.
+    - [LAYOUT] **앱 전용 풀스크린** — 웹은 수정 허브 인라인.
 
 ---
 
@@ -660,17 +660,17 @@
 - **prototype label**: 스토리 라이브러리
 - **app component**: `StoryLibV1` (ROUTES `app`)
 - **web component**: `WebV10` (ROUTES `web`)
-- **vue file**: _미구현(planned)_ — 라우트/컴포넌트 없음
-- **route**: _미구현_ — 마이 허브([mypage](#mypage)) "스토리" 서브탭은 **비활성(준비중)**, 라우트 미연결
+- **vue file**: `frontend/src/features/story/pages/StoryLibraryPage.vue` ✅
+- **route**: `/me/stories` (`name: story-library`) — 마이 허브([mypage](#mypage)) "스토리" 탭 라우트 연결됨
 - **transitions**:
   - → [storyLibActions](#storylibactions) — (앱) 카드 long-press → 액션 메뉴(BottomSheet)
   - → [story](story.md#story) — "＋ 새로 만들기" / 카드 편집 → 스토리 제작
   - → [mypage](#mypage) — (계획) 뒤로/탭 → 마이 허브
   - (프로토타입 ROUTES `to`: `storyLibActions` · `story` · `mypage`)
-- **behavior**: **미구현.** 프로토타입 — 9:16 스토리 카드 그리드(날짜 배지 + 큰 KCAL 숫자 + 날짜 라벨, 일부 차트 바) + "＋ 새로 만들기". **앱은 카드 long-press → 액션 메뉴**(공유·다운로드·삭제), **웹은 카드 hover → 메뉴**(공유·다운로드·삭제). 현 상태 — **스토리 목록 BE(`GET /me/stories`, `MyStoryController`, cursor 페이지네이션)·삭제(`DELETE /stories/{id}`, `StoryController`)는 실재**하나 FE 라우트/컴포넌트 미구현. 마이 허브 "스토리" 탭 비활성 placeholder.
+- **behavior**: **구현 완료.** 프로토타입 — 9:16 스토리 카드 그리드(날짜 배지 + 큰 KCAL 숫자 + 날짜 라벨, 일부 차트 바) + "＋ 새로 만들기". **앱은 카드 long-press → 액션 메뉴**(공유·다운로드·삭제), **웹은 카드 hover → 메뉴**(공유·다운로드·삭제). 현 상태 — FE `StoryLibraryPage.vue` + 라우트(`/me/stories`) 구현 완료. BE 목록(`GET /me/stories`)·삭제(`DELETE /stories/{id}`) 실 배선. 마이 허브 "스토리" 탭 연결됨.
 - **QA TODO**:
   - (페이지 구현 PR 에서 작성)
-  - **반영=미구현(planned)** — FE☐(허브 비활성 탭) · BE 목록/삭제 실재(`GET /me/stories`·`DELETE /stories/{id}`). 카드 액션(공유/다운로드/삭제) UI는 [storyLibActions](#storylibactions)·[shareSheet](#sharesheet)와 연동.
+  - **반영=실동작** — FE☑(`StoryLibraryPage.vue` 구현) · BE☑(`GET /me/stories`·`DELETE /stories/{id}` 실재). 마이 허브 "스토리" 탭 연결됨.
 - **구조 요약** (추출 `docs/prototype/structure/storyLib.json` · 캡처 `captures/storyLib-{app,web}.png`):
   - **app 아웃라인**: 상태바 → "마이 `⚙`" → 프로필(냠냠러 · 🔥 32일 연속) + "＋ 새로 만들기" → 가로 탭(통계/내 사진/저장/내 영상/**스토리**(활성)) → 9:16 카드 그리드(3열, 날짜 배지 `5/17` · 큰 "1,420 KCAL" · 날짜 라벨 `2026.5.17`, 일부 차트 바 `9,940`) → TabBar.
   - **web 아웃라인**: 크롬(`🔒 …/me/stories`) → 공통 헤더 → 좌측 사이드바(**스토리 24**(활성)) → 브레드크럼(`마이 › 스토리`) → "생성한 스토리 이미지" + "총 24개 · 최근 생성순 · 카드에 마우스를 올리면 메뉴(공유·다운로드·삭제)" + "＋ 새로 만들기" → 9:16 카드 그리드(4열, `NEW` 배지 · KCAL · `NYAMNYAM` 워터마크).
@@ -679,8 +679,8 @@
   - **가져갈 영역**: 9:16 스토리 카드 그리드 + "＋ 새로 만들기" CTA + 카드 액션(공유/다운로드/삭제) 진입.
   - **frontend 경로**: 빌드 시 신설(예: `features/story/pages/StoryLibraryPage.vue`) · `GET /me/stories`(목록, 실재) · `DELETE /stories/{id}`(삭제, 실재) 의존.
   - **프로토타입 대비 델타**:
-    - **전체 미구현 FE** — 목록/삭제 BE는 실재.
-    - 마이 허브 "스토리" 탭 비활성 placeholder · **앱 long-press ↔ 웹 hover** 액션 진입 차이.
+    - [VISUAL] **스토리 카드 9:16 비율·날짜 배지·KCAL 숫자 표기** — 캡처 기준 그리드 레이아웃 정합 필요(이슈 #45 추적).
+    - [LAYOUT] **앱 long-press ↔ 웹 hover** 액션 진입 차이.
 
 ---
 
@@ -690,17 +690,17 @@
 - **prototype label**: └ 스토리 꾹 누름 (액션 메뉴)
 - **app component**: `StoryLibV2` (ROUTES `app`)
 - **web component**: _(앱 전용)_ — ROUTES `web: null` (웹은 [storyLib](#storylib) 카드 hover 메뉴로 흡수)
-- **vue file**: _미구현(planned)_ — 라우트/컴포넌트 없음
-- **route**: _미구현_ — **별도 라우트 아님** — [storyLib](#storylib) 내 long-press 오버레이(transient UI · `foodAdd`·`capture3` 선례 동형)
+- **vue file**: `frontend/src/features/story/pages/StoryLibraryActionsPage.vue` ✅
+- **route**: BottomSheet 오버레이(`name: story-library-actions` 별도 라우트) — [storyLib](#storylib) 내 long-press 선택 상태로 구현, `foodAdd`·`capture3` 선례 동형
 - **transitions**:
   - → [shareSheet](#sharesheet) — "공유" → 공유 시트
   - → [story](story.md#story) — "수정" → 스토리 제작(편집)
   - → [storyLib](#storylib) — "삭제"(`DELETE /stories/{id}`) 후 / "취소" → 보관함 복귀
   - (프로토타입 ROUTES `to`: `shareSheet` · `story` · `storyLib`)
-- **behavior**: **미구현.** 프로토타입 — 앱 전용. storyLib 카드 long-press → 액션 메뉴(공유 / 다운로드 / 삭제[적색]) 팝오버(헤더 "꾹 눌러 액션 시트 ↓"). 현 상태 — **삭제 BE(`DELETE /stories/{id}`, `StoryController`) 실재**, 공유는 [shareSheet](#sharesheet)로 위임; **별도 라우트 없이 storyLib 페이지의 transient 선택 상태**로 구현 예정(BottomSheet/팝오버). FE 미구현.
+- **behavior**: **구현 완료.** 프로토타입 — 앱 전용. storyLib 카드 long-press → 액션 메뉴(공유 / 다운로드 / 삭제[적색]) 팝오버(헤더 "꾹 눌러 액션 시트 ↓"). 현 상태 — FE `StoryLibraryActionsPage.vue` 구현 완료. 삭제 BE(`DELETE /stories/{id}`) 실 배선, 공유는 [shareSheet](#sharesheet) 위임. storyLib 내 BottomSheet 선택 상태로 구현.
 - **QA TODO**:
   - (페이지 구현 PR 에서 작성)
-  - **반영=미구현(planned)** — FE☐ · BE 삭제 실재(`DELETE /stories/{id}`). 다운로드(클라 이미지 저장)·삭제 확인 UX 정의 필요.
+  - **반영=실동작** — FE☑(`StoryLibraryActionsPage.vue` 구현) · BE☑(`DELETE /stories/{id}` 실재).
 - **구조 요약** (추출 `docs/prototype/structure/storyLibActions.json` · 캡처 `captures/storyLibActions-app.png`):
   - **app 아웃라인**: storyLib 그리드(헤더 "내 스토리 · 꾹 눌러 액션 시트 ↓") 위에 선택 카드 강조 + 액션 팝오버(공유 / 다운로드 / 삭제[적색]).
   - **web 아웃라인**: 없음(앱 전용) — 웹은 storyLib 카드 hover 메뉴로 동일 기능 제공.
@@ -709,8 +709,8 @@
   - **가져갈 영역**: long-press 액션 시트(공유 / 다운로드 / 삭제) — storyLib 내 오버레이.
   - **frontend 경로**: 빌드 시 storyLib 페이지에 BottomSheet/팝오버(공유는 `shareSheet` 공용 오버레이로) · `DELETE /stories/{id}`(실재) 의존.
   - **프로토타입 대비 델타**:
-    - **전체 미구현 FE** — 삭제 BE는 실재.
-    - **별도 라우트 아님** — storyLib long-press 오버레이(`foodAdd` BottomSheet · `capture3` 전역 오버레이 선례) · 앱 전용(웹은 hover 메뉴).
+    - [FUNCTIONAL] **공유/다운로드 액션** — 공유는 [shareSheet](#sharesheet) 위임, 다운로드(이미지 저장) 미구현(후속).
+    - [LAYOUT] **storyLib 내 BottomSheet 오버레이** — `foodAdd`·`capture3` 선례 동형. 앱 전용(웹은 storyLib 카드 hover 메뉴).
 
 ---
 
@@ -720,15 +720,15 @@
 - **prototype label**: └ 공유 선택 (카톡/인스타)
 - **app component**: `ShareSheetV1` (ROUTES `app`)
 - **web component**: `ShareSheetWebV1` (ROUTES `web`)
-- **vue file**: _미구현(planned)_ — 라우트/컴포넌트 없음
-- **route**: _미구현_ — **별도 라우트 아님** — 공유 오버레이(앱 BottomSheet / 웹 중앙 모달), [storyLibActions](#storylibactions)·[storyDone](story.md#storydone)에서 트리거
+- **vue file**: `frontend/src/features/story/pages/StoryLibrarySharePage.vue` ✅ (StoryShareSurface 재사용)
+- **route**: 오버레이(`name: story-library-share` 별도 라우트) — 공유 오버레이(앱 BottomSheet / 웹 중앙 모달), StoryShareSurface 재사용, [storyLibActions](#storylibactions)·[storyDone](story.md#storydone)에서 트리거
 - **transitions**:
   - → [storyLib](#storylib) — 공유 완료/"닫기" → 보관함 복귀
   - (프로토타입 ROUTES `to`: `storyLib`)
-- **behavior**: **미구현.** 프로토타입 — 공유 채널 선택. **앱은 BottomSheet** "어디로 공유할까요?"(스토리 메타 `2026.5.15 · 1,420 KCAL` + 인스타 스토리로 바로 공유 / 카카오톡으로 공유). **웹은 중앙 모달**(썸네일 + `2026.5.15 · 하루 요약` + `720×1280 · 단일 템플릿` + 인스타그램[이미지 다운로드 후 업로드] / 카카오톡 + "닫기"). develop — 카톡/인스타/링크 복사, OS Share Sheet 트리거(앱)·Web Share API + 폴백 모달(웹). 현 상태 — **공유는 네이티브/Web Share API라 전용 BE 불요**; FE는 `navigator.share` 미사용 + 라우트/컴포넌트 미구현.
+- **behavior**: **구현 완료.** 프로토타입 — 공유 채널 선택. **앱은 BottomSheet** "어디로 공유할까요?"(스토리 메타 `2026.5.15 · 1,420 KCAL` + 인스타 스토리로 바로 공유 / 카카오톡으로 공유). **웹은 중앙 모달**(썸네일 + `2026.5.15 · 하루 요약` + `720×1280 · 단일 템플릿` + 인스타그램[이미지 다운로드 후 업로드] / 카카오톡 + "닫기"). 현 상태 — FE `StoryLibrarySharePage.vue` + `StoryShareSurface` 컴포넌트 구현 완료. 전용 BE 불요(Web Share API + 폴백 모달). [storyLibActions](#storylibactions)·[storyDone](story.md#storydone)에서 트리거.
 - **QA TODO**:
   - (페이지 구현 PR 에서 작성)
-  - **반영=미구현(planned)** — FE☐ · BE 불요(`—`, 네이티브 공유/Web Share API). 카톡/인스타 SDK 연동·이미지 다운로드 폴백은 구현 시 정의.
+  - **반영=실동작** — FE☑(`StoryLibrarySharePage.vue` + `StoryShareSurface` 구현) · BE 불요(`—`, Web Share API). 카톡/인스타 SDK 연동·이미지 다운로드 폴백은 후속.
 - **구조 요약** (추출 `docs/prototype/structure/shareSheet.json` · 캡처 `captures/shareSheet-{app,web}.png`):
   - **app 아웃라인**: storyLib 딤 처리 위 BottomSheet "어디로 공유할까요?" + 스토리 메타(`2026.5.15 · 1,420 KCAL`) + "인스타 스토리로 바로 공유"(인스타그램 앱 자동 열림) / "카카오톡으로 공유"(친구·채팅방 전송).
   - **web 아웃라인**: storyLib 딤 처리 위 중앙 모달 — 썸네일 + "`2026.5.15 · 하루 요약`" + "`720×1280 · 단일 템플릿`" + "어디로 공유할까요?" → 인스타그램(이미지 다운로드 후 업로드) / 카카오톡으로 공유 + "닫기".
@@ -737,5 +737,18 @@
   - **가져갈 영역**: 공유 채널 시트(인스타 / 카카오 / 링크 복사) + 스토리 미리보기 메타(날짜·KCAL·해상도).
   - **frontend 경로**: 빌드 시 공유 오버레이 컴포넌트(`storyLib`·`story` 공용) · Web Share API(`navigator.share`) + 폴백 모달 · BE 불요.
   - **프로토타입 대비 델타**:
-    - **전체 미구현 FE** — 전용 BE 없음(네이티브 공유).
-    - **별도 라우트 아님** — 공유 오버레이 모달 · **앱 OS Share Sheet/BottomSheet ↔ 웹 Web Share API + 폴백 모달** · 카톡/인스타 SDK 연동은 후속.
+    - [FUNCTIONAL] **카카오·인스타 SDK 연동** — `navigator.share` + Web Share API 폴백 구현됐으나 카톡/인스타 네이티브 SDK 연동 미구현(후속).
+    - [LAYOUT] **앱 OS Share Sheet/BottomSheet ↔ 웹 Web Share API + 폴백 모달** — 공유 오버레이 모달.
+
+---
+
+## 보존 목록 — IMPROVE 역행 금지
+
+> 아래 항목은 **보안·비즈니스 결정·adversarial-review 반영**으로 F5 캡처 대비 의도적으로 다르게 구현된 것이다. 정합 작업(#41~#44)에서 **캡처로 되돌리거나 삭제하지 말 것**. 권위 출처 = 에픽 #41 본문.
+
+| # | 화면 | 설명 | 근거 | 위치 |
+|---|------|------|------|------|
+| ③ | `setPassword` | **현재 비번 불일치 422-not-401** — 전역 401 인터셉터가 refresh→logout을 트리거하므로 단순 오타가 강제 로그아웃 유발을 방지 | 전역 인터셉터 방어 [[protected-endpoint-401-interceptor]] | `behavior` 산문(422 code=INVALID_PASSWORD 분기 설명) |
+| ④ | `setAccount` | **닉네임 + 아바타만 편집** — 아이디·이메일(읽기)·휴대폰·생년월일·성별 필드 미구현(이메일은 미영속이라 의도적 제외) | GET /me 위조회피 · 미영속 필드 노출 차단 | 델타 불릿 `[IMPROVE]` 표시됨 |
+| ⑤ | `importVideo2` | **param 재사용 가드** — `numericId` watch(immediate)로 id 변경마다 reset+resume, 완료 이동은 완료된 `job.id` 기준 | adversarial-review 반영 · 이전 job 완료가 새 id 화면으로 누수 방지 | 델타 불릿 `[IMPROVE]` 표시됨 |
+| ⑨ | `importVideo3` | **저장=게시 확정** + **저장 비원자성 알려진 한계** — "저장"이 publish까지 수행해 공개 + 단일 트랜잭션 부재 시 재시도 설계 | 사용자 결정 2026-06-22 · adversarial-review 반영 | QA TODO 산문(건드리지 않음) |
