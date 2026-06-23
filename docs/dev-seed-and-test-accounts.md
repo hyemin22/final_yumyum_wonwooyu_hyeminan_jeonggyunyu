@@ -153,7 +153,43 @@ worker를 끄면 **백엔드 미구현 엔드포인트 화면은 깨진다 — �
 
 ---
 
-## 6. 리치 계정(demo@) 시드 요약
+## 6. AI 기능 활성화 (GMS 키 배선)
+
+AI 기능(끼니 사진 분석·레시피 챗봇·추천/영양 인사이트·유튜브 자막→레시피 import)은 전부 SSAFY GMS 게이트웨이로 동작한다. **GMS_API_KEY가 없으면 AI 기능이 전부 비동작하지만 앱 자체는 정상 기동된다.**
+
+### GMS 키 발급 및 설정
+
+1. SSAFY GMS 포털에서 API 키 발급
+2. 루트 `.env`(gitignore됨)의 `GMS_API_KEY=`에 키 입력:
+   ```
+   GMS_API_KEY=your_key_here
+   ```
+3. `./dev up` 재시작 → AI 기능 활성화
+
+키 없이 기동 시 `./dev up`이 경고를 출력한다:
+```
+[dev] AI 기능 비활성(GMS_API_KEY 미설정) — .env에 키 입력 시 활성화
+```
+
+> **주의:** 실제 GMS 키를 `.env.example`이나 다른 추적 파일에 절대 커밋하지 말 것. `.env`는 `.gitignore`에 포함되어 있다.
+
+### transcript-service (유튜브 자막 추출)
+
+`transcript-service`(Python FastAPI)는 이제 **`transcript` 컨테이너로 compose에 포함**된다. `./dev up` 시 자동으로 함께 기동하며, backend가 `http://transcript:8000`으로 내부에서 도달한다.
+
+```bash
+# transcript 컨테이너 상태 확인
+docker compose ps transcript
+
+# /health 직접 확인 (exec 경로)
+docker compose exec transcript python -c "import urllib.request; print(urllib.request.urlopen('http://localhost:8000/health').read())"
+```
+
+> **⚠️ 유튜브 import 제약:** `youtube-transcript-api`는 클라우드/데이터센터 IP에서 봇차단 대상이다. **유튜브 import는 로컬/residential IP에서 띄운 compose에서만 안정적**이며, 클라우드 배포 호스트에서는 실패할 수 있다.
+
+---
+
+## 7. 리치 계정(demo@) 시드 요약
 
 - 식사: 최근 60일 `meal_entry`(status=done), 끼당 1~2 `meal_food_item`(대부분 food_id 연결, 오늘 끼니엔 AI추정 항목 혼합). 끼니 합계 = 항목 합.
 - 통계: `daily_summary` 6개월(실집계 + 합성), 일/주/월 요약·6개월 추이·Top5·식사시간대.
