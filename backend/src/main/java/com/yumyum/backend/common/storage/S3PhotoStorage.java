@@ -76,6 +76,17 @@ public class S3PhotoStorage implements PhotoStorage {
 
     @Override
     public String toUrl(String key) {
+        // 이미 절대 URL(http/https)이면 S3 키가 아니므로 presign 없이 그대로 반환한다.
+        // 입력은 DB 저장값(예: meal_entry.photo_url)이며, prod에선 항상 서버 생성 S3 키
+        // (meals/…, avatars/…)라 이 분기에 도달하지 않는다 — dev 시드의 외부 전체 URL
+        // (https://picsum…)만 통과한다. (운영 무변경)
+        //
+        // 주의: 이 가드는 "저장값 = 서버 생성 키" 불변식에 의존하며 보안 경계가 아니다.
+        //       사용자 입력 URL이 photo_url 등 toUrl에 도달하는 필드에 저장되는 기능이 생기면,
+        //       그 URL이 그대로 클라이언트에 내려가 콘텐츠 인젝션 위험 — 쓰기 시점 검증이 필수다.
+        if (key != null && (key.startsWith("http://") || key.startsWith("https://"))) {
+            return key;
+        }
         validateStorageConfig();
         PresignedGetObjectRequest presigned = s3Presigner.presignGetObject(r -> r
                 .signatureDuration(Duration.ofMinutes(presignedUrlExpiryMinutes))
