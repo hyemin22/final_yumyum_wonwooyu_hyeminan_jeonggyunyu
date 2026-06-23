@@ -126,11 +126,17 @@ JOIN food f ON f.food_code = comp.food_code
 WHERE m.user_id = 90001 AND m.id BETWEEN 910000 AND 919999;
 
 -- ── 4-1. 오늘 끼니에 AI 추정 항목(food_id=NULL) 혼합 — 캡처/끼니결과 화면 검증 ──
+--   대상 끼니는 끼니 id 리터럴이 아니라 slot+오늘(DATE(eaten_at)=@td)로 유도한다
+--   (id 생성식·갭 규칙 변경에 무관·끼니 없으면 0행 graceful). 갭상 오늘 점심/저녁은 항상 존재.
 INSERT INTO meal_food_item
   (meal_entry_id, food_id, name, grams, kcal, carb_g, protein_g, fat_g, is_ai_estimated)
-VALUES
-  (910002, NULL, '배추김치 (AI 추정)', 50, 16, 3.0, 0.8, 0.3, 1),
-  (910003, NULL, '된장국 (AI 추정)', 200, 70, 6.0, 4.5, 3.0, 1);
+SELECT m.id, NULL, ai.name, ai.grams, ai.kcal, ai.carb_g, ai.protein_g, ai.fat_g, 1
+FROM meal_entry m
+JOIN (
+            SELECT 'lunch'  AS slot, '배추김치 (AI 추정)' AS name, 50 AS grams, 16 AS kcal, 3.0 AS carb_g, 0.8 AS protein_g, 0.3 AS fat_g
+  UNION ALL SELECT 'dinner', '된장국 (AI 추정)',           200,       70,        6.0,         4.5,            3.0
+) ai ON ai.slot = m.slot
+WHERE m.user_id = 90001 AND DATE(m.eaten_at) = @td;
 
 -- ── 4-2. 끼니 합계 = 항목 합으로 갱신(정합) ───────────────────────────────────
 UPDATE meal_entry me
