@@ -14,6 +14,7 @@ import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
 import { useMeStore } from '@/features/me/store'
 import UserAvatar from '@/features/me/components/UserAvatar.vue'
+import Icon from './Icon.vue'
 import {
   useAppHeader,
   APP_HEADER_SLOT_ID,
@@ -76,7 +77,7 @@ function onBack() {
         class="-ml-1 shrink-0 rounded-full p-1 text-[color:var(--color-text)]"
         @click="onBack"
       >
-        ‹
+        <Icon name="back" class="text-[20px]" />
       </button>
 
       <h1
@@ -95,7 +96,7 @@ function onBack() {
           class="rounded-full p-1 text-[color:var(--color-text)]"
           @click="router.push('/feed/search')"
         >
-          🔍
+          <Icon name="search" class="text-[20px]" />
         </button>
         <div :id="APP_HEADER_SLOT_ID" class="contents" />
       </div>
@@ -146,29 +147,29 @@ function onBack() {
       <div
         class="ml-4 flex flex-1 items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-bg-muted)] px-4 py-2 text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
       >
-        <span aria-hidden="true">🔍</span>
+        <Icon name="search" />
         <span>레시피 검색</span>
       </div>
       <div class="flex items-center gap-2">
         <button
           type="button"
-          class="rounded-[var(--radius-pill)] bg-[var(--color-accent)] px-3 py-2 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-on-accent)] shadow-[var(--shadow-accent)]"
+          class="inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--color-accent)] px-3 py-2 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-on-accent)] shadow-[var(--shadow-accent)]"
           @click="router.push('/capture')"
         >
-          ＋ 끼니 기록
+          <Icon name="plus" /><span>끼니 기록</span>
         </button>
         <button
           type="button"
-          class="rounded-[var(--radius-pill)] border border-[var(--color-border)] px-3 py-2 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text)]"
+          class="inline-flex items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border)] px-3 py-2 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text)]"
         >
-          ＋ 레시피 영상
+          <Icon name="plus" /><span>레시피 영상</span>
         </button>
         <button
           type="button"
-          class="rounded-[var(--radius-pill)] border border-[var(--color-border)] px-3 py-2 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text)]"
+          class="inline-flex items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border)] px-3 py-2 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text)]"
           @click="router.push('/stories/new')"
         >
-          ✨ 스토리 만들기
+          <Icon name="sparkle" /><span>스토리 만들기</span>
         </button>
       </div>
 
