@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
-import { Card } from '@/shared/design-system'
+import { Card, BottomSheet } from '@/shared/design-system'
 import { authService } from '@/features/auth/api'
 import { useAuthStore } from '@/features/auth/store'
 import { useMeStore } from '@/features/me/store'
@@ -53,6 +53,21 @@ async function onLogout() {
 
   auth.logout()
   await router.push({ name: 'intro' })
+}
+
+const showDeleteConfirm = ref(false)
+const deleteError = ref<string>()
+
+async function confirmDelete() {
+  deleteError.value = undefined
+  try {
+    await meStore.deleteAccount()
+    auth.logout()
+    router.push({ name: 'intro' })
+  } catch {
+    deleteError.value = '탈퇴 처리 중 오류가 발생했습니다.'
+  }
+  showDeleteConfirm.value = false
 }
 </script>
 
@@ -192,13 +207,26 @@ async function onLogout() {
           </button>
           <button
             type="button"
-            disabled
-            class="flex w-full cursor-default items-center justify-between px-5 py-4 text-left font-bold text-red-500"
+            class="flex w-full items-center justify-between px-5 py-4 text-left font-bold text-red-500 hover:bg-[var(--color-bg-muted)]"
+            @click="showDeleteConfirm = true"
           >
             회원 탈퇴 <span class="text-[color:var(--color-text-muted)]">›</span>
           </button>
         </Card>
       </section>
     </div>
+
+    <BottomSheet :open="showDeleteConfirm" title="정말 탈퇴하시겠어요?" size="sm" @close="showDeleteConfirm = false">
+      <div class="px-5 pb-6 pt-2">
+        <p class="text-[length:var(--font-size-body)] text-[color:var(--color-text-muted)]">
+          모든 기록과 데이터가 삭제되며 복구할 수 없습니다.
+        </p>
+        <p v-if="deleteError" class="mt-2 text-sm text-red-500">{{ deleteError }}</p>
+        <div class="mt-4 flex gap-3">
+          <button type="button" class="flex-1 rounded-[var(--radius-md)] border border-[var(--color-border)] py-3 text-[color:var(--color-text-muted)]" @click="showDeleteConfirm = false">취소</button>
+          <button type="button" class="flex-1 rounded-[var(--radius-md)] bg-red-500 py-3 font-bold text-white" @click="confirmDelete">탈퇴</button>
+        </div>
+      </div>
+    </BottomSheet>
   </SettingsPageShell>
 </template>

@@ -147,4 +147,6 @@ export const meService = {
 
   getMealTimes: (params: { year: number; month: number }) =>
     http.get<MealTimesResponse>('/stats/meal-times', { params }).then((r) => r.data),
+
+  deleteMe: () => http.delete('/me').then(() => undefined),
 }

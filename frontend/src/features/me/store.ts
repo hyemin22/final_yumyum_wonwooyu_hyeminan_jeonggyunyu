@@ -77,6 +77,11 @@ export const useMeStore = defineStore('me', () => {
     isOnboarded.value = true
   }
 
+  async function deleteAccount() {
+    await meService.deleteMe()
+    $reset()
+  }
+
   function $reset() {
     id.value = null
     nickname.value = null
@@ -111,6 +116,7 @@ export const useMeStore = defineStore('me', () => {
     updateBody,
     updateGoal,
     completeOnboarding,
+    deleteAccount,
     $reset,
     _applyMePublic: _applyMe,
   }
