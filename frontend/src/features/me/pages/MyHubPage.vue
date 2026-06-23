@@ -330,7 +330,7 @@ function monthShortLabel(_year: number, month: number) {
         <MyProfileTabs active="stats" :subtitle="mobileSubtitle" />
       </div>
 
-      <div class="mx-auto md:grid md:max-w-screen-xl md:grid-cols-[260px_minmax(0,1fr)] md:gap-6">
+      <div class="mx-auto md:grid md:max-w-screen-xl md:grid-cols-[220px_minmax(0,1fr)] md:gap-6">
         <MyHubSidebar active="stats" :stats="sidebarStats" class="hidden md:flex" />
 
         <section class="flex flex-col gap-4">
