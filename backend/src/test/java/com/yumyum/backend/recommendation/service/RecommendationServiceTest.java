@@ -45,7 +45,7 @@ class RecommendationServiceTest {
                 .thenReturn(List.of(recipe(1L, 30)));
         when(recipeMapper.findTagsByRecipeIds(any())).thenReturn(List.of());
 
-        recommendationService.getRecommendations(1L, null, null, null, null, null);
+        recommendationService.getRecommendations(1L, null, null, null, null, null, null);
 
         verify(recommendationMapper).findPopularFallback(any());
         verify(recommendationMapper, never()).findRecommendedRecipes(any());
@@ -60,7 +60,7 @@ class RecommendationServiceTest {
                 .thenReturn(List.of(recipe(1L, 30)));
         when(recipeMapper.findTagsByRecipeIds(any())).thenReturn(List.of());
 
-        recommendationService.getRecommendations(1L, null, null, null, null, null);
+        recommendationService.getRecommendations(1L, null, null, null, null, null, null);
 
         ArgumentCaptor<RecommendationQuery> captor = ArgumentCaptor.forClass(RecommendationQuery.class);
         verify(recommendationMapper).findRecommendedRecipes(captor.capture());
@@ -78,11 +78,43 @@ class RecommendationServiceTest {
         when(recipeMapper.findTagsByRecipeIds(any())).thenReturn(List.of());
 
         RecipeListResponse result = recommendationService.getRecommendations(
-                1L, null, null, null, null, null);
+                1L, null, null, null, null, null, null);
 
         verify(recommendationMapper).findRecommendedRecipes(any());
         verify(recommendationMapper).findPopularFallback(any());
         assertThat(result.getItems()).hasSize(1);
+    }
+
+    // 요청 sort가 매퍼 쿼리에 그대로 전달되고, 다음 페이지 커서에도 담긴다(latest 기준값=createdAt).
+    @Test
+    @DisplayName("sort=latest → 쿼리·커서에 정렬 전달")
+    void getRecommendations_sort_쿼리와커서에전달() {
+        when(deficitKeywordResolver.resolve(1L)).thenReturn(null);
+        when(recommendationMapper.findPopularFallback(any()))
+                .thenReturn(List.of(recipe(2L, 20), recipe(1L, 10)));
+        when(recipeMapper.findTagsByRecipeIds(any())).thenReturn(List.of());
+        when(recommendationCursorCodec.encode(any())).thenReturn("encoded");
+
+        recommendationService.getRecommendations(1L, null, null, null, "latest", null, 1);
+
+        ArgumentCaptor<RecommendationQuery> queryCaptor = ArgumentCaptor.forClass(RecommendationQuery.class);
+        verify(recommendationMapper).findPopularFallback(queryCaptor.capture());
+        assertThat(queryCaptor.getValue().getSort()).isEqualTo("latest");
+
+        ArgumentCaptor<RecommendationCursor> cursorCaptor = ArgumentCaptor.forClass(RecommendationCursor.class);
+        verify(recommendationCursorCodec).encode(cursorCaptor.capture());
+        assertThat(cursorCaptor.getValue().getSort()).isEqualTo("latest");
+    }
+
+    // 허용되지 않는 sort 값은 400으로 거부한다.
+    @Test
+    @DisplayName("sort 허용값 외 → INVALID_INPUT")
+    void getRecommendations_sort_허용값외_예외() {
+        assertThatThrownBy(() -> recommendationService.getRecommendations(
+                1L, null, null, null, "best", null, null))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.INVALID_INPUT);
     }
 
     // 2페이지 이후에는 1페이지에서 결정한 폴백 모드를 커서로 신뢰해 키워드 재산정 없이 폴백만 조회한다.
@@ -90,6 +122,7 @@ class RecommendationServiceTest {
     @DisplayName("폴백 모드 커서 → 키워드 재산정 없이 폴백 조회만 수행")
     void getRecommendations_폴백커서_재산정없이폴백조회() {
         RecommendationCursor cursor = new RecommendationCursor();
+        cursor.setSort("popular");
         cursor.setSaveCount(40);
         cursor.setId(2L);
         cursor.setFallback(true);
@@ -98,7 +131,7 @@ class RecommendationServiceTest {
                 .thenReturn(List.of(recipe(1L, 30)));
         when(recipeMapper.findTagsByRecipeIds(any())).thenReturn(List.of());
 
-        recommendationService.getRecommendations(1L, null, null, null, "cursor", null);
+        recommendationService.getRecommendations(1L, null, null, null, null, "cursor", null);
 
         verify(recommendationMapper).findPopularFallback(any());
         verify(recommendationMapper, never()).findRecommendedRecipes(any());
@@ -110,6 +143,7 @@ class RecommendationServiceTest {
     @DisplayName("키워드 모드 커서 → 키워드 재산정 없이 커서의 키워드로 조회")
     void getRecommendations_키워드모드커서_재산정없이커서키워드로조회() {
         RecommendationCursor cursor = new RecommendationCursor();
+        cursor.setSort("popular");
         cursor.setSaveCount(40);
         cursor.setId(2L);
         cursor.setFallback(false);
@@ -119,7 +153,7 @@ class RecommendationServiceTest {
                 .thenReturn(List.of(recipe(1L, 30)));
         when(recipeMapper.findTagsByRecipeIds(any())).thenReturn(List.of());
 
-        recommendationService.getRecommendations(1L, null, null, null, "cursor", null);
+        recommendationService.getRecommendations(1L, null, null, null, null, "cursor", null);
 
         ArgumentCaptor<RecommendationQuery> captor = ArgumentCaptor.forClass(RecommendationQuery.class);
         verify(recommendationMapper).findRecommendedRecipes(captor.capture());
@@ -135,7 +169,7 @@ class RecommendationServiceTest {
         when(recommendationMapper.findPopularFallback(any())).thenReturn(List.of());
 
         recommendationService.getRecommendations(
-                1L, null, null, List.of("1,2", "3"), null, null);
+                1L, null, null, List.of("1,2", "3"), null, null, null);
 
         ArgumentCaptor<RecommendationQuery> captor = ArgumentCaptor.forClass(RecommendationQuery.class);
         verify(recommendationMapper).findPopularFallback(captor.capture());
@@ -147,7 +181,7 @@ class RecommendationServiceTest {
     @DisplayName("exclude 파싱 실패 → INVALID_INPUT")
     void getRecommendations_exclude_숫자아님_예외() {
         assertThatThrownBy(() -> recommendationService.getRecommendations(
-                1L, null, null, List.of("abc"), null, null))
+                1L, null, null, List.of("abc"), null, null, null))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.INVALID_INPUT);
@@ -158,7 +192,7 @@ class RecommendationServiceTest {
     @DisplayName("limit 범위 초과 → INVALID_INPUT")
     void getRecommendations_limit범위초과_예외() {
         assertThatThrownBy(() -> recommendationService.getRecommendations(
-                1L, null, null, null, null, 101))
+                1L, null, null, null, null, null, 101))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.INVALID_INPUT);
@@ -171,7 +205,7 @@ class RecommendationServiceTest {
         when(deficitKeywordResolver.resolve(1L)).thenReturn(null);
         when(recommendationMapper.findPopularFallback(any())).thenReturn(List.of());
 
-        recommendationService.getRecommendations(1L, 45, null, null, null, null);
+        recommendationService.getRecommendations(1L, 45, null, null, null, null, null);
 
         ArgumentCaptor<RecommendationQuery> captor = ArgumentCaptor.forClass(RecommendationQuery.class);
         verify(recommendationMapper).findPopularFallback(captor.capture());
@@ -183,7 +217,7 @@ class RecommendationServiceTest {
     @DisplayName("max_minutes 0 이하 → INVALID_INPUT")
     void getRecommendations_maxMinutes_0이하_예외() {
         assertThatThrownBy(() -> recommendationService.getRecommendations(
-                1L, 0, null, null, null, null))
+                1L, 0, null, null, null, null, null))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.INVALID_INPUT);
@@ -194,7 +228,7 @@ class RecommendationServiceTest {
     @DisplayName("difficulty 허용값 외 → INVALID_INPUT")
     void getRecommendations_difficulty_허용값외_예외() {
         assertThatThrownBy(() -> recommendationService.getRecommendations(
-                1L, null, "very-hard", null, null, null))
+                1L, null, "very-hard", null, null, null, null))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.INVALID_INPUT);
@@ -212,7 +246,7 @@ class RecommendationServiceTest {
         when(recommendationCursorCodec.encode(any())).thenReturn("encoded-cursor");
 
         RecipeListResponse result = recommendationService.getRecommendations(
-                1L, null, null, null, null, 2);
+                1L, null, null, null, null, null, 2);
 
         assertThat(result.getItems()).hasSize(2);
         assertThat(result.getNextCursor()).isEqualTo("encoded-cursor");

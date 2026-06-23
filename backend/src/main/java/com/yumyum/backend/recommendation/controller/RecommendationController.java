@@ -31,10 +31,11 @@ public class RecommendationController {
             @RequestParam(name = "max_minutes", required = false) Integer maxMinutes,
             @RequestParam(required = false) String difficulty,
             @RequestParam(required = false) List<String> exclude,
+            @RequestParam(required = false) String sort,
             @RequestParam(required = false) String cursor,
             @RequestParam(required = false) Integer limit) {
         return ResponseEntity.ok(recommendationService.getRecommendations(
-                userId, maxMinutes, difficulty, exclude, cursor, limit));
+                userId, maxMinutes, difficulty, exclude, sort, cursor, limit));
     }
 
     // 오늘 추천 키워드와 지난 7일 인사이트를 조회한다. 하루 1회만 GMS로 새로 생성하고 그 외에는 캐시를 반환한다.
