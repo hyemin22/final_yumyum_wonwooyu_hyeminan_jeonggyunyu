@@ -13,7 +13,7 @@
  */
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter, RouterView } from 'vue-router'
-import { BottomSheet, TabBar, Fab } from '@/shared/design-system'
+import { BottomSheet, TabBar, Fab, Icon } from '@/shared/design-system'
 import AppHeader from '@/shared/design-system/AppHeader.vue'
 import { provideAppHeader } from '@/shared/composables/useAppHeader'
 import { useDeviceLayout } from '@/shared/composables/useDeviceLayout'
@@ -105,7 +105,7 @@ function goToStoryCreate() {
           @click="goToCapture"
         >
           <span>끼니 기록</span>
-          <span aria-hidden="true">＋</span>
+          <Icon name="plus" />
         </button>
 
         <button

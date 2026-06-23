@@ -6,6 +6,7 @@
  * v-model = RecipeIngredientInput[]; 마운트 후 내부 rows 가 SoT.
  */
 import { ref } from 'vue'
+import { Icon } from '@/shared/design-system'
 import type { RecipeIngredientInput } from '@/features/recipe/api'
 import { parseQuantity, formatQuantity } from '@/features/me/parseQuantity'
 import { useSortable, moveItem } from '@/shared/composables/useSortable'
@@ -146,7 +147,7 @@ function removeRow(index: number) {
       class="w-full rounded-[var(--radius-md)] border border-dashed border-[var(--color-border)] py-2.5 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-brand-deep)]"
       @click="addRow"
     >
-      ＋ 재료 추가
+      <Icon name="plus" /> 재료 추가
     </button>
   </div>
 </template>

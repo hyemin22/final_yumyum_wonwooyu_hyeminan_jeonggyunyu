@@ -12,7 +12,7 @@
  */
 import { ref, computed, watch, onMounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
-import { Button, Card, BottomSheet } from '@/shared/design-system'
+import { Button, Card, BottomSheet, Icon } from '@/shared/design-system'
 import { useAppHeader } from '@/shared/composables/useAppHeader'
 import { isApiError } from '@/shared/services/http'
 import {
@@ -282,7 +282,7 @@ async function doPublish() {
                 class="h-9 min-w-0 flex-1 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg-surface)] px-3 text-[length:var(--font-size-label)] focus:border-[var(--color-brand)] focus:outline-none"
                 @keydown.enter.prevent="addTag"
               />
-              <Button type="button" variant="secondary" size="sm" @click="addTag">＋ 추가</Button>
+              <Button type="button" variant="secondary" size="sm" @click="addTag"><Icon name="plus" /> 추가</Button>
             </div>
           </div>
 

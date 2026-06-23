@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, watch } from 'vue'
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import Icon from './Icon.vue'
 
 type Size = 'sm' | 'md' | 'full'
 
@@ -36,6 +37,10 @@ function acquireScrollLock() {
   if (openCount === 0) {
     prevBodyOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
+    // #app에 inert 적용 — 배경 콘텐츠 포커스/인터랙션 차단(focus trap).
+    // #overlays는 형제이므로 그대로 인터랙티브 유지.
+    document.getElementById('app')?.setAttribute('inert', '')
+    document.getElementById('app')?.setAttribute('aria-hidden', 'true')
   }
   openCount += 1
 }
@@ -47,6 +52,8 @@ function releaseScrollLock() {
   if (openCount === 0) {
     document.body.style.overflow = prevBodyOverflow ?? ''
     prevBodyOverflow = null
+    document.getElementById('app')?.removeAttribute('inert')
+    document.getElementById('app')?.removeAttribute('aria-hidden')
   }
 }
 
@@ -71,11 +78,21 @@ function popEsc(handler: () => void) {
   if (escStack.length === 0) document.removeEventListener('keydown', topEscHandler)
 }
 
+// 포커스 복귀: open 시 호출자 요소 저장 → close 시 복원
+let returnFocusTarget: Element | null = null
+
+// 닫기 버튼 ref (initial focus 대상)
+const closeBtnRef = ref<HTMLButtonElement | null>(null)
+
 let myEsc: (() => void) | null = null
 let lockHeld = false
 
 function setOpen(isOpen: boolean) {
   if (isOpen) {
+    // return focus 대상 저장 (open 직전 포커스 요소)
+    if (typeof document !== 'undefined') {
+      returnFocusTarget = document.activeElement
+    }
     if (!lockHeld) {
       acquireScrollLock()
       lockHeld = true
@@ -84,6 +101,10 @@ function setOpen(isOpen: boolean) {
       myEsc = () => emit('close')
       pushEsc(myEsc)
     }
+    // initial focus: nextTick 후 닫기 버튼으로 포커스
+    nextTick(() => {
+      closeBtnRef.value?.focus()
+    })
   } else {
     if (myEsc) {
       popEsc(myEsc)
@@ -92,6 +113,13 @@ function setOpen(isOpen: boolean) {
     if (lockHeld) {
       releaseScrollLock()
       lockHeld = false
+    }
+    // return focus: 닫힌 후 트리거 요소로 복귀
+    if (returnFocusTarget instanceof HTMLElement) {
+      nextTick(() => {
+        ;(returnFocusTarget as HTMLElement).focus()
+        returnFocusTarget = null
+      })
     }
   }
 }
@@ -105,7 +133,7 @@ onBeforeUnmount(() => setOpen(false))
 </script>
 
 <template>
-  <Teleport to="body">
+  <Teleport to="#overlays">
     <Transition
       enter-active-class="transition-opacity duration-200"
       leave-active-class="transition-opacity duration-200"
@@ -143,7 +171,19 @@ onBeforeUnmount(() => setOpen(false))
           aria-hidden="true"
           class="mx-auto my-2 h-1.5 w-10 rounded-full bg-[var(--color-bg-muted)]"
         />
-        <header v-if="title || $slots.header" class="px-5 pb-2">
+
+        <!-- 가시 닫기 버튼 — 오른쪽 상단 고정, initial focus 대상 -->
+        <button
+          ref="closeBtnRef"
+          type="button"
+          aria-label="닫기"
+          class="absolute right-3 top-3 rounded-full p-1.5 text-[color:var(--color-text-soft)] hover:bg-[var(--color-bg-muted)] focus-visible:outline-none focus-visible:shadow-[var(--ring-brand)]"
+          @click="emit('close')"
+        >
+          <Icon name="close" class="text-[18px]" />
+        </button>
+
+        <header v-if="title || $slots.header" class="px-5 pb-2 pr-10">
           <slot name="header">
             <h2 class="text-[length:var(--font-size-h2)] font-bold text-[color:var(--color-text)]">
               {{ title }}

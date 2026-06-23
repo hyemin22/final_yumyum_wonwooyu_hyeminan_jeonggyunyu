@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Icon from './Icon.vue'
+
 type Variant = 'brand' | 'accent'
 type Size = 'md' | 'lg'
 
@@ -43,6 +45,6 @@ const sizeClass: Record<Size, string> = {
       sizeClass[props.size],
     ]"
   >
-    <slot>＋</slot>
+    <slot><Icon name="plus" /></slot>
   </button>
 </template>
