@@ -154,7 +154,7 @@
   - **가져갈 영역**: 검색 `Input` + 자동완성 드롭다운(키워드 + match_count) + 인기 태그 칩.
   - **frontend 경로**: 뷰 `FeedSearchPage.vue` · 컴포저블 `useAppHeader`(헤더 teleport) · API `recipeService.getSuggestions`·`getTags` · query `features/recipe/filterQuery`.
   - **프로토타입 대비 델타**:
-    - [LAYOUT] 웹 split 미구현(단일 반응형).
+    - [LAYOUT] ~~웹 split 미구현.~~ **#43 구현**: `md:grid-cols-[1fr_260px]`, 좌=검색결과, 우=인기#태그 레일. 모바일 인기태그는 `md:hidden`으로 유지.
     - [FUNCTIONAL] 활성 태그 칩(`#고단백`)은 검색바 인라인이 아니라 결과 화면 FilterBar 로 흡수.
     - [COSMETIC] 자동완성 count 표기: 프로토타입 `12.4k`(조회수 느낌) → 구현 "N개"(동일 제목 공개 레시피 수 `match_count`).
 
