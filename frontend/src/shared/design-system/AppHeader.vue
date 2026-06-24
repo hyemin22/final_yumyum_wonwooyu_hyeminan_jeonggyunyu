@@ -12,7 +12,7 @@
 import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
-import snapeatMark from '@/assets/brand/snapeat-mark.svg'
+import snapeatMark from '@/assets/brand/snapeat-mark.png'
 import { useMeStore } from '@/features/me/store'
 import UserAvatar from '@/features/me/components/UserAvatar.vue'
 import Icon from './Icon.vue'

@@ -6,7 +6,7 @@
  */
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import snapeatMark from '@/assets/brand/snapeat-mark.svg'
+import snapeatMark from '@/assets/brand/snapeat-mark.png'
 import { authService } from '@/features/auth/api'
 import {
   consumeKakaoState,
