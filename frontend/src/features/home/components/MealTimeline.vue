@@ -6,10 +6,10 @@
  *   - 좌측 수직선: 연속 타임라인 뼈대 (--color-border)
  *   - 노드 점: 각 끼니마다 수직선 위 brand 채움 원
  *   - 지금 마커: accent 색상 라이브 마커 (prefers-reduced-motion 시 펄스 off)
- *   - 미기록 고스트 노드: 속 빈 점선 원 — 미래는 비어 있음
- *   - 완료 노드: 🎉 + 인사이트 텍스트
+ *   - 미기록 고스트 노드: 속 빈 점선 원 — 미래는 비어 있음, 기록 CTA만 표시
+ *   - 완료 노드: 🎉 모든 주요 끼니 기록 완료 표시
  *
- * mock 저녁 추천 카드는 제거. 실 API 일일 인사이트는 유지.
+ * AI 일일 인사이트는 AiInsightCard(상단 배너)로 분리됨.
  */
 import { useRouter } from 'vue-router'
 import { Card, Icon } from '@/shared/design-system'
@@ -21,15 +21,8 @@ defineProps<{
   meals: MealListItem[]
   nowLabel: string
   nextUnrecordedSlot: MealSlot | null
-  dailyInsight: string | null
-  insightLoading: boolean
-  insightError: boolean
   isLoading: boolean
   error: boolean | Error | null
-}>()
-
-const emit = defineEmits<{
-  (e: 'reload-insight'): void
 }>()
 
 const router = useRouter()
@@ -188,42 +181,20 @@ const SLOT_KO: Record<string, string> = { breakfast: '아침', lunch: '점심', 
           class="relative z-10 mt-1 size-[22px] shrink-0 rounded-full border-2 border-dashed border-[var(--color-accent)]"
           aria-hidden="true"
         />
-        <Card variant="accent-tint" radius="lg" class="flex-1 flex flex-col gap-3 p-4">
-          <!-- 미기록 슬롯 배지 + 기록 버튼 -->
-          <div class="flex items-center justify-between">
-            <span
-              class="rounded-full bg-[var(--color-accent)] px-2.5 py-1 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-on-accent)]"
-            >
-              {{ SLOT_KO[nextUnrecordedSlot] }} · 미기록
-            </span>
-            <button
-              type="button"
-              class="rounded-full bg-[var(--color-accent)] px-3 py-1 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-on-accent)]"
-              @click="router.push('/capture')"
-            >
-              <Icon name="plus" /> 기록
-            </button>
-          </div>
-          <!-- 일일 인사이트 -->
-          <p
-            v-if="!insightLoading && !insightError && dailyInsight"
-            class="text-[length:var(--font-size-label)] leading-relaxed text-[color:var(--color-text)]"
+        <Card variant="accent-tint" radius="lg" class="flex-1 flex items-center justify-between p-4">
+          <!-- 미기록 슬롯 배지 -->
+          <span
+            class="rounded-full bg-[var(--color-accent)] px-2.5 py-1 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-on-accent)]"
           >
-            {{ dailyInsight }}
-          </p>
-          <p
-            v-else-if="insightLoading"
-            class="text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
-          >
-            식단 분석 중...
-          </p>
+            {{ SLOT_KO[nextUnrecordedSlot] }} · 미기록
+          </span>
+          <!-- 기록 버튼 -->
           <button
-            v-else-if="insightError"
             type="button"
-            class="text-left text-[length:var(--font-size-label)] text-[color:var(--color-brand-deep)] hover:underline"
-            @click="emit('reload-insight')"
+            class="rounded-full bg-[var(--color-accent)] px-3 py-1 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-on-accent)]"
+            @click="router.push('/capture')"
           >
-            인사이트 다시 불러오기
+            <Icon name="plus" /> 기록
           </button>
         </Card>
       </li>
@@ -235,30 +206,10 @@ const SLOT_KO: Record<string, string> = { breakfast: '아침', lunch: '점심', 
           class="relative z-10 mt-1 size-[22px] shrink-0 rounded-full border-2 border-[var(--color-brand-deep)] bg-[var(--color-brand-deep)]"
           aria-hidden="true"
         />
-        <Card variant="brand-tint" radius="lg" class="flex-1 flex flex-col gap-2 p-4">
+        <Card variant="brand-tint" radius="lg" class="flex-1 p-4">
           <p class="text-[length:var(--font-size-body)] font-bold text-[color:var(--color-brand-deep)]">
             오늘 주요 끼니를 모두 기록했어요 🎉
           </p>
-          <p
-            v-if="!insightLoading && !insightError && dailyInsight"
-            class="text-[length:var(--font-size-label)] leading-relaxed text-[color:var(--color-text)]"
-          >
-            {{ dailyInsight }}
-          </p>
-          <p
-            v-else-if="insightLoading"
-            class="text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
-          >
-            식단 분석 중...
-          </p>
-          <button
-            v-else-if="insightError"
-            type="button"
-            class="text-left text-[length:var(--font-size-label)] text-[color:var(--color-brand-deep)] hover:underline"
-            @click="emit('reload-insight')"
-          >
-            인사이트 다시 불러오기
-          </button>
         </Card>
       </li>
     </ol>

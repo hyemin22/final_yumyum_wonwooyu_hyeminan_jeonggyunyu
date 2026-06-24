@@ -12,6 +12,7 @@ import TodaySummaryCard from '@/features/home/components/TodaySummaryCard.vue'
 import MealTimeline from '@/features/home/components/MealTimeline.vue'
 import WeeklyTrendCard from '@/features/home/components/WeeklyTrendCard.vue'
 import RecentMeals from '@/features/home/components/RecentMeals.vue'
+import AiInsightCard from '@/features/home/components/AiInsightCard.vue'
 
 const {
   today,
@@ -30,6 +31,7 @@ const {
   dailyInsight,
   insightLoading,
   insightError,
+  insightGeneratedAt,
   reloadInsight,
   isLoading,
   error,
@@ -52,6 +54,16 @@ const {
         </h1>
       </section>
 
+      <!-- AI 영양 분석 배너 — 전체폭, 그리드 밖 -->
+      <AiInsightCard
+        :insight="dailyInsight"
+        :loading="insightLoading"
+        :error="insightError"
+        :generated-at="insightGeneratedAt"
+        class="mb-5 md:mb-6"
+        @reload="reloadInsight()"
+      />
+
       <!--
         단일 DOM — 모바일은 flex col 순서대로,
         데스크톱은 CSS Grid로 2열 재배치.
@@ -71,13 +83,9 @@ const {
           :meals="meals"
           :now-label="nowLabel"
           :next-unrecorded-slot="nextUnrecordedSlot"
-          :daily-insight="dailyInsight"
-          :insight-loading="insightLoading"
-          :insight-error="insightError"
           :is-loading="isLoading"
           :error="!!error"
           class="md:col-start-2 md:row-start-1 md:row-span-2"
-          @reload-insight="reloadInsight()"
         />
 
         <!-- 이번 주 추이: 모바일 3위 / 데스크톱 col1 row2 -->
