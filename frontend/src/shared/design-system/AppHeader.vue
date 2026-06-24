@@ -118,15 +118,6 @@ function onBack() {
       </RouterLink>
       <nav class="flex gap-5 text-[length:var(--font-size-label)] font-semibold">
         <RouterLink
-          to="/home"
-          :class="
-            activeTab === 'home'
-              ? 'text-[color:var(--color-brand-deep)]'
-              : 'text-[color:var(--color-text-soft)] hover:text-[color:var(--color-text)]'
-          "
-          >홈</RouterLink
-        >
-        <RouterLink
           to="/feed"
           :class="
             activeTab === 'feed'
