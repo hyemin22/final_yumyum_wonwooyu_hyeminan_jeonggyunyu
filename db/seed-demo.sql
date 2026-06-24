@@ -270,63 +270,33 @@ INSERT INTO insight (user_id, scope, content) VALUES
   (90001, 'monthly', '이번 달 기록률이 70%를 넘었어요. 꾸준함이 가장 큰 무기입니다!');
 
 -- ════════════════════════════════════════════════════════════════════════════
--- 내영상(가져온 레시피): 데모 유저 소유 · 상태 다양(live/review/processing/failed)
---   source_url 키로 ODKU(uploader 재연결·status 갱신). MySQL 8.4: VALUES() 제거 →
---   행 별칭(AS new). 자식(재료/단계/챕터/태그)은 DELETE 후 INSERT(seed-dev 패턴).
+-- 내영상(가져온 레시피): 데모 유저 소유 · 상태 다양(live×3/review/processing/failed)
+--   live: seed-dev의 실레시피 3개(중국집볶음밥·김치볶음밥·된장찌개)를 uploader=90001로
+--         재연결(UPDATE). 유저 DELETE시 SET NULL → 재실행 UPDATE로 수렴(멱등).
+--         seed-dev ODKU가 uploader_user_id를 건드리지 않아 재주입에도 귀속 보존.
+--   가짜 live DEMOLIVE0001: 유저 DELETE→SET NULL 잔존을 명시 DELETE로 제거(CASCADE).
+--   review·processing·failed: 상태 UI 검증용 픽스처 유지.
 -- ════════════════════════════════════════════════════════════════════════════
 
--- (a) live
-INSERT INTO recipe
-  (uploader_user_id, title, source, source_url, duration_sec, thumbnail_url,
-   kcal, carb_g, protein_g, fat_g, cook_minutes, difficulty, save_count, status)
-VALUES
-  (90001, '[냠냠] 닭가슴살 데리야끼 덮밥', 'youtube',
-   'https://www.youtube.com/watch?v=DEMOLIVE0001', 360,
-   'https://picsum.photos/seed/nyam-myrecipe-live/480/270',
-   520, 60, 38, 14, 15, 'easy', 8, 'live')
-AS new
-ON DUPLICATE KEY UPDATE
-  uploader_user_id = new.uploader_user_id, title = new.title, duration_sec = new.duration_sec,
-  thumbnail_url = new.thumbnail_url, kcal = new.kcal, carb_g = new.carb_g, protein_g = new.protein_g,
-  fat_g = new.fat_g, cook_minutes = new.cook_minutes, difficulty = new.difficulty,
-  save_count = new.save_count, status = new.status;
+-- (a) 가짜 live 명시 삭제(유저 DELETE SET NULL 잔존 방지) — 자식 CASCADE
+DELETE FROM recipe WHERE source_url = 'https://www.youtube.com/watch?v=DEMOLIVE0001';
 
-SET @rid_live = (SELECT id FROM recipe WHERE source_url = 'https://www.youtube.com/watch?v=DEMOLIVE0001');
+-- (b) 실레시피 3개를 데모 소유 live 내영상으로 재연결(저장 4개와 비중복)
+UPDATE recipe SET uploader_user_id = 90001
+WHERE source_url IN (
+  'https://www.youtube.com/watch?v=KJP5flTPik4',  -- 중국집 볶음밥
+  'https://www.youtube.com/watch?v=VYjwOhEjR50',  -- 김치볶음밥(전자레인지)
+  'https://www.youtube.com/watch?v=1Cq894mgoG4'   -- 된장찌개
+);
 
-DELETE FROM recipe_ingredient WHERE recipe_id = @rid_live;
-INSERT INTO recipe_ingredient (recipe_id, name, amount, unit, order_idx) VALUES
-  (@rid_live, '닭가슴살', 200, 'g', 1),
-  (@rid_live, '밥', 1, '공기', 2),
-  (@rid_live, '간장', 2, '큰술', 3),
-  (@rid_live, '맛술', 1, '큰술', 4),
-  (@rid_live, '설탕', 1, '큰술', 5),
-  (@rid_live, '대파', 0.5, '대', 6);
-
-DELETE FROM recipe_step WHERE recipe_id = @rid_live;
-INSERT INTO recipe_step (recipe_id, order_idx, text) VALUES
-  (@rid_live, 1, '닭가슴살을 한입 크기로 썬다.'),
-  (@rid_live, 2, '간장·맛술·설탕을 섞어 데리야끼 소스를 만든다.'),
-  (@rid_live, 3, '팬에 닭가슴살을 굽고 소스를 부어 졸인다.'),
-  (@rid_live, 4, '밥 위에 올리고 대파를 뿌려 마무리한다.');
-
-DELETE FROM recipe_chapter WHERE recipe_id = @rid_live;
-INSERT INTO recipe_chapter (recipe_id, order_idx, start_sec, end_sec, title, thumbnail_url) VALUES
-  (@rid_live, 1, 0, 80, '재료 손질', NULL),
-  (@rid_live, 2, 80, 240, '소스·굽기', NULL),
-  (@rid_live, 3, 240, 360, '플레이팅', NULL);
-
-DELETE FROM recipe_tag WHERE recipe_id = @rid_live;
-INSERT INTO recipe_tag (recipe_id, tag_id)
-SELECT @rid_live, id FROM tag WHERE name IN ('밥', '간단', '고기');
-
--- (b) review(검토 대기)
+-- (c) review(검토 대기) — review 썸네일: picsum → Wikimedia Commons 두부조림 실사진
 INSERT INTO recipe
   (uploader_user_id, title, source, source_url, duration_sec, thumbnail_url,
    kcal, carb_g, protein_g, fat_g, cook_minutes, difficulty, save_count, status)
 VALUES
   (90001, '두부 스테이크 (검토 대기)', 'youtube',
    'https://www.youtube.com/watch?v=DEMOREVIEW01', 420,
-   'https://picsum.photos/seed/nyam-myrecipe-review/480/270',
+   'https://upload.wikimedia.org/wikipedia/commons/7/7b/Korean_cuisine-Dubu_jorim-01.jpg',
    300, 18, 22, 16, 20, 'medium', 0, 'review')
 AS new
 ON DUPLICATE KEY UPDATE
@@ -355,7 +325,7 @@ DELETE FROM recipe_tag WHERE recipe_id = @rid_review;
 INSERT INTO recipe_tag (recipe_id, tag_id)
 SELECT @rid_review, id FROM tag WHERE name IN ('한식', '간단');
 
--- (c) processing(분석 중) — 메타 NULL
+-- (d) processing(분석 중) — 메타 NULL
 INSERT INTO recipe
   (uploader_user_id, title, source, source_url, duration_sec, thumbnail_url,
    kcal, carb_g, protein_g, fat_g, cook_minutes, difficulty, save_count, status)
@@ -367,7 +337,7 @@ AS new
 ON DUPLICATE KEY UPDATE
   uploader_user_id = new.uploader_user_id, title = new.title, status = new.status;
 
--- (d) failed(분석 실패) — 메타 NULL
+-- (e) failed(분석 실패) — 메타 NULL
 INSERT INTO recipe
   (uploader_user_id, title, source, source_url, duration_sec, thumbnail_url,
    kcal, carb_g, protein_g, fat_g, cook_minutes, difficulty, save_count, status)
