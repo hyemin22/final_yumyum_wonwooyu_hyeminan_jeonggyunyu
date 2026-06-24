@@ -18,12 +18,13 @@ export function applyAuthGuard(router: Router) {
     const me = useMeStore()
 
     const hasToken = !!auth.accessToken
+    const isPublic = !!to.name && PUBLIC_ROUTES.has(String(to.name))
 
-    // 공개 라우트는 통과
-    if (to.name && PUBLIC_ROUTES.has(String(to.name))) return true
+    // 토큰 없음: 공개 라우트는 통과, 그 외엔 진입 화면(intro → /auth/login)으로
+    if (!hasToken) return isPublic ? true : { name: 'intro' }
 
-    // 토큰 없으면 intro로
-    if (!hasToken) return { name: 'intro' }
+    // kakao-callback: 토큰 교환 중 — 온보딩 분기 건너뛰고 통과
+    if (to.name === 'auth-kakao-callback') return true
 
     // me가 아직 수화되지 않았으면 GET /me로 수화
     // auth.isOnboarded가 이미 로그인 응답에서 설정된 경우 override 금지
@@ -50,16 +51,13 @@ export function applyAuthGuard(router: Router) {
     }
 
     const onboarded = auth.isOnboarded
+    const isOnboardRoute = String(to.name ?? '').startsWith('onboard')
 
     // 온보딩 미완료 → 온보딩으로 (null은 hydrate 실패 상태 — 리다이렉트 하지 않음)
-    if (onboarded === false && !String(to.name ?? '').startsWith('onboard')) {
-      return { name: 'onboard' }
-    }
+    if (onboarded === false && !isOnboardRoute) return { name: 'onboard' }
 
-    // 온보딩 완료 → 온보딩 라우트 접근 차단
-    if (onboarded === true && String(to.name ?? '').startsWith('onboard')) {
-      return { name: 'home' }
-    }
+    // 온보딩 완료 → 온보딩 라우트 또는 auth 진입 페이지(공개 라우트) 재방문 시 홈으로
+    if (onboarded === true && (isOnboardRoute || isPublic)) return { name: 'home' }
 
     return true
   })

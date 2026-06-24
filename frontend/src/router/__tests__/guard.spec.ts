@@ -15,6 +15,7 @@ function makeRouter() {
       { path: '/home', name: 'home', component: { template: '<div/>' } },
       { path: '/onboard', name: 'onboard', component: { template: '<div/>' } },
       { path: '/onboard/profile', name: 'onboard-profile', component: { template: '<div/>' } },
+      { path: '/auth/login', name: 'auth-login', component: { template: '<div/>' } },
       {
         path: '/auth/kakao/callback',
         name: 'auth-kakao-callback',
@@ -163,5 +164,25 @@ describe('라우터 가드', () => {
 
     expect(router.currentRoute.value.path).toBe('/home')
     expect(auth.accessToken).toBe('tok')
+  })
+
+  // P1 회귀: 온보딩 미완료 사용자가 /auth/login 재방문 시 /onboard로 가야 한다
+  it('토큰 있고 is_onboarded=false면 /auth/login 진입 시 /onboard로 redirect한다', async () => {
+    const auth = useAuthStore()
+    auth.login({ access: 'tok', refresh: 'ref', is_onboarded: false })
+
+    const router = makeRouter()
+    await router.push('/auth/login')
+    expect(router.currentRoute.value.path).toMatch(/^\/onboard/)
+  })
+
+  // 온보딩 완료 사용자가 /auth/login 재방문 시 /home으로 바운스해야 한다
+  it('토큰 있고 is_onboarded=true면 /auth/login 진입 시 /home으로 redirect한다', async () => {
+    const auth = useAuthStore()
+    auth.login({ access: 'tok', refresh: 'ref', is_onboarded: true })
+
+    const router = makeRouter()
+    await router.push('/auth/login')
+    expect(router.currentRoute.value.path).toBe('/home')
   })
 })
