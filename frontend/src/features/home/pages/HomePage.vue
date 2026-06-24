@@ -241,6 +241,137 @@ function macroPct(v: number, g: number) {
           </Card>
         </li>
       </ol>
+
+      <!-- 이번 주 추이 (모바일) -->
+      <section class="mt-5">
+        <p class="mb-3 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]">
+          이번 주 추이
+        </p>
+        <Card variant="surface" radius="lg" class="p-4">
+          <div v-if="weeklyTrendLoading" class="h-16 animate-pulse rounded-[var(--radius-md)] bg-[var(--color-bg-muted)]" />
+          <p
+            v-else-if="weeklyTrendError"
+            class="py-4 text-center text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]"
+          >
+            추이를 불러오지 못했습니다.
+          </p>
+          <p
+            v-else-if="!weeklyTrend.length"
+            class="py-4 text-center text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]"
+          >
+            아직 기록이 없어요.
+          </p>
+          <div v-else>
+            <svg
+              viewBox="0 0 280 64"
+              class="w-full overflow-visible"
+              aria-label="이번 주 일별 칼로리 추이"
+              role="img"
+            >
+              <line x1="0" y1="32" x2="280" y2="32" stroke="var(--color-border)" stroke-width="1" />
+              <polyline
+                :points="chartPoints(weeklyTrend)"
+                fill="none"
+                stroke="var(--color-brand)"
+                stroke-width="2"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+              />
+              <circle
+                v-for="(d, i) in weeklyTrend"
+                :key="d.date"
+                :cx="(weeklyTrend.length === 1 ? 140 : (i / (weeklyTrend.length - 1)) * 280).toFixed(1)"
+                :cy="(8 + (1 - d.nutrition.kcal_total / Math.max(...weeklyTrend.map(x => x.nutrition.kcal_total), 1)) * 48).toFixed(1)"
+                r="3"
+                fill="var(--color-brand)"
+              />
+            </svg>
+            <div class="mt-1 grid grid-cols-7 text-center text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">
+              <span v-for="d in weeklyTrend" :key="d.date">{{ dayLabel(d.date) }}</span>
+            </div>
+          </div>
+        </Card>
+      </section>
+
+      <!-- 최근 등록한 끼니 (모바일) -->
+      <section class="mt-5 pb-[calc(var(--tabbar-height)+max(var(--safe-area-bottom),1rem))]">
+        <header class="mb-3 flex items-center justify-between">
+          <p class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]">
+            최근 등록한 끼니 <span class="text-[color:var(--color-text-muted)]">최근 7끼</span>
+          </p>
+          <button
+            type="button"
+            class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-brand-deep)] hover:underline"
+            @click="router.push({ name: 'me-photos' })"
+          >
+            전체 기록 →
+          </button>
+        </header>
+        <div v-if="recentLoading" class="grid grid-cols-3 gap-2">
+          <div
+            v-for="n in 6"
+            :key="n"
+            class="aspect-[4/5] animate-pulse rounded-[var(--radius-md)] bg-[var(--color-bg-muted)]"
+          />
+        </div>
+        <Card v-else-if="recentError" variant="muted" radius="md" class="px-4 py-5 text-center">
+          <p class="text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
+            끼니를 불러오지 못했어요.
+          </p>
+        </Card>
+        <Card
+          v-else-if="recentMeals.length === 0"
+          variant="muted"
+          radius="md"
+          class="flex flex-col items-center gap-2 px-4 py-6 text-center"
+        >
+          <p class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text)]">
+            아직 등록한 끼니가 없어요
+          </p>
+          <button
+            type="button"
+            class="mt-1 rounded-full bg-[var(--color-accent)] px-3 py-1 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-on-accent)]"
+            @click="router.push('/capture')"
+          >
+            <Icon name="plus" /> 끼니 기록하기
+          </button>
+        </Card>
+        <div v-else class="grid grid-cols-3 gap-2">
+          <Card
+            v-for="meal in recentMeals"
+            :key="meal.id"
+            as="article"
+            variant="surface"
+            radius="md"
+            interactive
+            class="flex flex-col overflow-hidden"
+            @click="router.push('/meals/' + meal.id)"
+          >
+            <div class="relative aspect-square w-full bg-[var(--color-bg-muted)]">
+              <img
+                v-if="meal.photoUrl"
+                :src="meal.photoUrl"
+                :alt="`${meal.slotLabelKo} 사진`"
+                loading="lazy"
+                class="h-full w-full object-cover"
+              />
+              <span
+                class="absolute left-1 top-1 rounded-full bg-black/55 px-1.5 py-0.5 text-[10px] font-semibold text-white"
+              >
+                {{ meal.slotLabelKo }}
+              </span>
+            </div>
+            <div class="flex flex-col gap-0.5 px-2 py-1.5">
+              <span class="text-[length:var(--font-size-caption)] font-extrabold text-[color:var(--color-brand-deep)]">
+                {{ meal.kcal != null ? `${meal.kcal} kcal` : '—' }}
+              </span>
+              <span class="text-[10px] text-[color:var(--color-text-muted)]">
+                {{ meal.dateLabel }}
+              </span>
+            </div>
+          </Card>
+        </div>
+      </section>
     </main>
   </div>
 
