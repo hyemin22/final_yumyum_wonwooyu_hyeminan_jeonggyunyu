@@ -41,7 +41,11 @@ watch(pending, (p) => {
 })
 
 // 진행 중(posting/polling)일 때만 analyzing=true — STEP1의 중복 제출 차단 신호.
-watch(state, (s) => store.setAnalyzing(s === 'posting' || s === 'polling'), { immediate: true })
+// done 전이 시 analysisDoneTick을 올려 홈 기록 목록이 자동 갱신되게 한다(이슈 #29 버그 #2).
+watch(state, (s) => {
+  store.setAnalyzing(s === 'posting' || s === 'polling')
+  if (s === 'done') store.markAnalysisDone()
+}, { immediate: true })
 
 const failureText: Record<string, string> = {
   server: '분석에 실패했어요. 다시 시도해 주세요.',

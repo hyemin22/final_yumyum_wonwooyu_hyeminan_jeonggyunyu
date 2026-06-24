@@ -11,7 +11,7 @@
  *   fetch는 내부 load()로 분리하고 onMounted(load) 등록. (async useHome 패턴은
  *   onMounted 내 await 이후 currentInstance가 null이 돼 computed가 누수됨.)
  */
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { getHomeMeals, getRecentMeals, getWeeklySummary, macroGoalGrams } from '@/features/home/api'
 import type { WeeklyDay } from '@/features/home/api'
 import { meService } from '@/features/me/api'
@@ -22,6 +22,7 @@ import {
   PENDING_AREAS,
 } from '@/features/home/types'
 import { getInsights } from '@/shared/services/insights'
+import { useCaptureStore } from '@/features/capture/store'
 
 /**
  * 오늘 날짜를 'YYYY-MM-DD' 형식으로 반환한다.
@@ -200,6 +201,11 @@ export function useHome() {
   }
 
   onMounted(load)
+
+  // 분석 완료 시 목록을 자동 갱신한다(이슈 #29 버그 #2).
+  // GlobalAnalysisSnackbar가 done 전이를 감지해 tick을 올리면 이 watch가 반응해 load()를 재실행.
+  const capture = useCaptureStore()
+  watch(() => capture.analysisDoneTick, () => { void load() })
 
   return {
     today,
