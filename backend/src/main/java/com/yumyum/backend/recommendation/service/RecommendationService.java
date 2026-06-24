@@ -10,6 +10,7 @@ import com.yumyum.backend.recipe.query.RecipeTagRow;
 import com.yumyum.backend.recommendation.mapper.RecommendationMapper;
 import com.yumyum.backend.recommendation.query.RecommendationQuery;
 import com.yumyum.backend.recommendation.support.DeficitKeywordResolver;
+import com.yumyum.backend.recommendation.support.DeficitMacro;
 import com.yumyum.backend.recommendation.support.RecommendationCursor;
 import com.yumyum.backend.recommendation.support.RecommendationCursorCodec;
 import lombok.RequiredArgsConstructor;
@@ -36,19 +37,25 @@ public class RecommendationService {
     // 추천의 기존 동작(인기순)을 유지하는 기본 정렬 — 공개 피드(RecipeService)의 기본 latest와 다름.
     private static final String DEFAULT_SORT = "popular";
 
+    private static final Set<String> ALLOWED_WINDOWS = Set.of("daily", "weekly");
+    // 기존 동작(최근 7일 평균) 유지 — 홈 화면은 ?window=daily로 오늘 1일 기준을 요청한다.
+    private static final String DEFAULT_WINDOW = "weekly";
+
     private final RecommendationMapper recommendationMapper;
     private final RecipeMapper recipeMapper;
     private final DeficitKeywordResolver deficitKeywordResolver;
     private final RecommendationCursorCodec recommendationCursorCodec;
 
-    // 오늘 부족한 매크로 기반 키워드로 공개 레시피를 추천하고, 매칭 결과가 없거나
-    // 콜드스타트(목표 미설정·오늘 기록 없음)면 인기순 공개 레시피로 폴백한다.
+    // window=weekly(기본)는 최근 7일 평균, window=daily는 오늘 1일 기준으로 가장 부족한 매크로를 구해
+    // 그 매크로가 지배 매크로(kcal 기여 최대)인 공개 레시피를 추천하고, 매칭 결과가 없거나 콜드스타트
+    // (목표 미설정·해당 기간 기록 없음)면 인기순 공개 레시피로 폴백한다.
     public RecipeListResponse getRecommendations(
             Long userId,
             Integer maxMinutes,
             String difficulty,
             List<String> exclude,
             String sort,
+            String window,
             String encodedCursor,
             Integer requestedLimit) {
 
@@ -62,36 +69,40 @@ public class RecommendationService {
 
         String effectiveSort;
         boolean fallback;
-        String keyword;
+        DeficitMacro macro;
         List<RecipeListItem> queried;
 
         if (cursor != null) {
-            // 2페이지 이후 — 1페이지에서 결정한 정렬·모드·키워드를 그대로 신뢰한다(재산정 X).
-            // 페이지마다 정렬이나 키워드 매칭 여부가 바뀌면 keyset pagination이 중간에 깨진다.
+            // 2페이지 이후 — 1페이지에서 결정한 정렬·모드·매크로를 그대로 신뢰한다(재산정 X).
+            // 페이지마다 정렬이나 매크로 매칭 여부가 바뀌면 keyset pagination이 중간에 깨진다.
+            // window은 1페이지에서만 의미가 있어(어떤 메서드로 매크로를 구할지) 2페이지+에서는 무시한다.
             effectiveSort = cursor.getSort();
             fallback = cursor.isFallback();
-            keyword = fallback ? null : cursor.getKeyword();
-            queried = query(keyword, excludeIds, maxMinutes, difficulty, effectiveSort, cursor, limit, fallback);
+            macro = fallback ? null : DeficitMacro.valueOf(cursor.getMacro());
+            queried = query(macro, excludeIds, maxMinutes, difficulty, effectiveSort, cursor, limit, fallback);
         } else {
-            // 1페이지 — 요청 정렬을 확정하고, 부족 매크로 키워드를 산정해 모드를 결정한다.
+            // 1페이지 — 요청 정렬을 확정하고, window에 따라 1일/7일 기준으로 부족 매크로를 산정해 모드를 결정한다.
             effectiveSort = normalizeSort(sort);
-            keyword = deficitKeywordResolver.resolve(userId);
-            fallback = keyword == null;
-            queried = query(keyword, excludeIds, maxMinutes, difficulty, effectiveSort, null, limit, fallback);
+            String effectiveWindow = normalizeWindow(window);
+            macro = "daily".equals(effectiveWindow)
+                    ? deficitKeywordResolver.resolveMacro(userId)
+                    : deficitKeywordResolver.resolveMacro7Day(userId);
+            fallback = macro == null;
+            queried = query(macro, excludeIds, maxMinutes, difficulty, effectiveSort, null, limit, fallback);
 
             if (!fallback && queried.isEmpty()) {
-                // 키워드 매칭 결과가 0건이면 폴백(공개 레시피 풀)으로 전환한다(정렬은 그대로 유지).
+                // 매크로 매칭 결과가 0건이면 폴백(공개 레시피 풀)으로 전환한다(정렬은 그대로 유지).
                 fallback = true;
-                keyword = null;
+                macro = null;
                 queried = query(null, excludeIds, maxMinutes, difficulty, effectiveSort, null, limit, true);
             }
         }
 
-        return buildPage(queried, limit, fallback, keyword, effectiveSort);
+        return buildPage(queried, limit, fallback, macro, effectiveSort);
     }
 
     private List<RecipeListItem> query(
-            String keyword,
+            DeficitMacro macro,
             List<Long> excludeIds,
             Integer maxMinutes,
             String difficulty,
@@ -101,16 +112,16 @@ public class RecommendationService {
             boolean fallback) {
 
         RecommendationQuery query = new RecommendationQuery(
-                keyword, excludeIds, maxMinutes, difficulty, sort, cursor, limit + 1);
+                macro == null ? null : macro.name(), excludeIds, maxMinutes, difficulty, sort, cursor, limit + 1);
 
         return fallback
                 ? recommendationMapper.findPopularFallback(query)
                 : recommendationMapper.findRecommendedRecipes(query);
     }
 
-    // 초과 조회 항목을 제거하고 태그 목록과 다음 페이지 커서(정렬·폴백 모드·키워드 포함)를 조립한다.
+    // 초과 조회 항목을 제거하고 태그 목록과 다음 페이지 커서(정렬·폴백 모드·부족 매크로 포함)를 조립한다.
     private RecipeListResponse buildPage(
-            List<RecipeListItem> queriedRecipes, int limit, boolean fallback, String keyword, String sort) {
+            List<RecipeListItem> queriedRecipes, int limit, boolean fallback, DeficitMacro macro, String sort) {
         List<RecipeListItem> pageRecipes = new ArrayList<>(queriedRecipes);
         boolean hasNext = pageRecipes.size() > limit;
         if (hasNext) {
@@ -126,7 +137,7 @@ public class RecommendationService {
 
         String nextCursor = hasNext && !pageRecipes.isEmpty()
                 ? recommendationCursorCodec.encode(
-                        createCursor(pageRecipes.get(pageRecipes.size() - 1), fallback, keyword, sort))
+                        createCursor(pageRecipes.get(pageRecipes.size() - 1), fallback, macro, sort))
                 : null;
 
         return new RecipeListResponse(items, nextCursor);
@@ -134,7 +145,7 @@ public class RecommendationService {
 
     // 마지막 레시피의 정렬 기준값으로 다음 페이지 커서를 만든다(sort별 keyset 컬럼만 채움).
     private RecommendationCursor createCursor(
-            RecipeListItem recipe, boolean fallback, String keyword, String sort) {
+            RecipeListItem recipe, boolean fallback, DeficitMacro macro, String sort) {
         RecommendationCursor cursor = new RecommendationCursor();
         cursor.setSort(sort);
         cursor.setId(recipe.getId());
@@ -147,7 +158,7 @@ public class RecommendationService {
         }
 
         cursor.setFallback(fallback);
-        cursor.setKeyword(keyword);
+        cursor.setMacro(macro == null ? null : macro.name());
         return cursor;
     }
 
@@ -157,6 +168,17 @@ public class RecommendationService {
                 : sort.trim().toLowerCase();
 
         if (!ALLOWED_SORTS.contains(normalized)) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+        return normalized;
+    }
+
+    private String normalizeWindow(String window) {
+        String normalized = window == null || window.isBlank()
+                ? DEFAULT_WINDOW
+                : window.trim().toLowerCase();
+
+        if (!ALLOWED_WINDOWS.contains(normalized)) {
             throw new BusinessException(ErrorCode.INVALID_INPUT);
         }
         return normalized;
@@ -247,6 +269,24 @@ public class RecommendationService {
 
         if (!valid) {
             throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+
+        // 폴백 모드가 아닌데 macro가 DeficitMacro 값이 아니면(클라이언트가 변조한 커서) 400으로 거부한다.
+        // valueOf()가 IllegalArgumentException(500)을 던지기 전에 미리 막는다.
+        if (!cursor.isFallback() && !isValidMacro(cursor.getMacro())) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+    }
+
+    private boolean isValidMacro(String macro) {
+        if (macro == null) {
+            return false;
+        }
+        try {
+            DeficitMacro.valueOf(macro);
+            return true;
+        } catch (IllegalArgumentException e) {
+            return false;
         }
     }
 }

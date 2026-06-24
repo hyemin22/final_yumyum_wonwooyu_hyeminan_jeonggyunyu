@@ -30,6 +30,8 @@ export interface RecommendationParams {
   max_minutes?: number
   difficulty?: RecipeDifficulty
   sort?: RecipeSort
+  // weekly(기본)=최근 7일 평균, daily=오늘 1일 기준. 추천 페이지는 미지정(weekly), 홈은 daily로 호출.
+  window?: 'daily' | 'weekly'
 }
 
 // DEV 404 안전망. 실 BE(`/recommendations/keywords`)는 실재하나 `balance` 미반환 →
@@ -82,6 +84,7 @@ export const recommendationService = {
           max_minutes: params.max_minutes,
           difficulty: params.difficulty,
           sort: params.sort,
+          window: params.window,
         },
       })
       return response.data

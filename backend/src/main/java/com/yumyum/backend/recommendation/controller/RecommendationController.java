@@ -24,7 +24,8 @@ public class RecommendationController {
     private final RecommendationService recommendationService;
     private final RecommendationKeywordService recommendationKeywordService;
 
-    // 오늘 부족한 매크로 기반 키워드로 공개 레시피를 추천한다. 매칭 결과가 없으면 인기순으로 폴백한다.
+    // window=weekly(기본)는 최근 7일 평균, window=daily는 오늘 1일 기준으로 부족 매크로를 산정해
+    // 그 매크로가 지배 매크로인 공개 레시피를 추천한다. 매칭 결과가 없으면 인기순으로 폴백한다.
     @GetMapping
     public ResponseEntity<RecipeListResponse> getRecommendations(
             @AuthenticationPrincipal Long userId,
@@ -32,10 +33,11 @@ public class RecommendationController {
             @RequestParam(required = false) String difficulty,
             @RequestParam(required = false) List<String> exclude,
             @RequestParam(required = false) String sort,
+            @RequestParam(required = false) String window,
             @RequestParam(required = false) String cursor,
             @RequestParam(required = false) Integer limit) {
         return ResponseEntity.ok(recommendationService.getRecommendations(
-                userId, maxMinutes, difficulty, exclude, sort, cursor, limit));
+                userId, maxMinutes, difficulty, exclude, sort, window, cursor, limit));
     }
 
     // 오늘 추천 키워드와 지난 7일 인사이트를 조회한다. 하루 1회만 GMS로 새로 생성하고 그 외에는 캐시를 반환한다.

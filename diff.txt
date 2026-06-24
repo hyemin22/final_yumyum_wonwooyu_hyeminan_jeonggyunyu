@@ -1,0 +1,1909 @@
+﻿diff --git a/backend/src/main/java/com/yumyum/backend/meal/controller/MyPhotoController.java b/backend/src/main/java/com/yumyum/backend/meal/controller/MyPhotoController.java
+new file mode 100644
+index 0000000..91876e3
+--- /dev/null
++++ b/backend/src/main/java/com/yumyum/backend/meal/controller/MyPhotoController.java
+@@ -0,0 +1,40 @@
++package com.yumyum.backend.meal.controller;
++
++import com.yumyum.backend.meal.dto.MealPhotoListResponse;
++import com.yumyum.backend.meal.service.MyPhotoService;
++import io.swagger.v3.oas.annotations.Operation;
++import io.swagger.v3.oas.annotations.Parameter;
++import io.swagger.v3.oas.annotations.security.SecurityRequirement;
++import io.swagger.v3.oas.annotations.tags.Tag;
++import lombok.RequiredArgsConstructor;
++import org.springframework.http.ResponseEntity;
++import org.springframework.security.core.annotation.AuthenticationPrincipal;
++import org.springframework.web.bind.annotation.GetMapping;
++import org.springframework.web.bind.annotation.RequestMapping;
++import org.springframework.web.bind.annotation.RequestParam;
++import org.springframework.web.bind.annotation.RestController;
++
++@Tag(name = "留덉씠?섏씠吏")
++@RestController
++@RequestMapping("/me/photos")
++@RequiredArgsConstructor
++@SecurityRequirement(name = "bearerAuth")
++public class MyPhotoController {
++
++    private final MyPhotoService myPhotoService;
++
++    @Operation(
++            summary = "???ъ쭊 紐⑸줉 議고쉶",
++            description = "遺꾩꽍?꾨즺(done)쨌?ъ쭊 ?덈뒗 ?쇰땲瑜?理쒖떊??eaten_at DESC)?쇰줈 而ㅼ꽌 ?섏씠吏?ㅼ씠??議고쉶?쒕떎. "
++                    + "媛???ぉ??photo_url? 留?議고쉶 ???덈줈 諛쒓툒?섎뒗 presigned S3 URL?대씪 TTL??吏㏃쑝???κ린 罹먯떆쨌?섎뱶肄붾뵫 湲덉?. "
++                    + "cursor瑜??앸왂?섎㈃ 泥??섏씠吏瑜?諛섑솚?섍퀬, ?묐떟??next_cursor瑜??ㅼ쓬 ?붿껌??cursor濡??꾨떖?섎㈃ ?댁뼱??議고쉶?쒕떎. "
++                    + "limit 湲곕낯 20, 理쒕? 100.")
++    @GetMapping
++    public ResponseEntity<MealPhotoListResponse> getMyPhotos(
++            @AuthenticationPrincipal Long userId,
++            @Parameter(description = "?댁쟾 ?묐떟??next_cursor 媛?) @RequestParam(required = false) String cursor,
++            @Parameter(description = "?섏씠吏 ?ш린(1~100, 湲곕낯 20)") @RequestParam(required = false) Integer limit) {
++        return ResponseEntity.ok(
++                myPhotoService.getMyPhotos(userId, cursor, limit));
++    }
++}
+diff --git a/backend/src/main/java/com/yumyum/backend/meal/dto/MealPhotoListResponse.java b/backend/src/main/java/com/yumyum/backend/meal/dto/MealPhotoListResponse.java
+new file mode 100644
+index 0000000..428d624
+--- /dev/null
++++ b/backend/src/main/java/com/yumyum/backend/meal/dto/MealPhotoListResponse.java
+@@ -0,0 +1,21 @@
++package com.yumyum.backend.meal.dto;
++
++import com.fasterxml.jackson.annotation.JsonProperty;
++import lombok.Getter;
++
++import java.util.List;
++
++@Getter
++public class MealPhotoListResponse {
++
++    private final List<MealPhotoResponse> items;
++
++    @JsonProperty("next_cursor")
++    private final String nextCursor;
++
++    // ?꾩옱 ?섏씠吏?????ъ쭊 紐⑸줉怨??ㅼ쓬 ?섏씠吏 而ㅼ꽌瑜??묐떟?쇰줈 援ъ꽦?쒕떎.
++    public MealPhotoListResponse(List<MealPhotoResponse> items, String nextCursor) {
++        this.items = List.copyOf(items);
++        this.nextCursor = nextCursor;
++    }
++}
+diff --git a/backend/src/main/java/com/yumyum/backend/meal/dto/MealPhotoResponse.java b/backend/src/main/java/com/yumyum/backend/meal/dto/MealPhotoResponse.java
+new file mode 100644
+index 0000000..afff4b3
+--- /dev/null
++++ b/backend/src/main/java/com/yumyum/backend/meal/dto/MealPhotoResponse.java
+@@ -0,0 +1,52 @@
++package com.yumyum.backend.meal.dto;
++
++import com.fasterxml.jackson.annotation.JsonProperty;
++import com.yumyum.backend.meal.domain.MealEntry;
++import lombok.Getter;
++
++import java.time.LocalDateTime;
++
++// ???ъ쭊 媛ㅻ윭由???ぉ ??遺꾩꽍?꾨즺(done) ?쇰땲 ?ъ쭊怨?洹??쒖젏 ?곸뼇 ?ㅻ깄??
++@Getter
++public class MealPhotoResponse {
++
++    private final Long id;
++
++    @JsonProperty("photo_url")
++    private final String photoUrl;
++
++    private final String slot;
++
++    @JsonProperty("slot_label")
++    private final String slotLabel;
++
++    @JsonProperty("eaten_at")
++    private final LocalDateTime eatenAt;
++
++    private final Integer kcal;
++
++    @JsonProperty("carb_g")
++    private final Float carbG;
++
++    @JsonProperty("protein_g")
++    private final Float proteinG;
++
++    @JsonProperty("fat_g")
++    private final Float fatG;
++
++    private final String status;
++
++    // ?쇰땲 ?뷀듃由ъ? presigned URL??媛ㅻ윭由???ぉ ?묐떟?쇰줈 蹂?섑븳??
++    public MealPhotoResponse(MealEntry entry, String photoUrl) {
++        this.id = entry.getId();
++        this.photoUrl = photoUrl;
++        this.slot = entry.getSlot();
++        this.slotLabel = entry.getSlotLabel();
++        this.eatenAt = entry.getEatenAt();
++        this.kcal = entry.getKcal();
++        this.carbG = entry.getCarbG();
++        this.proteinG = entry.getProteinG();
++        this.fatG = entry.getFatG();
++        this.status = entry.getStatus();
++    }
++}
+diff --git a/backend/src/main/java/com/yumyum/backend/meal/mapper/MealEntryMapper.java b/backend/src/main/java/com/yumyum/backend/meal/mapper/MealEntryMapper.java
+index 4fdb99f..5414466 100644
+--- a/backend/src/main/java/com/yumyum/backend/meal/mapper/MealEntryMapper.java
++++ b/backend/src/main/java/com/yumyum/backend/meal/mapper/MealEntryMapper.java
+@@ -1,6 +1,7 @@
+ package com.yumyum.backend.meal.mapper;
+ 
+ import com.yumyum.backend.meal.domain.MealEntry;
++import com.yumyum.backend.meal.query.MealPhotoListQuery;
+ import org.apache.ibatis.annotations.Mapper;
+ import org.apache.ibatis.annotations.Param;
+ 
+@@ -14,6 +15,12 @@ public interface MealEntryMapper {
+     List<MealEntry> findByUserAndDateRange(@Param("userId") Long userId,
+                                             @Param("start") LocalDateTime start,
+                                             @Param("end") LocalDateTime end);
++
++    // 遺꾩꽍?꾨즺(done)쨌?ъ쭊 ?덈뒗 ?쇰땲瑜?理쒖떊??eaten_at DESC)쨌而ㅼ꽌 議곌굔?쇰줈 議고쉶?쒕떎(???ъ쭊 媛ㅻ윭由?.
++    List<MealEntry> findPhotosByUser(MealPhotoListQuery query);
++
++    // 遺꾩꽍?꾨즺쨌?ъ쭊 ?덈뒗 ?쇰땲??珥?媛쒖닔瑜?議고쉶?쒕떎.
++    long countPhotosByUser(@Param("userId") Long userId);
+     void updateStatus(@Param("id") Long id, @Param("status") String status);
+     void updateAnalysisResult(MealEntry mealEntry);
+     void updateFields(MealEntry mealEntry);
+diff --git a/backend/src/main/java/com/yumyum/backend/meal/query/MealPhotoListQuery.java b/backend/src/main/java/com/yumyum/backend/meal/query/MealPhotoListQuery.java
+new file mode 100644
+index 0000000..aad73a7
+--- /dev/null
++++ b/backend/src/main/java/com/yumyum/backend/meal/query/MealPhotoListQuery.java
+@@ -0,0 +1,14 @@
++package com.yumyum.backend.meal.query;
++
++import com.yumyum.backend.meal.support.MealPhotoCursor;
++import lombok.Getter;
++import lombok.RequiredArgsConstructor;
++
++@Getter
++@RequiredArgsConstructor
++public class MealPhotoListQuery {
++
++    private final Long userId;
++    private final MealPhotoCursor cursor;
++    private final int limit;
++}
+diff --git a/backend/src/main/java/com/yumyum/backend/meal/service/MyPhotoService.java b/backend/src/main/java/com/yumyum/backend/meal/service/MyPhotoService.java
+new file mode 100644
+index 0000000..74d6036
+--- /dev/null
++++ b/backend/src/main/java/com/yumyum/backend/meal/service/MyPhotoService.java
+@@ -0,0 +1,95 @@
++package com.yumyum.backend.meal.service;
++
++import com.yumyum.backend.common.exception.BusinessException;
++import com.yumyum.backend.common.exception.ErrorCode;
++import com.yumyum.backend.common.storage.PhotoStorage;
++import com.yumyum.backend.meal.domain.MealEntry;
++import com.yumyum.backend.meal.dto.MealPhotoListResponse;
++import com.yumyum.backend.meal.dto.MealPhotoResponse;
++import com.yumyum.backend.meal.mapper.MealEntryMapper;
++import com.yumyum.backend.meal.query.MealPhotoListQuery;
++import com.yumyum.backend.meal.support.MealPhotoCursor;
++import com.yumyum.backend.meal.support.MealPhotoCursorCodec;
++import lombok.RequiredArgsConstructor;
++import org.springframework.stereotype.Service;
++import org.springframework.transaction.annotation.Transactional;
++
++import java.util.ArrayList;
++import java.util.List;
++
++@Service
++@RequiredArgsConstructor
++@Transactional(readOnly = true)
++public class MyPhotoService {
++
++    private static final int DEFAULT_LIMIT = 20;
++    private static final int MAX_LIMIT = 100;
++
++    private final MealEntryMapper mealEntryMapper;
++    private final PhotoStorage photoStorage;
++    private final MealPhotoCursorCodec mealPhotoCursorCodec;
++
++    // 濡쒓렇???ъ슜?먯쓽 遺꾩꽍?꾨즺(done)쨌?ъ쭊 ?덈뒗 ?쇰땲瑜?理쒖떊??eaten_at DESC)?쇰줈 ?섏씠吏?ㅼ씠??議고쉶?쒕떎.
++    public MealPhotoListResponse getMyPhotos(
++            Long userId,
++            String encodedCursor,
++            Integer requestedLimit) {
++
++        int limit = validateLimit(requestedLimit);
++        MealPhotoCursor cursor = mealPhotoCursorCodec.decode(encodedCursor);
++        validateCursor(cursor);
++
++        List<MealEntry> entries = new ArrayList<>(
++                mealEntryMapper.findPhotosByUser(
++                        new MealPhotoListQuery(userId, cursor, limit + 1)));
++
++        boolean hasNext = entries.size() > limit;
++        if (hasNext) {
++            entries.remove(entries.size() - 1);
++        }
++
++        // photo_url(S3 key)??留?議고쉶 ??presigned URL濡?蹂?섑븳??TTL 吏㏃쓬, 罹먯떆 湲덉?).
++        List<MealPhotoResponse> items = entries.stream()
++                .map(entry -> new MealPhotoResponse(
++                        entry, photoStorage.toUrl(entry.getPhotoUrl())))
++                .toList();
++
++        String nextCursor = hasNext && !entries.isEmpty()
++                ? mealPhotoCursorCodec.encode(createCursor(entries.get(entries.size() - 1)))
++                : null;
++
++        return new MealPhotoListResponse(items, nextCursor);
++    }
++
++    // 濡쒓렇???ъ슜?먯쓽 遺꾩꽍?꾨즺쨌?ъ쭊 ?덈뒗 ?쇰땲 珥?媛쒖닔瑜?議고쉶?쒕떎(留덉씠 ?붿빟??.
++    public long countMyPhotos(Long userId) {
++        return mealEntryMapper.countPhotosByUser(userId);
++    }
++
++    private int validateLimit(Integer requestedLimit) {
++        int limit = requestedLimit == null ? DEFAULT_LIMIT : requestedLimit;
++        if (limit < 1 || limit > MAX_LIMIT) {
++            throw new BusinessException(ErrorCode.INVALID_INPUT);
++        }
++        return limit;
++    }
++
++    // 鍮??꾨뱶 ?꾨씫(?먮뒗 id 0 ?댄븯) 而ㅼ꽌??泥??섏씠吏 諛섎났 議고쉶瑜?留됯린 ?꾪빐 嫄곕??쒕떎.
++    private void validateCursor(MealPhotoCursor cursor) {
++        if (cursor == null) {
++            return;
++        }
++        if (cursor.getEatenAt() == null
++                || cursor.getId() == null
++                || cursor.getId() <= 0) {
++            throw new BusinessException(ErrorCode.INVALID_INPUT);
++        }
++    }
++
++    private MealPhotoCursor createCursor(MealEntry entry) {
++        MealPhotoCursor cursor = new MealPhotoCursor();
++        cursor.setEatenAt(entry.getEatenAt());
++        cursor.setId(entry.getId());
++        return cursor;
++    }
++}
+diff --git a/backend/src/main/java/com/yumyum/backend/meal/support/MealPhotoCursor.java b/backend/src/main/java/com/yumyum/backend/meal/support/MealPhotoCursor.java
+new file mode 100644
+index 0000000..c0c1c8d
+--- /dev/null
++++ b/backend/src/main/java/com/yumyum/backend/meal/support/MealPhotoCursor.java
+@@ -0,0 +1,17 @@
++package com.yumyum.backend.meal.support;
++
++import lombok.Getter;
++import lombok.NoArgsConstructor;
++import lombok.Setter;
++
++import java.time.LocalDateTime;
++
++// ???ъ쭊 紐⑸줉 而ㅼ꽌 ??eaten_at DESC ?뺣젹?대씪 ?숈씪 ?쒓컖 ?숈젏??id濡??딄린 ?꾪빐 (eatenAt, id) 蹂듯빀?쇰줈 ?대뒗??
++@Getter
++@Setter
++@NoArgsConstructor
++public class MealPhotoCursor {
++
++    private LocalDateTime eatenAt;
++    private Long id;
++}
+diff --git a/backend/src/main/java/com/yumyum/backend/meal/support/MealPhotoCursorCodec.java b/backend/src/main/java/com/yumyum/backend/meal/support/MealPhotoCursorCodec.java
+new file mode 100644
+index 0000000..cef8954
+--- /dev/null
++++ b/backend/src/main/java/com/yumyum/backend/meal/support/MealPhotoCursorCodec.java
+@@ -0,0 +1,26 @@
++package com.yumyum.backend.meal.support;
++
++import com.yumyum.backend.recipe.support.Base64JsonCursorCodec;
++import lombok.RequiredArgsConstructor;
++import org.springframework.stereotype.Component;
++
++@Component
++@RequiredArgsConstructor
++public class MealPhotoCursorCodec {
++
++    private final Base64JsonCursorCodec base64JsonCursorCodec;
++
++    // ???ъ쭊 紐⑸줉 而ㅼ꽌瑜?URL-safe Base64 臾몄옄?대줈 蹂?섑븳??
++    public String encode(MealPhotoCursor cursor) {
++        return base64JsonCursorCodec.encode(
++                cursor,
++                "???ъ쭊 紐⑸줉 而ㅼ꽌瑜??앹꽦?????놁뒿?덈떎");
++    }
++
++    // ?대씪?댁뼵?멸? ?꾨떖?????ъ쭊 紐⑸줉 而ㅼ꽌瑜?議고쉶 議곌굔?쇰줈 蹂듭썝?쒕떎.
++    public MealPhotoCursor decode(String encodedCursor) {
++        return base64JsonCursorCodec.decode(
++                encodedCursor,
++                MealPhotoCursor.class);
++    }
++}
+diff --git a/backend/src/main/java/com/yumyum/backend/profile/controller/MySummaryController.java b/backend/src/main/java/com/yumyum/backend/profile/controller/MySummaryController.java
+new file mode 100644
+index 0000000..b48e254
+--- /dev/null
++++ b/backend/src/main/java/com/yumyum/backend/profile/controller/MySummaryController.java
+@@ -0,0 +1,33 @@
++package com.yumyum.backend.profile.controller;
++
++import com.yumyum.backend.profile.dto.MySummaryResponse;
++import com.yumyum.backend.profile.service.MySummaryService;
++import io.swagger.v3.oas.annotations.Operation;
++import io.swagger.v3.oas.annotations.security.SecurityRequirement;
++import io.swagger.v3.oas.annotations.tags.Tag;
++import lombok.RequiredArgsConstructor;
++import org.springframework.http.ResponseEntity;
++import org.springframework.security.core.annotation.AuthenticationPrincipal;
++import org.springframework.web.bind.annotation.GetMapping;
++import org.springframework.web.bind.annotation.RequestMapping;
++import org.springframework.web.bind.annotation.RestController;
++
++@Tag(name = "留덉씠?섏씠吏")
++@RestController
++@RequestMapping("/me/summary")
++@RequiredArgsConstructor
++@SecurityRequirement(name = "bearerAuth")
++public class MySummaryController {
++
++    private final MySummaryService mySummaryService;
++
++    @Operation(
++            summary = "留덉씠?섏씠吏 吏묎퀎 議고쉶",
++            description = "留덉씠?섏씠吏 ?덈툕?????ъ쭊쨌?곸긽쨌??Β룹뒪?좊━ 媛쒖닔瑜???踰덉뿉 諛섑솚?쒕떎. "
++                    + "媛??꾨찓??媛쒖닔留?紐⑥? ?묐떟?대ŉ 紐⑸줉? /me/photos쨌/me/recipes쨌/me/saved쨌/me/stories濡?議고쉶?쒕떎.")
++    @GetMapping
++    public ResponseEntity<MySummaryResponse> getSummary(
++            @AuthenticationPrincipal Long userId) {
++        return ResponseEntity.ok(mySummaryService.getSummary(userId));
++    }
++}
+diff --git a/backend/src/main/java/com/yumyum/backend/profile/dto/MySummaryResponse.java b/backend/src/main/java/com/yumyum/backend/profile/dto/MySummaryResponse.java
+new file mode 100644
+index 0000000..40404f6
+--- /dev/null
++++ b/backend/src/main/java/com/yumyum/backend/profile/dto/MySummaryResponse.java
+@@ -0,0 +1,20 @@
++package com.yumyum.backend.profile.dto;
++
++import lombok.Getter;
++
++// 留덉씠?섏씠吏 ?덈툕 吏묎퀎 ?????ъ쭊쨌?곸긽쨌??Β룹뒪?좊━ 媛?媛쒖닔.
++@Getter
++public class MySummaryResponse {
++
++    private final long photos;
++    private final long videos;
++    private final long saved;
++    private final long stories;
++
++    public MySummaryResponse(long photos, long videos, long saved, long stories) {
++        this.photos = photos;
++        this.videos = videos;
++        this.saved = saved;
++        this.stories = stories;
++    }
++}
+diff --git a/backend/src/main/java/com/yumyum/backend/profile/service/MySummaryService.java b/backend/src/main/java/com/yumyum/backend/profile/service/MySummaryService.java
+new file mode 100644
+index 0000000..a42eb6e
+--- /dev/null
++++ b/backend/src/main/java/com/yumyum/backend/profile/service/MySummaryService.java
+@@ -0,0 +1,28 @@
++package com.yumyum.backend.profile.service;
++
++import com.yumyum.backend.meal.service.MyPhotoService;
++import com.yumyum.backend.profile.dto.MySummaryResponse;
++import com.yumyum.backend.recipe.service.MyRecipeListService;
++import com.yumyum.backend.recipe.service.SavedRecipeService;
++import com.yumyum.backend.story.service.StoryService;
++import lombok.RequiredArgsConstructor;
++import org.springframework.stereotype.Service;
++
++// 留덉씠?섏씠吏 ?덈툕 吏묎퀎 ??媛??꾨찓???쒕퉬?ㅼ쓽 媛쒖닔留?紐⑥븘 議곕┰?쒕떎(?꾨찓??媛??섏〈? 留뚮뱾吏 ?딆쓬).
++@Service
++@RequiredArgsConstructor
++public class MySummaryService {
++
++    private final MyPhotoService myPhotoService;
++    private final MyRecipeListService myRecipeListService;
++    private final SavedRecipeService savedRecipeService;
++    private final StoryService storyService;
++
++    public MySummaryResponse getSummary(Long userId) {
++        return new MySummaryResponse(
++                myPhotoService.countMyPhotos(userId),
++                myRecipeListService.countMyRecipes(userId),
++                savedRecipeService.countSavedRecipes(userId),
++                storyService.countMyStories(userId));
++    }
++}
+diff --git a/backend/src/main/java/com/yumyum/backend/recipe/controller/MyRecipeListController.java b/backend/src/main/java/com/yumyum/backend/recipe/controller/MyRecipeListController.java
+new file mode 100644
+index 0000000..62f76ab
+--- /dev/null
++++ b/backend/src/main/java/com/yumyum/backend/recipe/controller/MyRecipeListController.java
+@@ -0,0 +1,40 @@
++package com.yumyum.backend.recipe.controller;
++
++import com.yumyum.backend.recipe.dto.MyRecipeListResponse;
++import com.yumyum.backend.recipe.service.MyRecipeListService;
++import io.swagger.v3.oas.annotations.Operation;
++import io.swagger.v3.oas.annotations.Parameter;
++import io.swagger.v3.oas.annotations.security.SecurityRequirement;
++import io.swagger.v3.oas.annotations.tags.Tag;
++import lombok.RequiredArgsConstructor;
++import org.springframework.http.ResponseEntity;
++import org.springframework.security.core.annotation.AuthenticationPrincipal;
++import org.springframework.web.bind.annotation.GetMapping;
++import org.springframework.web.bind.annotation.RequestMapping;
++import org.springframework.web.bind.annotation.RequestParam;
++import org.springframework.web.bind.annotation.RestController;
++
++@Tag(name = "留덉씠?섏씠吏")
++@RestController
++@RequestMapping("/me/recipes")
++@RequiredArgsConstructor
++@SecurityRequirement(name = "bearerAuth")
++public class MyRecipeListController {
++
++    private final MyRecipeListService myRecipeListService;
++
++    @Operation(
++            summary = "???곸긽 紐⑸줉 議고쉶",
++            description = "?닿? 媛?몄삩(import) ?곸긽(?덉떆????理쒖떊??id DESC)?쇰줈 而ㅼ꽌 ?섏씠吏?ㅼ씠??議고쉶?쒕떎. "
++                    + "processing쨌review쨌live쨌failed 紐⑤뱺 status瑜??ы븿?쒕떎(蹂몄씤留?議고쉶). "
++                    + "cursor瑜??앸왂?섎㈃ 泥??섏씠吏瑜?諛섑솚?섍퀬, ?묐떟??next_cursor瑜??ㅼ쓬 ?붿껌??cursor濡??꾨떖?섎㈃ ?댁뼱??議고쉶?쒕떎. "
++                    + "limit 湲곕낯 20, 理쒕? 100.")
++    @GetMapping
++    public ResponseEntity<MyRecipeListResponse> getMyRecipes(
++            @AuthenticationPrincipal Long userId,
++            @Parameter(description = "?댁쟾 ?묐떟??next_cursor 媛?) @RequestParam(required = false) String cursor,
++            @Parameter(description = "?섏씠吏 ?ш린(1~100, 湲곕낯 20)") @RequestParam(required = false) Integer limit) {
++        return ResponseEntity.ok(
++                myRecipeListService.getMyRecipes(userId, cursor, limit));
++    }
++}
+diff --git a/backend/src/main/java/com/yumyum/backend/recipe/dto/MyRecipeListItemResponse.java b/backend/src/main/java/com/yumyum/backend/recipe/dto/MyRecipeListItemResponse.java
+new file mode 100644
+index 0000000..c74dc13
+--- /dev/null
++++ b/backend/src/main/java/com/yumyum/backend/recipe/dto/MyRecipeListItemResponse.java
+@@ -0,0 +1,18 @@
++package com.yumyum.backend.recipe.dto;
++
++import com.yumyum.backend.recipe.query.MyRecipeListItem;
++import lombok.Getter;
++
++import java.util.List;
++
++// ?쇰뱶 移대뱶 ?묐떟(RecipeListItemResponse)??import status瑜??뷀븳 ???곸긽 紐⑸줉 ??ぉ.
++@Getter
++public class MyRecipeListItemResponse extends RecipeListItemResponse {
++
++    private final String status;
++
++    public MyRecipeListItemResponse(MyRecipeListItem recipe, List<String> tags) {
++        super(recipe, tags);
++        this.status = recipe.getStatus();
++    }
++}
+diff --git a/backend/src/main/java/com/yumyum/backend/recipe/dto/MyRecipeListResponse.java b/backend/src/main/java/com/yumyum/backend/recipe/dto/MyRecipeListResponse.java
+new file mode 100644
+index 0000000..efa5bb9
+--- /dev/null
++++ b/backend/src/main/java/com/yumyum/backend/recipe/dto/MyRecipeListResponse.java
+@@ -0,0 +1,21 @@
++package com.yumyum.backend.recipe.dto;
++
++import com.fasterxml.jackson.annotation.JsonProperty;
++import lombok.Getter;
++
++import java.util.List;
++
++@Getter
++public class MyRecipeListResponse {
++
++    private final List<MyRecipeListItemResponse> items;
++
++    @JsonProperty("next_cursor")
++    private final String nextCursor;
++
++    // ?꾩옱 ?섏씠吏?????곸긽 紐⑸줉怨??ㅼ쓬 ?섏씠吏 而ㅼ꽌瑜??묐떟?쇰줈 援ъ꽦?쒕떎.
++    public MyRecipeListResponse(List<MyRecipeListItemResponse> items, String nextCursor) {
++        this.items = List.copyOf(items);
++        this.nextCursor = nextCursor;
++    }
++}
+diff --git a/backend/src/main/java/com/yumyum/backend/recipe/mapper/RecipeMapper.java b/backend/src/main/java/com/yumyum/backend/recipe/mapper/RecipeMapper.java
+index ddea148..82ed0d1 100644
+--- a/backend/src/main/java/com/yumyum/backend/recipe/mapper/RecipeMapper.java
++++ b/backend/src/main/java/com/yumyum/backend/recipe/mapper/RecipeMapper.java
+@@ -6,6 +6,8 @@ import com.yumyum.backend.recipe.query.RecipeChapter;
+ import com.yumyum.backend.recipe.query.RecipeDetail;
+ import com.yumyum.backend.recipe.query.RecipeIngredient;
+ import com.yumyum.backend.recipe.query.RecipeIngredientReplaceRow;
++import com.yumyum.backend.recipe.query.MyRecipeListItem;
++import com.yumyum.backend.recipe.query.MyRecipeListQuery;
+ import com.yumyum.backend.recipe.query.RecipeListItem;
+ import com.yumyum.backend.recipe.query.RecipeListQuery;
+ import com.yumyum.backend.recipe.query.RecipeSearchQuery;
+@@ -25,6 +27,12 @@ public interface RecipeMapper {
+     // 怨듦컻 ?곹깭???덉떆?쇰? ?꾪꽣쨌?뺣젹쨌而ㅼ꽌 議곌굔???곕씪 議고쉶?쒕떎
+     List<RecipeListItem> findPublicRecipes(RecipeListQuery query);
+ 
++    // 濡쒓렇???ъ슜?먭? import???곸긽(?덉떆????理쒖떊?쑣룹빱??議곌굔?쇰줈 議고쉶?쒕떎. 紐⑤뱺 status ?ы븿.
++    List<MyRecipeListItem> findRecipesByUploader(MyRecipeListQuery query);
++
++    // 濡쒓렇???ъ슜?먭? import???곸긽(?덉떆????珥?媛쒖닔瑜?議고쉶?쒕떎.
++    long countRecipesByUploader(@Param("userId") Long userId);
++
+     // 紐⑸줉???ы븿???덉떆?쇱쓽 ?쒓렇瑜???踰덉뿉 議고쉶?쒕떎
+     List<RecipeTagRow> findTagsByRecipeIds(@Param("recipeIds") List<Long> recipeIds);
+ 
+diff --git a/backend/src/main/java/com/yumyum/backend/recipe/mapper/SavedRecipeMapper.java b/backend/src/main/java/com/yumyum/backend/recipe/mapper/SavedRecipeMapper.java
+index 90787dd..96995b1 100644
+--- a/backend/src/main/java/com/yumyum/backend/recipe/mapper/SavedRecipeMapper.java
++++ b/backend/src/main/java/com/yumyum/backend/recipe/mapper/SavedRecipeMapper.java
+@@ -32,4 +32,7 @@ public interface SavedRecipeMapper {
+     // ?ъ슜?먭? ??ν븳 怨듦컻 ?덉떆?쇰? ?뺣젹쨌而ㅼ꽌 議곌굔???곕씪 議고쉶?쒕떎.
+     List<SavedRecipeListItem> findSavedRecipes(
+             SavedRecipeListQuery query);
++
++    // ?ъ슜?먭? ??ν븳 怨듦컻(live) ?덉떆?쇱쓽 珥?媛쒖닔瑜?議고쉶?쒕떎.
++    long countByUser(@Param("userId") Long userId);
+ }
+diff --git a/backend/src/main/java/com/yumyum/backend/recipe/query/MyRecipeListItem.java b/backend/src/main/java/com/yumyum/backend/recipe/query/MyRecipeListItem.java
+new file mode 100644
+index 0000000..5c015cf
+--- /dev/null
++++ b/backend/src/main/java/com/yumyum/backend/recipe/query/MyRecipeListItem.java
+@@ -0,0 +1,14 @@
++package com.yumyum.backend.recipe.query;
++
++import lombok.Getter;
++import lombok.NoArgsConstructor;
++import lombok.Setter;
++
++// ???곸긽(import???덉떆?? 紐⑸줉 ??ぉ ???쇰뱶 移대뱶? ?숈씪?섎릺 import status瑜?異붽?濡?媛吏꾨떎.
++@Getter
++@Setter
++@NoArgsConstructor
++public class MyRecipeListItem extends RecipeListItem {
++
++    private String status;
++}
+diff --git a/backend/src/main/java/com/yumyum/backend/recipe/query/MyRecipeListQuery.java b/backend/src/main/java/com/yumyum/backend/recipe/query/MyRecipeListQuery.java
+new file mode 100644
+index 0000000..d8a573c
+--- /dev/null
++++ b/backend/src/main/java/com/yumyum/backend/recipe/query/MyRecipeListQuery.java
+@@ -0,0 +1,14 @@
++package com.yumyum.backend.recipe.query;
++
++import com.yumyum.backend.recipe.support.MyRecipeCursor;
++import lombok.Getter;
++import lombok.RequiredArgsConstructor;
++
++@Getter
++@RequiredArgsConstructor
++public class MyRecipeListQuery {
++
++    private final Long userId;
++    private final MyRecipeCursor cursor;
++    private final int limit;
++}
+diff --git a/backend/src/main/java/com/yumyum/backend/recipe/service/MyRecipeListService.java b/backend/src/main/java/com/yumyum/backend/recipe/service/MyRecipeListService.java
+new file mode 100644
+index 0000000..74155a7
+--- /dev/null
++++ b/backend/src/main/java/com/yumyum/backend/recipe/service/MyRecipeListService.java
+@@ -0,0 +1,113 @@
++package com.yumyum.backend.recipe.service;
++
++import com.yumyum.backend.common.exception.BusinessException;
++import com.yumyum.backend.common.exception.ErrorCode;
++import com.yumyum.backend.recipe.dto.MyRecipeListItemResponse;
++import com.yumyum.backend.recipe.dto.MyRecipeListResponse;
++import com.yumyum.backend.recipe.mapper.RecipeMapper;
++import com.yumyum.backend.recipe.query.MyRecipeListItem;
++import com.yumyum.backend.recipe.query.MyRecipeListQuery;
++import com.yumyum.backend.recipe.query.RecipeTagRow;
++import com.yumyum.backend.recipe.support.MyRecipeCursor;
++import com.yumyum.backend.recipe.support.MyRecipeCursorCodec;
++import lombok.RequiredArgsConstructor;
++import org.springframework.stereotype.Service;
++import org.springframework.transaction.annotation.Transactional;
++
++import java.util.ArrayList;
++import java.util.List;
++import java.util.Map;
++import java.util.stream.Collectors;
++
++@Service
++@RequiredArgsConstructor
++@Transactional(readOnly = true)
++public class MyRecipeListService {
++
++    private static final int DEFAULT_LIMIT = 20;
++    private static final int MAX_LIMIT = 100;
++
++    private final RecipeMapper recipeMapper;
++    private final MyRecipeCursorCodec myRecipeCursorCodec;
++
++    // 濡쒓렇???ъ슜?먭? import???곸긽(?덉떆????理쒖떊?쒖쑝濡??섏씠吏?ㅼ씠??議고쉶?쒕떎.
++    // 留덉씠?섏씠吏 紐⑸줉?대씪 processing/review/live/failed 紐⑤뱺 status瑜??ы븿?쒕떎(怨듦컻 ?쇰뱶? ?щ━ 蹂몄씤留?議고쉶).
++    public MyRecipeListResponse getMyRecipes(
++            Long userId,
++            String encodedCursor,
++            Integer requestedLimit) {
++
++        int limit = validateLimit(requestedLimit);
++        MyRecipeCursor cursor = myRecipeCursorCodec.decode(encodedCursor);
++        validateCursor(cursor);
++
++        List<MyRecipeListItem> recipes = new ArrayList<>(
++                recipeMapper.findRecipesByUploader(
++                        new MyRecipeListQuery(userId, cursor, limit + 1)));
++
++        boolean hasNext = recipes.size() > limit;
++        if (hasNext) {
++            recipes.remove(recipes.size() - 1);
++        }
++
++        Map<Long, List<String>> tagsByRecipeId = findTagsByRecipeId(recipes);
++
++        List<MyRecipeListItemResponse> items = recipes.stream()
++                .map(recipe -> new MyRecipeListItemResponse(
++                        recipe,
++                        tagsByRecipeId.getOrDefault(recipe.getId(), List.of())))
++                .toList();
++
++        String nextCursor = hasNext && !recipes.isEmpty()
++                ? myRecipeCursorCodec.encode(createCursor(recipes.get(recipes.size() - 1)))
++                : null;
++
++        return new MyRecipeListResponse(items, nextCursor);
++    }
++
++    // 濡쒓렇???ъ슜?먭? import???곸긽(?덉떆????珥?媛쒖닔瑜?議고쉶?쒕떎(留덉씠 ?붿빟??.
++    public long countMyRecipes(Long userId) {
++        return recipeMapper.countRecipesByUploader(userId);
++    }
++
++    private int validateLimit(Integer requestedLimit) {
++        int limit = requestedLimit == null ? DEFAULT_LIMIT : requestedLimit;
++        if (limit < 1 || limit > MAX_LIMIT) {
++            throw new BusinessException(ErrorCode.INVALID_INPUT);
++        }
++        return limit;
++    }
++
++    // 鍮?recipeId ?녿뒗(?먮뒗 0 ?댄븯) 而ㅼ꽌??泥??섏씠吏 諛섎났 議고쉶瑜?留됯린 ?꾪빐 嫄곕??쒕떎.
++    private void validateCursor(MyRecipeCursor cursor) {
++        if (cursor == null) {
++            return;
++        }
++        if (cursor.getRecipeId() == null || cursor.getRecipeId() <= 0) {
++            throw new BusinessException(ErrorCode.INVALID_INPUT);
++        }
++    }
++
++    // 紐⑸줉???ы븿???덉떆?쇱쓽 ?쒓렇瑜???踰덉뿉 議고쉶??ID蹂꾨줈 臾띕뒗??N+1 諛⑹?).
++    private Map<Long, List<String>> findTagsByRecipeId(List<MyRecipeListItem> recipes) {
++        if (recipes.isEmpty()) {
++            return Map.of();
++        }
++        List<Long> recipeIds = recipes.stream()
++                .map(MyRecipeListItem::getId)
++                .toList();
++
++        return recipeMapper.findTagsByRecipeIds(recipeIds).stream()
++                .collect(Collectors.groupingBy(
++                        RecipeTagRow::getRecipeId,
++                        Collectors.mapping(
++                                RecipeTagRow::getTagName,
++                                Collectors.toList())));
++    }
++
++    private MyRecipeCursor createCursor(MyRecipeListItem recipe) {
++        MyRecipeCursor cursor = new MyRecipeCursor();
++        cursor.setRecipeId(recipe.getId());
++        return cursor;
++    }
++}
+diff --git a/backend/src/main/java/com/yumyum/backend/recipe/service/SavedRecipeService.java b/backend/src/main/java/com/yumyum/backend/recipe/service/SavedRecipeService.java
+index f3b2f97..ec1e533 100644
+--- a/backend/src/main/java/com/yumyum/backend/recipe/service/SavedRecipeService.java
++++ b/backend/src/main/java/com/yumyum/backend/recipe/service/SavedRecipeService.java
+@@ -118,6 +118,12 @@ public class SavedRecipeService {
+         return new RecipeListResponse(items, nextCursor);
+     }
+ 
++    // ?ъ슜?먭? ??ν븳 怨듦컻 ?덉떆?쇱쓽 珥?媛쒖닔瑜?議고쉶?쒕떎(留덉씠 ?붿빟??.
++    @Transactional(readOnly = true)
++    public long countSavedRecipes(Long userId) {
++        return savedRecipeMapper.countByUser(userId);
++    }
++
+     // 怨듦컻 ?곹깭???덉떆?쇰? ?좉툑 議고쉶?섍퀬 議댁옱?섏? ?딆쑝硫??덉떆???놁쓬 ?덉쇅瑜?諛쒖깮?쒗궓??
+     private int findLiveRecipeSaveCount(Long recipeId) {
+         Integer saveCount =
+diff --git a/backend/src/main/java/com/yumyum/backend/recipe/support/MyRecipeCursor.java b/backend/src/main/java/com/yumyum/backend/recipe/support/MyRecipeCursor.java
+new file mode 100644
+index 0000000..5b52bda
+--- /dev/null
++++ b/backend/src/main/java/com/yumyum/backend/recipe/support/MyRecipeCursor.java
+@@ -0,0 +1,14 @@
++package com.yumyum.backend.recipe.support;
++
++import lombok.Getter;
++import lombok.NoArgsConstructor;
++import lombok.Setter;
++
++// ???곸긽 紐⑸줉 而ㅼ꽌 ??理쒖떊??id DESC) ?⑥씪 湲곗??대씪 留덉?留??덉떆??id留??대뒗??
++@Getter
++@Setter
++@NoArgsConstructor
++public class MyRecipeCursor {
++
++    private Long recipeId;
++}
+diff --git a/backend/src/main/java/com/yumyum/backend/recipe/support/MyRecipeCursorCodec.java b/backend/src/main/java/com/yumyum/backend/recipe/support/MyRecipeCursorCodec.java
+new file mode 100644
+index 0000000..15544bf
+--- /dev/null
++++ b/backend/src/main/java/com/yumyum/backend/recipe/support/MyRecipeCursorCodec.java
+@@ -0,0 +1,25 @@
++package com.yumyum.backend.recipe.support;
++
++import lombok.RequiredArgsConstructor;
++import org.springframework.stereotype.Component;
++
++@Component
++@RequiredArgsConstructor
++public class MyRecipeCursorCodec {
++
++    private final Base64JsonCursorCodec base64JsonCursorCodec;
++
++    // ???곸긽 紐⑸줉 而ㅼ꽌瑜?URL-safe Base64 臾몄옄?대줈 蹂?섑븳??
++    public String encode(MyRecipeCursor cursor) {
++        return base64JsonCursorCodec.encode(
++                cursor,
++                "???곸긽 紐⑸줉 而ㅼ꽌瑜??앹꽦?????놁뒿?덈떎");
++    }
++
++    // ?대씪?댁뼵?멸? ?꾨떖?????곸긽 紐⑸줉 而ㅼ꽌瑜?議고쉶 議곌굔?쇰줈 蹂듭썝?쒕떎.
++    public MyRecipeCursor decode(String encodedCursor) {
++        return base64JsonCursorCodec.decode(
++                encodedCursor,
++                MyRecipeCursor.class);
++    }
++}
+diff --git a/backend/src/main/java/com/yumyum/backend/story/mapper/StoryMapper.java b/backend/src/main/java/com/yumyum/backend/story/mapper/StoryMapper.java
+index 4b3a1d7..0af00fb 100644
+--- a/backend/src/main/java/com/yumyum/backend/story/mapper/StoryMapper.java
++++ b/backend/src/main/java/com/yumyum/backend/story/mapper/StoryMapper.java
+@@ -16,4 +16,7 @@ public interface StoryMapper {
+     List<Story> findByUser(@Param("userId") Long userId, @Param("cursor") Long cursor, @Param("limit") int limit);
+     List<StoryPhotoRow> findPhotosByStoryIds(@Param("storyIds") List<Long> storyIds);
+     void delete(Long id);
++
++    // ?ъ슜?먯쓽 ?ㅽ넗由?珥?媛쒖닔瑜?議고쉶?쒕떎.
++    long countByUser(@Param("userId") Long userId);
+ }
+diff --git a/backend/src/main/java/com/yumyum/backend/story/service/StoryService.java b/backend/src/main/java/com/yumyum/backend/story/service/StoryService.java
+index 07e1e23..3b005ff 100644
+--- a/backend/src/main/java/com/yumyum/backend/story/service/StoryService.java
++++ b/backend/src/main/java/com/yumyum/backend/story/service/StoryService.java
+@@ -101,6 +101,11 @@ public class StoryService {
+         return new StoryListResponse(items, nextCursor);
+     }
+ 
++    // ?ъ슜?먯쓽 ?ㅽ넗由?珥?媛쒖닔瑜?議고쉶?쒕떎(留덉씠 ?붿빟??.
++    public long countMyStories(Long userId) {
++        return storyMapper.countByUser(userId);
++    }
++
+     // 蹂몄씤 ?뚯쑀 ?ㅽ넗由??④굔??議고쉶?쒕떎.
+     public StoryResponse getStory(Long userId, Long storyId) {
+         Story story = findOwnedStory(userId, storyId);
+diff --git a/backend/src/main/resources/mapper/meal/MealEntryMapper.xml b/backend/src/main/resources/mapper/meal/MealEntryMapper.xml
+index 1f26abc..65c31a7 100644
+--- a/backend/src/main/resources/mapper/meal/MealEntryMapper.xml
++++ b/backend/src/main/resources/mapper/meal/MealEntryMapper.xml
+@@ -26,6 +26,35 @@
+         ORDER BY eaten_at
+     </select>
+ 
++    <!-- 遺꾩꽍?꾨즺(done)쨌?ъ쭊 ?덈뒗 ?쇰땲瑜?理쒖떊??eaten_at DESC)쨌而ㅼ꽌 議곌굔?쇰줈 議고쉶?쒕떎 (???ъ쭊 媛ㅻ윭由? -->
++    <select id="findPhotosByUser"
++            parameterType="com.yumyum.backend.meal.query.MealPhotoListQuery"
++            resultType="com.yumyum.backend.meal.domain.MealEntry">
++        SELECT id, user_id, eaten_at, slot, slot_label, photo_url, status,
++               kcal, carb_g, protein_g, fat_g, created_at
++        FROM meal_entry
++        WHERE user_id = #{userId}
++          AND status = 'done'
++          AND photo_url IS NOT NULL
++        <if test="cursor != null">
++            AND (
++                eaten_at &lt; #{cursor.eatenAt}
++                OR (eaten_at = #{cursor.eatenAt} AND id &lt; #{cursor.id})
++            )
++        </if>
++        ORDER BY eaten_at DESC, id DESC
++        LIMIT #{limit}
++    </select>
++
++    <!-- 遺꾩꽍?꾨즺쨌?ъ쭊 ?덈뒗 ?쇰땲??珥?媛쒖닔瑜?議고쉶?쒕떎 -->
++    <select id="countPhotosByUser" resultType="long">
++        SELECT COUNT(*)
++        FROM meal_entry
++        WHERE user_id = #{userId}
++          AND status = 'done'
++          AND photo_url IS NOT NULL
++    </select>
++
+     <update id="updateStatus">
+         UPDATE meal_entry
+         SET status = #{status}
+diff --git a/backend/src/main/resources/mapper/recipe/RecipeMapper.xml b/backend/src/main/resources/mapper/recipe/RecipeMapper.xml
+index 53b5bb2..b6b153c 100644
+--- a/backend/src/main/resources/mapper/recipe/RecipeMapper.xml
++++ b/backend/src/main/resources/mapper/recipe/RecipeMapper.xml
+@@ -40,6 +40,37 @@
+         </if>
+     </sql>
+ 
++    <!-- 濡쒓렇???ъ슜?먭? import???곸긽(?덉떆????理쒖떊??id DESC)쨌而ㅼ꽌 議곌굔?쇰줈 議고쉶?쒕떎. 紐⑤뱺 status ?ы븿. -->
++    <select id="findRecipesByUploader"
++            parameterType="com.yumyum.backend.recipe.query.MyRecipeListQuery"
++            resultType="com.yumyum.backend.recipe.query.MyRecipeListItem">
++        SELECT id,
++               title,
++               thumbnail_url AS thumbnailUrl,
++               source,
++               duration_sec AS durationSec,
++               cook_minutes AS cookMinutes,
++               difficulty,
++               kcal,
++               save_count AS saveCount,
++               status,
++               created_at AS createdAt
++        FROM recipe
++        WHERE uploader_user_id = #{userId}
++        <if test="cursor != null">
++            AND id &lt; #{cursor.recipeId}
++        </if>
++        ORDER BY id DESC
++        LIMIT #{limit}
++    </select>
++
++    <!-- 濡쒓렇???ъ슜?먭? import???곸긽(?덉떆????珥?媛쒖닔瑜?議고쉶?쒕떎 -->
++    <select id="countRecipesByUploader" resultType="long">
++        SELECT COUNT(*)
++        FROM recipe
++        WHERE uploader_user_id = #{userId}
++    </select>
++
+     <!-- 怨듦컻 ?덉떆??紐⑸줉???꾪꽣, ?뺣젹, 而ㅼ꽌 議곌굔???곕씪 議고쉶?쒕떎 -->
+     <select id="findPublicRecipes"
+             parameterType="com.yumyum.backend.recipe.query.RecipeListQuery"
+diff --git a/backend/src/main/resources/mapper/recipe/SavedRecipeMapper.xml b/backend/src/main/resources/mapper/recipe/SavedRecipeMapper.xml
+index 11ded21..404fddc 100644
+--- a/backend/src/main/resources/mapper/recipe/SavedRecipeMapper.xml
++++ b/backend/src/main/resources/mapper/recipe/SavedRecipeMapper.xml
+@@ -130,4 +130,13 @@
+         LIMIT #{limit}
+     </select>
+ 
++    <!-- ?ъ슜?먭? ??ν븳 怨듦컻(live) ?덉떆?쇱쓽 珥?媛쒖닔瑜?議고쉶?쒕떎 (紐⑸줉怨??숈씪?섍쾶 live留?吏묎퀎) -->
++    <select id="countByUser" resultType="long">
++        SELECT COUNT(*)
++        FROM saved_recipe sr
++        JOIN recipe r ON r.id = sr.recipe_id
++        WHERE sr.user_id = #{userId}
++          AND r.status = 'live'
++    </select>
++
+ </mapper>
+diff --git a/backend/src/main/resources/mapper/story/StoryMapper.xml b/backend/src/main/resources/mapper/story/StoryMapper.xml
+index 50c87fc..f20eac7 100644
+--- a/backend/src/main/resources/mapper/story/StoryMapper.xml
++++ b/backend/src/main/resources/mapper/story/StoryMapper.xml
+@@ -54,4 +54,11 @@
+         DELETE FROM story WHERE id = #{id}
+     </delete>
+ 
++    <!-- ?ъ슜?먯쓽 ?ㅽ넗由?珥?媛쒖닔瑜?議고쉶?쒕떎 -->
++    <select id="countByUser" resultType="long">
++        SELECT COUNT(*)
++        FROM story
++        WHERE user_id = #{userId}
++    </select>
++
+ </mapper>
+diff --git a/backend/src/test/java/com/yumyum/backend/meal/controller/MyPhotoControllerTest.java b/backend/src/test/java/com/yumyum/backend/meal/controller/MyPhotoControllerTest.java
+new file mode 100644
+index 0000000..787a988
+--- /dev/null
++++ b/backend/src/test/java/com/yumyum/backend/meal/controller/MyPhotoControllerTest.java
+@@ -0,0 +1,103 @@
++package com.yumyum.backend.meal.controller;
++
++import com.yumyum.backend.auth.jwt.JwtProvider;
++import com.yumyum.backend.common.exception.GlobalExceptionHandler;
++import com.yumyum.backend.config.SecurityConfig;
++import com.yumyum.backend.meal.domain.MealEntry;
++import com.yumyum.backend.meal.dto.MealPhotoListResponse;
++import com.yumyum.backend.meal.dto.MealPhotoResponse;
++import com.yumyum.backend.meal.service.MyPhotoService;
++import io.jsonwebtoken.Claims;
++import org.junit.jupiter.api.BeforeEach;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Test;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
++import org.springframework.context.annotation.Import;
++import org.springframework.test.context.bean.override.mockito.MockitoBean;
++import org.springframework.test.web.servlet.MockMvc;
++
++import java.time.LocalDateTime;
++import java.util.List;
++
++import static org.mockito.Mockito.*;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
++
++@WebMvcTest(MyPhotoController.class)
++@Import({SecurityConfig.class, GlobalExceptionHandler.class})
++class MyPhotoControllerTest {
++
++    @Autowired MockMvc mockMvc;
++
++    @MockitoBean MyPhotoService myPhotoService;
++    @MockitoBean JwtProvider jwtProvider;
++
++    private static final long USER_ID = 3L;
++    private static final String BEARER = "Bearer valid-token";
++
++    @BeforeEach
++    void stubJwt() {
++        Claims claims = mock(Claims.class);
++        when(jwtProvider.getClaims("valid-token")).thenReturn(claims);
++        when(claims.get("type", String.class)).thenReturn("access");
++        when(claims.getSubject()).thenReturn(String.valueOf(USER_ID));
++    }
++
++    // 濡쒓렇???ъ슜?먯쓽 ???ъ쭊 紐⑸줉??presigned URL쨌?ㅼ쓬 而ㅼ꽌? ?④퍡 諛섑솚?쒕떎.
++    @Test
++    @DisplayName("???ъ쭊 紐⑸줉 湲곕낯 議고쉶 ?깃났 ??200")
++    void getMyPhotos_success() throws Exception {
++        when(myPhotoService.getMyPhotos(USER_ID, null, null))
++                .thenReturn(new MealPhotoListResponse(
++                        List.of(photo()), "next-cursor"));
++
++        mockMvc.perform(get("/me/photos")
++                        .header("Authorization", BEARER))
++                .andExpect(status().isOk())
++                .andExpect(jsonPath("$.items[0].id").value(1))
++                .andExpect(jsonPath("$.items[0].photo_url")
++                        .value("https://s3/presigned/m1"))
++                .andExpect(jsonPath("$.items[0].kcal").value(400))
++                .andExpect(jsonPath("$.next_cursor").value("next-cursor"));
++
++        verify(myPhotoService).getMyPhotos(USER_ID, null, null);
++    }
++
++    // 荑쇰━ ?뚮씪誘명꽣(cursor쨌limit)瑜??쒕퉬?ㅼ뿉 洹몃?濡??꾨떖?쒕떎.
++    @Test
++    @DisplayName("???ъ쭊 紐⑸줉 荑쇰━ ?뚮씪誘명꽣 ?꾨떖")
++    void getMyPhotos_parameters() throws Exception {
++        when(myPhotoService.getMyPhotos(USER_ID, "cursor-value", 36))
++                .thenReturn(new MealPhotoListResponse(List.of(), null));
++
++        mockMvc.perform(get("/me/photos")
++                        .header("Authorization", BEARER)
++                        .queryParam("cursor", "cursor-value")
++                        .queryParam("limit", "36"))
++                .andExpect(status().isOk());
++
++        verify(myPhotoService).getMyPhotos(USER_ID, "cursor-value", 36);
++    }
++
++    // ?몄쬆 ?놁씠 議고쉶?섎㈃ ?쒕퉬???ㅽ뻾 ?꾩뿉 401??諛섑솚?쒕떎.
++    @Test
++    @DisplayName("???ъ쭊 紐⑸줉 ?몄쬆 ?놁쓬 ??401")
++    void getMyPhotos_unauthenticated() throws Exception {
++        mockMvc.perform(get("/me/photos"))
++                .andExpect(status().isUnauthorized());
++
++        verifyNoInteractions(myPhotoService);
++    }
++
++    private MealPhotoResponse photo() {
++        MealEntry entry = new MealEntry();
++        entry.setId(1L);
++        entry.setSlot("lunch");
++        entry.setEatenAt(LocalDateTime.of(2026, 6, 14, 12, 0));
++        entry.setStatus("done");
++        entry.setKcal(400);
++        return new MealPhotoResponse(entry, "https://s3/presigned/m1");
++    }
++}
+diff --git a/backend/src/test/java/com/yumyum/backend/meal/mapper/MealPhotoMapperTest.java b/backend/src/test/java/com/yumyum/backend/meal/mapper/MealPhotoMapperTest.java
+new file mode 100644
+index 0000000..bb5f697
+--- /dev/null
++++ b/backend/src/test/java/com/yumyum/backend/meal/mapper/MealPhotoMapperTest.java
+@@ -0,0 +1,80 @@
++package com.yumyum.backend.meal.mapper;
++
++import com.yumyum.backend.meal.domain.MealEntry;
++import com.yumyum.backend.meal.query.MealPhotoListQuery;
++import com.yumyum.backend.meal.support.MealPhotoCursor;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Test;
++import org.mybatis.spring.boot.test.autoconfigure.MybatisTest;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
++import org.springframework.test.context.DynamicPropertyRegistry;
++import org.springframework.test.context.DynamicPropertySource;
++import org.springframework.test.context.jdbc.Sql;
++import org.testcontainers.containers.MySQLContainer;
++import org.testcontainers.junit.jupiter.Container;
++import org.testcontainers.junit.jupiter.Testcontainers;
++
++import java.time.LocalDateTime;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++@MybatisTest
++@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
++@Testcontainers(disabledWithoutDocker = true)
++@Sql(scripts = {
++        "classpath:sql/meal-photo-mapper-schema.sql",
++        "classpath:sql/meal-photo-mapper-data.sql"
++})
++class MealPhotoMapperTest {
++
++    @Container
++    private static final MySQLContainer<?> MYSQL =
++            new MySQLContainer<>("mysql:8.4")
++                    .withDatabaseName("meal_photo_mapper_test")
++                    .withUsername("test")
++                    .withPassword("test");
++
++    @Autowired
++    private MealEntryMapper mealEntryMapper;
++
++    @DynamicPropertySource
++    static void configureDatasource(DynamicPropertyRegistry registry) {
++        registry.add("spring.datasource.url", MYSQL::getJdbcUrl);
++        registry.add("spring.datasource.username", MYSQL::getUsername);
++        registry.add("spring.datasource.password", MYSQL::getPassword);
++        registry.add("spring.datasource.driver-class-name", MYSQL::getDriverClassName);
++    }
++
++    // done+?ъ쭊 ?덈뒗 ?쇰땲留?eaten_at ?대┝李⑥닚?쇰줈 議고쉶?쒕떎(analyzing쨌?ъ쭊?놁쓬쨌????쒖쇅).
++    @Test
++    @DisplayName("findPhotosByUser ??done+?ъ쭊留?理쒖떊??)
++    void findPhotosByUser_onlyDoneWithPhoto() {
++        assertThat(mealEntryMapper.findPhotosByUser(
++                new MealPhotoListQuery(3L, null, 10)))
++                .extracting(MealEntry::getId)
++                .containsExactly(3L, 2L, 1L);
++    }
++
++    // (eatenAt, id) 蹂듯빀 而ㅼ꽌 議곌굔???곸슜?쒕떎.
++    @Test
++    @DisplayName("findPhotosByUser ??蹂듯빀 而ㅼ꽌 ?꾪꽣")
++    void findPhotosByUser_cursor() {
++        MealPhotoCursor cursor = new MealPhotoCursor();
++        cursor.setEatenAt(LocalDateTime.of(2026, 6, 15, 19, 0));
++        cursor.setId(3L);
++
++        assertThat(mealEntryMapper.findPhotosByUser(
++                new MealPhotoListQuery(3L, cursor, 10)))
++                .extracting(MealEntry::getId)
++                .containsExactly(2L, 1L);
++    }
++
++    // done+?ъ쭊 ?덈뒗 ?쇰땲留??쇰떎.
++    @Test
++    @DisplayName("countPhotosByUser ??done+?ъ쭊留??⑹궛")
++    void countPhotosByUser_onlyDoneWithPhoto() {
++        assertThat(mealEntryMapper.countPhotosByUser(3L)).isEqualTo(3L);
++        assertThat(mealEntryMapper.countPhotosByUser(9L)).isEqualTo(1L);
++    }
++}
+diff --git a/backend/src/test/java/com/yumyum/backend/meal/service/MyPhotoServiceTest.java b/backend/src/test/java/com/yumyum/backend/meal/service/MyPhotoServiceTest.java
+new file mode 100644
+index 0000000..e58895a
+--- /dev/null
++++ b/backend/src/test/java/com/yumyum/backend/meal/service/MyPhotoServiceTest.java
+@@ -0,0 +1,148 @@
++package com.yumyum.backend.meal.service;
++
++import com.yumyum.backend.common.exception.BusinessException;
++import com.yumyum.backend.common.exception.ErrorCode;
++import com.yumyum.backend.common.storage.PhotoStorage;
++import com.yumyum.backend.meal.domain.MealEntry;
++import com.yumyum.backend.meal.dto.MealPhotoListResponse;
++import com.yumyum.backend.meal.mapper.MealEntryMapper;
++import com.yumyum.backend.meal.query.MealPhotoListQuery;
++import com.yumyum.backend.meal.support.MealPhotoCursor;
++import com.yumyum.backend.meal.support.MealPhotoCursorCodec;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Test;
++import org.junit.jupiter.api.extension.ExtendWith;
++import org.mockito.ArgumentCaptor;
++import org.mockito.InjectMocks;
++import org.mockito.Mock;
++import org.mockito.junit.jupiter.MockitoExtension;
++
++import java.time.LocalDateTime;
++import java.util.List;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.assertj.core.api.Assertions.assertThatThrownBy;
++import static org.mockito.ArgumentMatchers.any;
++import static org.mockito.Mockito.*;
++
++@ExtendWith(MockitoExtension.class)
++class MyPhotoServiceTest {
++
++    @Mock MealEntryMapper mealEntryMapper;
++    @Mock PhotoStorage photoStorage;
++    @Mock MealPhotoCursorCodec mealPhotoCursorCodec;
++    @InjectMocks MyPhotoService myPhotoService;
++
++    // 湲곕낯 議곌굔? ?ъ슜??id濡?limit蹂대떎 ??嫄???議고쉶?섍퀬, 鍮?寃곌낵硫?presigned 蹂?섏쓣 ?섏? ?딅뒗??
++    @Test
++    @DisplayName("???ъ쭊 紐⑸줉 湲곕낯 議고쉶")
++    void getMyPhotos_defaultCondition() {
++        when(mealEntryMapper.findPhotosByUser(any())).thenReturn(List.of());
++
++        MealPhotoListResponse result =
++                myPhotoService.getMyPhotos(3L, null, null);
++
++        ArgumentCaptor<MealPhotoListQuery> captor =
++                ArgumentCaptor.forClass(MealPhotoListQuery.class);
++        verify(mealEntryMapper).findPhotosByUser(captor.capture());
++
++        assertThat(captor.getValue().getUserId()).isEqualTo(3L);
++        assertThat(captor.getValue().getLimit()).isEqualTo(21);
++        assertThat(captor.getValue().getCursor()).isNull();
++        assertThat(result.getItems()).isEmpty();
++        assertThat(result.getNextCursor()).isNull();
++        verifyNoInteractions(photoStorage);
++    }
++
++    // photo_url(S3 key)??presigned URL濡?蹂?섑빐 ?대젮以??
++    @Test
++    @DisplayName("???ъ쭊 紐⑸줉 presigned URL 蹂??)
++    void getMyPhotos_mapsPresignedUrl() {
++        when(mealEntryMapper.findPhotosByUser(any()))
++                .thenReturn(List.of(entry(1L, "meals/m1.jpg")));
++        when(photoStorage.toUrl("meals/m1.jpg"))
++                .thenReturn("https://s3/presigned/m1");
++
++        MealPhotoListResponse result =
++                myPhotoService.getMyPhotos(3L, null, 24);
++
++        assertThat(result.getItems()).hasSize(1);
++        assertThat(result.getItems().get(0).getPhotoUrl())
++                .isEqualTo("https://s3/presigned/m1");
++        assertThat(result.getItems().get(0).getStatus()).isEqualTo("done");
++    }
++
++    // 珥덇낵 議고쉶遺꾩쓣 ?쒓굅?섍퀬 留덉?留??몄텧 ??ぉ??(eatenAt, id)濡??ㅼ쓬 而ㅼ꽌瑜?留뚮뱺??
++    @Test
++    @DisplayName("???ъ쭊 紐⑸줉 ?ㅼ쓬 而ㅼ꽌 ?앹꽦")
++    void getMyPhotos_hasNextPage() {
++        MealEntry first = entry(5L, "meals/m5.jpg");
++        MealEntry second = entry(4L, "meals/m4.jpg");
++        MealEntry extra = entry(3L, "meals/m3.jpg");
++        when(mealEntryMapper.findPhotosByUser(any()))
++                .thenReturn(List.of(first, second, extra));
++        when(photoStorage.toUrl(any())).thenReturn("https://s3/x");
++        when(mealPhotoCursorCodec.encode(any())).thenReturn("next-cursor");
++
++        MealPhotoListResponse result =
++                myPhotoService.getMyPhotos(3L, null, 2);
++
++        assertThat(result.getItems()).hasSize(2);
++        assertThat(result.getNextCursor()).isEqualTo("next-cursor");
++
++        ArgumentCaptor<MealPhotoCursor> captor =
++                ArgumentCaptor.forClass(MealPhotoCursor.class);
++        verify(mealPhotoCursorCodec).encode(captor.capture());
++        assertThat(captor.getValue().getId()).isEqualTo(4L);
++        assertThat(captor.getValue().getEatenAt()).isEqualTo(second.getEatenAt());
++    }
++
++    // ?섏씠吏 ?ш린??1 ?댁긽 100 ?댄븯留??덉슜?쒕떎.
++    @Test
++    @DisplayName("???ъ쭊 紐⑸줉 limit 珥덇낵 ??INVALID_INPUT")
++    void getMyPhotos_invalidLimit() {
++        assertInvalidInput(() ->
++                myPhotoService.getMyPhotos(3L, null, 101));
++        verifyNoInteractions(mealEntryMapper);
++    }
++
++    // ?꾨뱶 ?꾨씫 而ㅼ꽌??泥??섏씠吏 諛섎났 議고쉶瑜?留됯린 ?꾪빐 嫄곕??쒕떎.
++    @Test
++    @DisplayName("???ъ쭊 紐⑸줉 而ㅼ꽌 湲곗?媛??꾨씫 ??INVALID_INPUT")
++    void getMyPhotos_invalidCursor() {
++        MealPhotoCursor cursor = new MealPhotoCursor();
++        cursor.setId(1L); // eatenAt ?꾨씫
++        when(mealPhotoCursorCodec.decode("cursor")).thenReturn(cursor);
++
++        assertInvalidInput(() ->
++                myPhotoService.getMyPhotos(3L, "cursor", 24));
++        verify(mealEntryMapper, never()).findPhotosByUser(any());
++    }
++
++    // 媛쒖닔 議고쉶??留ㅽ띁 寃곌낵瑜?洹몃?濡?諛섑솚?쒕떎.
++    @Test
++    @DisplayName("???ъ쭊 媛쒖닔 議고쉶")
++    void countMyPhotos_delegates() {
++        when(mealEntryMapper.countPhotosByUser(3L)).thenReturn(12L);
++        assertThat(myPhotoService.countMyPhotos(3L)).isEqualTo(12L);
++    }
++
++    private MealEntry entry(Long id, String photoKey) {
++        MealEntry entry = new MealEntry();
++        entry.setId(id);
++        entry.setUserId(3L);
++        entry.setEatenAt(LocalDateTime.of(2026, 6, 14, 12, 0).plusSeconds(id));
++        entry.setSlot("lunch");
++        entry.setPhotoUrl(photoKey);
++        entry.setStatus("done");
++        entry.setKcal(400);
++        return entry;
++    }
++
++    private void assertInvalidInput(Runnable action) {
++        assertThatThrownBy(action::run)
++                .isInstanceOf(BusinessException.class)
++                .extracting(e -> ((BusinessException) e).getErrorCode())
++                .isEqualTo(ErrorCode.INVALID_INPUT);
++    }
++}
+diff --git a/backend/src/test/java/com/yumyum/backend/profile/controller/MySummaryControllerTest.java b/backend/src/test/java/com/yumyum/backend/profile/controller/MySummaryControllerTest.java
+new file mode 100644
+index 0000000..c961d0f
+--- /dev/null
++++ b/backend/src/test/java/com/yumyum/backend/profile/controller/MySummaryControllerTest.java
+@@ -0,0 +1,70 @@
++package com.yumyum.backend.profile.controller;
++
++import com.yumyum.backend.auth.jwt.JwtProvider;
++import com.yumyum.backend.common.exception.GlobalExceptionHandler;
++import com.yumyum.backend.config.SecurityConfig;
++import com.yumyum.backend.profile.dto.MySummaryResponse;
++import com.yumyum.backend.profile.service.MySummaryService;
++import io.jsonwebtoken.Claims;
++import org.junit.jupiter.api.BeforeEach;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Test;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
++import org.springframework.context.annotation.Import;
++import org.springframework.test.context.bean.override.mockito.MockitoBean;
++import org.springframework.test.web.servlet.MockMvc;
++
++import static org.mockito.Mockito.*;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
++
++@WebMvcTest(MySummaryController.class)
++@Import({SecurityConfig.class, GlobalExceptionHandler.class})
++class MySummaryControllerTest {
++
++    @Autowired MockMvc mockMvc;
++
++    @MockitoBean MySummaryService mySummaryService;
++    @MockitoBean JwtProvider jwtProvider;
++
++    private static final long USER_ID = 3L;
++    private static final String BEARER = "Bearer valid-token";
++
++    @BeforeEach
++    void stubJwt() {
++        Claims claims = mock(Claims.class);
++        when(jwtProvider.getClaims("valid-token")).thenReturn(claims);
++        when(claims.get("type", String.class)).thenReturn("access");
++        when(claims.getSubject()).thenReturn(String.valueOf(USER_ID));
++    }
++
++    // 濡쒓렇???ъ슜?먯쓽 留덉씠?섏씠吏 吏묎퀎(?ъ쭊쨌?곸긽쨌??Β룹뒪?좊━)瑜???踰덉뿉 諛섑솚?쒕떎.
++    @Test
++    @DisplayName("留덉씠 ?붿빟 議고쉶 ?깃났 ??200")
++    void getSummary_success() throws Exception {
++        when(mySummaryService.getSummary(USER_ID))
++                .thenReturn(new MySummaryResponse(5L, 3L, 8L, 2L));
++
++        mockMvc.perform(get("/me/summary")
++                        .header("Authorization", BEARER))
++                .andExpect(status().isOk())
++                .andExpect(jsonPath("$.photos").value(5))
++                .andExpect(jsonPath("$.videos").value(3))
++                .andExpect(jsonPath("$.saved").value(8))
++                .andExpect(jsonPath("$.stories").value(2));
++
++        verify(mySummaryService).getSummary(USER_ID);
++    }
++
++    // ?몄쬆 ?놁씠 議고쉶?섎㈃ ?쒕퉬???ㅽ뻾 ?꾩뿉 401??諛섑솚?쒕떎.
++    @Test
++    @DisplayName("留덉씠 ?붿빟 ?몄쬆 ?놁쓬 ??401")
++    void getSummary_unauthenticated() throws Exception {
++        mockMvc.perform(get("/me/summary"))
++                .andExpect(status().isUnauthorized());
++
++        verifyNoInteractions(mySummaryService);
++    }
++}
+diff --git a/backend/src/test/java/com/yumyum/backend/profile/service/MySummaryServiceTest.java b/backend/src/test/java/com/yumyum/backend/profile/service/MySummaryServiceTest.java
+new file mode 100644
+index 0000000..7a448f1
+--- /dev/null
++++ b/backend/src/test/java/com/yumyum/backend/profile/service/MySummaryServiceTest.java
+@@ -0,0 +1,43 @@
++package com.yumyum.backend.profile.service;
++
++import com.yumyum.backend.meal.service.MyPhotoService;
++import com.yumyum.backend.profile.dto.MySummaryResponse;
++import com.yumyum.backend.recipe.service.MyRecipeListService;
++import com.yumyum.backend.recipe.service.SavedRecipeService;
++import com.yumyum.backend.story.service.StoryService;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Test;
++import org.junit.jupiter.api.extension.ExtendWith;
++import org.mockito.InjectMocks;
++import org.mockito.Mock;
++import org.mockito.junit.jupiter.MockitoExtension;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.mockito.Mockito.when;
++
++@ExtendWith(MockitoExtension.class)
++class MySummaryServiceTest {
++
++    @Mock MyPhotoService myPhotoService;
++    @Mock MyRecipeListService myRecipeListService;
++    @Mock SavedRecipeService savedRecipeService;
++    @Mock StoryService storyService;
++    @InjectMocks MySummaryService mySummaryService;
++
++    // 媛??꾨찓??媛쒖닔瑜??대떦 ?묐떟 ?꾨뱶濡??뺥솗??紐⑥븘 諛섑솚?쒕떎.
++    @Test
++    @DisplayName("留덉씠 ?붿빟 吏묎퀎")
++    void getSummary_aggregatesCounts() {
++        when(myPhotoService.countMyPhotos(3L)).thenReturn(5L);
++        when(myRecipeListService.countMyRecipes(3L)).thenReturn(3L);
++        when(savedRecipeService.countSavedRecipes(3L)).thenReturn(8L);
++        when(storyService.countMyStories(3L)).thenReturn(2L);
++
++        MySummaryResponse result = mySummaryService.getSummary(3L);
++
++        assertThat(result.getPhotos()).isEqualTo(5L);
++        assertThat(result.getVideos()).isEqualTo(3L);
++        assertThat(result.getSaved()).isEqualTo(8L);
++        assertThat(result.getStories()).isEqualTo(2L);
++    }
++}
+diff --git a/backend/src/test/java/com/yumyum/backend/recipe/controller/MyRecipeListControllerTest.java b/backend/src/test/java/com/yumyum/backend/recipe/controller/MyRecipeListControllerTest.java
+new file mode 100644
+index 0000000..0264d92
+--- /dev/null
++++ b/backend/src/test/java/com/yumyum/backend/recipe/controller/MyRecipeListControllerTest.java
+@@ -0,0 +1,101 @@
++package com.yumyum.backend.recipe.controller;
++
++import com.yumyum.backend.auth.jwt.JwtProvider;
++import com.yumyum.backend.common.exception.GlobalExceptionHandler;
++import com.yumyum.backend.config.SecurityConfig;
++import com.yumyum.backend.recipe.dto.MyRecipeListItemResponse;
++import com.yumyum.backend.recipe.dto.MyRecipeListResponse;
++import com.yumyum.backend.recipe.query.MyRecipeListItem;
++import com.yumyum.backend.recipe.service.MyRecipeListService;
++import io.jsonwebtoken.Claims;
++import org.junit.jupiter.api.BeforeEach;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Test;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
++import org.springframework.context.annotation.Import;
++import org.springframework.test.context.bean.override.mockito.MockitoBean;
++import org.springframework.test.web.servlet.MockMvc;
++
++import java.util.List;
++
++import static org.mockito.Mockito.*;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
++
++@WebMvcTest(MyRecipeListController.class)
++@Import({SecurityConfig.class, GlobalExceptionHandler.class})
++class MyRecipeListControllerTest {
++
++    @Autowired MockMvc mockMvc;
++
++    @MockitoBean MyRecipeListService myRecipeListService;
++    @MockitoBean JwtProvider jwtProvider;
++
++    private static final long USER_ID = 3L;
++    private static final String BEARER = "Bearer valid-token";
++
++    @BeforeEach
++    void stubJwt() {
++        Claims claims = mock(Claims.class);
++        when(jwtProvider.getClaims("valid-token")).thenReturn(claims);
++        when(claims.get("type", String.class)).thenReturn("access");
++        when(claims.getSubject()).thenReturn(String.valueOf(USER_ID));
++    }
++
++    // 濡쒓렇???ъ슜?먯쓽 ???곸긽 紐⑸줉??status쨌?ㅼ쓬 而ㅼ꽌? ?④퍡 諛섑솚?쒕떎.
++    @Test
++    @DisplayName("???곸긽 紐⑸줉 湲곕낯 議고쉶 ?깃났 ??200")
++    void getMyRecipes_success() throws Exception {
++        when(myRecipeListService.getMyRecipes(USER_ID, null, null))
++                .thenReturn(new MyRecipeListResponse(
++                        List.of(card()), "next-cursor"));
++
++        mockMvc.perform(get("/me/recipes")
++                        .header("Authorization", BEARER))
++                .andExpect(status().isOk())
++                .andExpect(jsonPath("$.items[0].id").value(1))
++                .andExpect(jsonPath("$.items[0].status").value("review"))
++                .andExpect(jsonPath("$.items[0].save_count").value(0))
++                .andExpect(jsonPath("$.next_cursor").value("next-cursor"));
++
++        verify(myRecipeListService).getMyRecipes(USER_ID, null, null);
++    }
++
++    // 荑쇰━ ?뚮씪誘명꽣(cursor쨌limit)瑜??쒕퉬?ㅼ뿉 洹몃?濡??꾨떖?쒕떎.
++    @Test
++    @DisplayName("???곸긽 紐⑸줉 荑쇰━ ?뚮씪誘명꽣 ?꾨떖")
++    void getMyRecipes_parameters() throws Exception {
++        when(myRecipeListService.getMyRecipes(USER_ID, "cursor-value", 36))
++                .thenReturn(new MyRecipeListResponse(List.of(), null));
++
++        mockMvc.perform(get("/me/recipes")
++                        .header("Authorization", BEARER)
++                        .queryParam("cursor", "cursor-value")
++                        .queryParam("limit", "36"))
++                .andExpect(status().isOk());
++
++        verify(myRecipeListService).getMyRecipes(USER_ID, "cursor-value", 36);
++    }
++
++    // ?몄쬆 ?놁씠 議고쉶?섎㈃ ?쒕퉬???ㅽ뻾 ?꾩뿉 401??諛섑솚?쒕떎.
++    @Test
++    @DisplayName("???곸긽 紐⑸줉 ?몄쬆 ?놁쓬 ??401")
++    void getMyRecipes_unauthenticated() throws Exception {
++        mockMvc.perform(get("/me/recipes"))
++                .andExpect(status().isUnauthorized());
++
++        verifyNoInteractions(myRecipeListService);
++    }
++
++    private MyRecipeListItemResponse card() {
++        MyRecipeListItem recipe = new MyRecipeListItem();
++        recipe.setId(1L);
++        recipe.setTitle("???곸긽");
++        recipe.setSource("youtube");
++        recipe.setSaveCount(0);
++        recipe.setStatus("review");
++        return new MyRecipeListItemResponse(recipe, List.of());
++    }
++}
+diff --git a/backend/src/test/java/com/yumyum/backend/recipe/mapper/MyRecipeMapperTest.java b/backend/src/test/java/com/yumyum/backend/recipe/mapper/MyRecipeMapperTest.java
+new file mode 100644
+index 0000000..654b135
+--- /dev/null
++++ b/backend/src/test/java/com/yumyum/backend/recipe/mapper/MyRecipeMapperTest.java
+@@ -0,0 +1,92 @@
++package com.yumyum.backend.recipe.mapper;
++
++import com.yumyum.backend.recipe.query.MyRecipeListItem;
++import com.yumyum.backend.recipe.query.MyRecipeListQuery;
++import com.yumyum.backend.recipe.support.MyRecipeCursor;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Test;
++import org.mybatis.spring.boot.test.autoconfigure.MybatisTest;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
++import org.springframework.test.context.DynamicPropertyRegistry;
++import org.springframework.test.context.DynamicPropertySource;
++import org.springframework.test.context.jdbc.Sql;
++import org.testcontainers.containers.MySQLContainer;
++import org.testcontainers.junit.jupiter.Container;
++import org.testcontainers.junit.jupiter.Testcontainers;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.assertj.core.api.Assertions.tuple;
++
++@MybatisTest
++@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
++@Testcontainers(disabledWithoutDocker = true)
++@Sql(scripts = {
++        "classpath:sql/my-recipe-mapper-schema.sql",
++        "classpath:sql/my-recipe-mapper-data.sql"
++})
++class MyRecipeMapperTest {
++
++    @Container
++    private static final MySQLContainer<?> MYSQL =
++            new MySQLContainer<>("mysql:8.4")
++                    .withDatabaseName("my_recipe_mapper_test")
++                    .withUsername("test")
++                    .withPassword("test");
++
++    @Autowired
++    private RecipeMapper recipeMapper;
++
++    @Autowired
++    private SavedRecipeMapper savedRecipeMapper;
++
++    @DynamicPropertySource
++    static void configureDatasource(DynamicPropertyRegistry registry) {
++        registry.add("spring.datasource.url", MYSQL::getJdbcUrl);
++        registry.add("spring.datasource.username", MYSQL::getUsername);
++        registry.add("spring.datasource.password", MYSQL::getPassword);
++        registry.add("spring.datasource.driver-class-name", MYSQL::getDriverClassName);
++    }
++
++    // ?낅줈??湲곗??쇰줈 紐⑤뱺 status瑜?id ?대┝李⑥닚?쇰줈 議고쉶?섍퀬 status瑜?留ㅽ븨?쒕떎.
++    @Test
++    @DisplayName("findRecipesByUploader ??理쒖떊??+ 紐⑤뱺 status 留ㅽ븨")
++    void findRecipesByUploader_orderAndAllStatuses() {
++        assertThat(recipeMapper.findRecipesByUploader(
++                new MyRecipeListQuery(3L, null, 10)))
++                .extracting(MyRecipeListItem::getId, MyRecipeListItem::getStatus)
++                .containsExactly(
++                        tuple(4L, "failed"),
++                        tuple(3L, "live"),
++                        tuple(2L, "review"),
++                        tuple(1L, "processing"));
++    }
++
++    // 而ㅼ꽌(recipeId 誘몃쭔) 議곌굔???곸슜?쒕떎.
++    @Test
++    @DisplayName("findRecipesByUploader ??而ㅼ꽌 ?꾪꽣")
++    void findRecipesByUploader_cursor() {
++        MyRecipeCursor cursor = new MyRecipeCursor();
++        cursor.setRecipeId(3L);
++
++        assertThat(recipeMapper.findRecipesByUploader(
++                new MyRecipeListQuery(3L, cursor, 10)))
++                .extracting(MyRecipeListItem::getId)
++                .containsExactly(2L, 1L);
++    }
++
++    // ?낅줈??湲곗? 珥?媛쒖닔??status? 臾닿??섍쾶 ?꾨? ?쇰떎.
++    @Test
++    @DisplayName("countRecipesByUploader ??紐⑤뱺 status ?⑹궛")
++    void countRecipesByUploader_countsAll() {
++        assertThat(recipeMapper.countRecipesByUploader(3L)).isEqualTo(4L);
++        assertThat(recipeMapper.countRecipesByUploader(9L)).isEqualTo(1L);
++    }
++
++    // ???媛쒖닔??紐⑸줉怨??숈씪?섍쾶 live ?덉떆?쇰쭔 ?쇰떎(processing ??μ? ?쒖쇅).
++    @Test
++    @DisplayName("SavedRecipeMapper.countByUser ??live ??λ쭔 ?⑹궛")
++    void savedCountByUser_liveOnly() {
++        assertThat(savedRecipeMapper.countByUser(3L)).isEqualTo(1L);
++    }
++}
+diff --git a/backend/src/test/java/com/yumyum/backend/recipe/service/MyRecipeListServiceTest.java b/backend/src/test/java/com/yumyum/backend/recipe/service/MyRecipeListServiceTest.java
+new file mode 100644
+index 0000000..8d5fc39
+--- /dev/null
++++ b/backend/src/test/java/com/yumyum/backend/recipe/service/MyRecipeListServiceTest.java
+@@ -0,0 +1,150 @@
++package com.yumyum.backend.recipe.service;
++
++import com.yumyum.backend.common.exception.BusinessException;
++import com.yumyum.backend.common.exception.ErrorCode;
++import com.yumyum.backend.recipe.dto.MyRecipeListResponse;
++import com.yumyum.backend.recipe.mapper.RecipeMapper;
++import com.yumyum.backend.recipe.query.MyRecipeListItem;
++import com.yumyum.backend.recipe.query.MyRecipeListQuery;
++import com.yumyum.backend.recipe.query.RecipeTagRow;
++import com.yumyum.backend.recipe.support.MyRecipeCursor;
++import com.yumyum.backend.recipe.support.MyRecipeCursorCodec;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Test;
++import org.junit.jupiter.api.extension.ExtendWith;
++import org.mockito.ArgumentCaptor;
++import org.mockito.InjectMocks;
++import org.mockito.Mock;
++import org.mockito.junit.jupiter.MockitoExtension;
++
++import java.util.List;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.assertj.core.api.Assertions.assertThatThrownBy;
++import static org.mockito.ArgumentMatchers.any;
++import static org.mockito.Mockito.*;
++
++@ExtendWith(MockitoExtension.class)
++class MyRecipeListServiceTest {
++
++    @Mock RecipeMapper recipeMapper;
++    @Mock MyRecipeCursorCodec myRecipeCursorCodec;
++    @InjectMocks MyRecipeListService myRecipeListService;
++
++    // 湲곕낯 議곌굔? ?ъ슜??id濡?limit蹂대떎 ??嫄???議고쉶?섍퀬, 鍮?寃곌낵硫??쒓렇瑜?議고쉶?섏? ?딅뒗??
++    @Test
++    @DisplayName("???곸긽 紐⑸줉 湲곕낯 議고쉶")
++    void getMyRecipes_defaultCondition() {
++        when(recipeMapper.findRecipesByUploader(any())).thenReturn(List.of());
++
++        MyRecipeListResponse result =
++                myRecipeListService.getMyRecipes(3L, null, null);
++
++        ArgumentCaptor<MyRecipeListQuery> captor =
++                ArgumentCaptor.forClass(MyRecipeListQuery.class);
++        verify(recipeMapper).findRecipesByUploader(captor.capture());
++
++        assertThat(captor.getValue().getUserId()).isEqualTo(3L);
++        assertThat(captor.getValue().getLimit()).isEqualTo(21);
++        assertThat(captor.getValue().getCursor()).isNull();
++        assertThat(result.getItems()).isEmpty();
++        assertThat(result.getNextCursor()).isNull();
++        verify(recipeMapper, never()).findTagsByRecipeIds(any());
++    }
++
++    // ??ぉ??import status? ?쒓렇瑜??④퍡 留ㅽ븨?쒕떎.
++    @Test
++    @DisplayName("???곸긽 紐⑸줉 status쨌?쒓렇 留ㅽ븨")
++    void getMyRecipes_mapsStatusAndTags() {
++        when(recipeMapper.findRecipesByUploader(any()))
++                .thenReturn(List.of(recipe(1L, "review")));
++        when(recipeMapper.findTagsByRecipeIds(List.of(1L)))
++                .thenReturn(List.of(tag(1L, "?쒖떇"), tag(1L, "怨좊떒諛?)));
++
++        MyRecipeListResponse result =
++                myRecipeListService.getMyRecipes(3L, null, 24);
++
++        assertThat(result.getItems()).hasSize(1);
++        assertThat(result.getItems().get(0).getStatus()).isEqualTo("review");
++        assertThat(result.getItems().get(0).getTags())
++                .containsExactly("?쒖떇", "怨좊떒諛?);
++    }
++
++    // 珥덇낵 議고쉶遺꾩쓣 ?쒓굅?섍퀬 留덉?留??몄텧 ??ぉ id濡??ㅼ쓬 而ㅼ꽌瑜?留뚮뱺??
++    @Test
++    @DisplayName("???곸긽 紐⑸줉 ?ㅼ쓬 而ㅼ꽌 ?앹꽦")
++    void getMyRecipes_hasNextPage() {
++        when(recipeMapper.findRecipesByUploader(any()))
++                .thenReturn(List.of(
++                        recipe(5L, "live"),
++                        recipe(4L, "live"),
++                        recipe(3L, "live")));
++        when(recipeMapper.findTagsByRecipeIds(List.of(5L, 4L)))
++                .thenReturn(List.of());
++        when(myRecipeCursorCodec.encode(any())).thenReturn("next-cursor");
++
++        MyRecipeListResponse result =
++                myRecipeListService.getMyRecipes(3L, null, 2);
++
++        assertThat(result.getItems()).hasSize(2);
++        assertThat(result.getNextCursor()).isEqualTo("next-cursor");
++
++        ArgumentCaptor<MyRecipeCursor> captor =
++                ArgumentCaptor.forClass(MyRecipeCursor.class);
++        verify(myRecipeCursorCodec).encode(captor.capture());
++        assertThat(captor.getValue().getRecipeId()).isEqualTo(4L);
++    }
++
++    // ?섏씠吏 ?ш린??1 ?댁긽 100 ?댄븯留??덉슜?쒕떎.
++    @Test
++    @DisplayName("???곸긽 紐⑸줉 limit 珥덇낵 ??INVALID_INPUT")
++    void getMyRecipes_invalidLimit() {
++        assertInvalidInput(() ->
++                myRecipeListService.getMyRecipes(3L, null, 101));
++        verifyNoInteractions(recipeMapper);
++    }
++
++    // recipeId媛 ?녿뒗 而ㅼ꽌??泥??섏씠吏 諛섎났 議고쉶瑜?留됯린 ?꾪빐 嫄곕??쒕떎.
++    @Test
++    @DisplayName("???곸긽 紐⑸줉 而ㅼ꽌 湲곗?媛??꾨씫 ??INVALID_INPUT")
++    void getMyRecipes_invalidCursor() {
++        MyRecipeCursor cursor = new MyRecipeCursor();
++        when(myRecipeCursorCodec.decode("cursor")).thenReturn(cursor);
++
++        assertInvalidInput(() ->
++                myRecipeListService.getMyRecipes(3L, "cursor", 24));
++        verify(recipeMapper, never()).findRecipesByUploader(any());
++    }
++
++    // 媛쒖닔 議고쉶??留ㅽ띁 寃곌낵瑜?洹몃?濡?諛섑솚?쒕떎.
++    @Test
++    @DisplayName("???곸긽 媛쒖닔 議고쉶")
++    void countMyRecipes_delegates() {
++        when(recipeMapper.countRecipesByUploader(3L)).thenReturn(7L);
++        assertThat(myRecipeListService.countMyRecipes(3L)).isEqualTo(7L);
++    }
++
++    private MyRecipeListItem recipe(Long id, String status) {
++        MyRecipeListItem recipe = new MyRecipeListItem();
++        recipe.setId(id);
++        recipe.setTitle("???곸긽 " + id);
++        recipe.setSource("youtube");
++        recipe.setSaveCount(0);
++        recipe.setStatus(status);
++        return recipe;
++    }
++
++    private RecipeTagRow tag(Long recipeId, String name) {
++        RecipeTagRow tag = new RecipeTagRow();
++        tag.setRecipeId(recipeId);
++        tag.setTagName(name);
++        return tag;
++    }
++
++    private void assertInvalidInput(Runnable action) {
++        assertThatThrownBy(action::run)
++                .isInstanceOf(BusinessException.class)
++                .extracting(e -> ((BusinessException) e).getErrorCode())
++                .isEqualTo(ErrorCode.INVALID_INPUT);
++    }
++}
+diff --git a/backend/src/test/java/com/yumyum/backend/story/mapper/StoryMapperTest.java b/backend/src/test/java/com/yumyum/backend/story/mapper/StoryMapperTest.java
+index 0fdd2af..3e25eb5 100644
+--- a/backend/src/test/java/com/yumyum/backend/story/mapper/StoryMapperTest.java
++++ b/backend/src/test/java/com/yumyum/backend/story/mapper/StoryMapperTest.java
+@@ -125,4 +125,12 @@ class StoryMapperTest {
+         assertThat(storyMapper.findById(1L)).isNull();
+         assertThat(storyMapper.findPhotosByStoryIds(List.of(1L))).isEmpty();
+     }
++
++    // ?ъ슜?먮퀎 ?ㅽ넗由?珥?媛쒖닔瑜??쇰떎.
++    @Test
++    @DisplayName("countByUser ???ъ슜???ㅽ넗由?媛쒖닔")
++    void countByUser_countsUserStories() {
++        assertThat(storyMapper.countByUser(3L)).isEqualTo(2L);
++        assertThat(storyMapper.countByUser(99L)).isEqualTo(0L);
++    }
+ }
+diff --git a/backend/src/test/resources/sql/meal-photo-mapper-data.sql b/backend/src/test/resources/sql/meal-photo-mapper-data.sql
+new file mode 100644
+index 0000000..4c6ea1e
+--- /dev/null
++++ b/backend/src/test/resources/sql/meal-photo-mapper-data.sql
+@@ -0,0 +1,10 @@
++-- ?ъ슜??3: done+?ъ쭊 3嫄??ы븿), analyzing 1嫄는룹궗吏??놁쓬 1嫄??쒖쇅) / ?ъ슜??9: done+?ъ쭊 1嫄???? ?쒖쇅).
++INSERT INTO meal_entry
++    (id, user_id, eaten_at, slot, slot_label, photo_url, status, kcal, carb_g, protein_g, fat_g, created_at)
++VALUES
++    (1, 3, '2026-06-14 08:00:00', 'breakfast', NULL, 'meals/m1.jpg', 'done',      400, 40, 20, 10, '2026-06-14 08:01:00'),
++    (2, 3, '2026-06-14 12:00:00', 'lunch',     NULL, 'meals/m2.jpg', 'done',      240, 30, 10, 5,  '2026-06-14 12:01:00'),
++    (3, 3, '2026-06-15 19:00:00', 'dinner',    NULL, 'meals/m3.jpg', 'done',      500, 50, 25, 15, '2026-06-15 19:01:00'),
++    (4, 3, '2026-06-16 08:00:00', 'breakfast', NULL, 'meals/m4.jpg', 'analyzing', NULL, NULL, NULL, NULL, '2026-06-16 08:01:00'),
++    (5, 3, '2026-06-16 12:00:00', 'lunch',     NULL, NULL,           'done',      300, 30, 15, 8,  '2026-06-16 12:01:00'),
++    (6, 9, '2026-06-14 08:00:00', 'breakfast', NULL, 'meals/m9.jpg', 'done',      350, 35, 18, 9,  '2026-06-14 08:01:00');
+diff --git a/backend/src/test/resources/sql/meal-photo-mapper-schema.sql b/backend/src/test/resources/sql/meal-photo-mapper-schema.sql
+new file mode 100644
+index 0000000..88647fa
+--- /dev/null
++++ b/backend/src/test/resources/sql/meal-photo-mapper-schema.sql
+@@ -0,0 +1,19 @@
++-- db/schema.sql??meal_entry瑜????ъ쭊 紐⑸줉쨌媛쒖닔 留ㅽ띁 ?뚯뒪??踰붿쐞濡?諛쒖톸?덈떎.
++-- ?댁쁺 ?ㅽ궎留?蹂寃??????뚯뒪???ㅽ궎留덈룄 ?④퍡 ?숆린?뷀븳?? (users FK???뚯뒪??踰붿쐞 諛뽰씠???앸왂)
++
++DROP TABLE IF EXISTS meal_entry;
++
++CREATE TABLE meal_entry (
++    id         BIGINT        PRIMARY KEY,
++    user_id    BIGINT        NOT NULL,
++    eaten_at   TIMESTAMP     NOT NULL,
++    slot       VARCHAR(20)   NOT NULL,
++    slot_label VARCHAR(50),
++    photo_url  VARCHAR(2000),
++    status     VARCHAR(20)   NOT NULL,
++    kcal       INT,
++    carb_g     FLOAT,
++    protein_g  FLOAT,
++    fat_g      FLOAT,
++    created_at TIMESTAMP     NOT NULL
++);
+diff --git a/backend/src/test/resources/sql/my-recipe-mapper-data.sql b/backend/src/test/resources/sql/my-recipe-mapper-data.sql
+new file mode 100644
+index 0000000..00a51ac
+--- /dev/null
++++ b/backend/src/test/resources/sql/my-recipe-mapper-data.sql
+@@ -0,0 +1,15 @@
++-- ?ъ슜??3??import???곸긽 4嫄?紐⑤뱺 status) + ?ъ슜??9???곸긽 1嫄?live).
++INSERT INTO recipe
++    (id, uploader_user_id, title, source, source_url, status, save_count, created_at)
++VALUES
++    (1, 3, 'r1', 'youtube', 'https://yt/1', 'processing', 0, '2026-06-10 10:00:00'),
++    (2, 3, 'r2', 'youtube', 'https://yt/2', 'review',     1, '2026-06-11 10:00:00'),
++    (3, 3, 'r3', 'youtube', 'https://yt/3', 'live',       5, '2026-06-12 10:00:00'),
++    (4, 3, 'r4', 'youtube', 'https://yt/4', 'failed',     0, '2026-06-13 10:00:00'),
++    (5, 9, 'r5', 'youtube', 'https://yt/5', 'live',       9, '2026-06-12 10:00:00');
++
++-- ?ъ슜??3????? live ?덉떆??5(??? + processing ?덉떆??1(蹂몄씤). ???媛쒖닔??live留??몃?濡?1嫄?
++INSERT INTO saved_recipe (user_id, recipe_id, saved_at)
++VALUES
++    (3, 5, '2026-06-14 09:00:00'),
++    (3, 1, '2026-06-14 09:01:00');
+diff --git a/backend/src/test/resources/sql/my-recipe-mapper-schema.sql b/backend/src/test/resources/sql/my-recipe-mapper-schema.sql
+new file mode 100644
+index 0000000..a4149c7
+--- /dev/null
++++ b/backend/src/test/resources/sql/my-recipe-mapper-schema.sql
+@@ -0,0 +1,28 @@
++-- db/schema.sql??recipe, saved_recipe瑜????곸긽 紐⑸줉쨌媛쒖닔 留ㅽ띁 ?뚯뒪??踰붿쐞濡?諛쒖톸?덈떎.
++-- ?댁쁺 ?ㅽ궎留?蹂寃??????뚯뒪???ㅽ궎留덈룄 ?④퍡 ?숆린?뷀븳?? (users FK???뚯뒪??踰붿쐞 諛뽰씠???앸왂)
++
++DROP TABLE IF EXISTS saved_recipe;
++DROP TABLE IF EXISTS recipe;
++
++CREATE TABLE recipe (
++    id               BIGINT        PRIMARY KEY,
++    uploader_user_id BIGINT,
++    title            VARCHAR(255)  NOT NULL,
++    source           VARCHAR(20)   NOT NULL,
++    source_url       VARCHAR(2000) NOT NULL,
++    duration_sec     INT,
++    thumbnail_url    VARCHAR(2000),
++    kcal             INT,
++    cook_minutes     INT,
++    difficulty       VARCHAR(20),
++    save_count       INT           NOT NULL DEFAULT 0,
++    status           VARCHAR(20)   NOT NULL,
++    created_at       TIMESTAMP     NOT NULL
++);
++
++CREATE TABLE saved_recipe (
++    user_id   BIGINT    NOT NULL,
++    recipe_id BIGINT    NOT NULL,
++    saved_at  TIMESTAMP NOT NULL,
++    PRIMARY KEY (user_id, recipe_id)
++);
+diff --git a/docs/API.md b/docs/API.md
+index 6d5537c..bc987df 100644
+--- a/docs/API.md
++++ b/docs/API.md
+@@ -39,6 +39,10 @@ ENT: USER
+ | PATCH | /me/body | ?좎껜?뺣낫 ?섏젙 쨌 body { height_cm?, weight_kg?, target_weight_kg? } |
+ | POST | /me/onboarding/complete | ?⑤낫??醫낅즺 ??is_onboarded=true |
+ | DELETE | /me | ?뚯썝 ?덊눜 ??soft delete(`deleted_at` 湲곕줉), 30?????곌? ?곗씠??hard delete (?? ?덉떆?쇰뒗 肄섑뀗痢?蹂댁〈쨌?낅줈???뺣낫留?NULL 泥섎━) |
++| GET | /me/summary | 留덉씠?섏씠吏 ?덈툕 吏묎퀎 ??{ photos, videos, saved, stories }(媛?媛쒖닔). 媛??꾨찓??媛쒖닔留?紐⑥븘 ??踰덉뿉 諛섑솚 |
++| GET | /me/photos?cursor=&limit= | ???ъ쭊 紐⑸줉 ??**遺꾩꽍?꾨즺(done)쨌?ъ쭊 ?덈뒗** ?쇰땲 理쒖떊??`eaten_at` DESC). ??ぉ: { id, photo_url(presigned), slot, slot_label, eaten_at, kcal, carb_g, protein_g, fat_g, status } |
++
++> 留덉씠?섏씠吏 4醫??ъ쭊쨌?곸긽쨌??Β룹뒪?좊━)??媛쒖닔??`/me/summary`濡???踰덉뿉, 紐⑸줉? 媛??붾뱶?ъ씤??`/me/photos` 짠2 쨌 `/me/recipes` 짠8 쨌 `/me/saved` 짠7 쨌 `/me/stories` 짠10)濡?議고쉶?쒕떎.
+ 
+ ## 3. ?앹궗 湲곕줉 쨌 遺꾩꽍
+ ENT: MEAL_ENTRY 쨌 MEAL_FOOD_ITEM 쨌 FOOD
+@@ -151,7 +155,7 @@ ENT: RECIPE(uploader_user_id) + INGREDIENT/STEP
+ | POST | /my-recipes/import | ASYNC 留곹겕 ?깅줉 ??{ recipe_id, status:"processing" } 利됱떆諛섑솚 쨌 body { source:"youtube", source_url } 쨌 以묐났 URL ??409(RECIPE_URL_DUPLICATE) |
+ | GET | /my-recipes/{recipeId}/status | ASYNC ?깅줉 ?곹깭 ?대쭅 ??{ status: processing/review/live/failed, stage? } |
+ | POST | /recipes/{recipeId}/publish | review ??live 寃뚯떆. review ?꾨땶 ?곹깭 ??409(RECIPE_NOT_PUBLISHABLE) |
+-| GET | /me/recipes?cursor=&limit= | ???곸긽 紐⑸줉 (processing쨌review쨌live쨌failed쨌??μ닔) ??誘멸뎄??|
++| GET | /me/recipes?cursor=&limit= | ???곸긽 紐⑸줉 (processing쨌review쨌live쨌failed, 理쒖떊??id DESC, ??μ닔쨌?쒓렇 ?ы븿) |
+ 
+ > **?곹깭 ?먮쫫**: `processing`(遺꾩꽍 以? ??`review`(?꾨즺, ?좎? 寃?졖룹닔?? ??`live`(寃뚯떆). ?먮쭑 ?녾굅???붾━ ?곸긽?쇰줈 ?몄떇?섏? ?딆쑝硫?`failed`.
+ > status(processing/review/live/failed)??RECIPE.status???곸냽.
