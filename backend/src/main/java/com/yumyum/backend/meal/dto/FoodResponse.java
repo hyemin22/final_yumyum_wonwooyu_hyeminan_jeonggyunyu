@@ -13,6 +13,7 @@ public class FoodResponse {
     private final String foodCode;
 
     private final String name;
+    @JsonProperty("brand")
     private final String maker;
     private final String category;
 

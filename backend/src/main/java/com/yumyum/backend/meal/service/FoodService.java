@@ -22,7 +22,7 @@ public class FoodService {
 
         boolean hasNext = foods.size() > limit;
         List<Food> page = hasNext ? foods.subList(0, limit) : foods;
-        Long nextCursor = hasNext ? page.get(page.size() - 1).getId() : null;
+        String nextCursor = hasNext ? String.valueOf(page.get(page.size() - 1).getId()) : null;
 
         return new FoodSearchResponse(page.stream().map(FoodResponse::new).toList(), nextCursor);
     }
