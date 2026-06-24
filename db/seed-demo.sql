@@ -40,10 +40,10 @@ INSERT INTO users
   (id, nickname, avatar_url, height_cm, weight_kg, target_weight_kg,
    target_kcal, macro_carb_pct, macro_protein_pct, macro_fat_pct, is_onboarded)
 VALUES
-  (90001, '냠냠러', 'https://picsum.photos/seed/nyam-avatar-demo/200/200',
+  (90001, '냠냠러', 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=640&q=80&fit=crop&auto=format',
    175, 72, 68, 2000, 50, 25, 25, TRUE),
   (90002, '새내기', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, FALSE),
-  (90003, '빈접시', 'https://picsum.photos/seed/nyam-avatar-empty/200/200',
+  (90003, '빈접시', 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=640&q=80&fit=crop&auto=format',
    162, 55, 52, 1600, 45, 30, 25, TRUE);
 
 -- ── 2. 인증(이메일 + 공유 BCrypt 해시: nyamnyam1234) ──────────────────────────
@@ -84,7 +84,26 @@ SELECT
   ),
   slot,
   NULL,
-  CONCAT('https://picsum.photos/seed/nyam-meal-', 910000 + n * 10 + slot_idx, '/640/640'),
+  -- 슬롯별 실음식 사진 3장 풀 회전(n % 3). 출처: Wikimedia Commons(960px 썸네일·핫링크 가능).
+  -- 아침=계란·빵·오트밀 / 점심=닭가슴살밥·구운닭·군고구마 / 저녁=연어·두부조림·비빔밥 / 간식=바나나·요거트·아몬드
+  CASE slot
+    WHEN 'breakfast' THEN ELT((n % 3) + 1,
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/2/21/Scrambled_eggs.jpg/960px-Scrambled_eggs.jpg',
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Bread_and_Egg_Poach_Breakfast.jpg/960px-Bread_and_Egg_Poach_Breakfast.jpg',
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1f/Banana_Oatmeal_Breakfast_Bowl_%2844302857265%29.jpg/960px-Banana_Oatmeal_Breakfast_Bowl_%2844302857265%29.jpg')
+    WHEN 'lunch' THEN ELT((n % 3) + 1,
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b0/Matsuya_Foods_Chicken_breast_tartar_steak_set_meal.jpg/960px-Matsuya_Foods_Chicken_breast_tartar_steak_set_meal.jpg',
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/2/21/Grilled_chicken.jpg/960px-Grilled_chicken.jpg',
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Gungoguma_%28roasted_sweet_potatoes%29.jpg/960px-Gungoguma_%28roasted_sweet_potatoes%29.jpg')
+    WHEN 'dinner' THEN ELT((n % 3) + 1,
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f1/Grilled_plated_salmon_fillet.jpg/960px-Grilled_plated_salmon_fillet.jpg',
+      'https://upload.wikimedia.org/wikipedia/commons/8/8c/Dubu-jorim.jpg',
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/Korean.food-Bibimbap-01.jpg/960px-Korean.food-Bibimbap-01.jpg')
+    WHEN 'snack' THEN ELT((n % 3) + 1,
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/7/78/Banana-Sitia-Crete.jpg/960px-Banana-Sitia-Crete.jpg',
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/Yogurt.jpg/960px-Yogurt.jpg',
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Almonds_in_a_bowl.jpg/960px-Almonds_in_a_bowl.jpg')
+  END,
   'done',
   0, 0, 0, 0
 FROM nums
@@ -251,63 +270,33 @@ INSERT INTO insight (user_id, scope, content) VALUES
   (90001, 'monthly', '이번 달 기록률이 70%를 넘었어요. 꾸준함이 가장 큰 무기입니다!');
 
 -- ════════════════════════════════════════════════════════════════════════════
--- 내영상(가져온 레시피): 데모 유저 소유 · 상태 다양(live/review/processing/failed)
---   source_url 키로 ODKU(uploader 재연결·status 갱신). MySQL 8.4: VALUES() 제거 →
---   행 별칭(AS new). 자식(재료/단계/챕터/태그)은 DELETE 후 INSERT(seed-dev 패턴).
+-- 내영상(가져온 레시피): 데모 유저 소유 · 상태 다양(live×3/review/processing/failed)
+--   live: seed-dev의 실레시피 3개(중국집볶음밥·김치볶음밥·된장찌개)를 uploader=90001로
+--         재연결(UPDATE). 유저 DELETE시 SET NULL → 재실행 UPDATE로 수렴(멱등).
+--         seed-dev ODKU가 uploader_user_id를 건드리지 않아 재주입에도 귀속 보존.
+--   가짜 live DEMOLIVE0001: 유저 DELETE→SET NULL 잔존을 명시 DELETE로 제거(CASCADE).
+--   review·processing·failed: 상태 UI 검증용 픽스처 유지.
 -- ════════════════════════════════════════════════════════════════════════════
 
--- (a) live
-INSERT INTO recipe
-  (uploader_user_id, title, source, source_url, duration_sec, thumbnail_url,
-   kcal, carb_g, protein_g, fat_g, cook_minutes, difficulty, save_count, status)
-VALUES
-  (90001, '[냠냠] 닭가슴살 데리야끼 덮밥', 'youtube',
-   'https://www.youtube.com/watch?v=DEMOLIVE0001', 360,
-   'https://picsum.photos/seed/nyam-myrecipe-live/480/270',
-   520, 60, 38, 14, 15, 'easy', 8, 'live')
-AS new
-ON DUPLICATE KEY UPDATE
-  uploader_user_id = new.uploader_user_id, title = new.title, duration_sec = new.duration_sec,
-  thumbnail_url = new.thumbnail_url, kcal = new.kcal, carb_g = new.carb_g, protein_g = new.protein_g,
-  fat_g = new.fat_g, cook_minutes = new.cook_minutes, difficulty = new.difficulty,
-  save_count = new.save_count, status = new.status;
+-- (a) 가짜 live 명시 삭제(유저 DELETE SET NULL 잔존 방지) — 자식 CASCADE
+DELETE FROM recipe WHERE source_url = 'https://www.youtube.com/watch?v=DEMOLIVE0001';
 
-SET @rid_live = (SELECT id FROM recipe WHERE source_url = 'https://www.youtube.com/watch?v=DEMOLIVE0001');
+-- (b) 실레시피 3개를 데모 소유 live 내영상으로 재연결(저장 4개와 비중복)
+UPDATE recipe SET uploader_user_id = 90001
+WHERE source_url IN (
+  'https://www.youtube.com/watch?v=KJP5flTPik4',  -- 중국집 볶음밥
+  'https://www.youtube.com/watch?v=VYjwOhEjR50',  -- 김치볶음밥(전자레인지)
+  'https://www.youtube.com/watch?v=1Cq894mgoG4'   -- 된장찌개
+);
 
-DELETE FROM recipe_ingredient WHERE recipe_id = @rid_live;
-INSERT INTO recipe_ingredient (recipe_id, name, amount, unit, order_idx) VALUES
-  (@rid_live, '닭가슴살', 200, 'g', 1),
-  (@rid_live, '밥', 1, '공기', 2),
-  (@rid_live, '간장', 2, '큰술', 3),
-  (@rid_live, '맛술', 1, '큰술', 4),
-  (@rid_live, '설탕', 1, '큰술', 5),
-  (@rid_live, '대파', 0.5, '대', 6);
-
-DELETE FROM recipe_step WHERE recipe_id = @rid_live;
-INSERT INTO recipe_step (recipe_id, order_idx, text) VALUES
-  (@rid_live, 1, '닭가슴살을 한입 크기로 썬다.'),
-  (@rid_live, 2, '간장·맛술·설탕을 섞어 데리야끼 소스를 만든다.'),
-  (@rid_live, 3, '팬에 닭가슴살을 굽고 소스를 부어 졸인다.'),
-  (@rid_live, 4, '밥 위에 올리고 대파를 뿌려 마무리한다.');
-
-DELETE FROM recipe_chapter WHERE recipe_id = @rid_live;
-INSERT INTO recipe_chapter (recipe_id, order_idx, start_sec, end_sec, title, thumbnail_url) VALUES
-  (@rid_live, 1, 0, 80, '재료 손질', NULL),
-  (@rid_live, 2, 80, 240, '소스·굽기', NULL),
-  (@rid_live, 3, 240, 360, '플레이팅', NULL);
-
-DELETE FROM recipe_tag WHERE recipe_id = @rid_live;
-INSERT INTO recipe_tag (recipe_id, tag_id)
-SELECT @rid_live, id FROM tag WHERE name IN ('밥', '간단', '고기');
-
--- (b) review(검토 대기)
+-- (c) review(검토 대기) — review 썸네일: picsum → Wikimedia Commons 두부조림 실사진
 INSERT INTO recipe
   (uploader_user_id, title, source, source_url, duration_sec, thumbnail_url,
    kcal, carb_g, protein_g, fat_g, cook_minutes, difficulty, save_count, status)
 VALUES
   (90001, '두부 스테이크 (검토 대기)', 'youtube',
    'https://www.youtube.com/watch?v=DEMOREVIEW01', 420,
-   'https://picsum.photos/seed/nyam-myrecipe-review/480/270',
+   'https://upload.wikimedia.org/wikipedia/commons/7/7b/Korean_cuisine-Dubu_jorim-01.jpg',
    300, 18, 22, 16, 20, 'medium', 0, 'review')
 AS new
 ON DUPLICATE KEY UPDATE
@@ -336,7 +325,7 @@ DELETE FROM recipe_tag WHERE recipe_id = @rid_review;
 INSERT INTO recipe_tag (recipe_id, tag_id)
 SELECT @rid_review, id FROM tag WHERE name IN ('한식', '간단');
 
--- (c) processing(분석 중) — 메타 NULL
+-- (d) processing(분석 중) — 메타 NULL
 INSERT INTO recipe
   (uploader_user_id, title, source, source_url, duration_sec, thumbnail_url,
    kcal, carb_g, protein_g, fat_g, cook_minutes, difficulty, save_count, status)
@@ -348,7 +337,7 @@ AS new
 ON DUPLICATE KEY UPDATE
   uploader_user_id = new.uploader_user_id, title = new.title, status = new.status;
 
--- (d) failed(분석 실패) — 메타 NULL
+-- (e) failed(분석 실패) — 메타 NULL
 INSERT INTO recipe
   (uploader_user_id, title, source, source_url, duration_sec, thumbnail_url,
    kcal, carb_g, protein_g, fat_g, cook_minutes, difficulty, save_count, status)
