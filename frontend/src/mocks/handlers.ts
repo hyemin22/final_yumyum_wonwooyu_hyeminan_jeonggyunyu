@@ -33,6 +33,9 @@ import {
   replaceDraftIngredients,
   replaceDraftSteps,
   publishDraft,
+  buildMonthlySummary,
+  buildTopFoods,
+  buildMealTimes,
 } from './db'
 import type { DbUser } from './db'
 
@@ -698,5 +701,27 @@ export const handlers = [
     const reply = addChatTurn(Number(params.sid), content)
     if (!reply) return problemDetail('CHAT_SESSION_NOT_FOUND', '챗 세션을 찾을 수 없습니다.', 404)
     return HttpResponse.json(reply)
+  }),
+
+  // 월간 통계 3 API — GET /summaries/monthly, /stats/top-foods, /stats/meal-times
+  http.get(`${BASE}/summaries/monthly`, ({ request }) => {
+    const url = new URL(request.url)
+    const year = Number(url.searchParams.get('year'))
+    const month = Number(url.searchParams.get('month'))
+    return HttpResponse.json(buildMonthlySummary(year, month))
+  }),
+
+  http.get(`${BASE}/stats/top-foods`, ({ request }) => {
+    const url = new URL(request.url)
+    const year = Number(url.searchParams.get('year'))
+    const month = Number(url.searchParams.get('month'))
+    return HttpResponse.json(buildTopFoods(year, month))
+  }),
+
+  http.get(`${BASE}/stats/meal-times`, ({ request }) => {
+    const url = new URL(request.url)
+    const year = Number(url.searchParams.get('year'))
+    const month = Number(url.searchParams.get('month'))
+    return HttpResponse.json(buildMealTimes(year, month))
   }),
 ]
