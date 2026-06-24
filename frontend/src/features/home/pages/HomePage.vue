@@ -8,14 +8,16 @@
  * 준비중 영역(저녁 추천)은 mock 초기값 유지 + 배지 표시.
  * 최근 등록한 끼니: GET /me/photos?limit=7 실 배선. 주간 추이: GET /summaries/weekly(#43).
  */
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { Button, Card, Icon } from '@/shared/design-system'
+import { Card, Icon } from '@/shared/design-system'
 import { useHome } from '@/features/home/composables/useHome'
 import NutritionDonut from '@/features/home/components/NutritionDonut.vue'
 
 const router = useRouter()
 
 const {
+  today,
   headerLabel,
   nowLabel,
   todayTotal,
@@ -34,7 +36,10 @@ const {
   reloadInsight,
   isLoading,
   error,
+  nextUnrecordedSlot,
 } = useHome()
+
+const SLOT_KO: Record<string, string> = { breakfast: '아침', lunch: '점심', dinner: '저녁' }
 
 // getDay() 0=일…6=토 → 한글 요일. 인덱스 의존 대신 날짜 문자열로 도출.
 const KO_WEEKDAY = ['일', '월', '화', '수', '목', '금', '토']
@@ -42,26 +47,59 @@ function dayLabel(dateStr: string): string {
   return KO_WEEKDAY[new Date(dateStr).getDay()] ?? ''
 }
 
-/** 인라인 SVG 라인차트 포인트 계산 */
-function chartPoints(days: typeof weeklyTrend.value) {
+function macroPct(v: number, g: number) {
+  if (g <= 0) return 0
+  return Math.min(100, Math.round((v / g) * 100))
+}
+
+// ── B3: 주간 추이 2계열 차트 ─────────────────────────────────────────────────────
+
+// 오늘 이전(포함)인 주간 요일만 필터
+const pastWeekDays = computed(() =>
+  weeklyTrend.value.filter(d => {
+    const [y, m, day] = d.date.split('-').map(Number)
+    const t = today.value
+    return new Date(y, m - 1, day) <= new Date(t.getFullYear(), t.getMonth(), t.getDate())
+  })
+)
+
+// viewBox W=280, H=72 기준으로 포인트 계산 (요일 레이블용 마지막 8px 제외)
+function polyPoints(
+  days: typeof weeklyTrend.value,
+  valueOf: (d: typeof weeklyTrend.value[0]) => number,
+  W: number,
+  H: number,
+): string {
   if (!days.length) return ''
-  const vals = days.map((d) => d.nutrition.kcal_total)
-  const maxVal = Math.max(...vals, 1)
-  const W = 280
-  const H = 64
-  const PAD = 8
-  return vals
-    .map((v, i) => {
-      const x = days.length === 1 ? W / 2 : (i / (days.length - 1)) * W
-      const y = PAD + (1 - v / maxVal) * (H - PAD * 2)
+  const total = weeklyTrend.value.length || 7
+  return days
+    .map(d => {
+      const idx = weeklyTrend.value.indexOf(d)
+      const x = total === 1 ? W / 2 : (idx / (total - 1)) * W
+      const y = H - Math.min((valueOf(d) / 100) * H, H)
       return `${x.toFixed(1)},${y.toFixed(1)}`
     })
     .join(' ')
 }
 
-function macroPct(v: number, g: number) {
-  if (g <= 0) return 0
-  return Math.min(100, Math.round((v / g) * 100))
+function dotX(d: typeof weeklyTrend.value[0], W: number): number {
+  const total = weeklyTrend.value.length || 7
+  const idx = weeklyTrend.value.indexOf(d)
+  return total === 1 ? W / 2 : (idx / (total - 1)) * W
+}
+
+function dotY(val: number, H: number): number {
+  return H - Math.min((val / 100) * H, H)
+}
+
+function kcalPct(d: typeof weeklyTrend.value[0]): number {
+  return todayTotal.value.goalKcal > 0
+    ? (d.nutrition.kcal_total / todayTotal.value.goalKcal) * 100
+    : 0
+}
+
+function balanceScore(d: typeof weeklyTrend.value[0]): number {
+  return d.balance_score ?? 0
 }
 </script>
 
@@ -75,37 +113,6 @@ function macroPct(v: number, g: number) {
       <h1 class="mt-1 text-[length:var(--font-size-h1)] font-extrabold text-[color:var(--color-text)]">
         오늘의 식사 타임라인
       </h1>
-
-      <!-- 일일 인사이트 배너 (#34) -->
-      <section
-        class="mt-4 rounded-[12px] border border-[var(--color-accent)] bg-[var(--color-accent-tint)] p-3"
-      >
-        <div class="mb-2 flex items-center gap-1.5">
-          <span
-            class="rounded-full bg-[var(--color-accent)] px-2 py-1 text-[10px] font-bold text-white"
-          >
-            ✨ AI 일일 인사이트
-          </span>
-        </div>
-        <p class="text-[12px] leading-[1.5] text-[color:var(--color-text)]">
-          {{
-            insightLoading
-              ? '오늘 식단을 분석하고 있어요.'
-              : insightError
-                ? 'AI 분석을 불러오지 못했어요.'
-                : dailyInsight
-          }}
-        </p>
-        <Button
-          v-if="insightError"
-          class="mt-2"
-          variant="secondary"
-          size="sm"
-          @click="reloadInsight()"
-        >
-          분석 다시 시도
-        </Button>
-      </section>
 
       <Card variant="surface" radius="lg" class="mt-5 flex flex-col gap-4 p-5">
         <div class="flex items-center gap-5">
@@ -154,6 +161,7 @@ function macroPct(v: number, g: number) {
         </RouterLink>
       </div>
 
+      <!-- B4: 타임라인 카드 — 캡처 정합 (슬롯 배지, 매크로 도트 칩) -->
       <ol v-else class="mt-6 flex flex-col gap-4">
         <li v-for="meal in meals" :key="meal.id" class="flex gap-3">
           <div class="w-12 shrink-0 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]">
@@ -171,25 +179,36 @@ function macroPct(v: number, g: number) {
                 v-if="meal.photoUrl"
                 :src="meal.photoUrl"
                 :alt="meal.slotLabelKo"
-                class="size-12 shrink-0 rounded-[var(--radius-sm)] object-cover"
+                class="size-14 shrink-0 rounded-[var(--radius-sm)] object-cover"
               />
-              <div class="flex-1">
-                <div class="flex items-baseline justify-between">
-                  <span class="text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text)]">
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="rounded-full bg-[var(--color-brand)] px-2 py-0.5 text-[10px] font-bold text-white">
                     {{ meal.slotLabelKo }}
-                    <span class="text-[color:var(--color-text-soft)]"> · {{ meal.nutrition.kcal ?? 0 }}kcal</span>
+                  </span>
+                  <span class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text)]">
+                    {{ meal.nutrition.kcal ?? 0 }}<span class="text-[length:var(--font-size-caption)] font-normal text-[color:var(--color-text-soft)]">kcal</span>
                   </span>
                 </div>
                 <p
                   v-if="meal.foodNames.length"
-                  class="mt-0.5 truncate text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]"
+                  class="mt-1 truncate text-[length:var(--font-size-body)] font-semibold text-[color:var(--color-text)]"
                 >
-                  {{ [...new Set(meal.foodNames)].join(', ') }}
+                  {{ [...new Set(meal.foodNames)].join(' & ') }}
                 </p>
-                <div class="mt-1 flex gap-3 text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]">
-                  <span>탄 {{ meal.nutrition.carbG ?? 0 }}<span class="text-[color:var(--color-text-muted)]">g</span></span>
-                  <span>단 {{ meal.nutrition.proteinG ?? 0 }}<span class="text-[color:var(--color-text-muted)]">g</span></span>
-                  <span>지 {{ meal.nutrition.fatG ?? 0 }}<span class="text-[color:var(--color-text-muted)]">g</span></span>
+                <div class="mt-1.5 flex flex-wrap gap-2 text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]">
+                  <span class="flex items-center gap-1">
+                    <span class="inline-block size-2 rounded-full bg-[var(--color-brand)]" />
+                    탄 {{ meal.nutrition.carbG ?? 0 }}<span class="text-[color:var(--color-text-muted)]">g</span>
+                  </span>
+                  <span class="flex items-center gap-1">
+                    <span class="inline-block size-2 rounded-full bg-[var(--color-accent)]" />
+                    단 {{ meal.nutrition.proteinG ?? 0 }}<span class="text-[color:var(--color-text-muted)]">g</span>
+                  </span>
+                  <span class="flex items-center gap-1">
+                    <span class="inline-block size-2 rounded-full bg-[var(--color-brand-deep)]" />
+                    지 {{ meal.nutrition.fatG ?? 0 }}<span class="text-[color:var(--color-text-muted)]">g</span>
+                  </span>
                 </div>
               </div>
             </div>
@@ -205,11 +224,12 @@ function macroPct(v: number, g: number) {
           </div>
         </li>
 
-        <li>
+        <!-- B1+B2: 미기록 슬롯 AI 추천 카드 (슬롯 동적화 + 인사이트 머지) -->
+        <li v-if="nextUnrecordedSlot">
           <Card variant="accent-tint" radius="lg" class="flex flex-col gap-3 p-4">
             <div class="flex items-center justify-between">
-              <span class="text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text)]">
-                저녁 · 미기록
+              <span class="rounded-full bg-[var(--color-accent)] px-2.5 py-1 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-on-accent)]">
+                {{ SLOT_KO[nextUnrecordedSlot] }} · 미기록
               </span>
               <button
                 type="button"
@@ -219,9 +239,30 @@ function macroPct(v: number, g: number) {
                 <Icon name="plus" /> 기록
               </button>
             </div>
+            <!-- B2: 인사이트 텍스트 — 배너 대신 카드 내부에 -->
+            <p
+              v-if="!insightLoading && !insightError && dailyInsight"
+              class="text-[length:var(--font-size-label)] text-[color:var(--color-text)] leading-relaxed"
+            >
+              {{ dailyInsight }}
+            </p>
+            <p
+              v-else-if="insightLoading"
+              class="text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
+            >
+              식단 분석 중...
+            </p>
+            <button
+              v-else-if="insightError"
+              type="button"
+              class="text-left text-[length:var(--font-size-label)] text-[color:var(--color-brand-deep)] hover:underline"
+              @click="reloadInsight()"
+            >
+              인사이트 다시 불러오기
+            </button>
             <div class="flex items-center gap-2">
               <p class="text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
-                AI 추천 저녁 메뉴
+                AI 추천 {{ SLOT_KO[nextUnrecordedSlot] }} 메뉴
               </p>
               <span class="rounded-full bg-[var(--color-bg-muted)] px-2 py-0.5 text-xs font-semibold text-[color:var(--color-text-muted)]">
                 준비중
@@ -240,9 +281,18 @@ function macroPct(v: number, g: number) {
             </Card>
           </Card>
         </li>
+
+        <!-- 모든 주요 슬롯 기록 완료 시 -->
+        <li v-else>
+          <Card variant="surface" radius="lg" class="flex flex-col items-center gap-1 p-4 text-center">
+            <p class="text-[length:var(--font-size-body)] font-bold text-[color:var(--color-brand-deep)]">
+              오늘 주요 끼니를 모두 기록했어요 🎉
+            </p>
+          </Card>
+        </li>
       </ol>
 
-      <!-- 이번 주 추이 (모바일) -->
+      <!-- B3: 이번 주 추이 — 2계열 차트 (모바일) -->
       <section class="mt-5">
         <p class="mb-3 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]">
           이번 주 추이
@@ -262,28 +312,59 @@ function macroPct(v: number, g: number) {
             아직 기록이 없어요.
           </p>
           <div v-else>
+            <!-- 범례 -->
+            <div class="mb-2 flex gap-4 text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]">
+              <span class="flex items-center gap-1.5">
+                <span class="inline-block h-2 w-5 rounded-full bg-[var(--color-accent)]" />칼로리 달성률
+              </span>
+              <span class="flex items-center gap-1.5">
+                <span class="inline-block h-2 w-5 rounded-full bg-[var(--color-brand-deep)]" />영양 균형 점수
+              </span>
+            </div>
             <svg
-              viewBox="0 0 280 64"
+              viewBox="0 0 280 72"
               class="w-full overflow-visible"
-              aria-label="이번 주 일별 칼로리 추이"
+              aria-label="이번 주 칼로리 달성률 및 영양 균형 점수 추이"
               role="img"
             >
-              <line x1="0" y1="32" x2="280" y2="32" stroke="var(--color-border)" stroke-width="1" />
+              <line x1="0" y1="36" x2="280" y2="36" stroke="var(--color-border)" stroke-width="1" />
+              <!-- 칼로리 달성률 라인 -->
               <polyline
-                :points="chartPoints(weeklyTrend)"
+                v-if="pastWeekDays.length"
+                :points="polyPoints(pastWeekDays, kcalPct, 280, 72)"
                 fill="none"
-                stroke="var(--color-brand)"
+                stroke="var(--color-accent)"
                 stroke-width="2"
-                stroke-linejoin="round"
                 stroke-linecap="round"
+                stroke-linejoin="round"
               />
+              <!-- 영양 균형 점수 라인 -->
+              <polyline
+                v-if="pastWeekDays.length"
+                :points="polyPoints(pastWeekDays, balanceScore, 280, 72)"
+                fill="none"
+                stroke="var(--color-brand-deep)"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <!-- 과거 요일 점 (칼로리 달성률) -->
               <circle
-                v-for="(d, i) in weeklyTrend"
-                :key="d.date"
-                :cx="(weeklyTrend.length === 1 ? 140 : (i / (weeklyTrend.length - 1)) * 280).toFixed(1)"
-                :cy="(8 + (1 - d.nutrition.kcal_total / Math.max(...weeklyTrend.map(x => x.nutrition.kcal_total), 1)) * 48).toFixed(1)"
+                v-for="d in pastWeekDays"
+                :key="'k'+d.date"
+                :cx="dotX(d, 280).toFixed(1)"
+                :cy="dotY(kcalPct(d), 72).toFixed(1)"
                 r="3"
-                fill="var(--color-brand)"
+                fill="var(--color-accent)"
+              />
+              <!-- 과거 요일 점 (영양 균형 점수) -->
+              <circle
+                v-for="d in pastWeekDays"
+                :key="'b'+d.date"
+                :cx="dotX(d, 280).toFixed(1)"
+                :cy="dotY(balanceScore(d), 72).toFixed(1)"
+                r="3"
+                fill="var(--color-brand-deep)"
               />
             </svg>
             <div class="mt-1 grid grid-cols-7 text-center text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">
@@ -388,37 +469,6 @@ function macroPct(v: number, g: number) {
           </h1>
         </section>
 
-        <!-- 일일 인사이트 배너 (#34) -->
-        <section
-          class="rounded-[12px] border border-[var(--color-accent)] bg-[var(--color-accent-tint)] p-4"
-        >
-          <div class="mb-2 flex items-center gap-1.5">
-            <span
-              class="rounded-full bg-[var(--color-accent)] px-2 py-1 text-[10px] font-bold text-white"
-            >
-              ✨ AI 일일 인사이트
-            </span>
-          </div>
-          <p class="text-[13px] leading-[1.5] text-[color:var(--color-text)]">
-            {{
-              insightLoading
-                ? '오늘 식단을 분석하고 있어요.'
-                : insightError
-                  ? 'AI 분석을 불러오지 못했어요.'
-                  : dailyInsight
-            }}
-          </p>
-          <Button
-            v-if="insightError"
-            class="mt-2"
-            variant="secondary"
-            size="sm"
-            @click="reloadInsight()"
-          >
-            분석 다시 시도
-          </Button>
-        </section>
-
         <section class="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-6">
           <!-- 오늘 합계 + 추세 -->
           <div class="flex flex-col gap-5">
@@ -449,7 +499,7 @@ function macroPct(v: number, g: number) {
               </div>
             </Card>
 
-            <!-- 이번 주 칼로리 추이 — 실 API 배선 -->
+            <!-- B3: 이번 주 추이 — 2계열 차트 (웹) -->
             <Card variant="surface" radius="lg" class="flex flex-col gap-4 p-6">
               <header class="flex items-center justify-between">
                 <p class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]">
@@ -476,36 +526,64 @@ function macroPct(v: number, g: number) {
                 아직 기록이 없어요.
               </p>
 
-              <!-- 라인차트 -->
+              <!-- 2계열 라인차트 -->
               <div v-else>
+                <!-- 범례 -->
+                <div class="mb-2 flex gap-4 text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]">
+                  <span class="flex items-center gap-1.5">
+                    <span class="inline-block h-2 w-5 rounded-full bg-[var(--color-accent)]" />칼로리 달성률
+                  </span>
+                  <span class="flex items-center gap-1.5">
+                    <span class="inline-block h-2 w-5 rounded-full bg-[var(--color-brand-deep)]" />영양 균형 점수
+                  </span>
+                </div>
                 <svg
-                  viewBox="0 0 280 80"
+                  viewBox="0 0 280 72"
                   class="w-full overflow-visible"
-                  aria-label="이번 주 일별 칼로리 추이"
+                  aria-label="이번 주 칼로리 달성률 및 영양 균형 점수 추이"
                   role="img"
                 >
-                  <!-- 그리드 라인(선택) -->
-                  <line x1="0" y1="40" x2="280" y2="40" stroke="var(--color-border)" stroke-width="1" />
-                  <!-- 라인 -->
+                  <line x1="0" y1="36" x2="280" y2="36" stroke="var(--color-border)" stroke-width="1" />
+                  <!-- 칼로리 달성률 라인 -->
                   <polyline
-                    :points="chartPoints(weeklyTrend)"
+                    v-if="pastWeekDays.length"
+                    :points="polyPoints(pastWeekDays, kcalPct, 280, 72)"
                     fill="none"
-                    stroke="var(--color-brand)"
+                    stroke="var(--color-accent)"
                     stroke-width="2"
-                    stroke-linejoin="round"
                     stroke-linecap="round"
+                    stroke-linejoin="round"
                   />
-                  <!-- 데이터 포인트 -->
+                  <!-- 영양 균형 점수 라인 -->
+                  <polyline
+                    v-if="pastWeekDays.length"
+                    :points="polyPoints(pastWeekDays, balanceScore, 280, 72)"
+                    fill="none"
+                    stroke="var(--color-brand-deep)"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                  <!-- 과거 요일 점 (칼로리 달성률) -->
                   <circle
-                    v-for="(d, i) in weeklyTrend"
-                    :key="d.date"
-                    :cx="(weeklyTrend.length === 1 ? 140 : (i / (weeklyTrend.length - 1)) * 280).toFixed(1)"
-                    :cy="(8 + (1 - d.nutrition.kcal_total / Math.max(...weeklyTrend.map(x => x.nutrition.kcal_total), 1)) * 48).toFixed(1)"
+                    v-for="d in pastWeekDays"
+                    :key="'k'+d.date"
+                    :cx="dotX(d, 280).toFixed(1)"
+                    :cy="dotY(kcalPct(d), 72).toFixed(1)"
                     r="3"
-                    fill="var(--color-brand)"
+                    fill="var(--color-accent)"
+                  />
+                  <!-- 과거 요일 점 (영양 균형 점수) -->
+                  <circle
+                    v-for="d in pastWeekDays"
+                    :key="'b'+d.date"
+                    :cx="dotX(d, 280).toFixed(1)"
+                    :cy="dotY(balanceScore(d), 72).toFixed(1)"
+                    r="3"
+                    fill="var(--color-brand-deep)"
                   />
                 </svg>
-                <!-- 요일 레이블 -->
+                <!-- 요일 레이블 (전체 7개) -->
                 <div class="mt-1 grid grid-cols-7 text-center text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">
                   <span v-for="d in weeklyTrend" :key="d.date">{{ dayLabel(d.date) }}</span>
                 </div>
@@ -513,7 +591,7 @@ function macroPct(v: number, g: number) {
             </Card>
           </div>
 
-          <!-- 식사 타임라인 -->
+          <!-- B4+B1+B2: 식사 타임라인 (웹) — 캡처 정합 -->
           <Card variant="surface" radius="lg" class="flex flex-col gap-4 p-6">
             <header class="flex items-baseline justify-between">
               <p class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]">
@@ -567,32 +645,52 @@ function macroPct(v: number, g: number) {
                       v-if="meal.photoUrl"
                       :src="meal.photoUrl"
                       :alt="meal.slotLabelKo"
-                      class="size-12 shrink-0 rounded-[var(--radius-sm)] object-cover"
+                      class="size-16 shrink-0 rounded-[var(--radius-sm)] object-cover"
                     />
-                    <div class="flex-1">
-                      <div class="text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-soft)]">
-                        {{ meal.slotLabelKo }}
-                      </div>
-                      <p
-                        v-if="meal.foodNames.length"
-                        class="mt-0.5 truncate text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]"
-                      >
-                        {{ [...new Set(meal.foodNames)].join(', ') }}
-                      </p>
-                      <div class="mt-1 flex items-baseline justify-between">
-                        <span class="text-[length:var(--font-size-body)] font-semibold text-[color:var(--color-text)]">
-                          {{ meal.nutrition.kcal ?? 0 }} kcal
+                    <div class="flex-1 min-w-0">
+                      <!-- 슬롯 배지 + 시간 -->
+                      <div class="flex items-center gap-2">
+                        <span class="rounded-full bg-[var(--color-brand)] px-2 py-0.5 text-[10px] font-bold text-white">
+                          {{ meal.slotLabelKo }}
+                        </span>
+                        <span class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">
+                          {{ meal.eatenAtHHMM }}
                         </span>
                       </div>
-                      <div class="mt-1 flex gap-3 text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]">
-                        <span>탄 {{ meal.nutrition.carbG ?? 0 }}<span class="text-[color:var(--color-text-muted)]">g</span></span>
-                        <span>단 {{ meal.nutrition.proteinG ?? 0 }}<span class="text-[color:var(--color-text-muted)]">g</span></span>
-                        <span>지 {{ meal.nutrition.fatG ?? 0 }}<span class="text-[color:var(--color-text-muted)]">g</span></span>
+                      <!-- 음식명 -->
+                      <p
+                        v-if="meal.foodNames.length"
+                        class="mt-1 truncate text-[length:var(--font-size-body)] font-semibold text-[color:var(--color-text)]"
+                      >
+                        {{ [...new Set(meal.foodNames)].join(' & ') }}
+                      </p>
+                      <!-- 매크로 도트 칩 -->
+                      <div class="mt-1.5 flex flex-wrap gap-3 text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]">
+                        <span class="flex items-center gap-1">
+                          <span class="inline-block size-2 rounded-full bg-[var(--color-brand)]" />
+                          탄 {{ meal.nutrition.carbG ?? 0 }}<span class="text-[color:var(--color-text-muted)]">g</span>
+                        </span>
+                        <span class="flex items-center gap-1">
+                          <span class="inline-block size-2 rounded-full bg-[var(--color-accent)]" />
+                          단 {{ meal.nutrition.proteinG ?? 0 }}<span class="text-[color:var(--color-text-muted)]">g</span>
+                        </span>
+                        <span class="flex items-center gap-1">
+                          <span class="inline-block size-2 rounded-full bg-[var(--color-brand-deep)]" />
+                          지 {{ meal.nutrition.fatG ?? 0 }}<span class="text-[color:var(--color-text-muted)]">g</span>
+                        </span>
                       </div>
+                    </div>
+                    <!-- kcal 우측 큰 글씨 -->
+                    <div class="shrink-0 text-right">
+                      <span class="text-[length:var(--font-size-h1)] font-extrabold text-[color:var(--color-text)]">
+                        {{ meal.nutrition.kcal ?? 0 }}
+                      </span>
+                      <span class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]">kcal</span>
                     </div>
                   </div>
                 </Card>
               </li>
+
               <li class="flex gap-4">
                 <div class="w-14 shrink-0 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-accent-hover)]">
                   {{ nowLabel }}
@@ -602,11 +700,12 @@ function macroPct(v: number, g: number) {
                 </div>
               </li>
 
-              <li>
+              <!-- B1+B2: 미기록 슬롯 추천 카드 (웹) -->
+              <li v-if="nextUnrecordedSlot">
                 <Card variant="accent-tint" radius="md" class="flex flex-col gap-3 p-4">
                   <div class="flex items-center justify-between">
-                    <span class="text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text)]">
-                      저녁 · 미기록
+                    <span class="rounded-full bg-[var(--color-accent)] px-2.5 py-1 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-on-accent)]">
+                      {{ SLOT_KO[nextUnrecordedSlot] }} · 미기록
                     </span>
                     <button
                       type="button"
@@ -616,6 +715,27 @@ function macroPct(v: number, g: number) {
                       <Icon name="plus" /> 기록하기
                     </button>
                   </div>
+                  <!-- B2: 인사이트 텍스트 -->
+                  <p
+                    v-if="!insightLoading && !insightError && dailyInsight"
+                    class="text-[length:var(--font-size-label)] text-[color:var(--color-text)] leading-relaxed"
+                  >
+                    {{ dailyInsight }}
+                  </p>
+                  <p
+                    v-else-if="insightLoading"
+                    class="text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
+                  >
+                    식단 분석 중...
+                  </p>
+                  <button
+                    v-else-if="insightError"
+                    type="button"
+                    class="text-left text-[length:var(--font-size-label)] text-[color:var(--color-brand-deep)] hover:underline"
+                    @click="reloadInsight()"
+                  >
+                    인사이트 다시 불러오기
+                  </button>
                   <div class="flex flex-col gap-2">
                     <div class="flex items-center gap-2">
                       <p class="text-[length:var(--font-size-label)] font-bold text-[color:var(--color-brand-deep)]">
@@ -643,6 +763,15 @@ function macroPct(v: number, g: number) {
                       </Card>
                     </div>
                   </div>
+                </Card>
+              </li>
+
+              <!-- 모든 주요 슬롯 기록 완료 시 (웹) -->
+              <li v-else>
+                <Card variant="surface" radius="md" class="flex flex-col items-center gap-1 p-4 text-center">
+                  <p class="text-[length:var(--font-size-body)] font-bold text-[color:var(--color-brand-deep)]">
+                    오늘 주요 끼니를 모두 기록했어요 🎉
+                  </p>
                 </Card>
               </li>
             </ol>

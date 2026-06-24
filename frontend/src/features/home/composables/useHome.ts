@@ -23,6 +23,9 @@ import {
 } from '@/features/home/types'
 import { getInsights } from '@/shared/services/insights'
 import { useCaptureStore } from '@/features/capture/store'
+import type { MealSlot } from '@/features/capture/types'
+
+const MAIN_SLOT_ORDER: readonly MealSlot[] = ['breakfast', 'lunch', 'dinner'] as const
 
 /**
  * 오늘 날짜를 'YYYY-MM-DD' 형식으로 반환한다.
@@ -200,6 +203,13 @@ export function useHome() {
     }
   }
 
+  // 아직 기록되지 않은 첫 번째 주요 슬롯(아침→점심→저녁 순).
+  // 모두 기록됐으면 null을 반환해 추천 카드를 숨기고 완료 메시지를 표시한다.
+  const nextUnrecordedSlot = computed<MealSlot | null>(() => {
+    const recorded = new Set(meals.value.map(m => m.slot))
+    return MAIN_SLOT_ORDER.find(s => !recorded.has(s)) ?? null
+  })
+
   onMounted(load)
 
   // 분석 완료 시 목록을 자동 갱신한다(이슈 #29 버그 #2).
@@ -229,5 +239,6 @@ export function useHome() {
     error,
     pendingAreas,
     load,
+    nextUnrecordedSlot,
   }
 }
