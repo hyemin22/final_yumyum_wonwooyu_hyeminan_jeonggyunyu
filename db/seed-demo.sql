@@ -84,7 +84,26 @@ SELECT
   ),
   slot,
   NULL,
-  CONCAT('https://picsum.photos/seed/nyam-meal-', 910000 + n * 10 + slot_idx, '/640/640'),
+  -- 슬롯별 실음식 사진 3장 풀 회전(n % 3). 출처: Wikimedia Commons(960px 썸네일·핫링크 가능).
+  -- 아침=계란·빵·오트밀 / 점심=닭가슴살밥·구운닭·군고구마 / 저녁=연어·두부조림·비빔밥 / 간식=바나나·요거트·아몬드
+  CASE slot
+    WHEN 'breakfast' THEN ELT((n % 3) + 1,
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/2/21/Scrambled_eggs.jpg/960px-Scrambled_eggs.jpg',
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Bread_and_Egg_Poach_Breakfast.jpg/960px-Bread_and_Egg_Poach_Breakfast.jpg',
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1f/Banana_Oatmeal_Breakfast_Bowl_%2844302857265%29.jpg/960px-Banana_Oatmeal_Breakfast_Bowl_%2844302857265%29.jpg')
+    WHEN 'lunch' THEN ELT((n % 3) + 1,
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b0/Matsuya_Foods_Chicken_breast_tartar_steak_set_meal.jpg/960px-Matsuya_Foods_Chicken_breast_tartar_steak_set_meal.jpg',
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/2/21/Grilled_chicken.jpg/960px-Grilled_chicken.jpg',
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Gungoguma_%28roasted_sweet_potatoes%29.jpg/960px-Gungoguma_%28roasted_sweet_potatoes%29.jpg')
+    WHEN 'dinner' THEN ELT((n % 3) + 1,
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f1/Grilled_plated_salmon_fillet.jpg/960px-Grilled_plated_salmon_fillet.jpg',
+      'https://upload.wikimedia.org/wikipedia/commons/8/8c/Dubu-jorim.jpg',
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/Korean.food-Bibimbap-01.jpg/960px-Korean.food-Bibimbap-01.jpg')
+    WHEN 'snack' THEN ELT((n % 3) + 1,
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/7/78/Banana-Sitia-Crete.jpg/960px-Banana-Sitia-Crete.jpg',
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/Yogurt.jpg/960px-Yogurt.jpg',
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Almonds_in_a_bowl.jpg/960px-Almonds_in_a_bowl.jpg')
+  END,
   'done',
   0, 0, 0, 0
 FROM nums
