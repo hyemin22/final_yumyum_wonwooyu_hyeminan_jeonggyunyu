@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
 import MyProfileTabs from '@/features/me/components/MyProfileTabs.vue'
 import MyHubSidebar from '@/features/me/components/MyHubSidebar.vue'
-import { createMySidebarStats } from '@/features/me/components/mySidebarStats'
 import MyBreadcrumb from '@/features/me/components/MyBreadcrumb.vue'
 import { getHomeMeals } from '@/features/home/api'
 import type { MealListItem } from '@/features/home/types'
+import { useMeStore } from '@/features/me/store'
 
 const router = useRouter()
+const meStore = useMeStore()
+const { sidebarStats } = storeToRefs(meStore)
 
 const LOOKBACK_DAYS = 14
 
@@ -28,8 +31,8 @@ const photos = computed(() =>
     })),
 )
 
-const totalCount = computed(() => photos.value.length)
-const sidebarStats = computed(() => createMySidebarStats({ photos: totalCount.value }))
+// 헤더 표시 카운트 — /me/summary 실제 값 우선, 로드 전에는 현재 그리드 길이로 폴백
+const displayCount = computed(() => meStore.summary?.photo_count ?? photos.value.length)
 const hasEmptyState = computed(() => !isLoading.value && !error.value && photos.value.length === 0)
 
 function dateStrFromOffset(offset: number): string {
@@ -64,7 +67,10 @@ async function loadPhotos() {
   }
 }
 
-onMounted(loadPhotos)
+onMounted(() => {
+  void loadPhotos()
+  void meStore.loadSummary()
+})
 </script>
 
 <template>
@@ -73,7 +79,7 @@ onMounted(loadPhotos)
       <MyProfileTabs active="photos" />
       <div class="mt-4 flex items-center justify-between text-[length:var(--font-size-label)]">
         <span class="text-[color:var(--color-text-soft)]">최근순</span>
-        <span class="font-bold text-[color:var(--color-accent-hover)]">{{ totalCount }}장</span>
+        <span class="font-bold text-[color:var(--color-accent-hover)]">{{ displayCount }}장</span>
       </div>
 
       <p v-if="error" class="mt-6 text-[length:var(--font-size-label)] text-red-500">{{ error }}</p>
@@ -122,7 +128,7 @@ onMounted(loadPhotos)
         <MyBreadcrumb :crumbs="[{ label: '마이', to: '/me' }, { label: '내 사진' }]" class="hidden mb-3 md:block" />
         <h1 class="mt-1 text-[28px] font-extrabold text-[color:var(--color-text)]">내 사진</h1>
         <p class="mt-1 text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
-          총 {{ totalCount }}장 · 최근순
+          총 {{ displayCount }}장 · 최근순
         </p>
 
         <p v-if="error" class="mt-6 text-[length:var(--font-size-label)] text-red-500">{{ error }}</p>

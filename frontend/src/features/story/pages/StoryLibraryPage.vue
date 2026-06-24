@@ -1,15 +1,18 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
 import { useIntersectionObserver } from '@vueuse/core'
 import MyHubSidebar from '@/features/me/components/MyHubSidebar.vue'
-import { createMySidebarStats } from '@/features/me/components/mySidebarStats'
 import { useCursorList } from '@/shared/composables/useCursorList'
 import { storyApi } from '../api'
 import StoryCanvas from '../components/StoryCanvas.vue'
+import { useMeStore } from '@/features/me/store'
 
 const route = useRoute()
 const router = useRouter()
+const meStore = useMeStore()
+const { sidebarStats } = storeToRefs(meStore)
 const sentinel = ref<HTMLElement | null>(null)
 
 const {
@@ -23,17 +26,15 @@ const {
 } = useCursorList((cursor) => storyApi.getMyStories({ cursor }))
 
 const isEmpty = computed(() => initialized.value && !loading.value && stories.value.length === 0)
-const sidebarStats = computed(() =>
-  createMySidebarStats({
-    story: initialized.value ? stories.value.length : 24,
-  }),
-)
 
 function openActions(id: number) {
   void router.push(`/me/stories/${id}/actions`)
 }
 
-onMounted(() => void reload())
+onMounted(() => {
+  void reload()
+  void meStore.loadSummary()
+})
 
 watch(
   () => route.query.refresh,

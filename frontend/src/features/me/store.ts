@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
-import { meService } from '@/features/me/api'
+import { computed, ref } from 'vue'
+import { getMeSummary, meService, type MeSummary } from '@/features/me/api'
+import type { MySidebarStats } from '@/features/me/components/mySidebarStats'
 import type { PatchMeBody, PatchBodyBody, PutGoalBody } from '@/shared/types/api'
 
 export const useMeStore = defineStore('me', () => {
@@ -18,6 +19,24 @@ export const useMeStore = defineStore('me', () => {
 
   // hydrated 여부 — guard에서 GET /me 중복 호출 방지
   const hydrated = ref(false)
+
+  // GET /me/summary — 연속 기록 + 마이 메뉴 카운트. 실패 시 이전 값 유지.
+  const summary = ref<MeSummary | null>(null)
+
+  // 모든 /me/* 사이드바가 소비하는 단일 출처. 로드 전엔 counts:{} → 숫자 미표시.
+  const sidebarStats = computed<MySidebarStats>(() => ({
+    streak: summary.value?.streak_days ?? 0,
+    counts: summary.value
+      ? {
+          photos: summary.value.photo_count,
+          saved: summary.value.saved_count,
+          videos: summary.value.video_count,
+          story: summary.value.story_count,
+        }
+      : {},
+    showProfileEdit: true,
+    showSettings: true,
+  }))
 
   function _applyMe(data: {
     id: number
@@ -49,6 +68,14 @@ export const useMeStore = defineStore('me', () => {
   async function hydrate() {
     const data = await meService.getMe()
     _applyMe(data)
+  }
+
+  async function loadSummary() {
+    try {
+      summary.value = await getMeSummary()
+    } catch {
+      // 실패 시 이전 값 유지 — 로드 전까지 카운트/연속 미표시
+    }
   }
 
   async function updateProfile(body: PatchMeBody) {
@@ -95,6 +122,7 @@ export const useMeStore = defineStore('me', () => {
     macroFatPct.value = null
     isOnboarded.value = null
     hydrated.value = false
+    summary.value = null
   }
 
   return {
@@ -110,7 +138,10 @@ export const useMeStore = defineStore('me', () => {
     macroFatPct,
     isOnboarded,
     hydrated,
+    summary,
+    sidebarStats,
     hydrate,
+    loadSummary,
     updateProfile,
     uploadAvatar,
     updateBody,

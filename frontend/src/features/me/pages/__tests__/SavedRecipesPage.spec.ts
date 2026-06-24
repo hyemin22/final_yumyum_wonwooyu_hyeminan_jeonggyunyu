@@ -165,4 +165,30 @@ describe('SavedRecipesPage', () => {
     expect(wrapper.text()).toContain('저장한 레시피를 불러오지 못했습니다.')
     expect(wrapper.text()).toContain('다시 시도')
   })
+
+  it('/me/summary saved_count를 헤더 총계에 표시한다 (items.length 아님)', async () => {
+    server.use(
+      http.get(`${BASE}/me/summary`, () =>
+        HttpResponse.json({
+          streak_days: 3,
+          photo_count: 0,
+          video_count: 0,
+          saved_count: 99,
+          story_count: 0,
+        }),
+      ),
+      http.get(`${BASE}/me/saved`, () =>
+        HttpResponse.json({
+          items: [recipeItem(1, '김치찌개'), recipeItem(2, '계란볶음밥')],
+          next_cursor: null,
+        }),
+      ),
+    )
+
+    const wrapper = await mountSaved(makeRouter(), pinia)
+
+    // 헤더 총계는 items.length(2)가 아닌 saved_count(99) 값을 사용해야 한다
+    expect(wrapper.text()).toContain('총 99개')
+    expect(wrapper.text()).not.toContain('총 2개')
+  })
 })

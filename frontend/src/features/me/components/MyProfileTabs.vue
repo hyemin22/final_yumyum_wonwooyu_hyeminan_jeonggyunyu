@@ -9,7 +9,7 @@ import { MY_NAV_TABS, type MyNavKey } from './myNav'
 defineProps<{ active: MyNavKey; subtitle?: string; actionLabel?: string; actionTo?: string }>()
 
 const meStore = useMeStore()
-const { nickname, avatarUrl } = storeToRefs(meStore)
+const { nickname, avatarUrl, sidebarStats } = storeToRefs(meStore)
 const appHeader = useAppHeader()
 const teleportReady = ref(false)
 
@@ -36,8 +36,11 @@ onMounted(async () => {
       <p class="text-[length:var(--font-size-h2)] font-extrabold text-[color:var(--color-text)]">
         {{ nickname ?? '남냠러' }}
       </p>
-      <p class="text-[length:var(--font-size-label)] text-[color:var(--color-accent)]">
-        {{ subtitle ?? '🔥 32일 연속 기록' }}
+      <p
+        v-if="subtitle || sidebarStats.streak"
+        class="text-[length:var(--font-size-label)] text-[color:var(--color-accent)]"
+      >
+        {{ subtitle ?? `🔥 ${sidebarStats.streak}일 연속 기록` }}
       </p>
     </div>
     <RouterLink
