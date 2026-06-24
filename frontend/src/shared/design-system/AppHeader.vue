@@ -136,29 +136,33 @@ function onBack() {
           >추천</RouterLink
         >
       </nav>
-      <div
-        class="ml-4 flex flex-1 items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-bg-muted)] px-4 py-2 text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
+      <button
+        type="button"
+        aria-label="레시피 검색"
+        class="ml-4 flex flex-1 items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-bg-muted)] px-4 py-2 text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)] transition-colors hover:bg-[var(--color-border-soft)] focus-visible:outline-none focus-visible:shadow-[var(--ring-brand)] cursor-text"
+        @click="router.push('/feed/search')"
       >
         <Icon name="search" />
         <span>레시피 검색</span>
-      </div>
+      </button>
       <div class="flex items-center gap-2">
         <button
           type="button"
-          class="inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--color-accent)] px-3 py-2 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-on-accent)] shadow-[var(--shadow-accent)]"
+          class="inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--color-accent)] px-3 py-2 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-on-accent)] shadow-[var(--shadow-accent)] transition-colors hover:bg-[var(--color-accent-hover)] focus-visible:outline-none focus-visible:shadow-[var(--ring-brand)]"
           @click="router.push('/capture')"
         >
           <Icon name="plus" /><span>끼니 기록</span>
         </button>
         <button
           type="button"
-          class="inline-flex items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border)] px-3 py-2 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text)]"
+          class="inline-flex items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border)] px-3 py-2 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text)] transition-colors hover:bg-[var(--color-bg-muted)] focus-visible:outline-none focus-visible:shadow-[var(--ring-brand)]"
+          @click="router.push('/me/videos/import')"
         >
           <Icon name="plus" /><span>레시피 영상</span>
         </button>
         <button
           type="button"
-          class="inline-flex items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border)] px-3 py-2 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text)]"
+          class="inline-flex items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border)] px-3 py-2 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text)] transition-colors hover:bg-[var(--color-bg-muted)] focus-visible:outline-none focus-visible:shadow-[var(--ring-brand)]"
           @click="router.push('/stories/new')"
         >
           <Icon name="sparkle" /><span>스토리 만들기</span>
