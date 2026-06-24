@@ -131,7 +131,7 @@ describe('AppLayout', () => {
     expect(header.exists()).toBe(true)
 
     // 데스크톱 웹 바: chrome:true 면 variant 무관하게 항상 렌더 → 로고/네비 마커 존재.
-    expect(header.text()).toContain('nyamnyam')
+    expect(header.text()).toContain('SnapEat')
     expect(header.find('a[href="/home"]').exists()).toBe(true)
 
     // 모바일 바(검색·일반)는 DOM 에 상주하지만 variant 없으니 v-show 로 모두 숨김.

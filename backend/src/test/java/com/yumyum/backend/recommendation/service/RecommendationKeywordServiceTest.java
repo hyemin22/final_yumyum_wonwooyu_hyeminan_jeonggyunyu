@@ -1,14 +1,19 @@
 package com.yumyum.backend.recommendation.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yumyum.backend.auth.domain.User;
+import com.yumyum.backend.auth.mapper.UserMapper;
 import com.yumyum.backend.common.exception.BusinessException;
 import com.yumyum.backend.common.exception.ErrorCode;
 import com.yumyum.backend.recommendation.ai.GmsInsightAdvisor;
 import com.yumyum.backend.recommendation.ai.InsightResult;
 import com.yumyum.backend.recommendation.domain.Insight;
+import com.yumyum.backend.recommendation.dto.NutritionBalanceItem;
 import com.yumyum.backend.recommendation.dto.RecommendationKeywordsResponse;
 import com.yumyum.backend.recommendation.mapper.InsightMapper;
 import com.yumyum.backend.recommendation.support.DeficitKeywordResolver;
+import com.yumyum.backend.recommendation.support.WeeklyBalanceCalculator;
+import com.yumyum.backend.statistics.domain.DailySummary;
 import com.yumyum.backend.statistics.mapper.StatisticsMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -37,15 +42,16 @@ class RecommendationKeywordServiceTest {
     @Mock GmsInsightAdvisor gmsInsightAdvisor;
     @Mock StatisticsMapper statisticsMapper;
     @Mock DeficitKeywordResolver deficitKeywordResolver;
+    @Mock UserMapper userMapper;
 
     private RecommendationKeywordService keywordService;
 
     @BeforeEach
     void setUp() {
-        // ObjectMapper는 직렬화·역직렬화 동작을 그대로 검증하기 위해 실제 인스턴스를 쓴다.
+        // ObjectMapper·WeeklyBalanceCalculator는 직렬화·산출 동작을 그대로 검증하기 위해 실제 인스턴스를 쓴다.
         keywordService = new RecommendationKeywordService(
                 insightMapper, gmsInsightAdvisor, statisticsMapper,
-                deficitKeywordResolver, new ObjectMapper());
+                deficitKeywordResolver, userMapper, new WeeklyBalanceCalculator(), new ObjectMapper());
     }
 
     // 오늘(Asia/Seoul) 갱신된 캐시가 있으면 GMS를 호출하지 않고 캐시 내용을 그대로 반환한다.
@@ -121,5 +127,38 @@ class RecommendationKeywordServiceTest {
                 .isEqualTo(ErrorCode.AI_RESPONSE_FAILED);
 
         verify(insightMapper, never()).upsert(any());
+    }
+
+    // 목표·지난 7일 기록이 있으면 탄·단·지 밸런스를 산출해 응답에 포함한다(캐시 적중 경로로 GMS 분리).
+    @Test
+    @DisplayName("목표·기록 있음 → 탄·단·지 balance 산출 포함")
+    void getKeywords_balance_산출포함() {
+        Insight cached = new Insight();
+        cached.setContent("{\"keywords\":[\"고단백\"],\"insight\":\"단백질이 부족해요\"}");
+        cached.setUpdatedAt(LocalDateTime.now(ZoneOffset.UTC));
+        when(insightMapper.findByUserAndScope(1L, "daily")).thenReturn(cached);
+
+        User user = new User();
+        user.setTargetKcal(2000);
+        user.setMacroCarbPct(50);    // 목표 탄수 250g
+        user.setMacroProteinPct(30); // 목표 단백 150g
+        user.setMacroFatPct(20);     // 목표 지방 ≈44.4g
+        when(userMapper.findById(1L)).thenReturn(user);
+
+        DailySummary day = new DailySummary();
+        day.setCarbG(125f);    // 50% → 부족
+        day.setProteinG(150f); // 100% → 충분
+        day.setFatG(31f);      // ≈70% → 보통
+        when(statisticsMapper.findDailySummaries(eq(1L), any(), any())).thenReturn(List.of(day));
+
+        RecommendationKeywordsResponse response = keywordService.getKeywords(1L);
+
+        assertThat(response.getBalance())
+                .extracting(NutritionBalanceItem::getLabel, NutritionBalanceItem::getPercent, NutritionBalanceItem::getStatus)
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple("탄수화물", 50, "부족"),
+                        org.assertj.core.groups.Tuple.tuple("단백질", 100, "충분"),
+                        org.assertj.core.groups.Tuple.tuple("지방", 70, "보통"));
+        verify(gmsInsightAdvisor, never()).generate(any());
     }
 }

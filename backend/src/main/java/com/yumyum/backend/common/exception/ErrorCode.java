@@ -10,6 +10,7 @@ public enum ErrorCode {
 
     // 400
     INVALID_INPUT(HttpStatus.BAD_REQUEST, "잘못된 요청입니다"),
+    INVALID_RESET_TOKEN(HttpStatus.BAD_REQUEST, "유효하지 않거나 만료된 재설정 링크입니다"),
 
     // 401
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "인증이 필요합니다"),
@@ -30,12 +31,16 @@ public enum ErrorCode {
 
     // 409
     EMAIL_DUPLICATE(HttpStatus.CONFLICT, "이미 가입된 이메일입니다"),
+    PASSWORD_LOGIN_NOT_SET(HttpStatus.CONFLICT, "비밀번호 로그인이 설정되지 않은 계정입니다"),
     RECIPE_URL_DUPLICATE(HttpStatus.CONFLICT, "이미 등록된 레시피 URL입니다"),
     RECIPE_NOT_PUBLISHABLE(HttpStatus.CONFLICT, "검토(review) 상태의 레시피만 게시할 수 있습니다"),
     CHAT_IN_PROGRESS(HttpStatus.CONFLICT, "이미 답변을 생성 중입니다"),
 
     // 422
     MEAL_DATE_NOT_ALLOWED(HttpStatus.UNPROCESSABLE_ENTITY, "오늘 날짜의 식사만 등록·수정·삭제할 수 있습니다"),
+    // 비밀번호 변경 — 401을 쓰지 않는다: 전역 인터셉터가 보호 경로 401을 세션 만료로 보고 refresh→로그아웃을 태운다(단순 오타가 강제 로그아웃이 됨).
+    INVALID_PASSWORD(HttpStatus.UNPROCESSABLE_ENTITY, "현재 비밀번호가 올바르지 않습니다"),
+    INVALID_NEW_PASSWORD(HttpStatus.UNPROCESSABLE_ENTITY, "비밀번호는 8자 이상이어야 합니다"),
 
     // 500
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버 오류가 발생했습니다"),

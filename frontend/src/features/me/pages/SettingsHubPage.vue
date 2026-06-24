@@ -1,24 +1,34 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
-import { Card } from '@/shared/design-system'
+import { Card, BottomSheet } from '@/shared/design-system'
 import { authService } from '@/features/auth/api'
 import { useAuthStore } from '@/features/auth/store'
 import { useMeStore } from '@/features/me/store'
 import UserAvatar from '@/features/me/components/UserAvatar.vue'
 import SettingsPageShell from '@/features/me/components/SettingsPageShell.vue'
+import { version } from '../../../../package.json'
 
 const router = useRouter()
 const auth = useAuthStore()
 const meStore = useMeStore()
-const { nickname, avatarUrl, targetWeightKg } = storeToRefs(meStore)
+const { nickname, avatarUrl, targetWeightKg, weightKg } = storeToRefs(meStore)
+
+const goalMeta = computed(() => {
+  if (!targetWeightKg.value) return '목표 없음'
+  const current = weightKg.value ?? targetWeightKg.value
+  const diff = targetWeightKg.value - current
+  if (diff > 0) return `${diff.toFixed(1)}kg 증량 목표`
+  if (diff < 0) return `${Math.abs(diff).toFixed(1)}kg 감량 목표`
+  return '체중 유지 목표'
+})
 
 const accountItems = computed(() => [
   { to: '/me/settings/account', label: '프로필 편집', meta: '' },
   { to: '/me/settings/password', label: '비밀번호 변경', meta: '' },
   { to: '/me/settings/linked', label: '연결된 계정', meta: '카카오' },
-  { to: '/me/settings/goal', label: '목표 다시 설정', meta: targetWeightKg.value ? `${targetWeightKg.value - 65}kg` : '-3kg' },
+  { to: '/me/settings/goal', label: '목표 다시 설정', meta: goalMeta.value },
 ])
 
 const privacyItems = [
@@ -28,7 +38,7 @@ const privacyItems = [
 ]
 
 const appItems = [
-  { label: '버전', meta: 'v1.0.2', disabled: true },
+  { label: '버전', meta: `v${version}`, disabled: true },
   { to: '/me/settings/terms', label: '이용약관', meta: '' },
   { to: '/me/settings/privacy', label: '개인정보 처리방침', meta: '' },
 ]
@@ -44,10 +54,28 @@ async function onLogout() {
   auth.logout()
   await router.push({ name: 'intro' })
 }
+
+const showDeleteConfirm = ref(false)
+const deleteError = ref<string>()
+
+async function confirmDelete() {
+  deleteError.value = undefined
+  try {
+    await meStore.deleteAccount()
+  } catch {
+    deleteError.value = '탈퇴 처리 중 오류가 발생했습니다.'
+    showDeleteConfirm.value = false
+    return
+  }
+  // 계정 삭제 성공 — 세션 종료·네비게이션은 실패해도 탈퇴 자체는 완료됐으므로 try 밖에서 처리
+  auth.logout()
+  showDeleteConfirm.value = false
+  await router.push({ name: 'intro' })
+}
 </script>
 
 <template>
-  <SettingsPageShell title="설정" crumb="마이 · 설정">
+  <SettingsPageShell title="설정">
     <div class="grid gap-5 lg:grid-cols-[1fr_1fr]">
       <Card variant="surface" radius="md" class="p-4 md:hidden">
         <div class="flex items-center gap-4">
@@ -55,7 +83,7 @@ async function onLogout() {
           <div class="min-w-0">
             <p class="truncate font-extrabold text-[color:var(--color-text)]">{{ nickname ?? '남냠러' }}</p>
             <p class="text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
-              nyamnyam@email.com
+              hello@snapeat.app
             </p>
           </div>
           <RouterLink
@@ -182,13 +210,26 @@ async function onLogout() {
           </button>
           <button
             type="button"
-            disabled
-            class="flex w-full cursor-default items-center justify-between px-5 py-4 text-left font-bold text-red-500"
+            class="flex w-full items-center justify-between px-5 py-4 text-left font-bold text-red-500 hover:bg-[var(--color-bg-muted)]"
+            @click="showDeleteConfirm = true"
           >
             회원 탈퇴 <span class="text-[color:var(--color-text-muted)]">›</span>
           </button>
         </Card>
       </section>
     </div>
+
+    <BottomSheet :open="showDeleteConfirm" title="정말 탈퇴하시겠어요?" size="sm" @close="showDeleteConfirm = false">
+      <div class="px-5 pb-6 pt-2">
+        <p class="text-[length:var(--font-size-body)] text-[color:var(--color-text-muted)]">
+          모든 기록과 데이터가 삭제되며 복구할 수 없습니다.
+        </p>
+        <p v-if="deleteError" class="mt-2 text-sm text-red-500">{{ deleteError }}</p>
+        <div class="mt-4 flex gap-3">
+          <button type="button" class="flex-1 rounded-[var(--radius-md)] border border-[var(--color-border)] py-3 text-[color:var(--color-text-muted)]" @click="showDeleteConfirm = false">취소</button>
+          <button type="button" class="flex-1 rounded-[var(--radius-md)] bg-red-500 py-3 font-bold text-white" @click="confirmDelete">탈퇴</button>
+        </div>
+      </div>
+    </BottomSheet>
   </SettingsPageShell>
 </template>

@@ -7,7 +7,7 @@ const accounts = [
     id: 'kakao',
     mark: 'K',
     title: '카카오',
-    desc: 'nyamnyam@kakao.com',
+    desc: 'kakao 연결됨',
     connected: true,
     tone: 'bg-[#FEE500] text-[#3B1E1E]',
   },
@@ -34,7 +34,7 @@ const accounts = [
   <SettingsPageShell
     title="연결된 계정"
     subtitle="소셜 계정을 연결하면 더 빠르게 로그인할 수 있어요."
-    crumb="마이 · 설정 · 연결된 계정"
+    leaf="연결된 계정"
     narrow
   >
     <Card variant="surface" radius="md" class="overflow-hidden">

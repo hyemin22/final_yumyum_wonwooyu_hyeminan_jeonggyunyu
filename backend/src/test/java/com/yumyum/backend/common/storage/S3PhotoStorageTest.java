@@ -23,6 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -100,5 +101,20 @@ class S3PhotoStorageTest {
         String url = storage.toUrl("meals/1/abc.jpg");
 
         assertThat(url).isEqualTo("https://s3.example.com/meals/1/abc.jpg?sig=...");
+    }
+
+    // dev 시드/외부 전체 URL(http·https)은 S3 키가 아니므로 presign 없이 그대로 반환한다.
+    // (prod의 photo_url은 항상 키라 이 분기에 도달하지 않음 — 운영 무변경)
+    @Test
+    @DisplayName("toUrl — 이미 절대 URL이면 presign 없이 그대로 반환한다")
+    void toUrl_passesThroughAbsoluteUrl() {
+        String httpsUrl = "https://picsum.photos/seed/nyam-meal-910001/640/640";
+        String httpUrl = "http://example.com/x.png";
+
+        assertThat(storage.toUrl(httpsUrl)).isEqualTo(httpsUrl);
+        assertThat(storage.toUrl(httpUrl)).isEqualTo(httpUrl);
+
+        // 절대 URL은 presign 경로를 타지 않는다.
+        verifyNoInteractions(s3Presigner);
     }
 }

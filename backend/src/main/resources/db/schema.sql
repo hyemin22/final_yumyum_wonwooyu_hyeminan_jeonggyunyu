@@ -30,9 +30,13 @@
 --    account_deletion_decisions.md 결정2 정책과 정합. 운영 데이터 적재 전 정정)
 --
 -- v6.5 → v6.6
+--  ~ chat_session.recipe_id: ON DELETE CASCADE 추가 (레시피 하드 삭제 시 채팅 세션이
+--    FK로 막혀 실패하던 문제 — migrations/2026-06-19_chat_session_recipe_cascade.sql)
 --  ~ refresh_token: family_id 추가 (#36 — 회전(rotation)마다 바뀌는 token_hash 대신
 --    회전 전체에서 불변인 family_id로 로그아웃을 지목. 회전과 로그아웃이 같은 token_hash
---    row를 동시에 두고 경쟁하던 레이스를 근본 제거)
+--    row를 동시에 두고 경쟁하던 레이스를 근본 제거 — migrations/2026-06-23_refresh_token_family_id.sql)
+--  + password_reset_token 신설 (비밀번호 재설정 — 원본은 메일 링크에만, DB엔 SHA-256
+--    해시·짧은 만료·1회용 — migrations/2026-06-23_password_reset_token.sql)
 --
 -- v6.6 → v6.7
 --  + food_embedding 신설 (음식명 임베딩 저장 — 사진 분석 결과 매칭·시맨틱 검색용).
@@ -90,6 +94,19 @@ CREATE TABLE refresh_token (
     CONSTRAINT uk_rt_token   UNIQUE (token_hash),
     INDEX idx_rt_user (user_id),
     INDEX idx_rt_family (family_id, user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 비밀번호 재설정 토큰 — 원본은 메일 링크로만 전달, DB엔 SHA-256 해시만 저장. 1회용·짧은 만료.
+CREATE TABLE password_reset_token (
+    id         BIGINT       AUTO_INCREMENT PRIMARY KEY,
+    user_id    BIGINT       NOT NULL,
+    token_hash CHAR(64)     NOT NULL,              -- SHA-256 hex (원본은 메일 링크에만 존재)
+    expires_at TIMESTAMP    NOT NULL,
+    used_at    TIMESTAMP    NULL,                  -- 사용 시각(1회용 — 한 번 쓰면 NOT NULL)
+    created_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_prt_user   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT uk_prt_token  UNIQUE (token_hash),
+    INDEX idx_prt_user (user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 4. 식사 기록

@@ -103,8 +103,7 @@ export const FoodDtoSchema = z.object({
 })
 
 export const FoodSearchResponseDtoSchema = z.object({
-  items: z.array(FoodDtoSchema),
-  next_cursor: z.string().nullable(),
+  foods: z.array(FoodDtoSchema),
 })
 
 export type FoodDto = z.infer<typeof FoodDtoSchema>

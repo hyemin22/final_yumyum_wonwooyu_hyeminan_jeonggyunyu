@@ -16,7 +16,7 @@ mock(MSW) 대신 실제 백엔드에 붙여 화면 구현 여부·데이터 정�
 
 | 이메일 | 상태 | 데이터 | 용도 |
 |---|---|---|---|
-| `demo@nyam.test`  | 온보딩 완료(목표 2000kcal) | 60일치 식사·6개월 통계·스토리·저장 4·챗봇·내영상 4 | 전 화면 풀데이터 |
+| `demo@nyam.test`  | 온보딩 완료(목표 2000kcal) | 60일치 식사·6개월 통계·스토리·저장 4·챗봇·내영상 6 | 전 화면 풀데이터 |
 | `fresh@nyam.test` | 미온보딩(닉네임만) | 없음 | 온보딩 플로우·가드 검증 |
 | `empty@nyam.test` | 온보딩 완료·활동 0 | 없음 | 빈 상태 화면 검증 |
 
@@ -148,14 +148,51 @@ worker를 끄면 **백엔드 미구현 엔드포인트 화면은 깨진다 — �
 | 비밀번호 변경/찾기/재설정 | `POST /auth/password/change\|forgot\|reset` | BE 컨트롤러 없음 → 404 |
 | 내 영상 목록(MyVideosPage) | `GET /me/recipes` | BE 미구현(FE도 주석 명시). 단 `import`·status 폴링은 동작, 시드된 `live` 영상은 피드/상세엔 노출 |
 
-> 시드된 내영상 4건(live/review/processing/failed, uploader=90001)은 `GET /me/recipes`가
-> 생기면 바로 목록에 뜨도록 준비된 데이터다. 현재는 `live` 1건이 공개 피드/상세에서 보인다.
+> 시드된 내영상 6건(live×3/review/processing/failed, uploader=90001)은 `GET /me/recipes`가
+> 생기면 바로 목록에 뜨도록 준비된 데이터다. 현재는 재귀속 `live` 3건(seed-dev 레시피 재활용)이
+> 공개 피드/상세에서 보인다.
 
 ---
 
-## 6. 리치 계정(demo@) 시드 요약
+## 6. AI 기능 활성화 (GMS 키 배선)
+
+AI 기능(끼니 사진 분석·레시피 챗봇·추천/영양 인사이트·유튜브 자막→레시피 import)은 전부 SSAFY GMS 게이트웨이로 동작한다. **GMS_API_KEY가 없으면 AI 기능이 전부 비동작하지만 앱 자체는 정상 기동된다.**
+
+### GMS 키 발급 및 설정
+
+1. SSAFY GMS 포털에서 API 키 발급
+2. 루트 `.env`(gitignore됨)의 `GMS_API_KEY=`에 키 입력:
+   ```
+   GMS_API_KEY=your_key_here
+   ```
+3. `./dev up` 재시작 → AI 기능 활성화
+
+키 없이 기동 시 `./dev up`이 경고를 출력한다:
+```
+[dev] AI 기능 비활성(GMS_API_KEY 미설정) — .env에 키 입력 시 활성화
+```
+
+> **주의:** 실제 GMS 키를 `.env.example`이나 다른 추적 파일에 절대 커밋하지 말 것. `.env`는 `.gitignore`에 포함되어 있다.
+
+### transcript-service (유튜브 자막 추출)
+
+`transcript-service`(Python FastAPI)는 이제 **`transcript` 컨테이너로 compose에 포함**된다. `./dev up` 시 자동으로 함께 기동하며, backend가 `http://transcript:8000`으로 내부에서 도달한다.
+
+```bash
+# transcript 컨테이너 상태 확인
+docker compose ps transcript
+
+# /health 직접 확인 (exec 경로)
+docker compose exec transcript python -c "import urllib.request; print(urllib.request.urlopen('http://localhost:8000/health').read())"
+```
+
+> **⚠️ 유튜브 import 제약:** `youtube-transcript-api`는 클라우드/데이터센터 IP에서 봇차단 대상이다. **유튜브 import는 로컬/residential IP에서 띄운 compose에서만 안정적**이며, 클라우드 배포 호스트에서는 실패할 수 있다.
+
+---
+
+## 7. 리치 계정(demo@) 시드 요약
 
 - 식사: 최근 60일 `meal_entry`(status=done), 끼당 1~2 `meal_food_item`(대부분 food_id 연결, 오늘 끼니엔 AI추정 항목 혼합). 끼니 합계 = 항목 합.
 - 통계: `daily_summary` 6개월(실집계 + 합성), 일/주/월 요약·6개월 추이·Top5·식사시간대.
-- 스토리 2(오늘+주간), 저장 레시피 4(정렬용 saved_at 변동), 챗봇 세션 1·메시지 10, insight 3(daily/weekly/monthly), 내영상 4(상태 다양).
-- 이미지: 아바타·끼니 사진은 `picsum.photos` 시드 고정 URL, 레시피 썸네일은 YouTube.
+- 스토리 2(오늘+주간), 저장 레시피 4(정렬용 saved_at 변동), 챗봇 세션 1·메시지 10, insight 3(daily/weekly/monthly), 내영상 6(live 3/review/processing/failed).
+- 이미지: 아바타=Unsplash 고정 인물 사진, 끼니=Wikimedia Commons 960px 썸네일(슬롯별 3장 회전), 레시피 썸네일=YouTube(공개/내영상 live)·Wikimedia Commons(review).

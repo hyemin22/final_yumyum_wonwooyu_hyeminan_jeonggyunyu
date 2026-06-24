@@ -15,6 +15,7 @@ import {
   createMeal,
   getMealRecord,
   getMealsByDate,
+  getRecentDoneMeals,
   tickMealStatus,
   addMealItem,
   patchMealItem,
@@ -33,6 +34,9 @@ import {
   replaceDraftIngredients,
   replaceDraftSteps,
   publishDraft,
+  buildMonthlySummary,
+  buildTopFoods,
+  buildMealTimes,
 } from './db'
 import type { DbUser } from './db'
 
@@ -385,6 +389,16 @@ export const handlers = [
     })
   }),
 
+  // GET /insights — 일·주·월 AI 영양 인사이트 (#34)
+  http.get(`${BASE}/insights`, () => {
+    return HttpResponse.json({
+      daily: '오늘 단백질 섭취가 목표의 82%입니다. 저녁 한 끼로 채워보세요.',
+      weekly: '이번 주 전반적으로 지방 섭취가 다소 높습니다.',
+      monthly: '이번 달 식단 균형이 꾸준히 향상되고 있습니다.',
+      generated_at: '2026-06-24T09:00:00',
+    })
+  }),
+
   http.get(`${BASE}/recommendations`, ({ request }) => {
     const url = new URL(request.url)
     const cursor = Number(url.searchParams.get('cursor') ?? 0)
@@ -500,6 +514,10 @@ export const handlers = [
     return new HttpResponse(null, { status: 204 })
   }),
 
+  http.delete(`${BASE}/me`, () => {
+    return new HttpResponse(null, { status: 204 })
+  }),
+
   // 실서버(ResponseEntity<Void>)와 동일하게 204 No Content
   http.post(`${BASE}/me/onboarding/complete`, () => {
     currentUser.is_onboarded = true
@@ -552,7 +570,8 @@ export const handlers = [
     const url = new URL(request.url)
     const date = url.searchParams.get('date')
     if (!date) return problemDetail('INVALID_INPUT', 'date 쿼리 파라미터가 필요합니다.', 400)
-    const list = getMealsByDate(date)
+    // BE와 동일하게 done 상태만 반환한다(이슈 #29 버그 #1).
+    const list = getMealsByDate(date).filter((meal) => meal.status === 'done')
     return HttpResponse.json(
       list.map((meal) => ({
         id: meal.id,
@@ -567,6 +586,28 @@ export const handlers = [
         fat_g: meal.fat_g,
       })),
     )
+  }),
+
+  // ── 최근 등록한 끼니 (GET /me/photos?limit=) ────────────────────────────────
+  // 분석완료·사진 있는 끼니 최신순. mock db에 등록된 done 끼니를 limit개 반환한다.
+  http.get(`${BASE}/me/photos`, ({ request }) => {
+    const url = new URL(request.url)
+    const limit = Math.min(Math.max(Number(url.searchParams.get('limit') ?? 20), 1), 100)
+    const items = getRecentDoneMeals()
+      .slice(0, limit)
+      .map((meal) => ({
+        id: meal.id,
+        slot: meal.slot,
+        slot_label: meal.slot_label,
+        photo_url: 'https://example.test/meal.jpg',
+        status: meal.status,
+        eaten_at: meal.eaten_at,
+        kcal: meal.kcal,
+        carb_g: meal.carb_g,
+        protein_g: meal.protein_g,
+        fat_g: meal.fat_g,
+      }))
+    return HttpResponse.json({ items, next_cursor: null })
   }),
 
   http.get(`${BASE}/meals/:mealId/status`, ({ params }) => {
@@ -658,9 +699,8 @@ export const handlers = [
     const url = new URL(request.url)
     const q = url.searchParams.get('q') ?? ''
     if (!q.trim()) return problemDetail('INVALID_Q', 'q는 필수이며 비어있으면 안 됩니다.', 400)
-    const cursor = url.searchParams.get('cursor')
     const limit = Math.min(parseInt(url.searchParams.get('limit') ?? '20', 10), 50)
-    return HttpResponse.json(searchFoodsDb(q, cursor, limit))
+    return HttpResponse.json(searchFoodsDb(q, limit))
   }),
 
   // ── 레시피 AI 챗 ─────────────────────────────────────────────────────────────
@@ -694,5 +734,27 @@ export const handlers = [
     const reply = addChatTurn(Number(params.sid), content)
     if (!reply) return problemDetail('CHAT_SESSION_NOT_FOUND', '챗 세션을 찾을 수 없습니다.', 404)
     return HttpResponse.json(reply)
+  }),
+
+  // 월간 통계 3 API — GET /summaries/monthly, /stats/top-foods, /stats/meal-times
+  http.get(`${BASE}/summaries/monthly`, ({ request }) => {
+    const url = new URL(request.url)
+    const year = Number(url.searchParams.get('year'))
+    const month = Number(url.searchParams.get('month'))
+    return HttpResponse.json(buildMonthlySummary(year, month))
+  }),
+
+  http.get(`${BASE}/stats/top-foods`, ({ request }) => {
+    const url = new URL(request.url)
+    const year = Number(url.searchParams.get('year'))
+    const month = Number(url.searchParams.get('month'))
+    return HttpResponse.json(buildTopFoods(year, month))
+  }),
+
+  http.get(`${BASE}/stats/meal-times`, ({ request }) => {
+    const url = new URL(request.url)
+    const year = Number(url.searchParams.get('year'))
+    const month = Number(url.searchParams.get('month'))
+    return HttpResponse.json(buildMealTimes(year, month))
   }),
 ]

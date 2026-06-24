@@ -8,6 +8,7 @@ import { useRecipeList } from '@/features/recipe/composables/useRecipeList'
 import MyProfileTabs from '@/features/me/components/MyProfileTabs.vue'
 import MyHubSidebar from '@/features/me/components/MyHubSidebar.vue'
 import { createMySidebarStats } from '@/features/me/components/mySidebarStats'
+import MyBreadcrumb from '@/features/me/components/MyBreadcrumb.vue'
 
 const SORTS: { value: SavedRecipeSort; label: string }[] = [
   { value: 'recent', label: '최근 저장순' },
@@ -92,6 +93,7 @@ function onSortChange(event: Event) {
       <MyHubSidebar active="saved" :stats="sidebarStats" />
 
       <section class="px-8 py-8">
+        <MyBreadcrumb :crumbs="[{ label: '마이', to: '/me' }, { label: '저장' }]" class="hidden mb-3 md:block" />
         <header class="mb-5 flex items-start justify-between gap-4">
           <div>
             <h1 class="text-[28px] font-extrabold text-[color:var(--color-text)]">저장한 레시피</h1>

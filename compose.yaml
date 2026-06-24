@@ -24,6 +24,17 @@ services:
       retries: 20
       start_period: 10s
 
+  transcript:
+    build:
+      context: ./transcript-service
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
   backend:
     build:
       context: ./backend
@@ -32,14 +43,44 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      transcript:
+        condition: service_started
+      mailpit:
+        condition: service_started
     environment:
-      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL}
-      SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME}
-      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD}
-      JWT_ACCESS_EXPIRY_MS: ${JWT_ACCESS_EXPIRY_MS:-3600000}
-      JWT_REFRESH_EXPIRY_MS: ${JWT_REFRESH_EXPIRY_MS:-604800000}
+      # ── DB / JWT (필수) ──────────────────────────────────────────────────────
+      - SPRING_DATASOURCE_URL=${SPRING_DATASOURCE_URL}
+      - SPRING_DATASOURCE_USERNAME=${SPRING_DATASOURCE_USERNAME}
+      - SPRING_DATASOURCE_PASSWORD=${SPRING_DATASOURCE_PASSWORD}
+      - JWT_ACCESS_EXPIRY_MS=${JWT_ACCESS_EXPIRY_MS:-3600000}
+      - JWT_REFRESH_EXPIRY_MS=${JWT_REFRESH_EXPIRY_MS:-604800000}
+      # 비밀번호 재설정 메일은 Mailpit(가짜 SMTP)으로 보낸다 — 실제 발송 없이 :8025 UI에서 확인.
+      - SPRING_MAIL_HOST=${SPRING_MAIL_HOST:-mailpit}
+      - SPRING_MAIL_PORT=${SPRING_MAIL_PORT:-1025}
+      - APP_FRONTEND_BASE_URL=${APP_FRONTEND_BASE_URL:-http://localhost:5173}
+      # ── GMS AI 게이트웨이 (필수: GMS_API_KEY, TRANSCRIPT_BASE_URL) ────────────
+      # GMS_API_KEY: 빈값 → GMS 인증 실패(AI 기능 비동작)이나 앱 기동에는 영향 없음
+      - GMS_API_KEY=${GMS_API_KEY:-}
+      # TRANSCRIPT_BASE_URL: compose 내부 서비스명으로 고정 (application.properties의
+      # localhost:8000 기본값을 반드시 오버라이드)
+      - TRANSCRIPT_BASE_URL=${TRANSCRIPT_BASE_URL:-http://transcript:8000}
+      # ── GMS 선택 오버라이드 (미설정 시 application.properties 기본값 사용) ──────
+      # bare 패스스루: 호스트/.env에 변수가 없으면 컨테이너에 주입 안 함
+      # → Spring ${VAR:default} 기본값이 그대로 적용됨 (빈 문자열로 덮지 않음)
+      - GMS_BASE_URL
+      - GMS_MODEL
+      - GMS_MAX_TOKENS
+      - GMS_MEAL_MAX_TOKENS
     ports:
       - "${BACKEND_HOST_PORT:-8080}:8080"
+
+  # 개발/데모용 가짜 SMTP — 1025로 메일을 받아 8025 웹 UI에 보여준다(외부 발송 없음).
+  mailpit:
+    image: axllent/mailpit:v1.21
+    restart: unless-stopped
+    ports:
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "${MAILPIT_UI_PORT:-8025}:8025"
 
 volumes:
   db_data:

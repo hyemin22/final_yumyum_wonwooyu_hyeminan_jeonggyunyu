@@ -51,7 +51,7 @@ class RecommendationMapperTest {
     @DisplayName("키워드 매칭 → 태그·제목에 포함된 공개 레시피를 인기순으로 조회")
     void findRecommendedRecipes_keyword_returnsMatchingRecipesByPopularity() {
         RecommendationQuery query = new RecommendationQuery(
-                "고단백", null, null, null, null, 20);
+                "고단백", null, null, null, "popular", null, 20);
 
         List<RecipeListItem> result = recommendationMapper.findRecommendedRecipes(query);
 
@@ -65,7 +65,7 @@ class RecommendationMapperTest {
     @DisplayName("exclude 필터 → 제외 목록의 레시피는 결과에서 빠짐")
     void findRecommendedRecipes_exclude_removesExcludedRecipes() {
         RecommendationQuery query = new RecommendationQuery(
-                "고단백", List.of(2L), null, null, null, 20);
+                "고단백", List.of(2L), null, null, "popular", null, 20);
 
         List<RecipeListItem> result = recommendationMapper.findRecommendedRecipes(query);
 
@@ -79,7 +79,7 @@ class RecommendationMapperTest {
     @DisplayName("폴백 조회 → 키워드 매칭 없이 공개 레시피 전체를 인기순으로 조회")
     void findPopularFallback_returnsAllLiveRecipesByPopularity() {
         RecommendationQuery query = new RecommendationQuery(
-                null, null, null, null, null, 20);
+                null, null, null, null, "popular", null, 20);
 
         List<RecipeListItem> result = recommendationMapper.findPopularFallback(query);
 
@@ -88,17 +88,47 @@ class RecommendationMapperTest {
                 .containsExactly(4L, 2L, 3L, 1L, 6L);
     }
 
+    // sort=latest → 게시일(created_at) 내림차순으로 조회한다.
+    @Test
+    @DisplayName("폴백 조회 sort=latest → 최신순(created_at DESC)")
+    void findPopularFallback_latest_ordersByCreatedAt() {
+        RecommendationQuery query = new RecommendationQuery(
+                null, null, null, null, "latest", null, 20);
+
+        List<RecipeListItem> result = recommendationMapper.findPopularFallback(query);
+
+        assertThat(result)
+                .extracting(RecipeListItem::getId)
+                .containsExactly(6L, 4L, 3L, 2L, 1L);
+    }
+
+    // sort=shortest → 조리시간 오름차순(동률은 id DESC, NULL은 마지막)으로 조회한다.
+    @Test
+    @DisplayName("폴백 조회 sort=shortest → 조리시간 짧은 순")
+    void findPopularFallback_shortest_ordersByCookMinutes() {
+        RecommendationQuery query = new RecommendationQuery(
+                null, null, null, null, "shortest", null, 20);
+
+        List<RecipeListItem> result = recommendationMapper.findPopularFallback(query);
+
+        // cook_minutes: 3=5, 1=15, 6=20, 2=30, 4=30 → ASC, 30 동률은 id DESC(4 먼저)
+        assertThat(result)
+                .extracting(RecipeListItem::getId)
+                .containsExactly(3L, 1L, 6L, 4L, 2L);
+    }
+
     // 저장 수와 ID로 구성된 커서 이후의 레시피만 폴백 조회에서 가져온다.
     @Test
     @DisplayName("폴백 조회 커서 → 동일 저장 수의 다음 ID부터 조회")
     void findPopularFallback_cursor_returnsNextRecipes() {
         RecommendationCursor cursor = new RecommendationCursor();
+        cursor.setSort("popular");
         cursor.setSaveCount(30);
         cursor.setId(2L);
         cursor.setFallback(true);
 
         RecommendationQuery query = new RecommendationQuery(
-                null, null, null, null, cursor, 20);
+                null, null, null, null, "popular", cursor, 20);
 
         List<RecipeListItem> result = recommendationMapper.findPopularFallback(query);
 

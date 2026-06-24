@@ -18,14 +18,11 @@ const { nickname, avatarUrl } = storeToRefs(meStore)
       <p class="mt-4 text-[length:var(--font-size-h2)] font-extrabold text-[color:var(--color-text)]">
         {{ nickname ?? '남냠러' }}
       </p>
-      <p class="text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
-        {{ stats?.handle ?? '@nyamnyam_lover' }}
-      </p>
       <p
         v-if="stats?.streak"
         class="mt-1 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-accent)]"
       >
-        연속 {{ stats.streak }}일 기록
+        🔥 {{ stats.streak }}일 연속 기록
       </p>
       <RouterLink
         to="/me/settings/account"

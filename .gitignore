@@ -48,3 +48,7 @@ transcript-service/__pycache__/
 
 # CodeGraph
 .codegraph/
+
+# Git 워크트리 (로컬 전용 — 커밋하지 않음)
+.worktrees/
+worktrees/

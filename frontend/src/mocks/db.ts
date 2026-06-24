@@ -147,6 +147,16 @@ export function getMealsByDate(dateStr: string): DbMeal[] {
   return Object.values(meals).filter((m) => m.eaten_at.slice(0, 10) === dateStr)
 }
 
+/**
+ * 분석완료(done) 끼니를 최신순(eaten_at DESC)으로 반환한다(GET /me/photos 모킹용).
+ * 실서버는 사진 있는 done 끼니만 내려주는데, mock 끼니는 모두 사진을 갖는다고 본다.
+ */
+export function getRecentDoneMeals(): DbMeal[] {
+  return Object.values(meals)
+    .filter((m) => m.status === 'done')
+    .sort((a, b) => b.eaten_at.localeCompare(a.eaten_at))
+}
+
 /** 폴링마다 호출 — analyzing 잔여가 소진되면 done으로 전이하고 현재 status를 반환 */
 export function tickMealStatus(id: number): string | null {
   const meal = meals[id]
@@ -223,30 +233,14 @@ export function deleteMealItem(mealId: number, itemId: number): boolean {
 // ── 음식 DB 검색 ───────────────────────────────────────────────────────────────
 
 /**
- * 음식명/브랜드 부분일치 검색 + cursor 페이지네이션.
- * cursor는 마지막으로 받은 항목의 id(문자열).
+ * 음식명/브랜드 부분일치 검색 — 관련도 랭킹 결과라 커서 페이징 없이 항상 단일 페이지.
  */
-export function searchFoodsDb(
-  q: string,
-  cursor: string | null,
-  limit: number,
-): { items: DbFood[]; next_cursor: string | null } {
+export function searchFoodsDb(q: string, limit: number): { foods: DbFood[] } {
   const lq = q.toLowerCase()
   const matched = foodsDb.filter(
     (f) => f.name.toLowerCase().includes(lq) || (f.brand?.toLowerCase().includes(lq) ?? false),
   )
-  let fromIdx = 0
-  if (cursor) {
-    const idx = matched.findIndex((f) => f.id === Number(cursor))
-    // cursor가 현재 결과셋에 없으면 past-the-end로 처리(빈 결과 반환)
-    // 실 서버도 stale cursor에 대해 빈 페이지를 반환하는 동작을 모사
-    if (idx === -1) return { items: [], next_cursor: null }
-    fromIdx = idx + 1
-  }
-  const page = matched.slice(fromIdx, fromIdx + limit)
-  const hasMore = fromIdx + limit < matched.length
-  const last = page[page.length - 1]
-  return { items: page, next_cursor: hasMore && last ? String(last.id) : null }
+  return { foods: matched.slice(0, limit) }
 }
 
 // ── 챗봇 세션·메시지 (recipe AI 챗) ──────────────────────────────────────────────
@@ -579,4 +573,73 @@ export function resetDb() {
   chatSessionSeq = 0
   drafts = {}
   draftSeq = 9000
+}
+
+// ── 월간 통계 mock 빌더 (순수 함수 — resetDb 불필요) ──────────────────────────
+
+/** 월간 통계 요약 mock 응답.
+ *  six_month_trend: 요청 월 포함 직전 6개월, 오래된 것부터 (API spec §5). */
+export function buildMonthlySummary(year: number, month: number) {
+  const trend = Array.from({ length: 6 }, (_, i) => {
+    const offset = i - 5
+    let y = year
+    let m = month + offset
+    while (m < 1) {
+      m += 12
+      y--
+    }
+    while (m > 12) {
+      m -= 12
+      y++
+    }
+    return { year: y, month: m, kcal_achievement_rate: 60 + i * 6, balance_score: 62 + i * 4 }
+  })
+  return {
+    year,
+    month,
+    recorded_days: 24,
+    total: {
+      kcal_total: 34080,
+      carb: { grams: 4008, actual_pct: 47, target_pct: 50 },
+      protein: { grams: 1392, actual_pct: 29, target_pct: 30 },
+      fat: { grams: 912, actual_pct: 24, target_pct: 20 },
+    },
+    average: {
+      kcal_total: 1420,
+      carb: { grams: 167, actual_pct: 47, target_pct: 50 },
+      protein: { grams: 58, actual_pct: 29, target_pct: 30 },
+      fat: { grams: 38, actual_pct: 24, target_pct: 20 },
+    },
+    balance_score: 78,
+    calendar: [] as unknown[],
+    six_month_trend: trend,
+  }
+}
+
+/** 월별 상위 음식 mock 응답 — foodsDb 앞 5개 고정 (API spec §6: year·month 포함) */
+export function buildTopFoods(year: number, month: number) {
+  return {
+    year,
+    month,
+    items: [
+      { rank: 1, food_id: 1, name: '닭가슴살', meal_count: 18 },
+      { rank: 2, food_id: 2, name: '현미밥', meal_count: 16 },
+      { rank: 3, food_id: 3, name: '고구마', meal_count: 14 },
+      { rank: 4, food_id: 4, name: '달걀', meal_count: 12 },
+      { rank: 5, food_id: 5, name: '바나나', meal_count: 10 },
+    ],
+  }
+}
+
+/** 월별 식사 시간대 mock 응답 — breakfast / lunch / dinner 3슬롯 (snack 제외, API spec §7: year·month 포함) */
+export function buildMealTimes(year: number, month: number) {
+  return {
+    year,
+    month,
+    items: [
+      { slot: 'breakfast', average_time: '07:45', meal_count: 18 },
+      { slot: 'lunch', average_time: '12:30', meal_count: 22 },
+      { slot: 'dinner', average_time: '19:15', meal_count: 20 },
+    ],
+  }
 }

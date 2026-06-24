@@ -5,11 +5,12 @@
  * 명세(main.md#feed): 태그(복수 AND)·난이도(복수 OR)·조리시간(15/30/60 단일) 필터 +
  * 정렬 3종 + cursor 무한 스크롤. 앱·웹은 같은 API — 화면 폭에 따라 카드 열 수만 조절.
  * 필터·정렬 상태는 라우트 query가 단일 진실 소스(뒤로가기·새로고침 복원).
+ * 웹(md+): 좌측 aside에 chips variant 태그 레일 + 필터. 모바일: dropdown.
  */
 import { onMounted, ref, watch, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useIntersectionObserver } from '@vueuse/core'
-import { Button } from '@/shared/design-system'
+import { Button, Icon } from '@/shared/design-system'
 import { recipeService, type TagCount } from '../api'
 import { filtersFromQuery, queryFromFilters, withSelectedTags } from '../filterQuery'
 import { useRecipeList } from '../composables/useRecipeList'
@@ -67,54 +68,110 @@ useIntersectionObserver(sentinel, (entries) => {
 </script>
 
 <template>
-  <main class="w-full bg-[var(--color-bg)] px-5 pt-4 md:mx-auto md:max-w-screen-xl md:px-8">
-    <RecipeFilterBar
-      :model-value="filters"
-      :tag-options="filterTagOptions"
-      @update:model-value="onFiltersChange"
-    />
+  <main
+    class="min-h-dvh bg-[var(--color-bg)] pb-[calc(var(--tabbar-height)+max(var(--safe-area-bottom),1rem))] md:pb-10"
+  >
+    <div class="mx-auto w-full max-w-screen-xl px-5 pt-4 md:px-8 md:pt-6">
+      <header class="flex items-start justify-between">
+        <div>
+          <h1 class="text-[20px] font-bold text-[color:var(--color-text)] md:text-[22px]">
+            레시피
+          </h1>
+          <p class="mt-1 text-[11px] text-[color:var(--color-text-muted)]">
+            <span class="md:hidden">영상 레시피 둘러보기</span>
+            <span class="hidden md:inline">태그·난이도·조리시간으로 원하는 레시피를 찾아보세요</span>
+          </p>
+        </div>
+        <button
+          type="button"
+          aria-label="레시피 검색"
+          class="grid size-8 place-items-center rounded-full text-[16px] text-[color:var(--color-text-soft)] md:hidden"
+          @click="router.push('/feed/search')"
+        >
+          <Icon name="search" />
+        </button>
+      </header>
 
-    <div aria-live="polite">
-      <p
-        v-if="error && !items.length"
-        class="mt-10 text-center text-[length:var(--font-size-body)] text-[color:var(--color-text-soft)]"
-      >
-        레시피를 불러오지 못했습니다.
-      </p>
-      <p
-        v-else-if="initialized && !loading && !items.length"
-        class="mt-10 text-center text-[length:var(--font-size-body)] text-[color:var(--color-text-soft)]"
-      >
-        조건에 맞는 레시피가 없어요.
-      </p>
-      <p
-        v-else-if="loading && !items.length"
-        class="mt-10 text-center text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
-      >
-        불러오는 중…
-      </p>
+      <!-- 모바일: dropdown 필터바 -->
+      <div class="mt-4 md:hidden">
+        <RecipeFilterBar
+          variant="dropdown"
+          :model-value="filters"
+          :tag-options="filterTagOptions"
+          @update:model-value="onFiltersChange"
+        />
+      </div>
+
+      <!-- 웹: 2-col aside + 카드 그리드 -->
+      <div class="mt-4 md:mt-[18px] md:grid md:grid-cols-[280px_minmax(0,1fr)] md:gap-5">
+        <!-- 좌: 태그 레일 + 필터 (웹 전용) -->
+        <aside class="hidden flex-col gap-3.5 md:flex">
+          <RecipeFilterBar
+            :model-value="filters"
+            :tag-options="filterTagOptions"
+            show-sort
+            @update:model-value="onFiltersChange"
+          />
+        </aside>
+
+        <!-- 우: 카드 그리드 -->
+        <section class="min-w-0">
+          <div class="hidden items-center justify-between gap-3 md:flex">
+            <h2 class="text-[13px] font-bold md:text-[14px] md:font-semibold">
+              전체 레시피
+              <small
+                v-if="initialized && items.length"
+                class="ml-1 text-[11px] font-normal text-[color:var(--color-text-muted)]"
+              >
+                {{ items.length }}개 이상
+              </small>
+            </h2>
+          </div>
+
+          <div aria-live="polite">
+            <p
+              v-if="error && !items.length"
+              class="mt-10 text-center text-[length:var(--font-size-body)] text-[color:var(--color-text-soft)]"
+            >
+              레시피를 불러오지 못했습니다.
+            </p>
+            <p
+              v-else-if="initialized && !loading && !items.length"
+              class="mt-10 text-center text-[length:var(--font-size-body)] text-[color:var(--color-text-soft)]"
+            >
+              조건에 맞는 레시피가 없어요.
+            </p>
+            <p
+              v-else-if="loading && !items.length"
+              class="mt-10 text-center text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
+            >
+              불러오는 중…
+            </p>
+          </div>
+
+          <div v-if="error && !items.length" class="mt-3 flex justify-center">
+            <Button variant="secondary" size="sm" @click="reload()">다시 시도</Button>
+          </div>
+
+          <div v-if="items.length" class="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-3">
+            <RecipeCard
+              v-for="recipe in items"
+              :key="recipe.id"
+              :recipe="recipe"
+              @click="router.push(`/recipes/${recipe.id}`)"
+            />
+          </div>
+
+          <div v-if="nextCursor" ref="sentinel" class="h-px" aria-hidden="true" />
+          <p
+            v-if="loading && items.length"
+            aria-live="polite"
+            class="py-4 text-center text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
+          >
+            더 불러오는 중…
+          </p>
+        </section>
+      </div>
     </div>
-
-    <div v-if="error && !items.length" class="mt-3 flex justify-center">
-      <Button variant="secondary" size="sm" @click="reload()">다시 시도</Button>
-    </div>
-
-    <div v-if="items.length" class="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-      <RecipeCard
-        v-for="recipe in items"
-        :key="recipe.id"
-        :recipe="recipe"
-        @click="router.push(`/recipes/${recipe.id}`)"
-      />
-    </div>
-
-    <div v-if="nextCursor" ref="sentinel" class="h-px" aria-hidden="true" />
-    <p
-      v-if="loading && items.length"
-      aria-live="polite"
-      class="py-4 text-center text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
-    >
-      더 불러오는 중…
-    </p>
   </main>
 </template>

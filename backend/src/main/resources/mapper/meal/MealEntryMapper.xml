@@ -16,11 +16,13 @@
         WHERE id = #{id}
     </select>
 
+    <!-- 분석완료(done) 끼니만 조회한다 — failed/analyzing/uploaded 행은 제외(이슈 #29). -->
     <select id="findByUserAndDateRange" resultType="com.yumyum.backend.meal.domain.MealEntry">
         SELECT id, user_id, eaten_at, slot, slot_label, photo_url, status,
                kcal, carb_g, protein_g, fat_g, created_at
         FROM meal_entry
         WHERE user_id = #{userId}
+          AND status = 'done'
           AND eaten_at &gt;= #{start}
           AND eaten_at &lt; #{end}
         ORDER BY eaten_at

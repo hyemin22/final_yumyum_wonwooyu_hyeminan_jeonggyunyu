@@ -313,3 +313,63 @@ describe('응답 인터셉터 — 401 refresh', () => {
     expect(vi.mocked(router.push)).not.toHaveBeenCalled()
   })
 })
+
+describe('응답 인터셉터 — 404 USER_NOT_FOUND 세션 무효', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.clearAllMocks()
+  })
+
+  it('보호 엔드포인트에서 404 USER_NOT_FOUND → refresh 없이 logout 후 intro 이동', async () => {
+    const auth = useAuthStore()
+    auth.login({ access: 'tok', refresh: 'ref-1', is_onboarded: true })
+    const refreshCalls = useRefreshEndpoint('success')
+    server.use(
+      mswHttp.get(`${BASE}/me`, () =>
+        HttpResponse.json({ code: 'USER_NOT_FOUND', detail: '유저 없음' }, { status: 404 }),
+      ),
+    )
+
+    const err = await rejectionOf(http.get('/me'))
+
+    expect(err.status).toBe(404)
+    expect(err.code).toBe('USER_NOT_FOUND')
+    expect(refreshCalls.count).toBe(0) // refresh 시도 없음
+    expect(auth.accessToken).toBeNull()
+    expect(vi.mocked(router.push)).toHaveBeenCalledWith({ name: 'intro' })
+  })
+
+  it('404 MEAL_NOT_FOUND → 세션 유지(로그아웃 없음)', async () => {
+    const auth = useAuthStore()
+    auth.login({ access: 'tok', refresh: 'ref-1', is_onboarded: true })
+    server.use(
+      mswHttp.get(`${BASE}/meals/999`, () =>
+        HttpResponse.json({ code: 'MEAL_NOT_FOUND', detail: '끼니 없음' }, { status: 404 }),
+      ),
+    )
+
+    const err = await rejectionOf(http.get('/meals/999'))
+
+    expect(err.status).toBe(404)
+    expect(err.code).toBe('MEAL_NOT_FOUND')
+    expect(auth.accessToken).toBe('tok') // 세션 유지
+    expect(vi.mocked(router.push)).not.toHaveBeenCalled()
+  })
+
+  it('code null인 404 → 세션 유지(로그아웃 없음)', async () => {
+    const auth = useAuthStore()
+    auth.login({ access: 'tok', refresh: 'ref-1', is_onboarded: true })
+    server.use(
+      mswHttp.get(`${BASE}/unknown`, () =>
+        HttpResponse.json({ detail: '없음' }, { status: 404 }),
+      ),
+    )
+
+    const err = await rejectionOf(http.get('/unknown'))
+
+    expect(err.status).toBe(404)
+    expect(err.code).toBeNull()
+    expect(auth.accessToken).toBe('tok') // 세션 유지
+    expect(vi.mocked(router.push)).not.toHaveBeenCalled()
+  })
+})

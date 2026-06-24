@@ -38,7 +38,8 @@ async function mountPage(router: Router, pinia: Pinia) {
 async function flush() {
   for (let index = 0; index < 4; index += 1) {
     await flushPromises()
-    await vi.runAllTimersAsync()
+    await new Promise<void>((resolve) => setTimeout(resolve, 0))
+    await flushPromises()
   }
 }
 
@@ -48,7 +49,9 @@ describe('MyHubPage', () => {
   beforeEach(() => {
     pinia = createPinia()
     setActivePinia(pinia)
-    vi.useFakeTimers()
+    // Date만 fake → selectedMonth 초기화 시 new Date()가 고정 날짜 반환
+    // setTimeout/setImmediate는 real 유지 → MSW 응답 전달이 정상 동작
+    vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-05-16T09:00:00+09:00'))
   })
 
@@ -85,7 +88,7 @@ describe('MyHubPage', () => {
             { year: 2026, month: 4, kcal_achievement_rate: 75, balance_score: 72 },
             { year: 2026, month: 5, kcal_achievement_rate: 90, balance_score: 81 },
           ],
-        })
+        }),
       ),
       http.get(`${BASE}/stats/top-foods`, () =>
         HttpResponse.json({
@@ -93,7 +96,7 @@ describe('MyHubPage', () => {
             { rank: 1, food_id: 1, name: '닭가슴살', meal_count: 14 },
             { rank: 2, food_id: 2, name: '현미밥', meal_count: 12 },
           ],
-        })
+        }),
       ),
       http.get(`${BASE}/stats/meal-times`, () =>
         HttpResponse.json({
@@ -102,7 +105,7 @@ describe('MyHubPage', () => {
             { slot: 'lunch', average_time: '12:45', meal_count: 20 },
             { slot: 'dinner', average_time: '19:30', meal_count: 18 },
           ],
-        })
+        }),
       ),
     )
 
@@ -217,5 +220,69 @@ describe('MyHubPage', () => {
     expect(wrapper.text()).toContain('아직 이번 달에 기록된 식사가 없어 평균, 상위 음식, 식사 시간대가 비어 있어요.')
     expect(wrapper.text()).toContain('이번 달에 집계된 음식이 아직 없어요.')
     expect(wrapper.text()).toContain('영양 비율을 계산할 기록이 아직 없어요.')
+  })
+
+  it('전역 MSW 핸들러만으로 월간 통계 대시보드가 렌더된다', async () => {
+    // server.use() 오버라이드 없이 전역 핸들러(buildMonthlySummary / buildTopFoods / buildMealTimes)로 렌더.
+    // 전역 핸들러가 제거되거나 깨지면 이 테스트가 실패한다.
+    const wrapper = await mountPage(makeRouter(), pinia)
+
+    expect(wrapper.text()).toContain('2026년 5월')
+    expect(wrapper.text()).toContain('1,420') // buildMonthlySummary: average.kcal_total
+    expect(wrapper.text()).toContain('닭가슴살') // buildTopFoods: rank 1
+    expect(wrapper.text()).toContain('07:45') // buildMealTimes: breakfast average_time
+    expect(wrapper.find('svg[aria-label="6개월 추이 꺾은선 그래프"]').exists()).toBe(true)
+  })
+
+  it('당월이면 월간 인사이트 카드를 렌더링한다 (#34)', async () => {
+    // 전역 stats 핸들러 그대로 사용 — /insights만 오버라이드
+    server.use(
+      http.get(`${BASE}/insights`, () =>
+        HttpResponse.json({
+          daily: '일일 인사이트.',
+          weekly: '주간 인사이트.',
+          monthly: '이번 달 식단 균형이 꾸준히 향상되고 있습니다.',
+          generated_at: '2026-05-16T09:00:00',
+        }),
+      ),
+    )
+
+    const wrapper = await mountPage(makeRouter(), pinia)
+
+    expect(wrapper.text()).toContain('AI 코치')
+    expect(wrapper.text()).toContain('이번 달 식단 균형이 꾸준히 향상되고 있습니다.')
+  })
+
+  it('이전 달로 이동하면 월간 인사이트 카드를 제거하고 /insights를 호출하지 않는다 (#34)', async () => {
+    const insightCallCount = { count: 0 }
+
+    // 전역 stats 핸들러 그대로 사용 — /insights만 오버라이드
+    server.use(
+      http.get(`${BASE}/insights`, () => {
+        insightCallCount.count++
+        return HttpResponse.json({
+          daily: '일일.',
+          weekly: '주간.',
+          monthly: '당월 인사이트 텍스트.',
+          generated_at: '2026-05-16T09:00:00',
+        })
+      }),
+    )
+
+    const wrapper = await mountPage(makeRouter(), pinia)
+
+    // 당월: 인사이트 카드 표시
+    expect(wrapper.text()).toContain('당월 인사이트 텍스트.')
+
+    const callsAtMount = insightCallCount.count
+    expect(callsAtMount).toBeGreaterThan(0)
+
+    await wrapper.find('button[aria-label="이전 달"]').trigger('click')
+    await flush()
+
+    // 이전 달로 이동: 인사이트 카드 제거, /insights 추가 미호출
+    expect(wrapper.text()).not.toContain('당월 인사이트 텍스트.')
+    expect(wrapper.text()).not.toContain('AI 코치')
+    expect(insightCallCount.count).toBe(callsAtMount)
   })
 })

@@ -65,6 +65,29 @@ describe('GlobalAnalysisSnackbar — POST→폴링→완료 통합 (실 MSW)', (
     expect(wrapper.find('[class*="z-[var(--z-snackbar)]"]').exists()).toBe(false)
   })
 
+  it('분석 완료(done) 전이 시 analysisDoneTick이 증가해 홈 목록 갱신 신호를 보낸다 (#29 버그 #2)', async () => {
+    const wrapper = mount(GlobalAnalysisSnackbar, {
+      props: { intervalMs: 5 },
+      global: { plugins: [router] },
+    })
+    const store = useCaptureStore()
+    const tickBefore = store.analysisDoneTick
+
+    const { id, status } = await captureApi.postMeal({
+      photo: new File(['x'], 'meal.jpg', { type: 'image/jpeg' }),
+      slot: 'lunch',
+      time: '12:30',
+    })
+
+    store.enqueue({ id, status })
+    await flushPromises()
+
+    // 폴링이 done으로 전이할 때까지 대기 → tick이 1 증가해야 한다.
+    await vi.waitFor(() => expect(store.analysisDoneTick).toBe(tickBefore + 1), { timeout: 2000 })
+    // 스낵바도 "분석 완료"를 표시한다.
+    expect(wrapper.text()).toContain('분석 완료')
+  })
+
   it('상태 조회가 실패하면 실패 문구를 보여준다', async () => {
     const spy = vi
       .spyOn(captureApi, 'getMealStatus')

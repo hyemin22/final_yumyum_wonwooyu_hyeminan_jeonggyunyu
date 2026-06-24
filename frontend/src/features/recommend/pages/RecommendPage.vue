@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { Button } from '@/shared/design-system'
+import { Button, Icon } from '@/shared/design-system'
 import { useDeviceLayout } from '@/shared/composables/useDeviceLayout'
 import RecipeFilterBar, {
   type RecipeFilterState,
@@ -94,7 +94,7 @@ onMounted(() => {
           class="grid size-8 place-items-center rounded-full text-[16px] text-[color:var(--color-text-soft)] md:hidden"
           @click="router.push('/feed/search')"
         >
-          🔍
+          <Icon name="search" />
         </button>
       </header>
 

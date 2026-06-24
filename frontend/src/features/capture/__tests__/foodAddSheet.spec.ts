@@ -9,7 +9,7 @@
  *
  * 타이밍: FeedSearchPage.spec.ts와 동일한 실타이머 + flush(400ms) 패턴.
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { setActivePinia, createPinia, type Pinia } from 'pinia'
 import { http, HttpResponse } from 'msw'
@@ -20,19 +20,6 @@ const BASE = 'http://localhost:3000'
 
 /** 300ms 디바운스 + axios settle 시간을 덮을 여유 있는 대기 */
 const flush = (ms = 400) => new Promise<void>((r) => setTimeout(r, ms))
-
-// jsdom에 IntersectionObserver 없음 — 빈 stub으로 대체
-class IOStub implements IntersectionObserver {
-  root = null
-  rootMargin = ''
-  readonly scrollMargin = ''
-  thresholds = []
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-  takeRecords(): IntersectionObserverEntry[] { return [] }
-}
-vi.stubGlobal('IntersectionObserver', IOStub)
 
 /** Teleport를 인라인으로 렌더해 wrapper.find()가 동작하게 한다 */
 const TeleportStub = { template: '<slot />' }
@@ -74,10 +61,9 @@ describe('FoodAddSheet — 검색', () => {
       http.get(`${BASE}/foods/search`, () => {
         calls++
         return HttpResponse.json({
-          items: [
+          foods: [
             { id: 1, name: '닭가슴살', brand: null, kcal: 110, carb_g: 0, protein_g: 23, fat_g: 1 },
           ],
-          next_cursor: null,
         })
       }),
     )
@@ -95,12 +81,27 @@ describe('FoodAddSheet — 검색', () => {
     expect(wrapper.text()).toContain('110 kcal/100g')
   })
 
+  it('검색 API가 500 에러를 반환하면 에러 메시지를 표시한다', async () => {
+    server.use(
+      http.get(`${BASE}/foods/search`, () => HttpResponse.json({ code: 'SERVER_ERROR' }, { status: 500 })),
+    )
+
+    const wrapper = mountSheet(pinia, { open: true, mealId: 1 })
+    const input = wrapper.find('input[aria-label="음식 이름 검색"]')
+
+    await input.setValue('닭가슴살')
+    await flush(400)
+
+    expect(wrapper.text()).toContain('검색에 실패했어요.')
+    expect(wrapper.text()).not.toContain('검색 결과가 없습니다.')
+  })
+
   it('빈 검색어는 API 호출을 억제한다', async () => {
     let calls = 0
     server.use(
       http.get(`${BASE}/foods/search`, () => {
         calls++
-        return HttpResponse.json({ items: [], next_cursor: null })
+        return HttpResponse.json({ foods: [] })
       }),
     )
 
@@ -126,10 +127,9 @@ describe('FoodAddSheet — 음식 선택', () => {
     server.use(
       http.get(`${BASE}/foods/search`, () =>
         HttpResponse.json({
-          items: [
+          foods: [
             { id: 1, name: '닭가슴살', brand: null, kcal: 110, carb_g: 0, protein_g: 23, fat_g: 1 },
           ],
-          next_cursor: null,
         }),
       ),
       http.post(`${BASE}/meals/1/items`, async ({ request }) => {

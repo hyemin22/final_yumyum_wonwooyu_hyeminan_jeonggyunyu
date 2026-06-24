@@ -16,7 +16,7 @@
 ## 카테고리 공통 규약
 
 - **앱 셸**: 영속 헤더 + 하단 TabBar(`frontend/src/layouts/AppLayout.vue` — 네비마다 언마운트 안 됨). TabBar 4탭(홈/레시피/추천/마이) + 중앙 accent FAB(→ [fabPicker](#fabpicker) BottomSheet) + 우측 아바타. 크롬은 opt-in: `meta.chrome`면 헤더, `meta.tab`면 TabBar.
-- **웹 공통 헤더**: 로고(`n nyamnyam`) + nav(홈·레시피·추천) + `🔍 레시피 검색` + 액션(`＋ 끼니 기록` · `＋ 레시피 영상` · `✨ 스토리 만들기`) + 우측 아바타(→ `/me`).
+- **웹 공통 헤더**: 로고(`n nyamnyam`) + nav(홈·레시피·추천) + `🔍 레시피 검색` + 액션(`＋ 끼니 기록` · `＋ 레시피 영상` · `✨ 스토리 만들기`) + 우측 아바타(→ `/me`). **구현 브랜드 = SnapEat**(배지 'S'·워드마크 'SnapEat' — 캡처의 'n nyamnyam'과 의도적 divergence, 제품 결정 #43, #40/#35 비채택).
 - **웹 split/전용 레이아웃 미구현(공통 델타)**: 프로토타입 web은 화면별 전용 구성(좌 히어로/영상 + 우 패널 등)이나, 현 구현은 **단일 반응형 컬럼**(앱/웹 공용, 화면 폭으로 grid 열 수만 조절 `grid-cols-2 → md:3 → lg:4`). 화면별 델타에서 재언급.
 - **상태 = 라우트 query 단일 진실 소스(B2-3)**: 필터·정렬·검색어를 `?tags=&difficulties=&max_minutes=&sort=&q=`로 표현(기본값 생략) → 뒤로가기·새로고침 복원이 store 없이 해결.
 
@@ -55,7 +55,7 @@
   - **가져갈 영역**: 영양 도넛(합계/목표) + 끼니 타임라인 카드 + 미기록 `＋ 기록` 액션.
   - **frontend 경로**: 뷰 `features/home/pages/HomePage.vue` · 컴포저블 `features/home/composables/useHome.ts`(`GET /me`·`GET /meals?date=`) · 셸 `layouts/AppLayout.vue`(TabBar · FAB).
   - **프로토타입 대비 델타**:
-    - [FUNCTIONAL] **주간 추이·칼로리 달성률 차트 미구현** — `/summaries`(BE 존재) FE 미배선(정적/미표시).
+    - [FUNCTIONAL] 주간 추이·칼로리 달성률 차트. **#43 구현**: `GET /summaries/weekly?week_start=` 배선 → `weeklyTrend`(7 days) → 인라인 SVG 라인차트. 로딩/에러/빈 상태 처리.
     - [FUNCTIONAL] **AI 저녁 추천 카드 미구현** — `/recommendations` BE 부재 → 미반영.
     - 타임라인 카드에 대표 음식명(`food_names`) 표시 ✅ — `GET /meals?date=` 목록 응답이 `food_names: string[]` 제공(BE 이슈 #11 완료), FE 배선 완료.
     - [LAYOUT] 웹 split(2-col 합계/추세) 부분 구현(단일 반응형 흐름).
@@ -154,7 +154,7 @@
   - **가져갈 영역**: 검색 `Input` + 자동완성 드롭다운(키워드 + match_count) + 인기 태그 칩.
   - **frontend 경로**: 뷰 `FeedSearchPage.vue` · 컴포저블 `useAppHeader`(헤더 teleport) · API `recipeService.getSuggestions`·`getTags` · query `features/recipe/filterQuery`.
   - **프로토타입 대비 델타**:
-    - [LAYOUT] 웹 split 미구현(단일 반응형).
+    - [LAYOUT] ~~웹 split 미구현.~~ **#43 구현**: `md:grid-cols-[1fr_260px]`, 좌=검색결과, 우=인기#태그 레일. 모바일 인기태그는 `md:hidden`으로 유지.
     - [FUNCTIONAL] 활성 태그 칩(`#고단백`)은 검색바 인라인이 아니라 결과 화면 FilterBar 로 흡수.
     - [COSMETIC] 자동완성 count 표기: 프로토타입 `12.4k`(조회수 느낌) → 구현 "N개"(동일 제목 공개 레시피 수 `match_count`).
 
@@ -254,7 +254,7 @@
   - **가져갈 영역**: 영상 iframe + 저장 토글(♥/♡ + count) + YouTube 외부 링크 + 탭 3 + 챗봇 FAB.
   - **frontend 경로**: 뷰 `RecipeDetailPage.vue` · 탭 `pages/detail/{DetailRecipeTab,DetailChapterTab,DetailNutritionTab}.vue` · API `recipeService.getRecipeDetail`·`postSave`/`deleteSave`·`getChapters` · 유틸 `features/recipe/youtube`(`extractYoutubeId`·`embedUrl`) · 헤더 `useAppHeader.setTitle` · 컴포넌트 `shared/design-system`(`Fab`·`Button`).
   - **프로토타입 대비 델타**:
-    - [LAYOUT] 웹 split(좌 영상 / 우 정보) 미구현(단일 반응형 컬럼 `max-w-screen-md`).
+    - [LAYOUT] ~~웹 split(좌 영상 / 우 정보) 미구현(단일 반응형 컬럼 `max-w-screen-md`).~~ **#43 구현 완료**: `lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-6`, 좌=영상+메타+액션, 우=탭+내용. `lg:max-w-screen-xl`로 확장.
     - [IMPROVE] `↗ 공유` Web Share API → URL 클립보드 폴백 구현(#28, 외부 링크는 제거).
     - [FUNCTIONAL] `✨ AI 요약` 배너 + "재료 (1인분)"·"만드는 법" 라벨 구현(#28, `DetailRecipeTab`).
     - [LAYOUT] 소유자 액션은 모바일 헤더 우측 teleport·웹 본문 인라인(#app-header-slot이 md:hidden, #28).

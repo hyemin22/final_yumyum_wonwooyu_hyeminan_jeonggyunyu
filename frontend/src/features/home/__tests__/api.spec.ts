@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { http as mswHttp, HttpResponse } from 'msw'
 import { server } from '@/mocks/server'
-import { getHomeMeals, macroGoalGrams } from '../api'
+import { getHomeMeals, getRecentMeals, macroGoalGrams } from '../api'
 import { isApiError } from '@/shared/services/http'
 
 const BASE = 'http://localhost:3000'
@@ -116,6 +116,108 @@ describe('getHomeMeals', () => {
     )
 
     const err = await getHomeMeals('2026-06-16').then(
+      () => { throw new Error('reject가 기대됐지만 resolve됨') },
+      (e: unknown) => e,
+    )
+
+    expect(isApiError(err)).toBe(true)
+    expect(isApiError(err) && err.code).toBe('SCHEMA_MISMATCH')
+  })
+})
+
+describe('getRecentMeals', () => {
+  beforeEach(() => setActivePinia(createPinia()))
+
+  /** MealPhotoResponse 항목(items·food_names 없음) 팩토리 */
+  function photoDto(overrides: Partial<{
+    id: number
+    slot: string
+    slot_label: string | null
+    photo_url: string | null
+    status: string
+    eaten_at: string
+    kcal: number | null
+    carb_g: number | null
+    protein_g: number | null
+    fat_g: number | null
+  }> = {}) {
+    return {
+      id: 1,
+      slot: 'lunch',
+      slot_label: null,
+      photo_url: 'https://example.test/meal.jpg',
+      status: 'done',
+      eaten_at: '2026-06-16T12:30:00',
+      kcal: 500,
+      carb_g: 60,
+      protein_g: 30,
+      fat_g: 15,
+      ...overrides,
+    }
+  }
+
+  it('케이스 1: 최신순 응답 → RecentMeal[]로 매핑(라벨·kcal·날짜·시각·사진)', async () => {
+    server.use(
+      mswHttp.get(`${BASE}/me/photos`, () =>
+        HttpResponse.json({
+          items: [
+            photoDto({ id: 10, slot: 'breakfast', eaten_at: '2026-06-24T08:05:00', kcal: 420 }),
+            photoDto({ id: 11, slot: 'custom', slot_label: '야식', eaten_at: '2026-06-23T22:10:00', kcal: 300 }),
+          ],
+          next_cursor: null,
+        }),
+      ),
+    )
+
+    const recent = await getRecentMeals(7)
+
+    expect(recent).toHaveLength(2)
+    expect(recent[0]).toEqual({
+      id: 10,
+      slotLabelKo: '아침',
+      photoUrl: 'https://example.test/meal.jpg',
+      kcal: 420,
+      dateLabel: '6/24',
+      timeLabel: '08:05',
+    })
+    // custom 슬롯은 slot_label을 라벨로 사용한다.
+    expect(recent[1]!.slotLabelKo).toBe('야식')
+    expect(recent[1]!.dateLabel).toBe('6/23')
+    expect(recent[1]!.timeLabel).toBe('22:10')
+  })
+
+  it('케이스 2: limit이 쿼리로 전달된다', async () => {
+    let sentLimit: string | null = null
+    server.use(
+      mswHttp.get(`${BASE}/me/photos`, ({ request }) => {
+        sentLimit = new URL(request.url).searchParams.get('limit')
+        return HttpResponse.json({ items: [], next_cursor: null })
+      }),
+    )
+
+    await getRecentMeals(7)
+
+    expect(sentLimit).toBe('7')
+  })
+
+  it('케이스 3: 빈 목록 → 빈 배열', async () => {
+    server.use(
+      mswHttp.get(`${BASE}/me/photos`, () =>
+        HttpResponse.json({ items: [], next_cursor: null }),
+      ),
+    )
+
+    expect(await getRecentMeals(7)).toEqual([])
+  })
+
+  it('케이스 4: 스키마 불일치 → ApiError(SCHEMA_MISMATCH)', async () => {
+    server.use(
+      mswHttp.get(`${BASE}/me/photos`, () =>
+        HttpResponse.json({ items: [{ id: 'nope' }], next_cursor: null }),
+      ),
+    )
+
+    const err = await getRecentMeals(7).then(
       () => { throw new Error('reject가 기대됐지만 resolve됨') },
       (e: unknown) => e,
     )

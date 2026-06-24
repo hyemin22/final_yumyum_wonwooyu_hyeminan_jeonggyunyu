@@ -22,10 +22,14 @@ ENT: USER · AUTH_IDENTITY
 | POST | /auth/kakao | 카카오 OAuth 로그인/가입 (없으면 USER 자동생성, 탈퇴 유예기간 내 계정이면 복구) · body { code, redirect_uri } → { access, refresh, is_onboarded } |
 | POST | /auth/email/signup | 이메일 회원가입 · body { email, password(min 8자), agree_terms } → { access, refresh, is_onboarded:false } (가입 즉시 로그인 처리, 이메일 중복 시 409) |
 | POST | /auth/email/login | 이메일 로그인 (탈퇴 유예기간 내 계정이면 복구 후 로그인) · body { email, password } → { access, refresh, is_onboarded } |
-| POST | /auth/password/forgot | 재설정 링크 메일 발송 · body { email } |
-| POST | /auth/password/reset | 새 비밀번호 설정 · body { reset_token, new_password } |
+| POST | /auth/password/forgot | 재설정 링크 메일 발송(가입 여부 무관 항상 204, 계정 열거 방지) · body { email } · 로컬/데모는 Mailpit(:8025)에서 메일 확인 |
+| POST | /auth/password/reset | 메일 링크의 1회용 토큰으로 새 비밀번호 설정(성공 시 기존 세션 전부 폐기) · body { reset_token, new_password(min 8) } |
+| POST | /auth/password/change | 로그인 상태 비밀번호 변경(현재 비번 확인 후 교체, 성공 시 기존 세션 전부 폐기) · body { current_password, new_password(min 8) } · 현재 비번 불일치 422 INVALID_PASSWORD · 새 비번<8 422 INVALID_NEW_PASSWORD · 카카오 전용 계정 409 |
 | POST | /auth/token/refresh | access 토큰 재발급 · body { refresh } |
 | POST | /auth/logout | refresh 토큰 폐기 |
+
+> **비밀번호 재설정 흐름**: `/forgot` → 1회용 토큰을 만들어 메일로 `{frontend}/auth/reset?token=...` 링크 발송(원본은 메일에만, DB엔 SHA-256 해시·짧은 만료·1회용). 사용자가 링크의 토큰으로 `/reset` 호출 → 비번 교체. 변경(`POST /auth/password/change`)·재설정 모두 성공 시 해당 유저 refresh를 전부 폐기해 기존 세션을 무효화한다.
+> **메일 발송**: 로컬/데모는 Mailpit(가짜 SMTP, compose 서비스)로 보내 `http://localhost:8025`에서 확인한다. 운영은 `SPRING_MAIL_*`만 실 SMTP로 바꾸면 코드 변경 없이 전환된다.
 
 ## 2. 온보딩 · 프로필 · 목표
 ENT: USER
@@ -40,7 +44,7 @@ ENT: USER
 | PATCH | /me/body | 신체정보 수정 · body { height_cm?, weight_kg?, target_weight_kg? } |
 | POST | /me/onboarding/complete | 온보딩 종료 → is_onboarded=true |
 | DELETE | /me | 회원 탈퇴 → soft delete(`deleted_at` 기록), 30일 후 연관 데이터 hard delete (단, 레시피는 콘텐츠 보존·업로더 정보만 NULL 처리) |
-| GET | /me/summary | 마이페이지 허브 집계 → { photos, videos, saved, stories }(각 개수). 각 도메인 개수만 모아 한 번에 반환 |
+| GET | /me/summary | 마이페이지 허브 집계 → { photo_count, video_count, saved_count, story_count, streak_days }(각 개수 및 연속 기록). 각 도메인 개수만 모아 한 번에 반환 |
 | GET | /me/photos?cursor=&limit= | 내 사진 목록 — **분석완료(done)·사진 있는** 끼니 최신순(`eaten_at` DESC). 항목: { id, photo_url(presigned), slot, slot_label, eaten_at, kcal, carb_g, protein_g, fat_g, status } |
 
 > 마이페이지 4종(사진·영상·저장·스토리)의 개수는 `/me/summary`로 한 번에, 목록은 각 엔드포인트(`/me/photos` §2 · `/me/recipes` §8 · `/me/saved` §7 · `/me/stories` §10)로 조회한다.
@@ -123,19 +127,23 @@ ENT: RECIPE + 식단 분석
 
 | METHOD | PATH | 설명 · 쿼리 |
 |---|---|---|
-| GET | /recommendations | 추천 영상 목록 · ?max_minutes=&difficulty=&exclude=&cursor=&limit= |
-| GET | /recommendations/keywords | 오늘 추천 키워드 + 지난 7일 인사이트 → { keywords:[], insight, generated_at } |
+| GET | /recommendations | 추천 영상 목록 · ?max_minutes=&difficulty=&exclude=&sort=latest\|popular\|shortest&cursor=&limit= |
+| GET | /recommendations/keywords | 오늘 추천 키워드 + 지난 7일 인사이트 + 이번 주 영양 밸런스 → { keywords:[], insight, balance:[{ label, percent, status }], generated_at } |
 
 > **추천 로직(규칙 기반 + 폴백)**: 오늘(Asia/Seoul) 섭취 매크로와 목표 그램을 비교해 가장 부족한 매크로(탄/단/지)를 구하고,
 > 고정 키워드(고단백/탄수/지방)로 태그·제목을 부분일치 매칭한다. 목표 미설정·오늘 기록 없음(콜드스타트)이거나
 > 매칭 결과가 0건이면 **인기순(저장 많은 순) 공개 레시피로 폴백**한다. AI는 추천 레시피 선택에는 쓰지 않는다(키워드 매칭만 규칙 기반).
 > `difficulty`는 단수(easy\|medium\|hard), `max_minutes`는 §5의 15/30/60 화이트리스트를 적용하지 않고 양의 정수를 그대로 허용한다.
 > `exclude`는 제외할 레시피 id를 쉼표 구분 또는 반복 파라미터로 전달한다. `limit`은 공통 규약(1~100, 기본 20)을 따른다.
-> 폴백 여부는 페이지 커서에 포함되어 다음 페이지에서도 같은 조회 모드를 유지한다(페이지 중간에 모드가 바뀌지 않음).
+> `sort`는 §5와 동일(latest=최신순·popular=저장 많은 순·shortest=조리시간 짧은 순), 미지정 시 기본 `popular`. 키워드 매칭·폴백 모두 동일 정렬을 적용한다.
+> 정렬·폴백 여부는 페이지 커서에 포함되어 다음 페이지에서도 같은 조회 모드를 유지한다(페이지 중간에 정렬/모드가 바뀌지 않음).
 >
 > **키워드(`/recommendations/keywords`)**: 위와 동일한 부족 매크로 판정 + 지난 7일 일간 통계를 GMS에 보내
 > 오늘 추천 키워드 3개와 1~2문장 인사이트를 생성한다. 결과는 INSIGHT(scope='daily')에 하루 1회만 캐싱하고,
 > 같은 날 재호출 시 캐시를 그대로 반환한다(GMS 미호출). GMS 호출 실패 시 502.
+> **balance**(이번 주 영양 밸런스)는 캐시하지 않고 매 호출 산출한다 — 지난 7일 탄·단·지 섭취 평균(기록일 수로 나눔)을
+> 목표 그램(목표 kcal × 매크로 비율 ÷ g당 kcal[탄·단 4, 지 9])으로 나눈 달성률. `status`는 부족(<70%)·보통(70~99%)·충분(≥100%),
+> `percent`는 100 초과 가능. 목표 미설정·기록 없음이면 빈 배열(FE가 카드 숨김).
 
 ## 7. 레시피 저장(북마크)
 ENT: SAVED_RECIPE

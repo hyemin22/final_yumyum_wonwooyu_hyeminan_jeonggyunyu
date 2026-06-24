@@ -2,17 +2,18 @@
 /**
  * 음식 추가 BottomSheet (FoodAddV1) — 이슈 #3 커밋 5.
  *
- * - `/foods/search` 디바운스(300ms) 검색 + useCursorList<Food> 무한스크롤 (sentinel).
+ * - `/foods/search` 디바운스(300ms) 검색. 관련도(prefix→부분일치→시맨틱) 랭킹 결과라
+ *   안정적인 정렬 키가 없어 커서 페이징·무한스크롤은 지원하지 않는다(항상 단일 페이지) —
+ *   팀 합의로 이 화면은 추가 조회 UX가 필요 없다고 결정.
  * - 빈 검색어 억제 가드 (FeedSearchPage 패턴, 백엔드 blank-q = 400).
  * - 음식 선택 → POST /meals/:mealId/items (grams=100 기본값) → @added 이벤트 + 시트 닫기.
  *
  * 부채: focus trap·return focus·visible 닫기 버튼 미구현 (_followup.md Item 5).
  */
 import { ref, watch } from 'vue'
-import { useDebounceFn, useIntersectionObserver } from '@vueuse/core'
+import { useDebounceFn } from '@vueuse/core'
 import { BottomSheet, Input } from '@/shared/design-system'
 import { captureApi } from '../api'
-import { useCursorList } from '@/shared/composables/useCursorList'
 import type { Food, MealItem } from '../types'
 
 const props = defineProps<{
@@ -26,12 +27,38 @@ const emit = defineEmits<{
 }>()
 
 const q = ref('')
-const sentinel = ref<HTMLElement | null>(null)
 const adding = ref(false)
 
-const { items: foods, nextCursor, loading, reload, loadMore, clearList } = useCursorList<Food>(
-  (cursor) => captureApi.searchFoods(q.value, cursor),
-)
+const foods = ref<Food[]>([])
+const loading = ref(false)
+const error = ref(false)
+
+let seq = 0
+
+async function reload() {
+  const mySeq = ++seq
+  loading.value = true
+  try {
+    const result = await captureApi.searchFoods(q.value)
+    if (mySeq !== seq) return
+    foods.value = result
+    error.value = false
+  } catch {
+    if (mySeq !== seq) return
+    error.value = true
+    foods.value = []
+  } finally {
+    if (mySeq === seq) loading.value = false
+  }
+}
+
+/** API 호출 없이 목록 상태를 즉시 비운다. 진행 중인 요청은 seq 증가로 폐기된다. */
+function clearList() {
+  ++seq
+  foods.value = []
+  loading.value = false
+  error.value = false
+}
 
 /** 300ms 디바운스 검색 — 빈 문자열은 호출하지 않는다(재확인 guard) */
 const debouncedSearch = useDebounceFn(() => {
@@ -58,11 +85,6 @@ watch(
     }
   },
 )
-
-// sentinel IntersectionObserver — 4번째 인라인 사용 (헬퍼 추출은 #3 범위 밖)
-useIntersectionObserver(sentinel, (entries) => {
-  if (entries.some((e) => e.isIntersecting)) loadMore()
-})
 
 async function handleSelect(food: Food) {
   if (adding.value) return
@@ -110,6 +132,12 @@ async function handleSelect(food: Food) {
           검색 중…
         </p>
         <p
+          v-else-if="error && !foods.length"
+          class="text-center text-[length:var(--font-size-body)] text-[color:var(--color-text-soft)]"
+        >
+          검색에 실패했어요. 다시 시도해 주세요.
+        </p>
+        <p
           v-else-if="!loading && q.trim() && !foods.length"
           class="text-center text-[length:var(--font-size-body)] text-[color:var(--color-text-soft)]"
         >
@@ -145,8 +173,6 @@ async function handleSelect(food: Food) {
         </li>
       </ul>
 
-      <!-- sentinel: 교차 감지 → loadMore -->
-      <div v-if="nextCursor" ref="sentinel" class="h-px" aria-hidden="true" />
       <p
         v-if="loading && foods.length"
         aria-live="polite"

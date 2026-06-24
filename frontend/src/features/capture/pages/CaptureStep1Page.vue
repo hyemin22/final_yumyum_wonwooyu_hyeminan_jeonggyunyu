@@ -35,6 +35,7 @@ const submitting = ref(false)
 const fileError = ref<string | null>(null)
 const submitError = ref<string | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
+const isDragging = ref(false)
 
 // 진행 중인 분석이 끝날 때까지 새 제출을 막아 이전 작업이 유실되지 않게 한다.
 const canSubmit = computed(() => photo.value !== null && time.value.length > 0 && !analyzing.value)
@@ -43,10 +44,8 @@ function pickPhoto() {
   fileInput.value?.click()
 }
 
-function onFileChange(e: Event) {
-  const input = e.target as HTMLInputElement
-  const file = input.files?.[0]
-  if (!file) return
+/** 파일 유효성 검사 + photo 세팅 — onFileChange·onDrop 공용. */
+function handleFile(file: File) {
   fileError.value = null
   submitError.value = null
   photo.value = null
@@ -59,6 +58,25 @@ function onFileChange(e: Event) {
     return
   }
   photo.value = file
+}
+
+function onFileChange(e: Event) {
+  const file = (e.target as HTMLInputElement).files?.[0]
+  if (file) handleFile(file)
+}
+
+function onDragOver(e: DragEvent) {
+  if (e.dataTransfer?.types.includes('Files')) isDragging.value = true
+}
+
+function onDragLeave() {
+  isDragging.value = false
+}
+
+function onDrop(e: DragEvent) {
+  isDragging.value = false
+  const file = e.dataTransfer?.files?.[0]
+  if (file) handleFile(file)
 }
 
 /** 서버 detail·스키마 진단을 그대로 노출하지 않고 code별 안전 문구로 매핑한다. */
@@ -145,14 +163,19 @@ async function onSubmit() {
         />
         <button
           type="button"
-          aria-label="사진 추가"
+          aria-label="사진 추가 또는 파일 탐색기에서 선택"
           :class="[
-            'mt-3 flex aspect-square w-full items-center justify-center rounded-[var(--radius-lg)] border-2 border-dashed transition-colors',
+            'mt-3 flex aspect-square w-full flex-col items-center justify-center gap-3 rounded-[var(--radius-lg)] border-2 border-dashed transition-colors',
             photo
               ? 'border-[var(--color-brand)] bg-[var(--color-brand-tint)] text-[color:var(--color-brand-deep)]'
-              : 'border-[var(--color-border)] bg-[var(--color-bg-muted)] text-[color:var(--color-text-muted)] hover:border-[var(--color-brand)]',
+              : isDragging
+                ? 'border-[var(--color-brand)] bg-[var(--color-accent-tint)] text-[color:var(--color-brand-deep)]'
+                : 'border-[var(--color-border)] bg-[var(--color-bg-muted)] text-[color:var(--color-text-muted)] hover:border-[var(--color-brand)]',
           ]"
           @click="pickPhoto"
+          @dragover.prevent="onDragOver"
+          @dragleave="onDragLeave"
+          @drop.prevent="onDrop"
         >
           <span
             v-if="photo"
@@ -161,13 +184,15 @@ async function onSubmit() {
             <span aria-hidden="true" class="text-[30px]">✓</span>
             {{ photo.name }}
           </span>
-          <span
-            v-else
-            class="flex flex-col items-center gap-1 text-[length:var(--font-size-label)] font-semibold"
-          >
-            <span aria-hidden="true" class="text-[30px]">＋</span>
-            사진 추가
-          </span>
+          <template v-else>
+            <span aria-hidden="true" class="text-[36px]">📷</span>
+            <span class="text-[length:var(--font-size-label)] font-semibold">
+              {{ isDragging ? '여기에 놓기' : '사진을 끌어다 놓거나 클릭해서 선택' }}
+            </span>
+            <span class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">
+              JPG · PNG · 10MB 이하
+            </span>
+          </template>
         </button>
         <p
           v-if="fileError"
@@ -195,15 +220,28 @@ async function onSubmit() {
         >
           이전 끼니를 분석하고 있어요. 끝나면 등록할 수 있어요.
         </p>
-        <Button
-          size="lg"
-          variant="primary"
-          :disabled="!canSubmit"
-          :loading="submitting"
-          @click="onSubmit"
-        >
-          등록
-        </Button>
+        <!-- 취소/등록 버튼 행 -->
+        <div class="flex gap-3">
+          <Button
+            size="lg"
+            variant="secondary"
+            class="flex-1"
+            :disabled="submitting"
+            @click="router.push('/home')"
+          >
+            취소
+          </Button>
+          <Button
+            size="lg"
+            variant="primary"
+            class="flex-1"
+            :disabled="!canSubmit"
+            :loading="submitting"
+            @click="onSubmit"
+          >
+            등록
+          </Button>
+        </div>
       </div>
   </main>
 </template>

@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { authService } from '@/features/auth/api'
 import { Button, Card, Input } from '@/shared/design-system'
+import PasswordStrength from '@/shared/design-system/PasswordStrength.vue'
 import { isApiError } from '@/shared/services/http'
 import SettingsPageShell from '@/features/me/components/SettingsPageShell.vue'
 
@@ -23,14 +24,6 @@ const newPasswordConfirmError = computed(() => {
   if (!newPasswordConfirm.value) return undefined
   if (newPassword.value !== newPasswordConfirm.value) return '비밀번호가 일치하지 않습니다.'
   return undefined
-})
-const strength = computed(() => {
-  let score = 0
-  if (newPassword.value.length >= 8) score += 1
-  if (/[A-Za-z]/.test(newPassword.value)) score += 1
-  if (/\d/.test(newPassword.value)) score += 1
-  if (/[^A-Za-z0-9]/.test(newPassword.value)) score += 1
-  return score
 })
 const canSubmit = computed(
   () =>
@@ -67,7 +60,7 @@ async function onSubmit() {
   <SettingsPageShell
     title="비밀번호 변경"
     subtitle="안전을 위해 주기적으로 변경해주세요."
-    crumb="마이 · 설정 · 비밀번호 변경"
+    leaf="비밀번호 변경"
     narrow
   >
     <form class="pb-24 md:pb-0" novalidate @submit.prevent="onSubmit">
@@ -90,17 +83,7 @@ async function onSubmit() {
             :error="newPasswordError"
             helper="8자 이상 · 영문 / 숫자 / 특수문자 조합"
           />
-          <div class="grid grid-cols-4 gap-1">
-            <span
-              v-for="step in 4"
-              :key="step"
-              class="h-1 rounded-full"
-              :class="step <= strength ? 'bg-[var(--color-brand)]' : 'bg-[var(--color-bg-muted)]'"
-            />
-          </div>
-          <p class="text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
-            강도: <strong class="text-[color:var(--color-brand-deep)]">보통</strong>
-          </p>
+          <PasswordStrength :password="newPassword" />
           <Input
             v-model="newPasswordConfirm"
             label="새 비밀번호 확인"

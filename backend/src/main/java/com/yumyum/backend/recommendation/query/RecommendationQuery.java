@@ -15,6 +15,8 @@ public class RecommendationQuery {
     private final List<Long> excludeRecipeIds;
     private final Integer maxMinutes;
     private final String difficulty;
+    // 정렬 기준(latest|popular|shortest). 매퍼의 동적 ORDER BY·커서 조건이 이 값으로 분기한다.
+    private final String sort;
     private final RecommendationCursor cursor;
     private final int limit;
 }

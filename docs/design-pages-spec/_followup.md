@@ -7,7 +7,7 @@
 >
 > B 항목 형식은 **근거 → 반영할 것 → 트리거(언제) → 출처(L#)** 다. A 와 겹치는 항목은 중복 서술 없이 역참조한다.
 > 본문 항목 헤딩의 코드(`B5-2` 등)는 검색·링크용 안정 키다.
-> **해소된 항목은 문서에서 제거한다** — 해소 경위는 git 히스토리 참조. 마지막 정리: 2026-06-23.
+> **해소된 항목은 문서에서 제거한다** — 해소 경위는 git 히스토리 참조. 마지막 정리: 2026-06-24.
 
 ---
 
@@ -22,7 +22,6 @@
 | 🟡 | [B3-1 feature-slice 전환](#b3-1-feature-slice-전환) | L3 | 구조 전환 ✅ (MR4) — 배럴·경계 lint 잔여 |
 | 🟡 | [B7-1 zod 경계 검증](#b7-1-zod-경계-검증) | L7 | capture·home ✅ — 레시피 import 잔여 |
 | 🟡 | [B7-2 3겹 변환 매퍼](#b7-2-3겹-변환-매퍼) | L7 | capture·home ✅ — 레시피 잔여 |
-| 🟡 | [B4-2 shadow·ring raw rgba](#b4-2-shadowring-raw-rgba-미참조) | L4 | 다크/리브랜딩 도입 |
 | 🟡 | [B4-4 다크 테마 자리만 예약](#b4-4-다크-테마-미구현) | L4 | 다크 도입 |
 | 🟡 | [B8-3 aria-live 부재](#b8-3-aria-live-0-동적-알림-무고지) | L8 | 폼·로딩 화면 |
 | 🟡 | [B1-4 전역 errorHandler 부재](#b1-4-전역-errorhandler-부재) | L1 | 모니터링 연동 |
@@ -30,7 +29,7 @@
 | ⚪ | [B2-2 scrollBehavior 미정의](#b2-2-scrollbehavior-미정의) | L2 | 정의 ✅ (레시피 흐름 PR) — 비동기 목록 스크롤 복원 잔여(KeepAlive) |
 | ⚪ | [B2-3 화면 분류 기준](#b2-3-화면-51-route-vs-서브상태-분류-기준) | L2 | IA 확장 시 |
 | ⚪ | [B4-1 usage-doc 부재](#b4-1-usage-doc-부재) | L4 | 신규 기여자 |
-| ⚪ | [B4-3 emoji 아이콘 placeholder](#b4-3-emoji-아이콘-placeholder) | L4 | 아이콘셋 도입 |
+| ✅ | [B4-3 emoji 아이콘 placeholder](#b4-3-emoji-아이콘-placeholder) | L4 | 완전 해소 (2026-06-24) |
 | ⚪ | [B4-5 3차 토큰 승격 신호](#b4-5-3차-토큰-승격-신호) | L4 | 부위값 3회 반복 |
 | ⚪ | [B4-6 Storybook 검토](#b4-6-storybook-임계-초과) | L4 | — |
 | 🟡 | [C1 홈 통계·추천·인사이트 배선](#c1-홈-통계추천인사이트-배선) | 리뷰 | 지금 — BE 완료, FE는 mock/준비중 |
@@ -40,9 +39,9 @@
 
 ## A. Codex adversarial-review (검증된 부채)
 
-베이스라인 PR 직전 Codex adversarial-review 로 7개 설계 결정을 검증했다. 반영 완료분(Item 1·2·6·7 및 Item 3·5 의 기반 반영분)은 제거했다 — 잔여 3건만 남긴다. 후속 PR 작성자는 본 섹션을 진척 체크리스트로 사용한다.
+베이스라인 PR 직전 Codex adversarial-review 로 7개 설계 결정을 검증했다. 반영 완료분(Item 1·2·6·7 및 Item 3·5 의 기반 반영분)은 제거했다 — 잔여 2건만 남긴다. Item 5 는 2026-06-24 PR(phosphor-icon-system)에서 완전 해소. 후속 PR 작성자는 본 섹션을 진척 체크리스트로 사용한다.
 
-### 후속 PR 대기 (Item 3 잔여 · Item 4 · Item 5 잔여)
+### 후속 PR 대기 (Item 3 잔여 · Item 4)
 
 #### Item 3 잔여 — atomic 계약 보강
 
@@ -59,16 +58,6 @@
 - **깨질 지점**: 한 페이지 BODY 안에서 `md:hidden` / `hidden md:block` 으로 두 레이아웃을 동시 mount. mock 단계에선 무해하지만 후속 페이지가 layout subtree 에서 API 호출 컴포넌트를 넣는 순간 숨겨진 쪽도 lifecycle 정상 실행되어 fetch·event listener 중복. 모바일 전용 풀스크린 step 처럼 back-stack 분리가 필요한 화면은 CSS 분기로 표현 불가.
 - **권장 fix**: route 는 공유하되 `HomeMobile.vue` / `HomeDesktop.vue` 로 분리, viewport composable 로 한쪽만 `v-if` mount + dynamic import 로 chunk 분리. 모바일 전용 back-stack 이 필요한 페이지에 한해 child route 추가.
 - **출처**: https://vuejs.org/guide/essentials/conditional.html#v-if-vs-v-show, https://router.vuejs.org/guide/essentials/named-views
-
-#### Item 5 잔여 — BottomSheet dialog 완성
-
-베이스라인 PR 은 lifecycle 결함만 봉합. 다음은 후속.
-
-- focus trap, initial focus(첫 focusable 요소), return focus(닫을 때 트리거 요소로) 미구현
-- visible close button(`aria-label="닫기"`) 없음 — backdrop·ESC 만으로 접근성 부족
-- `Teleport to="body"` → 정적 `<div id="overlays"></div>` 로 변경(SSR/stacking 안정)
-- **이슈 #3 추가 소비처**: `capture/components/FoodAddSheet.vue` 가 BottomSheet 의 두 번째 소비처가 됨. 동일 부채 상속(focus trap·return focus·visible 닫기 미구현).
-- **출처**: https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/
 
 #### 알려진 한계 — #9 셸 범위 밖 (그대로 둠)
 
@@ -138,24 +127,18 @@
 - **트리거**: 신규 기여자 합류·컴포넌트 3종↑ 추가 시.
 - **출처**: L4.
 
-#### B4-2 shadow·ring raw rgba 미참조
-
-- **근거**: `--shadow-*` 4종과 `--ring-brand` 가 1차 색을 `var()` 로 참조하지 않고 raw rgba 로 재기입(예: `--shadow-brand` 의 `rgba(121,193,47)` = brand-500; `--ring-accent` 는 `var(--color-accent-300)` 참조로 이미 해소). 1차 색을 바꿔도 그림자/링은 안 따라오는 미세 일관성 결함 — 다크/리브랜딩 때 표면화.
-- **반영할 것**: shadow/ring 의 색 부분을 `color-mix()` 나 `var()` 합성으로 1차 참조화.
-- **트리거**: 다크 테마/리브랜딩 도입 시.
-- **출처**: L4.
-
 #### B4-3 emoji 아이콘 placeholder
 
-- **근거**: TabBar 가 emoji(🏠📖✨👤)를, Fab 이 전각 '＋' 문자를 아이콘 placeholder 로 쓴다(주석에 교체 예정 명시). 시각·접근성·일관성 모두 임시.
-- **반영할 것**: 아이콘 컴포넌트(아이콘셋)로 교체.
-- **트리거**: 아이콘셋 도입 시.
+> **상태: ✅ 완전 해소 (2026-06-24 phosphor-icon-system PR)** — unplugin-icons + Phosphor(`@iconify-json/ph`) 도입, `shared/design-system/Icon.vue` 단일 seam 추가. 전역 크롬(TabBar·Fab·AppHeader·AppLayout) + 기능 페이지(Home·StepsEditor·IngredientsEditor·VideoEditHubPage·RecommendPage)에 Phosphor 아이콘 적용 완료. **잔여 없음.** ✨ AI 배지·📷 빈 화면 장식은 콘텐츠/브랜드 마커로 미교체(의도적).
+
+- **근거**: TabBar 가 emoji(🏠📖✨👤)를, Fab 이 전각 '＋' 문자를 아이콘 placeholder 로 쓴다. 플랫폼별 렌더 차이(Apple↔Android↔Win), 시각 정체성·접근성·일관성 모두 임시.
+- **트리거**: 해소 완료.
 - **출처**: L4.
 
 #### B4-4 다크 테마 미구현
 
 - **근거**: 2차 토큰을 `@layer base` 에 둬 다크 override 자리만 예약돼 있고 실제 다크 팔레트는 없다.
-- **반영할 것**: 다크는 2차 토큰 한 곳 교체로 끝나도록 설계됨 — 도입 시 `@layer base` 의 2차 변수에 다크 값 override(컴포넌트 무수정). 도입과 함께 [B4-2](#b4-2-shadowring-raw-rgba-미참조)도 해소 필요.
+- **반영할 것**: 다크는 2차 토큰 한 곳 교체로 끝나도록 설계됨 — 도입 시 `@layer base` 의 2차 변수에 다크 값 override(컴포넌트 무수정). shadow/ring 은 이미 `color-mix` 1차 참조화 완료(B4-2 해소) → 추가 작업 불필요.
 - **트리거**: 다크 도입 결정 시.
 - **출처**: L4.
 
@@ -173,7 +156,7 @@
 - **트리거**: a11y/시각 회귀 안전망이 필요해질 때.
 - **출처**: L4.
 
-> ★ BottomSheet focus trap·visible close → [A Item 5 잔여](#item-5-잔여--bottomsheet-dialog-완성). TabBar `role=tablist` 오용 → [A Item 3 잔여](#item-3-잔여--atomic-계약-보강) 및 [B8-3 이하 a11y](#b8-3-aria-live-0-동적-알림-무고지).
+> ★ BottomSheet focus trap·visible close → ✅ 2026-06-24 해소(phosphor-icon-system PR). TabBar `role=tablist` 오용 → [A Item 3 잔여](#item-3-잔여--atomic-계약-보강) 및 [B8-3 이하 a11y](#b8-3-aria-live-0-동적-알림-무고지).
 
 ### L5 — 공통 인프라 (보안 최우선)
 
@@ -259,7 +242,7 @@
 #### C4 마이페이지 목록·집계 배선 (mypage-content-api 머지로 신규 가용)
 
 - **근거**: develop `feat/jeonggyun/mypage-content-api` 머지(ffd5e5a)로 `GET /me/recipes`(내 영상, **live만**·최신순·커서·`MyRecipeListController`),
-  `GET /me/photos`(내 사진, done+사진 끼니·presigned URL·`MyPhotoController`), `GET /me/summary`(허브 집계 `{photos,videos,saved,stories}`·`MySummaryController`)가
+  `GET /me/photos`(내 사진, done+사진 끼니·presigned URL·`MyPhotoController`), `GET /me/summary`(허브 집계 `{photo_count,video_count,saved_count,story_count,streak_days}`·`MySummaryController`)가
   실 BE로 추가됐다(`docs/API.md` §2·8). 그러나 FE `me/api.ts`의 `getMyRecipes`는 여전히 "BE 미구현 → MSW 모킹" 주석으로 MSW에 의존(주석 stale).
 - **반영할 것**: `/me/recipes` MSW 의존 제거 + 실 BE 배선. **⚠️ 의미 갭**: 실 BE는 **live만** 반환하나 FE `MyVideosPage`는 processing·review·failed status 배지를 노출 —
   처리중·실패분은 import status 폴링(§8)으로 분리 관리하는 BE 설계와 정합 필요(목록=live, 진행분=폴링). `/me/photos`는 "내 사진"(체크리스트 _planned_) 화면 신규 구현 시,

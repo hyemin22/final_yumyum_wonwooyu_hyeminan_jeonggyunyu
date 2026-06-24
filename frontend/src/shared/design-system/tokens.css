@@ -24,6 +24,10 @@
   --color-ink-700: #6a7360;
   --color-ink-900: #23301a;
 
+  /* ── Color · kakao */
+  --color-kakao:     #fee500;
+  --color-kakao-ink: #191600;
+
   /* ── Color · warm neutral surface */
   --color-warm-50:  #f6f7f1;
   --color-warm-100: #eef2e6;
@@ -39,12 +43,13 @@
   /* ── Typography */
   --font-sans: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo",
                "Noto Sans KR", sans-serif;
-  --font-size-caption: 10px;
-  --font-size-label:   12px;
-  --font-size-body:    16px;
-  --font-size-h2:      17px;
-  --font-size-h1:      20px;
-  --font-size-display: 26px;
+  --font-size-caption: 11px;
+  --font-size-label:   13px;
+  --font-size-body:    17px;
+  --font-size-h2:      19px;
+  --font-size-h1:      22px;
+  --font-size-display: 28px;
+  --font-size-hero:    44px;
 
   /* ── Motion */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
@@ -58,10 +63,16 @@
 @layer base {
 :root {
   /* surface */
-  --color-bg:         var(--color-warm-50);
+  --color-bg:         #ffffff;
   --color-bg-surface: #ffffff;
   --color-bg-muted:   rgba(35, 48, 26, 0.06);
   --color-bg-overlay: rgba(35, 48, 26, 0.62);
+
+  /* hero panel (auth split left side) */
+  --color-bg-hero:          var(--color-ink-900);
+  --color-text-on-hero:     #ffffff;
+  --color-text-on-hero-soft: rgba(255, 255, 255, 0.65);
+  --color-hero-tile:        rgba(255, 255, 255, 0.08);
 
   /* text */
   --color-text:          var(--color-ink-900);
@@ -86,14 +97,15 @@
   --color-border:      rgba(35, 48, 26, 0.12);
   --color-border-soft: rgba(35, 48, 26, 0.07);
 
-  /* elevation */
-  --shadow-sm:     0 6px 20px rgba(35, 48, 26, 0.08);
-  --shadow-md:     0 14px 36px rgba(35, 48, 26, 0.18);
-  --shadow-brand:  0 4px 12px rgba(121, 193, 47, 0.36);
-  --shadow-accent: 0 8px 20px rgba(245, 130, 31, 0.14);
+  /* elevation — color-mix(in srgb, C N%, transparent) ≡ C @ alpha N%.
+   * 1차 색을 var() 로 참조해 다크/리브랜딩 시 1차색만 교체하면 그림자도 자동 추종. */
+  --shadow-sm:     0 6px 20px  color-mix(in srgb, var(--color-ink-900)    8%,  transparent);
+  --shadow-md:     0 14px 36px color-mix(in srgb, var(--color-ink-900)    18%, transparent);
+  --shadow-brand:  0 4px 12px  color-mix(in srgb, var(--color-brand-500)  36%, transparent);
+  --shadow-accent: 0 8px 20px  color-mix(in srgb, var(--color-accent-500) 14%, transparent);
 
   /* focus ring */
-  --ring-brand:  0 0 0 4px rgba(85, 150, 42, 0.35);
+  --ring-brand:  0 0 0 4px color-mix(in srgb, var(--color-brand-600) 35%, transparent);
   --ring-accent: 0 0 0 4px var(--color-accent-300);
 
   /* spacing — 페이지가 직접 참조할 수 있는 의미 단위 (Tailwind p-N/m-N 스케일과 분리) */
@@ -136,13 +148,20 @@ body {
   --color-f5-surface: var(--color-bg-surface);
   --color-f5-muted:   var(--color-bg-muted);
   --color-f5-overlay: var(--color-bg-overlay);
+  --color-f5-hero:    var(--color-bg-hero);
 
   /* ── Color · text → text-f5-* */
-  --color-f5-text:       var(--color-text);
-  --color-f5-text-soft:  var(--color-text-soft);
-  --color-f5-text-muted: var(--color-text-muted);
-  --color-f5-on-brand:   var(--color-text-on-brand);
-  --color-f5-on-accent:  var(--color-text-on-accent);
+  --color-f5-text:         var(--color-text);
+  --color-f5-text-soft:    var(--color-text-soft);
+  --color-f5-text-muted:   var(--color-text-muted);
+  --color-f5-on-brand:     var(--color-text-on-brand);
+  --color-f5-on-accent:    var(--color-text-on-accent);
+  --color-f5-on-hero:      var(--color-text-on-hero);
+  --color-f5-on-hero-soft: var(--color-text-on-hero-soft);
+
+  /* ── Color · kakao */
+  --color-f5-kakao:     var(--color-kakao);
+  --color-f5-kakao-ink: var(--color-kakao-ink);
 
   /* ── Color · brand/accent */
   --color-f5-brand:        var(--color-brand);
@@ -165,6 +184,7 @@ body {
   --text-f5-h2:      var(--font-size-h2);
   --text-f5-h1:      var(--font-size-h1);
   --text-f5-display: var(--font-size-display);
+  --text-f5-hero:    var(--font-size-hero);
 
   /* ── Radius → rounded-f5-* */
   --radius-f5-xs:   var(--radius-xs);

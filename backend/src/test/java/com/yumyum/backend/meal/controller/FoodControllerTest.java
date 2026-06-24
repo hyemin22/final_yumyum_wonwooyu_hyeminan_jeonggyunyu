@@ -50,11 +50,13 @@ class FoodControllerTest {
         Food food = new Food();
         food.setId(5L);
         food.setName("닭가슴살");
+        food.setMaker("하림");
         when(foodService.search("닭", 20)).thenReturn(new FoodSearchResponse(List.of(new FoodResponse(food))));
 
         mockMvc.perform(get("/foods/search").param("q", "닭").header("Authorization", BEARER))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.foods[0].name").value("닭가슴살"));
+                .andExpect(jsonPath("$.foods[0].name").value("닭가슴살"))
+                .andExpect(jsonPath("$.foods[0].brand").value("하림"));
     }
 
     @Test

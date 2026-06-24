@@ -184,9 +184,8 @@ describe('GET /foods/search — 음식 DB 검색', () => {
     const res = await req('GET', '/foods/search?q=닭가슴살')
     expect(res.status).toBe(200)
     const data = await res.json()
-    expect(data.items.length).toBeGreaterThan(0)
-    expect(data.items.every((f: { name: string }) => f.name.includes('닭가슴살'))).toBe(true)
-    expect(typeof data.next_cursor === 'string' || data.next_cursor === null).toBe(true)
+    expect(data.foods.length).toBeGreaterThan(0)
+    expect(data.foods.every((f: { name: string }) => f.name.includes('닭가슴살'))).toBe(true)
   })
 
   it('q가 빈 문자열이면 400을 반환한다', async () => {
@@ -194,17 +193,10 @@ describe('GET /foods/search — 음식 DB 검색', () => {
     expect(res.status).toBe(400)
   })
 
-  it('cursor로 다음 페이지를 조회한다', async () => {
-    // 닭을 검색하면 "닭가슴살"과 "닭가슴살 슬라이스" 2건 → limit=1이면 cursor 생성
-    const first = await req('GET', '/foods/search?q=닭&limit=1')
-    const data1 = await first.json()
-    expect(data1.items).toHaveLength(1)
-    expect(data1.next_cursor).not.toBeNull()
-
-    const second = await req('GET', `/foods/search?q=닭&limit=1&cursor=${data1.next_cursor}`)
-    const data2 = await second.json()
-    expect(data2.items).toHaveLength(1)
-    expect(data2.items[0].id).not.toBe(data1.items[0].id)
-    expect(data2.next_cursor).toBeNull()
+  it('limit을 넘는 매칭이 있어도 단일 페이지(limit개)만 반환한다', async () => {
+    // 닭을 검색하면 "닭가슴살"과 "닭가슴살 슬라이스" 2건 → limit=1이면 1건만 반환
+    const res = await req('GET', '/foods/search?q=닭&limit=1')
+    const data = await res.json()
+    expect(data.foods).toHaveLength(1)
   })
 })

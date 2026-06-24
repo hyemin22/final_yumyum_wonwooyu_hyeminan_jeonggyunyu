@@ -37,7 +37,7 @@ async function download(): Promise<void> {
       imageCrossOrigin: 'anonymous',
     })
     await downloadStoryBlob(await storyCanvasToBlob(canvas), {
-      fileName: `nyamnyam-${story.date}.png`,
+      fileName: `snapeat-${story.date}.png`,
     })
     close()
   } catch (reason) {

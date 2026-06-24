@@ -182,80 +182,114 @@ useIntersectionObserver(sentinel, (entries) => {
     </form>
   </Teleport>
 
-  <main class="w-full bg-[var(--color-bg)] px-5 pt-4 md:mx-auto md:max-w-screen-xl md:px-8">
-      <!-- 검색 전: 인기 태그로 피드 탐색 유도 -->
-      <section v-if="!submittedQ" class="flex flex-col gap-3">
-        <h2 class="text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-soft)]">
-          인기 태그
+  <main class="w-full bg-[var(--color-bg)] px-5 pt-4 pb-8 md:mx-auto md:max-w-screen-xl md:px-8 md:pb-10">
+    <!-- 웹 2-col: md+ 에서 좌(결과) / 우(인기태그 레일) -->
+    <div class="md:grid md:grid-cols-[minmax(0,1fr)_260px] md:gap-6">
+
+      <!-- 좌: 검색 영역 -->
+      <div>
+        <!-- 검색 전 -->
+        <template v-if="!submittedQ">
+          <!-- 모바일: 인기 태그 목록 (md+에서는 우 aside로 이동하여 숨김) -->
+          <section class="flex flex-col gap-3 md:hidden">
+            <h2 class="text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-soft)]">
+              인기 태그
+            </h2>
+            <div class="flex flex-wrap gap-1.5">
+              <button
+                v-for="tag in popularTags"
+                :key="tag.id"
+                type="button"
+                class="rounded-full border border-[var(--color-border)] bg-[var(--color-bg-surface)] px-3 py-1 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]"
+                @click="router.push({ path: '/feed', query: { tags: tag.name } })"
+              >
+                #{{ tag.name }} <span class="text-[color:var(--color-text-muted)]">{{ tag.recipe_count }}</span>
+              </button>
+            </div>
+          </section>
+          <!-- 웹: 검색 유도 메시지 -->
+          <p class="hidden md:block py-12 text-center text-[length:var(--font-size-body)] text-[color:var(--color-text-muted)]">
+            레시피를 검색해보세요
+          </p>
+        </template>
+
+        <!-- 검색 후 -->
+        <template v-else>
+          <RecipeFilterBar
+            :model-value="filters"
+            :tag-options="filterTagOptions"
+            @update:model-value="onFiltersChange"
+          />
+
+          <div aria-live="polite">
+            <p
+              v-if="matchCount !== null && !error"
+              class="mt-3 text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]"
+            >
+              '{{ submittedQ }}' 검색 결과 <strong>{{ matchCount }}</strong>건
+            </p>
+            <p
+              v-if="error && !items.length"
+              class="mt-10 text-center text-[length:var(--font-size-body)] text-[color:var(--color-text-soft)]"
+            >
+              검색에 실패했습니다.
+            </p>
+          </div>
+
+          <div v-if="error && !items.length" class="mt-3 flex justify-center">
+            <Button variant="secondary" size="sm" @click="reload()">다시 시도</Button>
+          </div>
+
+          <div
+            v-if="initialized && !loading && !error && !items.length"
+            class="mt-10 flex flex-col items-center gap-3"
+          >
+            <p class="text-[length:var(--font-size-body)] text-[color:var(--color-text-soft)]">
+              '{{ submittedQ }}'에 맞는 레시피가 없어요.
+            </p>
+            <!-- 명세상 빈 결과 → 추천 영상 유도. recommend 페이지 구현 전까지 피드 복귀로 대체 -->
+            <Button variant="secondary" size="sm" @click="router.push('/feed')">피드로 돌아가기</Button>
+          </div>
+
+          <div v-if="items.length" class="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3">
+            <RecipeCard
+              v-for="recipe in items"
+              :key="recipe.id"
+              :recipe="recipe"
+              @click="router.push(`/recipes/${recipe.id}`)"
+            />
+          </div>
+
+          <div v-if="nextCursor" ref="sentinel" class="h-px" aria-hidden="true" />
+          <p
+            v-if="loading"
+            aria-live="polite"
+            class="py-4 text-center text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
+          >
+            불러오는 중…
+          </p>
+        </template>
+      </div><!-- /좌 컬럼 -->
+
+      <!-- 우 aside: 인기 #태그 레일 (md+만 표시) -->
+      <aside class="hidden md:block">
+        <h2 class="mb-3 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-soft)]">
+          인기 #태그
         </h2>
-        <div class="flex flex-wrap gap-1.5">
+        <div class="flex flex-col gap-1">
           <button
             v-for="tag in popularTags"
             :key="tag.id"
             type="button"
-            class="rounded-full border border-[var(--color-border)] bg-[var(--color-bg-surface)] px-3 py-1 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]"
+            class="flex w-full items-center justify-between rounded-[var(--radius-md)] px-3 py-2 text-left text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text)] hover:bg-[var(--color-bg-muted)]"
             @click="router.push({ path: '/feed', query: { tags: tag.name } })"
           >
-            #{{ tag.name }} <span class="text-[color:var(--color-text-muted)]">{{ tag.recipe_count }}</span>
+            <span>#{{ tag.name }}</span>
+            <span class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">{{ tag.recipe_count }}</span>
           </button>
         </div>
-      </section>
+      </aside>
 
-      <!-- 검색 후 -->
-      <template v-else>
-        <RecipeFilterBar
-          :model-value="filters"
-          :tag-options="filterTagOptions"
-          @update:model-value="onFiltersChange"
-        />
-
-        <div aria-live="polite">
-          <p
-            v-if="matchCount !== null && !error"
-            class="mt-3 text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]"
-          >
-            ‘{{ submittedQ }}’ 검색 결과 <strong>{{ matchCount }}</strong>건
-          </p>
-          <p
-            v-if="error && !items.length"
-            class="mt-10 text-center text-[length:var(--font-size-body)] text-[color:var(--color-text-soft)]"
-          >
-            검색에 실패했습니다.
-          </p>
-        </div>
-
-        <div v-if="error && !items.length" class="mt-3 flex justify-center">
-          <Button variant="secondary" size="sm" @click="reload()">다시 시도</Button>
-        </div>
-
-        <div
-          v-if="initialized && !loading && !error && !items.length"
-          class="mt-10 flex flex-col items-center gap-3"
-        >
-          <p class="text-[length:var(--font-size-body)] text-[color:var(--color-text-soft)]">
-            ‘{{ submittedQ }}’에 맞는 레시피가 없어요.
-          </p>
-          <!-- 명세상 빈 결과 → 추천 영상 유도. recommend 페이지 구현 전까지 피드 복귀로 대체 -->
-          <Button variant="secondary" size="sm" @click="router.push('/feed')">피드로 돌아가기</Button>
-        </div>
-
-        <div v-if="items.length" class="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-          <RecipeCard
-            v-for="recipe in items"
-            :key="recipe.id"
-            :recipe="recipe"
-            @click="router.push(`/recipes/${recipe.id}`)"
-          />
-        </div>
-
-        <div v-if="nextCursor" ref="sentinel" class="h-px" aria-hidden="true" />
-        <p
-          v-if="loading"
-          aria-live="polite"
-          class="py-4 text-center text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
-        >
-          불러오는 중…
-        </p>
-      </template>
+    </div><!-- /2-col grid -->
     </main>
 </template>

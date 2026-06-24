@@ -12,8 +12,10 @@
 import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
+import snapeatMark from '@/assets/brand/snapeat-mark.png'
 import { useMeStore } from '@/features/me/store'
 import UserAvatar from '@/features/me/components/UserAvatar.vue'
+import Icon from './Icon.vue'
 import {
   useAppHeader,
   APP_HEADER_SLOT_ID,
@@ -76,7 +78,7 @@ function onBack() {
         class="-ml-1 shrink-0 rounded-full p-1 text-[color:var(--color-text)]"
         @click="onBack"
       >
-        ‹
+        <Icon name="back" class="text-[20px]" />
       </button>
 
       <h1
@@ -95,7 +97,7 @@ function onBack() {
           class="rounded-full p-1 text-[color:var(--color-text)]"
           @click="router.push('/feed/search')"
         >
-          🔍
+          <Icon name="search" class="text-[20px]" />
         </button>
         <div :id="APP_HEADER_SLOT_ID" class="contents" />
       </div>
@@ -105,25 +107,16 @@ function onBack() {
     <div
       class="hidden md:flex h-16 items-center gap-6 border-b border-[var(--color-border)] px-8"
     >
-      <div class="flex items-center gap-2">
-        <span
+      <RouterLink to="/home" aria-label="홈으로" class="flex items-center gap-2">
+        <img
+          :src="snapeatMark"
+          alt=""
           aria-hidden="true"
-          class="grid size-8 place-items-center rounded-[var(--radius-sm)] bg-[var(--color-brand)] font-extrabold text-[color:var(--color-text-on-brand)]"
-        >
-          n
-        </span>
-        <span class="text-[length:var(--font-size-body)] font-extrabold text-[color:var(--color-text)]">nyamnyam</span>
-      </div>
+          class="size-8 rounded-[var(--radius-sm)]"
+        />
+        <span class="text-[length:var(--font-size-body)] font-extrabold text-[color:var(--color-text)]">SnapEat</span>
+      </RouterLink>
       <nav class="flex gap-5 text-[length:var(--font-size-label)] font-semibold">
-        <RouterLink
-          to="/home"
-          :class="
-            activeTab === 'home'
-              ? 'text-[color:var(--color-brand-deep)]'
-              : 'text-[color:var(--color-text-soft)] hover:text-[color:var(--color-text)]'
-          "
-          >홈</RouterLink
-        >
         <RouterLink
           to="/feed"
           :class="
@@ -143,32 +136,36 @@ function onBack() {
           >추천</RouterLink
         >
       </nav>
-      <div
-        class="ml-4 flex flex-1 items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-bg-muted)] px-4 py-2 text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
+      <button
+        type="button"
+        aria-label="레시피 검색"
+        class="ml-4 flex flex-1 items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-bg-muted)] px-4 py-2 text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)] transition-colors hover:bg-[var(--color-border-soft)] focus-visible:outline-none focus-visible:shadow-[var(--ring-brand)] cursor-text"
+        @click="router.push('/feed/search')"
       >
-        <span aria-hidden="true">🔍</span>
+        <Icon name="search" />
         <span>레시피 검색</span>
-      </div>
+      </button>
       <div class="flex items-center gap-2">
         <button
           type="button"
-          class="rounded-[var(--radius-pill)] bg-[var(--color-accent)] px-3 py-2 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-on-accent)] shadow-[var(--shadow-accent)]"
+          class="inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--color-accent)] px-3 py-2 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-on-accent)] shadow-[var(--shadow-accent)] transition-colors hover:bg-[var(--color-accent-hover)] focus-visible:outline-none focus-visible:shadow-[var(--ring-brand)]"
           @click="router.push('/capture')"
         >
-          ＋ 끼니 기록
+          <Icon name="plus" /><span>끼니 기록</span>
         </button>
         <button
           type="button"
-          class="rounded-[var(--radius-pill)] border border-[var(--color-border)] px-3 py-2 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text)]"
+          class="inline-flex items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border)] px-3 py-2 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text)] transition-colors hover:bg-[var(--color-bg-muted)] focus-visible:outline-none focus-visible:shadow-[var(--ring-brand)]"
+          @click="router.push('/me/videos/import')"
         >
-          ＋ 레시피 영상
+          <Icon name="plus" /><span>레시피 영상</span>
         </button>
         <button
           type="button"
-          class="rounded-[var(--radius-pill)] border border-[var(--color-border)] px-3 py-2 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text)]"
+          class="inline-flex items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border)] px-3 py-2 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text)] transition-colors hover:bg-[var(--color-bg-muted)] focus-visible:outline-none focus-visible:shadow-[var(--ring-brand)]"
           @click="router.push('/stories/new')"
         >
-          ✨ 스토리 만들기
+          <Icon name="sparkle" /><span>스토리 만들기</span>
         </button>
       </div>
 
