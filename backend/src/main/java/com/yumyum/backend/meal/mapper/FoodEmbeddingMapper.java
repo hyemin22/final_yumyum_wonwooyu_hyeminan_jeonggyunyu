@@ -10,8 +10,14 @@ import java.util.List;
 @Mapper
 public interface FoodEmbeddingMapper {
 
-    // 인덱스 적재용: food_id + 임베딩 JSON 전체 조회.
-    List<FoodEmbeddingRow> findAll();
+    // 인덱스 전체 개수 조회.
+    int countAll();
+
+    // 인덱스 차원 수 조회.
+    Integer getDimensions();
+
+    // OOM 방지를 위한 Streaming Fetch.
+    void fetchStream(org.apache.ibatis.session.ResultHandler<FoodEmbeddingRow> handler);
 
     // 백필 대상: 아직 임베딩이 없는 음식 일부(id 오름차순).
     List<FoodEmbeddingTarget> findFoodsWithoutEmbedding(@Param("limit") int limit);

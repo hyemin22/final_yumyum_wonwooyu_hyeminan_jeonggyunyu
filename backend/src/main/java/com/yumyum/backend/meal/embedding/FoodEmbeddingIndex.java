@@ -26,17 +26,18 @@ public class FoodEmbeddingIndex {
     private final FoodEmbeddingMapper foodEmbeddingMapper;
     private final ObjectMapper objectMapper;
 
-    // ids[i] 음식의 정규화 벡터가 vectors[i]. 항상 함께 교체된다.
-    private record Snapshot(long[] ids, float[][] vectors) {
+    // ids[i] 음식의 정규화 벡터는 vectors[i * dims] 부터 dims 길이만큼 저장된다.
+    private record Snapshot(long[] ids, float[] vectors, int dims) {
     }
 
-    private volatile Snapshot snapshot = new Snapshot(new long[0], new float[0][]);
+    private volatile Snapshot snapshot = new Snapshot(new long[0], new float[0], 0);
 
-    // 컨텍스트 기동이 끝난 뒤 한 번 로드한다(빈 임베딩이면 빈 인덱스 → 검색은 prefix로만 동작).
-    // 마이그레이션 미적용(테이블 없음) 등으로 로드가 실패해도 기동을 막지 않는다 — 인덱스는 비어 있고
-    // 검색/매칭은 prefix·미매칭으로 graceful degradation 한다.
+    // 컨텍스트 기동이 끝난 뒤 한 번 로드한다. 백필에 의해 이미 로드됐다면 건너뛴다.
     @EventListener(ApplicationReadyEvent.class)
     public void onReady() {
+        if (isReady()) {
+            return;
+        }
         try {
             reload();
         } catch (Exception e) {
@@ -44,27 +45,45 @@ public class FoodEmbeddingIndex {
         }
     }
 
-    // DB의 food_embedding 전체를 다시 읽어 인덱스를 교체한다(백필 직후 호출).
+    // DB의 food_embedding 전체를 Streaming 방식으로 읽어 인덱스를 교체한다.
     public synchronized void reload() {
-        List<FoodEmbeddingRow> rows = foodEmbeddingMapper.findAll();
-        long[] ids = new long[rows.size()];
-        float[][] vectors = new float[rows.size()][];
-        int count = 0;
-        for (FoodEmbeddingRow row : rows) {
+        int expectedCount = foodEmbeddingMapper.countAll();
+        if (expectedCount == 0) {
+            this.snapshot = new Snapshot(new long[0], new float[0], 0);
+            log.info("음식 임베딩 인덱스 로드 완료: 0건 (빈 인덱스)");
+            return;
+        }
+
+        Integer dimsObj = foodEmbeddingMapper.getDimensions();
+        int dims = (dimsObj != null) ? dimsObj : 0;
+        if (dims == 0) {
+            this.snapshot = new Snapshot(new long[0], new float[0], 0);
+            return;
+        }
+
+        long[] ids = new long[expectedCount];
+        float[] vectors = new float[expectedCount * dims];
+        int[] count = {0};
+
+        foodEmbeddingMapper.fetchStream(context -> {
+            FoodEmbeddingRow row = context.getResultObject();
             float[] vector = parse(row.getEmbedding());
-            if (vector == null) {
-                continue;
+            if (vector != null && vector.length == dims && count[0] < expectedCount) {
+                ids[count[0]] = row.getFoodId();
+                float[] norm = VectorMath.normalize(vector);
+                System.arraycopy(norm, 0, vectors, count[0] * dims, dims);
+                count[0]++;
             }
-            ids[count] = row.getFoodId();
-            vectors[count] = VectorMath.normalize(vector);
-            count++;
+        });
+
+        int actualCount = count[0];
+        if (actualCount != expectedCount) {
+            ids = java.util.Arrays.copyOf(ids, actualCount);
+            vectors = java.util.Arrays.copyOf(vectors, actualCount * dims);
         }
-        if (count != rows.size()) {
-            ids = java.util.Arrays.copyOf(ids, count);
-            vectors = java.util.Arrays.copyOf(vectors, count);
-        }
-        this.snapshot = new Snapshot(ids, vectors);
-        log.info("음식 임베딩 인덱스 로드 완료: {}건", count);
+        
+        this.snapshot = new Snapshot(ids, vectors, dims);
+        log.info("음식 임베딩 인덱스 로드 완료: {}건 (dims: {})", actualCount, dims);
     }
 
     public boolean isReady() {
@@ -88,8 +107,9 @@ public class FoodEmbeddingIndex {
         }
         Snapshot current = this.snapshot;
         long[] ids = current.ids();
-        float[][] vectors = current.vectors();
-        if (ids.length == 0) {
+        float[] vectors = current.vectors();
+        int dims = current.dims();
+        if (ids.length == 0 || queryVector.length != dims) {
             return List.of();
         }
 
@@ -98,8 +118,11 @@ public class FoodEmbeddingIndex {
         // 점수 오름차순 min-heap에 topK개만 유지한다(전체 정렬보다 싸다).
         PriorityQueue<FoodMatch> heap =
                 new PriorityQueue<>(Comparator.comparingDouble(FoodMatch::score));
+        
+        float[] tempVec = new float[dims];
         for (int i = 0; i < ids.length; i++) {
-            double score = VectorMath.dot(query, vectors[i]);
+            System.arraycopy(vectors, i * dims, tempVec, 0, dims);
+            double score = VectorMath.dot(query, tempVec);
             if (score < minScore) {
                 continue;
             }

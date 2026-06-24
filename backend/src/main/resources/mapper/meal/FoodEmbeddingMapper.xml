@@ -4,7 +4,15 @@
 
 <mapper namespace="com.yumyum.backend.meal.mapper.FoodEmbeddingMapper">
 
-    <select id="findAll" resultType="com.yumyum.backend.meal.embedding.FoodEmbeddingRow">
+    <select id="countAll" resultType="int">
+        SELECT COUNT(*) FROM food_embedding
+    </select>
+
+    <select id="getDimensions" resultType="java.lang.Integer">
+        SELECT dims FROM food_embedding LIMIT 1
+    </select>
+
+    <select id="fetchStream" fetchSize="-2147483648" resultType="com.yumyum.backend.meal.embedding.FoodEmbeddingRow">
         SELECT food_id, embedding
         FROM food_embedding
     </select>
