@@ -115,7 +115,8 @@ class PasswordResetEmailIntegrationTest {
     }
 
     private String extractToken(String body) {
-        Matcher matcher = Pattern.compile("token=([A-Za-z0-9-]+)").matcher(body);
+        assertThat(body).contains("http://localhost:5173/auth/reset?token=");
+        Matcher matcher = Pattern.compile("/auth/reset\\?token=([A-Za-z0-9-]+)").matcher(body);
         assertThat(matcher.find()).as("메일 본문에 reset 토큰 링크가 있어야 한다").isTrue();
         return matcher.group(1);
     }
