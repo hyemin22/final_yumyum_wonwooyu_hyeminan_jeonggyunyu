@@ -579,7 +579,9 @@ function macroPct(v: number, g: number) {
               as="article"
               variant="surface"
               radius="md"
+              interactive
               class="flex flex-col overflow-hidden"
+              @click="router.push('/meals/' + meal.id)"
             >
               <div class="relative aspect-square w-full bg-[var(--color-bg-muted)]">
                 <img
