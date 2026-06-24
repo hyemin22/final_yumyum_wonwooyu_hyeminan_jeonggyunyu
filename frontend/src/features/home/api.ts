@@ -3,7 +3,7 @@ import { http } from '@/shared/services/http'
 import { parseOrThrow } from '@/shared/services/parse'
 import { toMeal } from '@/features/capture/api'
 import { MealDetailDtoSchema } from '@/features/capture/types'
-import type { MealListItem } from '@/features/home/types'
+import type { MealListItem, RecentMeal } from '@/features/home/types'
 
 /**
  * GET /meals?date= 응답 요소 스키마.
@@ -36,6 +36,46 @@ export async function getHomeMeals(dateStr: string): Promise<MealListItem[]> {
   const res = await http.get('/meals', { params: { date: dateStr } })
   const dtos = parseOrThrow(MealListResponseSchema, res.data)
   return dtos.map(toMealFromListItem)
+}
+
+// ── 최근 등록한 끼니 ─────────────────────────────────────────────────────────────
+
+/**
+ * GET /me/photos 응답 요소 스키마.
+ * MealPhotoResponse = 분석완료(done)·사진 있는 끼니. items·food_names 없는 subset이라
+ * MealDetailDtoSchema에서 items만 omit해 재사용한다(드리프트 방지).
+ */
+const MyPhotoItemDtoSchema = MealDetailDtoSchema.omit({ items: true })
+
+const MyPhotosResponseSchema = z.object({
+  items: z.array(MyPhotoItemDtoSchema),
+  next_cursor: z.string().nullish(),
+})
+
+/**
+ * 최근 등록한 끼니 목록 조회(최신순).
+ * 백엔드가 status='done'·사진 있는 끼니를 eaten_at DESC로 내려주므로
+ * limit개를 그대로 카드용 RecentMeal로 변환한다.
+ *
+ * toMeal에 위임해 slotLabelKo(custom 포함)·photoUrl·kcal·HH:MM을 얻고,
+ * 날짜(M/D)만 eaten_at에서 직접 추출한다.
+ * @param limit 가져올 끼니 수 (기본 7)
+ */
+export async function getRecentMeals(limit = 7): Promise<RecentMeal[]> {
+  const res = await http.get('/me/photos', { params: { limit } })
+  const { items } = parseOrThrow(MyPhotosResponseSchema, res.data)
+  return items.map((dto) => {
+    const meal = toMeal({ ...dto, items: [] })
+    const m = /\d{4}-(\d{2})-(\d{2})/.exec(dto.eaten_at)
+    return {
+      id: meal.id,
+      slotLabelKo: meal.slotLabelKo,
+      photoUrl: meal.photoUrl,
+      kcal: meal.nutrition.kcal,
+      dateLabel: m ? `${Number(m[1])}/${Number(m[2])}` : '',
+      timeLabel: meal.eatenAtHHMM,
+    }
+  })
 }
 
 // ── 주간 통계 ──────────────────────────────────────────────────────────────────

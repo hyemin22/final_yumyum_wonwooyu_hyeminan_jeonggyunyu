@@ -24,10 +24,17 @@ export interface DailyTotal {
   macros: Macro[]
 }
 
-export interface RecentEntry {
-  kcal: number
-  name: string
-  date: string
+/** 홈 "최근 등록한 끼니" 카드용 — GET /me/photos 응답(최신순)에서 추린 경량 뷰 모델 */
+export interface RecentMeal {
+  id: number
+  /** 끼니 라벨(아침/점심/저녁/간식/기타). custom은 slot_label을 따른다. */
+  slotLabelKo: string
+  photoUrl: string | null
+  kcal: number | null
+  /** 'M/D' */
+  dateLabel: string
+  /** 'HH:MM' */
+  timeLabel: string
 }
 
 export interface Recommendation {
@@ -37,20 +44,10 @@ export interface Recommendation {
 
 // ── 준비중 영역 목록 ─────────────────────────────────────────────────────────────
 /** 아직 실 API가 연결되지 않은 홈 대시보드 영역 식별자 */
-export const PENDING_AREAS = ['recent', 'dinnerSuggestion'] as const
+export const PENDING_AREAS = ['dinnerSuggestion'] as const
 export type PendingArea = (typeof PENDING_AREAS)[number]
 
 // ── Mock 초기값 상수 ────────────────────────────────────────────────────────────
-/** 아직 실 API 없는 영역의 플레이스홀더 — 커밋 3에서 실 데이터로 교체 예정 */
-export const MOCK_RECENT: RecentEntry[] = [
-  { kcal: 320, name: '아보카도 토스트', date: '' },
-  { kcal: 540, name: '연어 포케 보울', date: '' },
-  { kcal: 480, name: '닭가슴살 덮밥', date: '' },
-  { kcal: 310, name: '두부 스테이크', date: '' },
-  { kcal: 420, name: '에그 인 헬', date: '' },
-  { kcal: 610, name: '토마토 파스타', date: '' },
-]
-
 export const MOCK_DINNER_SUGGESTION: Recommendation = {
   name: '닭가슴살 데리야끼 덮밥',
   meta: '4:32 · 480kcal · 단백 ↑',

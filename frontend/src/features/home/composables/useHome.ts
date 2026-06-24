@@ -3,20 +3,20 @@
  *
  * - 끼니 목록(GET /meals?date=오늘) + 사용자 목표(GET /me)를 병렬 fetch.
  * - 취합한 데이터로 todayTotal(kcal·goalKcal·macros)을 조립.
+ * - 최근 등록한 끼니(GET /me/photos?limit=7)·주간 추이는 독립 fetch로 실 배선.
  * - 일일 인사이트(GET /insights)는 끼니/목표 로딩과 독립 fetch(#34).
- * - 아직 실 API 없는 영역(recent, dinnerSuggestion)은
- *   PENDING_AREAS 메타로 명시하고 mock 초기값을 그대로 유지.
+ * - 아직 실 API 없는 영역(dinnerSuggestion)은 PENDING_AREAS 메타로 명시하고
+ *   mock 초기값을 그대로 유지.
  * - 동기 composable: ref/computed를 setup() 동안 생성해 EffectScope에 귀속.
  *   fetch는 내부 load()로 분리하고 onMounted(load) 등록. (async useHome 패턴은
  *   onMounted 내 await 이후 currentInstance가 null이 돼 computed가 누수됨.)
  */
 import { computed, onMounted, ref } from 'vue'
-import { getHomeMeals, getWeeklySummary, macroGoalGrams } from '@/features/home/api'
+import { getHomeMeals, getRecentMeals, getWeeklySummary, macroGoalGrams } from '@/features/home/api'
 import type { WeeklyDay } from '@/features/home/api'
 import { meService } from '@/features/me/api'
-import type { MealListItem, DailyTotal, RecentEntry, Recommendation } from '@/features/home/types'
+import type { MealListItem, DailyTotal, RecentMeal, Recommendation } from '@/features/home/types'
 import {
-  MOCK_RECENT,
   MOCK_DINNER_SUGGESTION,
   MOCK_DINNER_SUGGESTION_WEB,
   PENDING_AREAS,
@@ -42,14 +42,6 @@ function thisWeekMondayStr(): string {
   const offset = d.getDay() === 0 ? -6 : 1 - d.getDay()
   d.setDate(d.getDate() + offset)
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-
-function buildMockRecent(base: Date): RecentEntry[] {
-  return MOCK_RECENT.map((e, i) => {
-    const d = new Date(base)
-    d.setDate(d.getDate() - Math.floor(i / 2) - 1)
-    return { ...e, date: `${d.getMonth() + 1}/${d.getDate()}` }
-  })
 }
 
 export function useHome() {
@@ -89,13 +81,17 @@ export function useHome() {
   const weeklyTrendLoading = ref(false)
   const weeklyTrendError = ref(false)
 
+  // 최근 등록한 끼니(최신 7끼) — 실 API 배선
+  const recentMeals = ref<RecentMeal[]>([])
+  const recentLoading = ref(false)
+  const recentError = ref(false)
+
   // 일일 인사이트 — GET /insights (#34)
   const dailyInsight = ref<string | null>(null)
   const insightLoading = ref(false)
   const insightError = ref(false)
 
   // 준비중 영역: mock 초기값 유지
-  const recent = computed<RecentEntry[]>(() => buildMockRecent(today.value))
   const dinnerSuggestion = ref<Recommendation>({ ...MOCK_DINNER_SUGGESTION })
   const dinnerSuggestionWeb = ref<Recommendation[]>(
     MOCK_DINNER_SUGGESTION_WEB.map((r) => ({ ...r })),
@@ -136,6 +132,20 @@ export function useHome() {
       })
     // 일일 인사이트는 독립 fetch — 실패해도 끼니/도넛 로딩에 영향 없음.
     reloadInsight()
+
+    // 최근 등록한 끼니도 독립 fetch — 실패해도 끼니/목표 로딩에 영향 없음.
+    recentLoading.value = true
+    recentError.value = false
+    getRecentMeals(7)
+      .then((res) => {
+        recentMeals.value = res
+      })
+      .catch(() => {
+        recentError.value = true
+      })
+      .finally(() => {
+        recentLoading.value = false
+      })
 
     try {
       const [fetchedMeals, me] = await Promise.all([
@@ -197,7 +207,9 @@ export function useHome() {
     nowLabel,
     todayTotal,
     meals,
-    recent,
+    recentMeals,
+    recentLoading,
+    recentError,
     dinnerSuggestion,
     dinnerSuggestionWeb,
     weeklyTrend,
