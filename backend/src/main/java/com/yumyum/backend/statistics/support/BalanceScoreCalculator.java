@@ -7,12 +7,12 @@ import org.springframework.stereotype.Component;
 @Component
 public class BalanceScoreCalculator {
 
-    private static final double KCAL_SCORE_WEIGHT = 40;
-    private static final double MACRO_SCORE_WEIGHT = 20;
-    private static final double KCAL_TOLERANCE_RATIO = 0.5;
+    // 탄·단·지 세 영양소가 각각 최대 100/3점, 합산 0~100점
+    private static final double MACRO_SCORE_WEIGHT = 100.0 / 3;
     private static final double MACRO_TOLERANCE_PERCENTAGE_POINT = 25;
 
-    // 일간 섭취량과 현재 사용자 목표를 비교해 0~100점의 균형 점수를 계산한다.
+    // 일간 탄·단·지 비율이 목표 비율에 얼마나 맞는지를 0~100점으로 계산한다.
+    // 총 섭취 칼로리와 무관하게 매크로 분포만 평가한다.
     public Integer calculate(NutritionAggregate nutrition, User user) {
         if (nutrition.getMealCount() == 0 || !hasCompleteGoal(user)) {
             return null;
@@ -23,9 +23,7 @@ public class BalanceScoreCalculator {
         double fatKcal = nutrition.getFatG() * 9;
         double macroKcal = carbKcal + proteinKcal + fatKcal;
 
-        double score = calculateKcalScore(
-                nutrition.getKcalTotal(), user.getTargetKcal());
-        score += calculateMacroScore(
+        double score = calculateMacroScore(
                 calculateRatio(carbKcal, macroKcal),
                 user.getMacroCarbPct());
         score += calculateMacroScore(
@@ -53,14 +51,7 @@ public class BalanceScoreCalculator {
         return macroKcal == 0 ? 0 : nutrientKcal / macroKcal * 100;
     }
 
-    // 목표 칼로리와의 차이를 기준으로 최대 40점을 계산한다.
-    private double calculateKcalScore(int actual, int target) {
-        double tolerance = target * KCAL_TOLERANCE_RATIO;
-        return KCAL_SCORE_WEIGHT
-                * Math.max(0, 1 - Math.abs(actual - target) / tolerance);
-    }
-
-    // 목표 영양소 비율과의 차이를 기준으로 최대 20점을 계산한다.
+    // 목표 영양소 비율과의 차이를 기준으로 최대 100/3점을 계산한다.
     private double calculateMacroScore(double actual, int target) {
         return MACRO_SCORE_WEIGHT * Math.max(
                 0,

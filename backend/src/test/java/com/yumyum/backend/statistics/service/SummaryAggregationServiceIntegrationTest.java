@@ -140,7 +140,7 @@ class SummaryAggregationServiceIntegrationTest {
         assertThat(queryInteger(
                 "SELECT balance_score FROM daily_summary "
                         + "WHERE user_id = 2 AND day = '2026-06-10'"))
-                .isEqualTo(99);
+                .isEqualTo(98);
     }
 
     // Queries a single integer result from test SQL.
