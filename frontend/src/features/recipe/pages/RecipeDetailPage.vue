@@ -87,18 +87,20 @@ const metaLine = computed(() => {
   const who = detail.value.is_owner ? '내가 올린 영상' : (detail.value.uploader?.nickname ?? '')
   return [who, durationLabel.value].filter(Boolean).join(' · ')
 })
-// 항상 보이는 영양/시간 칩. 난이도 칩은 웹 전용(app 캡쳐 3칩, web 캡쳐 +난이도).
+// 항상 보이는 영양/시간 칩(난이도는 별도 difficultyLabel로 분리 — C3 재배치).
 const chips = computed(() => {
   if (!detail.value) return []
   const n = detail.value.nutrition
-  const list: { text: string; webOnly?: boolean }[] = []
+  const list: { text: string }[] = []
   if (n.kcal != null) list.push({ text: `${n.kcal} kcal` })
   if (n.protein_g != null) list.push({ text: `단백 ${n.protein_g}g` })
   if (detail.value.cook_minutes != null) list.push({ text: `${detail.value.cook_minutes}분` })
-  if (detail.value.difficulty)
-    list.push({ text: `난이도 ${DIFFICULTY_LABEL[detail.value.difficulty]}`, webOnly: true })
   return list
 })
+// 난이도 — 앱은 숨김·웹 전용(app 캡처 3칩, web 캡처 +난이도). 태그 블록과 함께 저장 버튼 위에 배치.
+const difficultyLabel = computed(() =>
+  detail.value?.difficulty ? DIFFICULTY_LABEL[detail.value.difficulty] : null,
+)
 
 // ── 탭 ───────────────────────────────────────────────────────────────────────
 type DetailTab = 'recipe' | 'chapter' | 'nutrition'
@@ -337,17 +339,10 @@ watch(
             </button>
           </div>
 
-          <!-- 제목 + 저장수 pill -->
-          <div class="flex items-start justify-between gap-3">
-            <h1 class="text-[length:var(--font-size-h2)] font-extrabold text-[color:var(--color-text)]">
-              {{ detail.title }}
-            </h1>
-            <span
-              class="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--color-accent-tint)] px-2.5 py-1 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-accent)]"
-            >
-              🔖 {{ detail.save_count }}
-            </span>
-          </div>
+          <!-- 제목 -->
+          <h1 class="text-[length:var(--font-size-h2)] font-extrabold text-[color:var(--color-text)]">
+            {{ detail.title }}
+          </h1>
 
           <p
             v-if="metaLine"
@@ -356,31 +351,62 @@ watch(
             {{ metaLine }}
           </p>
 
-          <!-- 영양/시간 칩(난이도는 웹 전용) -->
+          <!-- 영양/시간 칩 -->
           <div v-if="chips.length" class="flex flex-wrap gap-2">
             <span
               v-for="chip in chips"
               :key="chip.text"
               class="rounded-full bg-[var(--color-brand-tint)] px-2.5 py-1 text-[length:var(--font-size-caption)] font-semibold text-[color:var(--color-brand-deep)]"
-              :class="{ 'hidden md:inline-flex': chip.webOnly }"
             >
               {{ chip.text }}
             </span>
           </div>
 
-          <!-- 저장·공유 -->
-          <div class="flex gap-2">
+          <!-- 해시태그 + 난이도 — 저장 버튼 위 배치(C3). 두 그룹을 gap으로 구분. -->
+          <div
+            v-if="detail.tags.length || difficultyLabel"
+            class="flex flex-wrap items-center gap-x-3 gap-y-1.5"
+          >
+            <!-- 난이도: 중립 스타일, 웹 전용 -->
+            <span
+              v-if="difficultyLabel"
+              class="hidden items-center gap-1 rounded-[var(--radius-sm)] bg-[var(--color-bg-muted)] px-2 py-0.5 text-[length:var(--font-size-caption)] font-semibold text-[color:var(--color-text)] md:inline-flex"
+            >
+              <span aria-hidden="true" class="text-[10px]">▪▪▪</span>
+              {{ difficultyLabel }}
+            </span>
+            <!-- 해시태그: brand-tint 스타일, '#' 강조 -->
+            <span
+              v-for="tag in detail.tags"
+              :key="tag"
+              class="inline-flex items-center rounded-full bg-[var(--color-brand-tint)] px-2 py-0.5 text-[length:var(--font-size-caption)] font-semibold text-[color:var(--color-brand-deep)]"
+            >
+              <span class="mr-0.5 font-bold text-[color:var(--color-brand)]">#</span>{{ tag }}
+            </span>
+          </div>
+
+          <!-- 저장·공유 — 저장 수를 버튼 행에 인접 표시(C2). 저장 상태별 색 구분. -->
+          <div class="flex items-center gap-2">
             <Button
-              variant="primary"
+              :variant="detail.is_saved ? 'secondary' : 'accent'"
               size="lg"
               class="flex-1"
+              :class="detail.is_saved ? 'border-[var(--color-brand-deep)] text-[color:var(--color-brand-deep)]' : ''"
               :aria-pressed="detail.is_saved"
               :loading="saving"
               @click="toggleSave"
             >
-              <template #icon-leading><span aria-hidden="true">🍴</span></template>
+              <template #icon-leading>
+                <span aria-hidden="true">{{ detail.is_saved ? '🔖' : '🍴' }}</span>
+              </template>
               {{ detail.is_saved ? '저장됨' : '레시피 저장' }}
             </Button>
+            <!-- 저장 수: 버튼 바로 옆 pill -->
+            <span
+              class="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--color-bg-muted)] px-2.5 py-1 text-[length:var(--font-size-caption)] font-bold text-[color:var(--color-text-soft)]"
+            >
+              🔖 {{ detail.save_count }}
+            </span>
             <Button variant="secondary" size="lg" @click="shareRecipe">
               <template #icon-leading><span aria-hidden="true">↗</span></template>
               공유
@@ -393,16 +419,6 @@ watch(
           >
             {{ shareMessage }}
           </p>
-
-          <div v-if="detail.tags.length" class="flex flex-wrap gap-1">
-            <span
-              v-for="tag in detail.tags"
-              :key="tag"
-              class="rounded-full bg-[var(--color-brand-tint)] px-2 py-0.5 text-[length:var(--font-size-caption)] font-semibold text-[color:var(--color-brand-deep)]"
-            >
-              #{{ tag }}
-            </span>
-          </div>
         </section>
           </div><!-- /좌 컬럼 -->
 
