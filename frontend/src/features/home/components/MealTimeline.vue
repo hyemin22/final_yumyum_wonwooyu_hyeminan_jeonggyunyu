@@ -17,7 +17,7 @@ import SectionHeader from './SectionHeader.vue'
 import type { MealListItem } from '@/features/home/types'
 import type { MealSlot } from '@/features/capture/types'
 
-const props = defineProps<{
+defineProps<{
   meals: MealListItem[]
   nowLabel: string
   nextUnrecordedSlot: MealSlot | null

@@ -1,6 +1,6 @@
 /**
- * Home 도메인 공유 타입 및 mock 상수.
- * useHome / HomePage / 테스트가 공통으로 참조한다.
+ * Home 도메인 공유 타입.
+ * useHome / 홈 컴포넌트들이 공통으로 참조한다.
  */
 import type { Meal } from '@/features/capture/types'
 
@@ -37,23 +37,3 @@ export interface RecentMeal {
   timeLabel: string
 }
 
-export interface Recommendation {
-  name: string
-  meta: string
-}
-
-// ── 준비중 영역 목록 ─────────────────────────────────────────────────────────────
-/** 아직 실 API가 연결되지 않은 홈 대시보드 영역 식별자 */
-export const PENDING_AREAS = ['dinnerSuggestion'] as const
-export type PendingArea = (typeof PENDING_AREAS)[number]
-
-// ── Mock 초기값 상수 ────────────────────────────────────────────────────────────
-export const MOCK_DINNER_SUGGESTION: Recommendation = {
-  name: '닭가슴살 데리야끼 덮밥',
-  meta: '4:32 · 480kcal · 단백 ↑',
-}
-
-export const MOCK_DINNER_SUGGESTION_WEB: Recommendation[] = [
-  { name: '닭가슴살 데리야끼 덮밥', meta: '4:32 · 480kcal · 단백 ↑' },
-  { name: '두부 스테이크', meta: '6:12 · 310kcal · 단백 ↑' },
-]

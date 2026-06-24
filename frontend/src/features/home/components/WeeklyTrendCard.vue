@@ -28,7 +28,8 @@ function dayLabel(dateStr: string): string {
 // 오늘 이전(포함)인 날짜만
 const pastWeekDays = computed(() =>
   props.days.filter(d => {
-    const [y, m, day] = d.date.split('-').map(Number)
+    const parts = d.date.split('-').map(Number)
+    const [y, m, day] = [parts[0] ?? 0, parts[1] ?? 1, parts[2] ?? 1]
     const t = props.today
     return new Date(y, m - 1, day) <= new Date(t.getFullYear(), t.getMonth(), t.getDate())
   })
