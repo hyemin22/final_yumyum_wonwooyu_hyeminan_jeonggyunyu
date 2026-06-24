@@ -699,9 +699,8 @@ export const handlers = [
     const url = new URL(request.url)
     const q = url.searchParams.get('q') ?? ''
     if (!q.trim()) return problemDetail('INVALID_Q', 'q는 필수이며 비어있으면 안 됩니다.', 400)
-    const cursor = url.searchParams.get('cursor')
     const limit = Math.min(parseInt(url.searchParams.get('limit') ?? '20', 10), 50)
-    return HttpResponse.json(searchFoodsDb(q, cursor, limit))
+    return HttpResponse.json(searchFoodsDb(q, limit))
   }),
 
   // ── 레시피 AI 챗 ─────────────────────────────────────────────────────────────

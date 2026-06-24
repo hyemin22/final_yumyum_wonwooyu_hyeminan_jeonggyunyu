@@ -27,6 +27,7 @@ class MealAnalysisServiceTest {
     @Mock MealAnalyzer mealAnalyzer;
     @Mock PhotoStorage photoStorage;
     @Mock MealAnalysisResultWriter resultWriter;
+    @Mock FoodMatchService foodMatchService;
     @InjectMocks MealAnalysisService mealAnalysisService;
 
     private MealEntry mealEntry(long id, String photoKey) {
@@ -47,10 +48,12 @@ class MealAnalysisServiceTest {
         EstimatedFoodItem estimated = new EstimatedFoodItem("김치찌개", 300f, 350, 20f, 15f, 10f);
         MealAnalysisResult result = new MealAnalysisResult(350, 20f, 15f, 10f, List.of(estimated));
         when(mealAnalyzer.analyze(1L, "https://s3.example.com/meals/1/abc.jpg")).thenReturn(result);
+        List<Long> matched = List.of(42L);
+        when(foodMatchService.matchAll(result.getItems())).thenReturn(matched);
 
         mealAnalysisService.analyze(1L);
 
-        verify(resultWriter).saveResult(1L, result);
+        verify(resultWriter).saveResult(1L, result, matched);
         verify(resultWriter, never()).markFailed(any());
     }
 
@@ -62,7 +65,7 @@ class MealAnalysisServiceTest {
         mealAnalysisService.analyze(99L);
 
         verify(mealAnalyzer, never()).analyze(any(), any());
-        verify(resultWriter, never()).saveResult(any(), any());
+        verify(resultWriter, never()).saveResult(any(), any(), any());
         verify(resultWriter, never()).markFailed(any());
     }
 
@@ -78,7 +81,7 @@ class MealAnalysisServiceTest {
                 .isInstanceOf(IllegalStateException.class);
 
         verify(resultWriter).markFailed(1L);
-        verify(resultWriter, never()).saveResult(any(), any());
+        verify(resultWriter, never()).saveResult(any(), any(), any());
     }
 
     // GMS 5xx 등 일시적 실패는 같은 요청을 다시 시도하면 성공할 수 있으므로 재시도한다.
@@ -94,11 +97,13 @@ class MealAnalysisServiceTest {
         when(mealAnalyzer.analyze(any(), any()))
                 .thenThrow(new TransientGmsException(new RuntimeException("일시적 오류")))
                 .thenReturn(result);
+        List<Long> matched = List.of(42L);
+        when(foodMatchService.matchAll(result.getItems())).thenReturn(matched);
 
         mealAnalysisService.analyze(1L);
 
         verify(mealAnalyzer, times(2)).analyze(any(), any());
-        verify(resultWriter).saveResult(1L, result);
+        verify(resultWriter).saveResult(1L, result, matched);
         verify(resultWriter, never()).markFailed(any());
     }
 
@@ -117,6 +122,6 @@ class MealAnalysisServiceTest {
 
         verify(mealAnalyzer, times(3)).analyze(any(), any());
         verify(resultWriter).markFailed(1L);
-        verify(resultWriter, never()).saveResult(any(), any());
+        verify(resultWriter, never()).saveResult(any(), any(), any());
     }
 }

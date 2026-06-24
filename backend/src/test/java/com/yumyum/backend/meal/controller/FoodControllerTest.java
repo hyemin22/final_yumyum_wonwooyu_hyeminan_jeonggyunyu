@@ -50,28 +50,13 @@ class FoodControllerTest {
         Food food = new Food();
         food.setId(5L);
         food.setName("닭가슴살");
-        when(foodService.search("닭", null, 20)).thenReturn(new FoodSearchResponse(List.of(new FoodResponse(food)), null));
-
-        mockMvc.perform(get("/foods/search").param("q", "닭").header("Authorization", BEARER))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items[0].name").value("닭가슴살"))
-                .andExpect(jsonPath("$.next_cursor").isEmpty());
-    }
-
-    @Test
-    @DisplayName("다음 페이지 있음 → next_cursor가 문자열로 직렬화된다")
-    void search_nextCursor_문자열_직렬화() throws Exception {
-        Food food = new Food();
-        food.setId(5L);
-        food.setName("닭가슴살");
         food.setMaker("하림");
-        when(foodService.search("닭", null, 20)).thenReturn(new FoodSearchResponse(List.of(new FoodResponse(food)), "5"));
+        when(foodService.search("닭", 20)).thenReturn(new FoodSearchResponse(List.of(new FoodResponse(food))));
 
         mockMvc.perform(get("/foods/search").param("q", "닭").header("Authorization", BEARER))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items[0].name").value("닭가슴살"))
-                .andExpect(jsonPath("$.items[0].brand").value("하림"))
-                .andExpect(jsonPath("$.next_cursor").value("5"));
+                .andExpect(jsonPath("$.foods[0].name").value("닭가슴살"))
+                .andExpect(jsonPath("$.foods[0].brand").value("하림"));
     }
 
     @Test
@@ -81,7 +66,7 @@ class FoodControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
 
-        verify(foodService, never()).search(any(), any(), anyInt());
+        verify(foodService, never()).search(any(), anyInt());
     }
 
     @Test
@@ -91,6 +76,6 @@ class FoodControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
 
-        verify(foodService, never()).search(any(), any(), anyInt());
+        verify(foodService, never()).search(any(), anyInt());
     }
 }

@@ -233,30 +233,14 @@ export function deleteMealItem(mealId: number, itemId: number): boolean {
 // ── 음식 DB 검색 ───────────────────────────────────────────────────────────────
 
 /**
- * 음식명/브랜드 부분일치 검색 + cursor 페이지네이션.
- * cursor는 마지막으로 받은 항목의 id(문자열).
+ * 음식명/브랜드 부분일치 검색 — 관련도 랭킹 결과라 커서 페이징 없이 항상 단일 페이지.
  */
-export function searchFoodsDb(
-  q: string,
-  cursor: string | null,
-  limit: number,
-): { items: DbFood[]; next_cursor: string | null } {
+export function searchFoodsDb(q: string, limit: number): { foods: DbFood[] } {
   const lq = q.toLowerCase()
   const matched = foodsDb.filter(
     (f) => f.name.toLowerCase().includes(lq) || (f.brand?.toLowerCase().includes(lq) ?? false),
   )
-  let fromIdx = 0
-  if (cursor) {
-    const idx = matched.findIndex((f) => f.id === Number(cursor))
-    // cursor가 현재 결과셋에 없으면 past-the-end로 처리(빈 결과 반환)
-    // 실 서버도 stale cursor에 대해 빈 페이지를 반환하는 동작을 모사
-    if (idx === -1) return { items: [], next_cursor: null }
-    fromIdx = idx + 1
-  }
-  const page = matched.slice(fromIdx, fromIdx + limit)
-  const hasMore = fromIdx + limit < matched.length
-  const last = page[page.length - 1]
-  return { items: page, next_cursor: hasMore && last ? String(last.id) : null }
+  return { foods: matched.slice(0, limit) }
 }
 
 // ── 챗봇 세션·메시지 (recipe AI 챗) ──────────────────────────────────────────────

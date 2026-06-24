@@ -122,12 +122,9 @@ export const captureApi = {
     http.delete(`/meals/${mealId}/items/${itemId}`).then(() => undefined),
 
   // ── 음식 DB 검색 (GET /foods/search) ──────────────────────────────────────
-  /** 식약처 음식 DB 검색 — cursor 페이지네이션(useCursorList 계약) */
-  searchFoods: (q: string, cursor?: string): Promise<{ items: Food[]; next_cursor: string | null }> =>
+  /** 식약처 음식 DB 검색 — 관련도 랭킹 결과라 커서 페이징 없이 항상 단일 페이지(limit개) */
+  searchFoods: (q: string): Promise<Food[]> =>
     http
-      .get('/foods/search', { params: { q, ...(cursor && { cursor }), limit: 20 } })
-      .then((r) => {
-        const dto = parseOrThrow(FoodSearchResponseDtoSchema, r.data)
-        return { items: dto.items.map(toFood), next_cursor: dto.next_cursor }
-      }),
+      .get('/foods/search', { params: { q, limit: 20 } })
+      .then((r) => parseOrThrow(FoodSearchResponseDtoSchema, r.data).foods.map(toFood)),
 }
