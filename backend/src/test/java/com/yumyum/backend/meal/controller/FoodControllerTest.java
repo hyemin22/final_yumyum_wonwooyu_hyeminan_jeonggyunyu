@@ -50,7 +50,7 @@ class FoodControllerTest {
         Food food = new Food();
         food.setId(5L);
         food.setName("닭가슴살");
-        when(foodService.search("닭", null, 20)).thenReturn(new FoodSearchResponse(List.of(new FoodResponse(food)), null));
+        when(foodService.search("닭", 20)).thenReturn(new FoodSearchResponse(List.of(new FoodResponse(food))));
 
         mockMvc.perform(get("/foods/search").param("q", "닭").header("Authorization", BEARER))
                 .andExpect(status().isOk())
@@ -64,7 +64,7 @@ class FoodControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
 
-        verify(foodService, never()).search(any(), any(), anyInt());
+        verify(foodService, never()).search(any(), anyInt());
     }
 
     @Test
@@ -74,6 +74,6 @@ class FoodControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
 
-        verify(foodService, never()).search(any(), any(), anyInt());
+        verify(foodService, never()).search(any(), anyInt());
     }
 }

@@ -77,12 +77,12 @@ public class FoodEmbeddingIndex {
         });
 
         int actualCount = count[0];
-        if (actualCount != expectedCount) {
-            ids = java.util.Arrays.copyOf(ids, actualCount);
-            vectors = java.util.Arrays.copyOf(vectors, actualCount * dims);
-        }
-        
-        this.snapshot = new Snapshot(ids, vectors, dims);
+        long[] finalIds = actualCount == expectedCount ? ids : java.util.Arrays.copyOf(ids, actualCount);
+        float[] finalVectors = actualCount == expectedCount
+                ? vectors
+                : java.util.Arrays.copyOf(vectors, actualCount * dims);
+
+        this.snapshot = new Snapshot(finalIds, finalVectors, dims);
         log.info("음식 임베딩 인덱스 로드 완료: {}건 (dims: {})", actualCount, dims);
     }
 

@@ -22,11 +22,11 @@ public class FoodController {
 
     private final FoodService foodService;
 
+    // 관련도(prefix→부분일치→시맨틱) 기반 랭킹이라 커서 페이징을 지원하지 않는다 — 항상 단일 페이지(limit개)로 응답.
     @GetMapping("/search")
     public ResponseEntity<FoodSearchResponse> search(
             @RequestParam String q,
-            @RequestParam(required = false) Long cursor,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int limit) {
-        return ResponseEntity.ok(foodService.search(q, cursor, limit));
+        return ResponseEntity.ok(foodService.search(q, limit));
     }
 }

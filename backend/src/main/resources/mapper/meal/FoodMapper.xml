@@ -8,9 +8,6 @@
         SELECT id, food_code, name, maker, category, kcal, carb_g, protein_g, fat_g, source
         FROM food
         WHERE name LIKE CONCAT(#{q}, '%')
-        <if test="cursor != null">
-            AND id &gt; #{cursor}
-        </if>
         ORDER BY id
         LIMIT #{limit}
     </select>

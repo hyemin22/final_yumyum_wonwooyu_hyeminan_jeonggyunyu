@@ -43,13 +43,12 @@ class FoodServiceTest {
     @Test
     @DisplayName("prefix 결과가 페이지를 채우면 부분일치·임베딩 호출 없이 그대로 반환")
     void search_prefixSufficient_noEmbedding() {
-        when(foodMapper.search("닭", null, 2))
+        when(foodMapper.search("닭", 2))
                 .thenReturn(List.of(food(1L, "닭가슴살"), food(2L, "닭갈비")));
 
-        FoodSearchResponse response = service.search("닭", null, 2);
+        FoodSearchResponse response = service.search("닭", 2);
 
         assertThat(response.getFoods()).extracting("id").containsExactly(1L, 2L);
-        assertThat(response.getNextCursor()).isNull();
         verify(foodMapper, never()).searchContains(any(), any(), anyInt());
         verifyNoInteractions(embeddingClient);
         verify(foodEmbeddingIndex, never()).search(any(), anyInt(), anyDouble());
@@ -58,11 +57,11 @@ class FoodServiceTest {
     @Test
     @DisplayName("prefix가 못 채운 자리는 부분일치(LIKE '%q%')로 먼저 채우고, 시맨틱은 호출하지 않는다")
     void search_containsFillsBeforeSemantic() {
-        when(foodMapper.search("매콤", null, 3)).thenReturn(List.of());
+        when(foodMapper.search("매콤", 3)).thenReturn(List.of());
         when(foodMapper.searchContains("매콤", List.of(), 3))
                 .thenReturn(List.of(food(9026L, "떡볶이_매콤 떡볶이"), food(9027L, "떡볶이_매콤 치즈 떡볶이")));
 
-        FoodSearchResponse response = service.search("매콤", null, 3);
+        FoodSearchResponse response = service.search("매콤", 3);
 
         assertThat(response.getFoods()).extracting("id").containsExactly(9026L, 9027L);
         verifyNoInteractions(embeddingClient);
@@ -72,7 +71,7 @@ class FoodServiceTest {
     @Test
     @DisplayName("prefix가 부족하면 시맨틱으로 보충(점수순), 중복 제거")
     void search_semanticFill() {
-        when(foodMapper.search("김치", null, 3)).thenReturn(List.of(food(1L, "김치찌개")));
+        when(foodMapper.search("김치", 3)).thenReturn(List.of(food(1L, "김치찌개")));
         when(foodMapper.searchContains("김치", List.of(1L), 2)).thenReturn(List.of());
         when(foodEmbeddingIndex.isReady()).thenReturn(true);
         float[] qv = {1f, 0f};
@@ -82,22 +81,21 @@ class FoodServiceTest {
         when(foodMapper.findByIds(List.of(2L, 3L)))
                 .thenReturn(List.of(food(3L, "배추김치"), food(2L, "김치만두")));
 
-        FoodSearchResponse response = service.search("김치", null, 3);
+        FoodSearchResponse response = service.search("김치", 3);
 
         // prefix(1) + 시맨틱 보충(2,3) — exclude된 1은 시맨틱에서 빠지고, findByIds 순서와 무관하게 점수순(2,3) 유지
         assertThat(response.getFoods()).extracting("id").containsExactly(1L, 2L, 3L);
-        assertThat(response.getNextCursor()).isNull();
     }
 
     @Test
     @DisplayName("임베딩 호출 실패 시 prefix 결과만으로 응답(검색은 막히지 않음)")
     void search_embeddingFailure_fallsBackToPrefix() {
-        when(foodMapper.search("김치", null, 3)).thenReturn(List.of(food(1L, "김치찌개")));
+        when(foodMapper.search("김치", 3)).thenReturn(List.of(food(1L, "김치찌개")));
         when(foodMapper.searchContains("김치", List.of(1L), 2)).thenReturn(List.of());
         when(foodEmbeddingIndex.isReady()).thenReturn(true);
         when(embeddingClient.embed("김치")).thenThrow(new RuntimeException("게이트웨이 오류"));
 
-        FoodSearchResponse response = service.search("김치", null, 3);
+        FoodSearchResponse response = service.search("김치", 3);
 
         assertThat(response.getFoods()).extracting("id").containsExactly(1L);
         verify(foodMapper, never()).findByIds(any());
@@ -106,11 +104,11 @@ class FoodServiceTest {
     @Test
     @DisplayName("인덱스가 준비 안 됐으면 prefix·부분일치 결과만 반환")
     void search_indexNotReady() {
-        when(foodMapper.search("김치", null, 3)).thenReturn(List.of(food(1L, "김치찌개")));
+        when(foodMapper.search("김치", 3)).thenReturn(List.of(food(1L, "김치찌개")));
         when(foodMapper.searchContains("김치", List.of(1L), 2)).thenReturn(List.of());
         when(foodEmbeddingIndex.isReady()).thenReturn(false);
 
-        FoodSearchResponse response = service.search("김치", null, 3);
+        FoodSearchResponse response = service.search("김치", 3);
 
         assertThat(response.getFoods()).extracting("id").containsExactly(1L);
         verifyNoInteractions(embeddingClient);
