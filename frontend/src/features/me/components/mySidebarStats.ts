@@ -16,9 +16,10 @@ const BASE_COUNTS: Partial<Record<MyNavKey, number>> = {
 
 export function createMySidebarStats(
   counts: Partial<Record<MyNavKey, number>> = {},
+  streak = 32,
 ): MySidebarStats {
   return {
-    streak: 32,
+    streak,
     counts: { ...BASE_COUNTS, ...counts },
     showProfileEdit: true,
     showSettings: true,

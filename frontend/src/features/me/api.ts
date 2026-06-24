@@ -95,6 +95,19 @@ export interface MealTimesResponse {
   items: MealTimeItem[]
 }
 
+export interface MeSummary {
+  streak_days: number
+  photo_count: number
+  video_count: number
+  saved_count: number
+  story_count: number
+}
+
+export async function getMeSummary(): Promise<MeSummary> {
+  const res = await http.get<MeSummary>('/me/summary')
+  return res.data
+}
+
 export const meService = {
   getMe: () => http.get<Me>('/me').then((r) => r.data),
 

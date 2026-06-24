@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import MyProfileTabs from '@/features/me/components/MyProfileTabs.vue'
 import MyHubSidebar from '@/features/me/components/MyHubSidebar.vue'
 import { createMySidebarStats } from '@/features/me/components/mySidebarStats'
 import MyBreadcrumb from '@/features/me/components/MyBreadcrumb.vue'
 import { getHomeMeals } from '@/features/home/api'
 import type { MealListItem } from '@/features/home/types'
+
+const router = useRouter()
 
 const LOOKBACK_DAYS = 14
 
@@ -99,7 +102,11 @@ onMounted(loadPhotos)
         <article
           v-for="photo in photos"
           :key="`${photo.id}-${photo.time}`"
-          class="overflow-hidden rounded-[var(--radius-sm)] bg-[#d7c89f]"
+          role="button"
+          tabindex="0"
+          class="cursor-pointer overflow-hidden rounded-[var(--radius-sm)] bg-[#d7c89f] hover:opacity-90 hover:scale-[1.02] transition-all duration-150"
+          @click="router.push('/meals/' + photo.id)"
+          @keydown.enter="router.push('/meals/' + photo.id)"
         >
           <img :src="photo.image" :alt="photo.title" class="aspect-square w-full object-cover" />
         </article>
@@ -144,7 +151,11 @@ onMounted(loadPhotos)
           <article
             v-for="photo in photos"
             :key="`${photo.id}-${photo.time}`"
-            class="group overflow-hidden rounded-[var(--radius-md)] bg-[#d7c89f]"
+            role="button"
+            tabindex="0"
+            class="group cursor-pointer overflow-hidden rounded-[var(--radius-md)] bg-[#d7c89f] hover:opacity-90 hover:scale-[1.02] transition-all duration-150"
+            @click="router.push('/meals/' + photo.id)"
+            @keydown.enter="router.push('/meals/' + photo.id)"
           >
             <img
               :src="photo.image"
