@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { http as mswHttp, HttpResponse } from 'msw'
 import { server } from '@/mocks/server'
@@ -137,5 +137,63 @@ describe('useHome composable', () => {
 
     expect(home.error.value).not.toBeNull()
     expect(home.isLoading.value).toBe(false)
+  })
+
+  it('케이스 (e) 최근 끼니: /me/photos 응답이 recentMeals로 매핑된다', async () => {
+    server.use(
+      mswHttp.get(`${BASE}/meals`, () => HttpResponse.json([])),
+      mswHttp.get(`${BASE}/me`, () => HttpResponse.json(meDto())),
+      mswHttp.get(`${BASE}/me/photos`, () =>
+        HttpResponse.json({
+          items: [
+            {
+              id: 21,
+              slot: 'lunch',
+              slot_label: null,
+              photo_url: 'https://example.test/a.jpg',
+              status: 'done',
+              eaten_at: '2026-06-24T12:30:00',
+              kcal: 540,
+              carb_g: 60,
+              protein_g: 30,
+              fat_g: 15,
+            },
+          ],
+          next_cursor: null,
+        }),
+      ),
+    )
+
+    const home = useHome()
+    await home.load()
+    // recentMeals는 fire-and-forget fetch라 load() 이후 해소를 기다린다.
+    await vi.waitFor(() => expect(home.recentMeals.value).toHaveLength(1))
+
+    expect(home.recentMeals.value[0]).toMatchObject({
+      id: 21,
+      slotLabelKo: '점심',
+      kcal: 540,
+      dateLabel: '6/24',
+      timeLabel: '12:30',
+      photoUrl: 'https://example.test/a.jpg',
+    })
+    expect(home.recentError.value).toBe(false)
+  })
+
+  it('케이스 (f) 최근 끼니 실패: recentError=true, recentMeals 빈 배열, 메인 error null', async () => {
+    server.use(
+      mswHttp.get(`${BASE}/meals`, () => HttpResponse.json([])),
+      mswHttp.get(`${BASE}/me`, () => HttpResponse.json(meDto())),
+      mswHttp.get(`${BASE}/me/photos`, () =>
+        HttpResponse.json({ error: 'internal' }, { status: 500 }),
+      ),
+    )
+
+    const home = useHome()
+    await home.load()
+    await vi.waitFor(() => expect(home.recentError.value).toBe(true))
+
+    expect(home.recentMeals.value).toEqual([])
+    expect(home.error.value).toBeNull()
   })
 })

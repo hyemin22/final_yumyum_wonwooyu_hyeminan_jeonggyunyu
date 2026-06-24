@@ -147,6 +147,16 @@ export function getMealsByDate(dateStr: string): DbMeal[] {
   return Object.values(meals).filter((m) => m.eaten_at.slice(0, 10) === dateStr)
 }
 
+/**
+ * 분석완료(done) 끼니를 최신순(eaten_at DESC)으로 반환한다(GET /me/photos 모킹용).
+ * 실서버는 사진 있는 done 끼니만 내려주는데, mock 끼니는 모두 사진을 갖는다고 본다.
+ */
+export function getRecentDoneMeals(): DbMeal[] {
+  return Object.values(meals)
+    .filter((m) => m.status === 'done')
+    .sort((a, b) => b.eaten_at.localeCompare(a.eaten_at))
+}
+
 /** 폴링마다 호출 — analyzing 잔여가 소진되면 done으로 전이하고 현재 status를 반환 */
 export function tickMealStatus(id: number): string | null {
   const meal = meals[id]

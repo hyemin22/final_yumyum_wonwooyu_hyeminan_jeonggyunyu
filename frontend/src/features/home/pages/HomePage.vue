@@ -5,8 +5,8 @@
  *
  * 한 페이지에서 md 분기로 모바일/웹 두 레이아웃 모두 렌더.
  * 데이터는 useHome (실 API: GET /meals?date=오늘 + GET /me).
- * 준비중 영역(저녁 추천·최근 7일)은 mock 초기값 유지 + 배지 표시.
- * 주간 추이: GET /summaries/weekly 실 배선(#43).
+ * 준비중 영역(저녁 추천)은 mock 초기값 유지 + 배지 표시.
+ * 최근 등록한 끼니: GET /me/photos?limit=7 실 배선. 주간 추이: GET /summaries/weekly(#43).
  */
 import { useRouter } from 'vue-router'
 import { Card, Icon } from '@/shared/design-system'
@@ -19,7 +19,9 @@ const {
   nowLabel,
   todayTotal,
   meals,
-  recent,
+  recentMeals,
+  recentLoading,
+  recentError,
   dinnerSuggestion,
   dinnerSuggestionWeb,
   weeklyTrend,
@@ -468,17 +470,12 @@ function macroPct(v: number, g: number) {
           </Card>
         </section>
 
-        <!-- 최근 7일 기록 — 준비중 -->
+        <!-- 최근 등록한 끼니 — GET /me/photos?limit=7 실 배선 -->
         <section class="flex flex-col gap-3">
           <header class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <p class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]">
-                최근 기록 <span class="text-[color:var(--color-text-muted)]">지난 7일</span>
-              </p>
-              <span class="rounded-full bg-[var(--color-bg-muted)] px-2 py-0.5 text-xs font-semibold text-[color:var(--color-text-muted)]">
-                준비중
-              </span>
-            </div>
+            <p class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]">
+              최근 등록한 끼니 <span class="text-[color:var(--color-text-muted)]">최근 7끼</span>
+            </p>
             <button
               type="button"
               class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-brand-deep)] hover:underline"
@@ -487,15 +484,77 @@ function macroPct(v: number, g: number) {
               전체 기록 →
             </button>
           </header>
-          <div class="grid grid-cols-6 gap-3">
-            <Card v-for="r in recent" :key="r.name" variant="surface" radius="md" class="flex flex-col gap-1 p-3">
-              <span class="text-[length:var(--font-size-h1)] font-extrabold text-[color:var(--color-brand-deep)]">
-                {{ r.kcal }}
-              </span>
-              <span class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text)]">
-                {{ r.name }}
-              </span>
-              <span class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">{{ r.date }}</span>
+
+          <!-- 로딩 -->
+          <div v-if="recentLoading" class="grid grid-cols-4 gap-3 lg:grid-cols-7">
+            <div
+              v-for="n in 7"
+              :key="n"
+              class="aspect-[4/5] animate-pulse rounded-[var(--radius-md)] bg-[var(--color-bg-muted)]"
+            />
+          </div>
+
+          <!-- 불러오기 실패 -->
+          <Card v-else-if="recentError" variant="muted" radius="md" class="px-4 py-5 text-center">
+            <p class="text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
+              끼니를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.
+            </p>
+          </Card>
+
+          <!-- 빈 상태 -->
+          <Card
+            v-else-if="recentMeals.length === 0"
+            variant="muted"
+            radius="md"
+            class="flex flex-col items-center gap-2 px-4 py-7 text-center"
+          >
+            <p class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text)]">
+              아직 등록한 끼니가 없어요
+            </p>
+            <p class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]">
+              첫 끼니를 기록하면 여기에 모아 보여드려요.
+            </p>
+            <button
+              type="button"
+              class="mt-1 rounded-full bg-[var(--color-accent)] px-3 py-1 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-on-accent)]"
+              @click="router.push('/capture')"
+            >
+              <Icon name="plus" /> 끼니 기록하기
+            </button>
+          </Card>
+
+          <!-- 목록 -->
+          <div v-else class="grid grid-cols-4 gap-3 lg:grid-cols-7">
+            <Card
+              v-for="meal in recentMeals"
+              :key="meal.id"
+              as="article"
+              variant="surface"
+              radius="md"
+              class="flex flex-col overflow-hidden"
+            >
+              <div class="relative aspect-square w-full bg-[var(--color-bg-muted)]">
+                <img
+                  v-if="meal.photoUrl"
+                  :src="meal.photoUrl"
+                  :alt="`${meal.slotLabelKo} 사진`"
+                  loading="lazy"
+                  class="h-full w-full object-cover"
+                />
+                <span
+                  class="absolute left-1.5 top-1.5 rounded-full bg-black/55 px-2 py-0.5 text-xs font-semibold text-white"
+                >
+                  {{ meal.slotLabelKo }}
+                </span>
+              </div>
+              <div class="flex flex-col gap-0.5 px-2.5 py-2">
+                <span class="text-[length:var(--font-size-label)] font-extrabold text-[color:var(--color-brand-deep)]">
+                  {{ meal.kcal != null ? `${meal.kcal} kcal` : '—' }}
+                </span>
+                <span class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">
+                  {{ meal.dateLabel }}{{ meal.timeLabel ? ` · ${meal.timeLabel}` : '' }}
+                </span>
+              </div>
             </Card>
           </div>
         </section>

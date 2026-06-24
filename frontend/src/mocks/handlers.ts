@@ -15,6 +15,7 @@ import {
   createMeal,
   getMealRecord,
   getMealsByDate,
+  getRecentDoneMeals,
   tickMealStatus,
   addMealItem,
   patchMealItem,
@@ -571,6 +572,28 @@ export const handlers = [
         fat_g: meal.fat_g,
       })),
     )
+  }),
+
+  // ── 최근 등록한 끼니 (GET /me/photos?limit=) ────────────────────────────────
+  // 분석완료·사진 있는 끼니 최신순. mock db에 등록된 done 끼니를 limit개 반환한다.
+  http.get(`${BASE}/me/photos`, ({ request }) => {
+    const url = new URL(request.url)
+    const limit = Math.min(Math.max(Number(url.searchParams.get('limit') ?? 20), 1), 100)
+    const items = getRecentDoneMeals()
+      .slice(0, limit)
+      .map((meal) => ({
+        id: meal.id,
+        slot: meal.slot,
+        slot_label: meal.slot_label,
+        photo_url: 'https://example.test/meal.jpg',
+        status: meal.status,
+        eaten_at: meal.eaten_at,
+        kcal: meal.kcal,
+        carb_g: meal.carb_g,
+        protein_g: meal.protein_g,
+        fat_g: meal.fat_g,
+      }))
+    return HttpResponse.json({ items, next_cursor: null })
   }),
 
   http.get(`${BASE}/meals/:mealId/status`, ({ params }) => {
