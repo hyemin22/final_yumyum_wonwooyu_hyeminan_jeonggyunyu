@@ -75,7 +75,7 @@ function onBack() {
         v-if="variant === 'back'"
         type="button"
         aria-label="뒤로"
-        class="-ml-1 shrink-0 rounded-full p-1 text-[color:var(--color-text)]"
+        class="-ml-1 shrink-0 rounded-full p-1 text-[color:var(--color-text)] transition-all duration-150 hover:bg-[var(--color-bg-muted)] active:scale-90"
         @click="onBack"
       >
         <Icon name="back" class="text-[20px]" />
@@ -94,7 +94,7 @@ function onBack() {
           v-if="showSearch && !isSearchPage"
           type="button"
           aria-label="검색"
-          class="rounded-full p-1 text-[color:var(--color-text)]"
+          class="rounded-full p-1 text-[color:var(--color-text)] transition-all duration-150 hover:bg-[var(--color-bg-muted)] active:scale-90"
           @click="router.push('/feed/search')"
         >
           <Icon name="search" class="text-[20px]" />
@@ -119,6 +119,7 @@ function onBack() {
       <nav class="flex gap-5 text-[length:var(--font-size-label)] font-semibold">
         <RouterLink
           to="/feed"
+          class="transition-colors duration-150"
           :class="
             activeTab === 'feed'
               ? 'text-[color:var(--color-brand-deep)]'
@@ -128,6 +129,7 @@ function onBack() {
         >
         <RouterLink
           to="/recommend"
+          class="transition-colors duration-150"
           :class="
             activeTab === 'recommend'
               ? 'text-[color:var(--color-brand-deep)]'
@@ -148,21 +150,21 @@ function onBack() {
       <div class="flex items-center gap-2">
         <button
           type="button"
-          class="inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--color-accent)] px-3 py-2 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-on-accent)] shadow-[var(--shadow-accent)] transition-colors hover:bg-[var(--color-accent-hover)] focus-visible:outline-none focus-visible:shadow-[var(--ring-brand)]"
+          class="inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--color-accent)] px-3 py-2 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-on-accent)] shadow-[var(--shadow-accent)] transition-all duration-150 hover:bg-[var(--color-accent-hover)] hover:-translate-y-0.5 active:scale-95 focus-visible:outline-none focus-visible:shadow-[var(--ring-brand)]"
           @click="router.push('/capture')"
         >
           <Icon name="plus" /><span>끼니 기록</span>
         </button>
         <button
           type="button"
-          class="inline-flex items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border)] px-3 py-2 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text)] transition-colors hover:bg-[var(--color-bg-muted)] focus-visible:outline-none focus-visible:shadow-[var(--ring-brand)]"
+          class="inline-flex items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border)] px-3 py-2 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text)] transition-all duration-150 hover:bg-[var(--color-bg-muted)] hover:-translate-y-0.5 active:scale-95 focus-visible:outline-none focus-visible:shadow-[var(--ring-brand)]"
           @click="router.push('/me/videos/import')"
         >
           <Icon name="plus" /><span>레시피 영상</span>
         </button>
         <button
           type="button"
-          class="inline-flex items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border)] px-3 py-2 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text)] transition-colors hover:bg-[var(--color-bg-muted)] focus-visible:outline-none focus-visible:shadow-[var(--ring-brand)]"
+          class="inline-flex items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border)] px-3 py-2 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text)] transition-all duration-150 hover:bg-[var(--color-bg-muted)] hover:-translate-y-0.5 active:scale-95 focus-visible:outline-none focus-visible:shadow-[var(--ring-brand)]"
           @click="router.push('/stories/new')"
         >
           <Icon name="sparkle" /><span>스토리 만들기</span>
