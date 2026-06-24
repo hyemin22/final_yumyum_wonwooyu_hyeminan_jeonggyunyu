@@ -40,10 +40,10 @@ INSERT INTO users
   (id, nickname, avatar_url, height_cm, weight_kg, target_weight_kg,
    target_kcal, macro_carb_pct, macro_protein_pct, macro_fat_pct, is_onboarded)
 VALUES
-  (90001, '냠냠러', 'https://picsum.photos/seed/nyam-avatar-demo/200/200',
+  (90001, '냠냠러', 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=640&q=80&fit=crop&auto=format',
    175, 72, 68, 2000, 50, 25, 25, TRUE),
   (90002, '새내기', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, FALSE),
-  (90003, '빈접시', 'https://picsum.photos/seed/nyam-avatar-empty/200/200',
+  (90003, '빈접시', 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=640&q=80&fit=crop&auto=format',
    162, 55, 52, 1600, 45, 30, 25, TRUE);
 
 -- ── 2. 인증(이메일 + 공유 BCrypt 해시: nyamnyam1234) ──────────────────────────
