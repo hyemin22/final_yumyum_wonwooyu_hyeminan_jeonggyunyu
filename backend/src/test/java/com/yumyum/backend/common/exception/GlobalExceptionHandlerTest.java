@@ -37,13 +37,22 @@ class GlobalExceptionHandlerTest {
     private com.yumyum.backend.meal.service.FoodService foodService;
 
     @MockitoBean
+    private com.yumyum.backend.meal.service.MyPhotoService myPhotoService;
+
+    @MockitoBean
     private com.yumyum.backend.profile.service.ProfileService profileService;
+
+    @MockitoBean
+    private com.yumyum.backend.profile.service.MySummaryService mySummaryService;
 
     @MockitoBean
     private com.yumyum.backend.recipe.service.RecipeService recipeService;
 
     @MockitoBean
     private com.yumyum.backend.recipe.service.RecipeImportService recipeImportService;
+
+    @MockitoBean
+    private com.yumyum.backend.recipe.service.MyRecipeListService myRecipeListService;
 
     @MockitoBean
     private com.yumyum.backend.recipe.service.TagService tagService;
@@ -62,6 +71,9 @@ class GlobalExceptionHandlerTest {
 
     @MockitoBean
     private com.yumyum.backend.recommendation.service.RecommendationKeywordService recommendationKeywordService;
+
+    @MockitoBean
+    private com.yumyum.backend.recommendation.service.NutritionInsightService nutritionInsightService;
 
     // StatisticsController·StatisticsStatsController가 공통으로 의존 — 이번 추천 컨트롤러 추가로
     // 전체 컨트롤러 스캔 순서가 바뀌며 기존에 빠져 있던 누락이 드러나 함께 보강했다.
