@@ -29,7 +29,7 @@ const q = ref('')
 const sentinel = ref<HTMLElement | null>(null)
 const adding = ref(false)
 
-const { items: foods, nextCursor, loading, reload, loadMore, clearList } = useCursorList<Food>(
+const { items: foods, nextCursor, loading, error, reload, loadMore, clearList } = useCursorList<Food>(
   (cursor) => captureApi.searchFoods(q.value, cursor),
 )
 
@@ -108,6 +108,12 @@ async function handleSelect(food: Food) {
           class="text-center text-[length:var(--font-size-body)] text-[color:var(--color-text-soft)]"
         >
           검색 중…
+        </p>
+        <p
+          v-else-if="error && !foods.length"
+          class="text-center text-[length:var(--font-size-body)] text-[color:var(--color-text-soft)]"
+        >
+          검색에 실패했어요. 다시 시도해 주세요.
         </p>
         <p
           v-else-if="!loading && q.trim() && !foods.length"

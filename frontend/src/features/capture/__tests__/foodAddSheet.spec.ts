@@ -95,6 +95,21 @@ describe('FoodAddSheet — 검색', () => {
     expect(wrapper.text()).toContain('110 kcal/100g')
   })
 
+  it('검색 API가 500 에러를 반환하면 에러 메시지를 표시한다', async () => {
+    server.use(
+      http.get(`${BASE}/foods/search`, () => HttpResponse.json({ code: 'SERVER_ERROR' }, { status: 500 })),
+    )
+
+    const wrapper = mountSheet(pinia, { open: true, mealId: 1 })
+    const input = wrapper.find('input[aria-label="음식 이름 검색"]')
+
+    await input.setValue('닭가슴살')
+    await flush(400)
+
+    expect(wrapper.text()).toContain('검색에 실패했어요.')
+    expect(wrapper.text()).not.toContain('검색 결과가 없습니다.')
+  })
+
   it('빈 검색어는 API 호출을 억제한다', async () => {
     let calls = 0
     server.use(

@@ -8,13 +8,13 @@ import java.util.List;
 @Getter
 public class FoodSearchResponse {
 
-    private final List<FoodResponse> foods;
+    private final List<FoodResponse> items;
 
     @JsonProperty("next_cursor")
-    private final Long nextCursor;
+    private final String nextCursor;
 
-    public FoodSearchResponse(List<FoodResponse> foods, Long nextCursor) {
-        this.foods = foods;
+    public FoodSearchResponse(List<FoodResponse> items, String nextCursor) {
+        this.items = items;
         this.nextCursor = nextCursor;
     }
 }
