@@ -3,12 +3,14 @@ package com.yumyum.backend.meal.service;
 import com.yumyum.backend.meal.analyzer.EstimatedFoodItem;
 import com.yumyum.backend.meal.analyzer.MealAnalysisResult;
 import com.yumyum.backend.meal.domain.MealEntry;
+import com.yumyum.backend.meal.domain.MealFoodItem;
 import com.yumyum.backend.meal.mapper.MealEntryMapper;
 import com.yumyum.backend.meal.mapper.MealFoodItemMapper;
 import com.yumyum.backend.statistics.service.SummaryAggregationService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -47,14 +49,34 @@ class MealAnalysisResultWriterTest {
         EstimatedFoodItem estimated = new EstimatedFoodItem("김치찌개", 300f, 350, 20f, 15f, 10f);
         MealAnalysisResult result = new MealAnalysisResult(350, 20f, 15f, 10f, List.of(estimated));
 
-        resultWriter.saveResult(1L, result);
+        // 임베딩 매칭으로 연결된 food_id가 항목에 반영되는지 확인한다.
+        resultWriter.saveResult(1L, result, List.of(42L));
 
-        verify(mealFoodItemMapper).insert(any());
+        ArgumentCaptor<MealFoodItem> captor = ArgumentCaptor.forClass(MealFoodItem.class);
+        verify(mealFoodItemMapper).insert(captor.capture());
+        assertThat(captor.getValue().getFoodId()).isEqualTo(42L);
+        assertThat(captor.getValue().getIsAiEstimated()).isTrue();
         verify(mealEntryMapper).updateAnalysisResult(entry);
         verify(summaryAggregationService).recalculateForDate(
                 1L, entry.getEatenAt().toLocalDate());
         assertThat(entry.getStatus()).isEqualTo("done");
         assertThat(entry.getKcal()).isEqualTo(350);
+    }
+
+    @Test
+    @DisplayName("분석 결과 저장 — 매칭된 food_id가 없으면(null 리스트) food_id는 NULL")
+    void saveResult_매칭없음_foodIdNull() {
+        MealEntry entry = mealEntry(1L);
+        when(mealEntryMapper.findById(1L)).thenReturn(entry);
+
+        EstimatedFoodItem estimated = new EstimatedFoodItem("김치찌개", 300f, 350, 20f, 15f, 10f);
+        MealAnalysisResult result = new MealAnalysisResult(350, 20f, 15f, 10f, List.of(estimated));
+
+        resultWriter.saveResult(1L, result, java.util.Collections.singletonList(null));
+
+        ArgumentCaptor<MealFoodItem> captor = ArgumentCaptor.forClass(MealFoodItem.class);
+        verify(mealFoodItemMapper).insert(captor.capture());
+        assertThat(captor.getValue().getFoodId()).isNull();
     }
 
     @Test
@@ -64,7 +86,7 @@ class MealAnalysisResultWriterTest {
 
         MealAnalysisResult result = new MealAnalysisResult(350, 20f, 15f, 10f, List.of());
 
-        resultWriter.saveResult(1L, result);
+        resultWriter.saveResult(1L, result, List.of());
 
         verify(mealFoodItemMapper, never()).insert(any());
         verify(mealEntryMapper, never()).updateAnalysisResult(any());

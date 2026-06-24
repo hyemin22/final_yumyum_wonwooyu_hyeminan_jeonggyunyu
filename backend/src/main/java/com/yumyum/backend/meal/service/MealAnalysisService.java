@@ -11,6 +11,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -25,6 +27,7 @@ public class MealAnalysisService {
     private final MealAnalyzer mealAnalyzer;
     private final PhotoStorage photoStorage;
     private final MealAnalysisResultWriter resultWriter;
+    private final FoodMatchService foodMatchService;
 
     // 트랜잭션 없이 실행 — DB 반영은 resultWriter의 별도 트랜잭션에서 처리
     @Async
@@ -37,7 +40,9 @@ public class MealAnalysisService {
         try {
             String photoUrl = photoStorage.toUrl(entry.getPhotoUrl());
             MealAnalysisResult result = analyzeWithRetry(mealEntryId, photoUrl);
-            resultWriter.saveResult(mealEntryId, result);
+            // food 마스터 매칭은 외부 임베딩 호출을 동반하므로, DB 트랜잭션(saveResult) 밖에서 미리 해결한다.
+            List<Long> matchedFoodIds = foodMatchService.matchAll(result.getItems());
+            resultWriter.saveResult(mealEntryId, result, matchedFoodIds);
         } catch (Exception e) {
             log.error("끼니 분석 실패: mealEntryId={}", mealEntryId, e);
             resultWriter.markFailed(mealEntryId);

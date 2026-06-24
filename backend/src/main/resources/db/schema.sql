@@ -33,6 +33,11 @@
 --  ~ refresh_token: family_id 추가 (#36 — 회전(rotation)마다 바뀌는 token_hash 대신
 --    회전 전체에서 불변인 family_id로 로그아웃을 지목. 회전과 로그아웃이 같은 token_hash
 --    row를 동시에 두고 경쟁하던 레이스를 근본 제거)
+--
+-- v6.6 → v6.7
+--  + food_embedding 신설 (음식명 임베딩 저장 — 사진 분석 결과 매칭·시맨틱 검색용).
+--    MySQL 8.4는 네이티브 VECTOR 타입이 없어 벡터를 JSON 배열로 저장하고, 앱이 기동 시
+--    메모리로 로드해 코사인 유사도를 계산한다. food 1:1, food 삭제 시 CASCADE.
 
 CREATE DATABASE IF NOT EXISTS nyamnyam
     CHARACTER SET utf8mb4
@@ -120,6 +125,18 @@ CREATE TABLE food (
     updated_at TIMESTAMP   NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT uk_food_code UNIQUE (food_code),
     INDEX idx_food_name (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 5-1. 음식 임베딩 (음식명 벡터 — 사진 분석 매칭·시맨틱 검색용)
+-- MySQL 8.4는 VECTOR 타입이 없어 임베딩을 JSON 배열(float)로 저장한다.
+-- 검색은 앱 기동 시 전체를 메모리로 로드해 코사인 유사도로 계산한다(food/embedding 모듈).
+CREATE TABLE food_embedding (
+    food_id    BIGINT       NOT NULL PRIMARY KEY,     -- food.id 1:1
+    model      VARCHAR(50)  NOT NULL,                 -- 생성 모델 (예: text-embedding-3-small)
+    dims       SMALLINT     NOT NULL,                 -- 차원 수 (예: 256)
+    embedding  JSON         NOT NULL,                 -- 정규화 전 float 배열
+    updated_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_food_embedding_food FOREIGN KEY (food_id) REFERENCES food(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 6. 음식 항목 (식사별 음식)

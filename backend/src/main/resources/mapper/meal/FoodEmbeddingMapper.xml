@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.yumyum.backend.meal.mapper.FoodEmbeddingMapper">
+
+    <select id="findAll" resultType="com.yumyum.backend.meal.embedding.FoodEmbeddingRow">
+        SELECT food_id, embedding
+        FROM food_embedding
+    </select>
+
+    <select id="findFoodsWithoutEmbedding" resultType="com.yumyum.backend.meal.embedding.FoodEmbeddingTarget">
+        SELECT f.id, f.name
+        FROM food f
+        LEFT JOIN food_embedding fe ON fe.food_id = f.id
+        WHERE fe.food_id IS NULL
+        ORDER BY f.id
+        LIMIT #{limit}
+    </select>
+
+    <select id="countMissing" resultType="long">
+        SELECT COUNT(*)
+        FROM food f
+        LEFT JOIN food_embedding fe ON fe.food_id = f.id
+        WHERE fe.food_id IS NULL
+    </select>
+
+    <insert id="upsert">
+        INSERT INTO food_embedding (food_id, model, dims, embedding)
+        VALUES (#{foodId}, #{model}, #{dims}, #{embedding})
+        ON DUPLICATE KEY UPDATE
+            model = VALUES(model),
+            dims = VALUES(dims),
+            embedding = VALUES(embedding)
+    </insert>
+
+</mapper>
