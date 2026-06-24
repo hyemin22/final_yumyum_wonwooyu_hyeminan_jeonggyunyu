@@ -367,6 +367,33 @@ public class StatisticsQueryService {
         return user;
     }
 
+    // 사용자의 가장 최근 식사 기록부터 연속된 일수(Streak)를 계산한다.
+    // 오늘 또는 어제 식사 기록이 없다면 연속 기록은 0일이다.
+    public int calculateStreakDays(Long userId) {
+        List<LocalDate> dates = statisticsMapper.findDoneMealDates(userId);
+        if (dates.isEmpty()) {
+            return 0;
+        }
+
+        LocalDate today = LocalDate.now(java.time.ZoneId.of("Asia/Seoul"));
+        LocalDate lastDate = dates.get(dates.size() - 1);
+
+        if (!lastDate.equals(today) && !lastDate.equals(today.minusDays(1))) {
+            return 0;
+        }
+
+        int streak = 1;
+        for (int i = dates.size() - 2; i >= 0; i--) {
+            LocalDate expected = dates.get(i + 1).minusDays(1);
+            if (dates.get(i).equals(expected)) {
+                streak++;
+            } else {
+                break;
+            }
+        }
+        return streak;
+    }
+
     private record SummaryTotal(
             int kcalTotal,
             float carbG,
