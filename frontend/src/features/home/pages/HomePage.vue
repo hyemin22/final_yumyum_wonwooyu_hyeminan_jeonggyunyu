@@ -284,10 +284,30 @@ function balanceScore(d: typeof weeklyTrend.value[0]): number {
 
         <!-- 모든 주요 슬롯 기록 완료 시 -->
         <li v-else>
-          <Card variant="surface" radius="lg" class="flex flex-col items-center gap-1 p-4 text-center">
+          <Card variant="surface" radius="lg" class="flex flex-col items-center gap-2 p-4 text-center">
             <p class="text-[length:var(--font-size-body)] font-bold text-[color:var(--color-brand-deep)]">
               오늘 주요 끼니를 모두 기록했어요 🎉
             </p>
+            <p
+              v-if="!insightLoading && !insightError && dailyInsight"
+              class="text-[length:var(--font-size-label)] text-[color:var(--color-text)] leading-relaxed"
+            >
+              {{ dailyInsight }}
+            </p>
+            <p
+              v-else-if="insightLoading"
+              class="text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
+            >
+              식단 분석 중...
+            </p>
+            <button
+              v-else-if="insightError"
+              type="button"
+              class="text-left text-[length:var(--font-size-label)] text-[color:var(--color-brand-deep)] hover:underline"
+              @click="reloadInsight()"
+            >
+              인사이트 다시 불러오기
+            </button>
           </Card>
         </li>
       </ol>
@@ -768,10 +788,30 @@ function balanceScore(d: typeof weeklyTrend.value[0]): number {
 
               <!-- 모든 주요 슬롯 기록 완료 시 (웹) -->
               <li v-else>
-                <Card variant="surface" radius="md" class="flex flex-col items-center gap-1 p-4 text-center">
+                <Card variant="surface" radius="md" class="flex flex-col items-center gap-2 p-4 text-center">
                   <p class="text-[length:var(--font-size-body)] font-bold text-[color:var(--color-brand-deep)]">
                     오늘 주요 끼니를 모두 기록했어요 🎉
                   </p>
+                  <p
+                    v-if="!insightLoading && !insightError && dailyInsight"
+                    class="text-[length:var(--font-size-label)] text-[color:var(--color-text)] leading-relaxed"
+                  >
+                    {{ dailyInsight }}
+                  </p>
+                  <p
+                    v-else-if="insightLoading"
+                    class="text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
+                  >
+                    식단 분석 중...
+                  </p>
+                  <button
+                    v-else-if="insightError"
+                    type="button"
+                    class="text-left text-[length:var(--font-size-label)] text-[color:var(--color-brand-deep)] hover:underline"
+                    @click="reloadInsight()"
+                  >
+                    인사이트 다시 불러오기
+                  </button>
                 </Card>
               </li>
             </ol>
