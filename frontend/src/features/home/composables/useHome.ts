@@ -84,6 +84,9 @@ export function useHome() {
   const weeklyTrend = ref<WeeklyDay[]>([])
   const weeklyTrendLoading = ref(false)
   const weeklyTrendError = ref(false)
+  // 이번 주 집계: WeeklySummary.balance_score, total.kcal_total
+  const weeklyScore = ref<number | null>(null)
+  const weeklyKcalTotal = ref<number>(0)
 
   // 최근 등록한 끼니(최신 7끼) — 실 API 배선
   const recentMeals = ref<RecentMeal[]>([])
@@ -127,6 +130,8 @@ export function useHome() {
     getWeeklySummary(thisWeekMondayStr())
       .then((res) => {
         weeklyTrend.value = res.days
+        weeklyScore.value = res.balance_score
+        weeklyKcalTotal.value = res.total.kcal_total
       })
       .catch(() => {
         weeklyTrendError.value = true
@@ -231,6 +236,8 @@ export function useHome() {
     weeklyTrend,
     weeklyTrendLoading,
     weeklyTrendError,
+    weeklyScore,
+    weeklyKcalTotal,
     dailyInsight,
     insightLoading,
     insightError,
