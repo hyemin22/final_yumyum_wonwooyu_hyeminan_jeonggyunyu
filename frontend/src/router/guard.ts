@@ -35,8 +35,12 @@ export function applyAuthGuard(router: Router) {
         }
       } catch (err: unknown) {
         // 인터셉터가 401에서 refresh→실패 시 logout+intro 이동까지 처리하므로,
-        // 여기 도달한 401은 세션 만료 확정 — 동일 정책으로 마무리(logout은 멱등)
-        if (isApiError(err) && err.status === 401) {
+        // 여기 도달한 401은 세션 만료 확정 — 동일 정책으로 마무리(logout은 멱등).
+        // 404 USER_NOT_FOUND: 유효 JWT의 principal user가 DB에 없음(재초기화·탈퇴) — 동일하게 세션 무효.
+        if (
+          isApiError(err) &&
+          (err.status === 401 || (err.status === 404 && err.code === 'USER_NOT_FOUND'))
+        ) {
           auth.logout()
           return { name: 'intro' }
         }
