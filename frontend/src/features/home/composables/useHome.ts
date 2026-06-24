@@ -90,6 +90,7 @@ export function useHome() {
   const dailyInsight = ref<string | null>(null)
   const insightLoading = ref(false)
   const insightError = ref(false)
+  const insightGeneratedAt = ref<string | null>(null)
 
   function reloadInsight() {
     insightLoading.value = true
@@ -97,6 +98,7 @@ export function useHome() {
     getInsights()
       .then((res) => {
         dailyInsight.value = res.daily
+        insightGeneratedAt.value = res.generated_at
       })
       .catch(() => {
         insightError.value = true
@@ -224,6 +226,7 @@ export function useHome() {
     dailyInsight,
     insightLoading,
     insightError,
+    insightGeneratedAt,
     reloadInsight,
     isLoading,
     error,
