@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
 import { useIntersectionObserver } from '@vueuse/core'
 import { Button } from '@/shared/design-system'
@@ -7,8 +8,8 @@ import { meService, type SavedRecipeSort } from '../api'
 import { useRecipeList } from '@/features/recipe/composables/useRecipeList'
 import MyProfileTabs from '@/features/me/components/MyProfileTabs.vue'
 import MyHubSidebar from '@/features/me/components/MyHubSidebar.vue'
-import { createMySidebarStats } from '@/features/me/components/mySidebarStats'
 import MyBreadcrumb from '@/features/me/components/MyBreadcrumb.vue'
+import { useMeStore } from '@/features/me/store'
 
 const SORTS: { value: SavedRecipeSort; label: string }[] = [
   { value: 'recent', label: '최근 저장순' },
@@ -17,6 +18,9 @@ const SORTS: { value: SavedRecipeSort; label: string }[] = [
 ]
 const route = useRoute()
 const router = useRouter()
+const meStore = useMeStore()
+const { sidebarStats } = storeToRefs(meStore)
+
 const sort = computed<SavedRecipeSort>(() => {
   const value = route.query.sort
   return SORTS.some((item) => item.value === value) ? (value as SavedRecipeSort) : 'recent'
@@ -25,10 +29,12 @@ const { items, nextCursor, loading, error, initialized, reload, loadMore } = use
   meService.getSaved({ sort: sort.value === 'recent' ? undefined : sort.value, cursor }),
 )
 const sentinel = ref<HTMLElement | null>(null)
-const sidebarStats = computed(() => createMySidebarStats({ saved: initialized.value ? items.value.length : 46 }))
 const skeletonItems = Array.from({ length: 8 }, (_, index) => index)
 
-onMounted(reload)
+onMounted(() => {
+  reload()
+  void meStore.loadSummary()
+})
 watch(
   () => route.query,
   () => {
@@ -98,7 +104,7 @@ function onSortChange(event: Event) {
           <div>
             <h1 class="text-[28px] font-extrabold text-[color:var(--color-text)]">저장한 레시피</h1>
             <p class="mt-1 text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
-              총 {{ initialized ? items.length : 46 }}개
+              총 {{ meStore.summary?.saved_count ?? items.length }}개
             </p>
           </div>
           <select

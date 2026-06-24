@@ -336,6 +336,17 @@ export const handlers = [
     return HttpResponse.json({ ...currentUser })
   }),
 
+  // GET /me/summary — 연속 기록 + 카운트. 테스트에서 server.use()로 오버라이드 가능.
+  http.get(`${BASE}/me/summary`, () => {
+    return HttpResponse.json({
+      streak_days: 0,
+      photo_count: 0,
+      video_count: 0,
+      saved_count: 0,
+      story_count: 0,
+    })
+  }),
+
   http.patch(`${BASE}/me`, async ({ request }) => {
     const body = (await request.json()) as Partial<DbUser>
     if ('nickname' in body) {

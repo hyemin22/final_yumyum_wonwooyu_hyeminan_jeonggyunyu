@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
+import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
 import MyHubSidebar from '@/features/me/components/MyHubSidebar.vue'
 import MyBreadcrumb from '@/features/me/components/MyBreadcrumb.vue'
-import { createMySidebarStats } from '@/features/me/components/mySidebarStats'
+import { useMeStore } from '@/features/me/store'
 
 const props = defineProps<{
   title: string
@@ -21,7 +22,12 @@ const crumbs = computed(() => {
 })
 
 const router = useRouter()
-const sidebarStats = createMySidebarStats()
+const meStore = useMeStore()
+const { sidebarStats } = storeToRefs(meStore)
+
+onMounted(() => {
+  void meStore.loadSummary()
+})
 </script>
 
 <template>

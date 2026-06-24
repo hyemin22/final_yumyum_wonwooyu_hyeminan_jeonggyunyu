@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
 import { useIntersectionObserver } from '@vueuse/core'
 import { Button } from '@/shared/design-system'
@@ -7,21 +8,23 @@ import { meService, type MyVideoListItem } from '../api'
 import { useCursorList } from '@/shared/composables/useCursorList'
 import MyProfileTabs from '@/features/me/components/MyProfileTabs.vue'
 import MyHubSidebar from '@/features/me/components/MyHubSidebar.vue'
-import { createMySidebarStats } from '@/features/me/components/mySidebarStats'
 import MyBreadcrumb from '@/features/me/components/MyBreadcrumb.vue'
+import { useMeStore } from '@/features/me/store'
 
 const router = useRouter()
+const meStore = useMeStore()
+const { sidebarStats } = storeToRefs(meStore)
+
 const { items, nextCursor, loading, error, initialized, reload, loadMore } =
   useCursorList<MyVideoListItem>((cursor) => meService.getMyRecipes({ cursor }))
 
 const sentinel = ref<HTMLElement | null>(null)
-const sidebarStats = createMySidebarStats({ videos: 12 })
 const skeletonItems = Array.from({ length: 8 }, (_, index) => index)
 
-const MOBILE_SUBTITLE = '내 영상 12편 · 총 조회 412'
-const WEB_SUBTITLE = '총 12편 · 분석중 2편'
-
-onMounted(reload)
+onMounted(() => {
+  reload()
+  void meStore.loadSummary()
+})
 
 useIntersectionObserver(sentinel, (entries) => {
   if (entries.some((entry) => entry.isIntersecting)) loadMore()
@@ -41,7 +44,7 @@ function goImport() {
 <template>
   <div class="bg-[var(--color-bg)] md:hidden">
     <main class="px-5 pt-6 pb-24">
-      <MyProfileTabs active="videos" :subtitle="MOBILE_SUBTITLE" />
+      <MyProfileTabs active="videos" />
 
       <Button variant="primary" size="lg" class="mt-5 w-full" @click="goImport">
         + 영상 가져오기(링크)
@@ -135,7 +138,7 @@ function goImport() {
             <MyBreadcrumb :crumbs="[{ label: '마이', to: '/me' }, { label: '내 영상' }]" class="hidden mb-3 md:block" />
             <h1 class="text-[28px] font-extrabold text-[color:var(--color-text)]">내 영상</h1>
             <p class="mt-1 text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
-              {{ initialized ? `총 ${items.length}편` : WEB_SUBTITLE }}
+              총 {{ meStore.summary?.video_count ?? items.length }}편
             </p>
           </div>
 

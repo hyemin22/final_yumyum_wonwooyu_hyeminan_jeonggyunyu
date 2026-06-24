@@ -5,17 +5,17 @@ import MyProfileTabs from '@/features/me/components/MyProfileTabs.vue'
 import MyHubSidebar from '@/features/me/components/MyHubSidebar.vue'
 import {
   meService,
-  getMeSummary,
   type MealTimeItem,
   type MonthlySummaryResponse,
   type TopFoodItem,
 } from '@/features/me/api'
 import { useMeStore } from '@/features/me/store'
-import { createMySidebarStats } from '@/features/me/components/mySidebarStats'
 import MyBreadcrumb from '@/features/me/components/MyBreadcrumb.vue'
 import { getInsights } from '@/shared/services/insights'
+import { storeToRefs } from 'pinia'
 
 const meStore = useMeStore()
+const { sidebarStats } = storeToRefs(meStore)
 
 const selectedMonth = ref(new Date(new Date().getFullYear(), new Date().getMonth(), 1))
 const summary = ref<MonthlySummaryResponse | null>(null)
@@ -25,21 +25,6 @@ const loading = ref(false)
 const error = ref<string | null>(null)
 const ready = ref(false)
 const requestId = ref(0)
-
-// GET /me/summary — 연속 기록·탭 카운트. 로드 전에는 하드코딩 폴백을 유지한다.
-const summaryStats = ref({ streak_days: 32, photo_count: 96, video_count: 12, saved_count: 46, story_count: 24 })
-
-const sidebarStats = computed(() =>
-  createMySidebarStats(
-    {
-      photos: summaryStats.value.photo_count,
-      saved: summaryStats.value.saved_count,
-      videos: summaryStats.value.video_count,
-      story: summaryStats.value.story_count,
-    },
-    summaryStats.value.streak_days,
-  ),
-)
 
 const monthTitle = computed(() => {
   const value = selectedMonth.value
@@ -55,9 +40,6 @@ const isEmptyMonth = computed(() => recordedDays.value === 0)
 const averageNutrition = computed(() => summary.value?.average ?? null)
 const isInitialLoading = computed(() => loading.value && !summary.value)
 const hasBlockingError = computed(() => !summary.value && !!error.value)
-const mobileSubtitle = computed(
-  () => `🔥 ${summaryStats.value.streak_days}일 연속 기록`,
-)
 
 /**
  * selectedMonth가 현재 달인지 비교한다.
@@ -307,14 +289,8 @@ onMounted(async () => {
     }
   }
 
-  // 연속 기록·탭 카운트 — 실패해도 폴백 유지
-  getMeSummary()
-    .then((res) => {
-      summaryStats.value = res
-    })
-    .catch(() => {
-      // 기존 하드코딩 폴백 유지
-    })
+  // 연속 기록·탭 카운트 — store 단일 소스로 일원화
+  void meStore.loadSummary()
 
   ready.value = true
   void loadDashboard()
@@ -399,7 +375,7 @@ function monthShortLabel(_year: number, month: number) {
   <div class="bg-[var(--color-bg)]">
     <main class="px-5 pt-6 md:px-8 md:py-8">
       <div class="md:hidden">
-        <MyProfileTabs active="stats" :subtitle="mobileSubtitle" />
+        <MyProfileTabs active="stats" />
       </div>
 
       <div class="mx-auto md:grid md:max-w-screen-xl md:grid-cols-[220px_minmax(0,1fr)] md:gap-6">

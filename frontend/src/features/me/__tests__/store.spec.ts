@@ -125,4 +125,74 @@ describe('meStore', () => {
 
     expect(store.isOnboarded).toBe(true)
   })
+
+  describe('loadSummary / sidebarStats', () => {
+    it('로드 전에는 summary가 null이고 sidebarStats.counts가 빈 객체다', () => {
+      const store = useMeStore()
+      expect(store.summary).toBeNull()
+      expect(store.sidebarStats.streak).toBe(0)
+      expect(store.sidebarStats.counts).toEqual({})
+    })
+
+    it('loadSummary()가 GET /me/summary를 호출하고 summary와 sidebarStats를 채운다', async () => {
+      server.use(
+        http.get(`${BASE}/me/summary`, () =>
+          HttpResponse.json({
+            streak_days: 7,
+            photo_count: 42,
+            video_count: 3,
+            saved_count: 15,
+            story_count: 8,
+          }),
+        ),
+      )
+
+      const store = useMeStore()
+      await store.loadSummary()
+
+      expect(store.summary?.streak_days).toBe(7)
+      expect(store.sidebarStats.streak).toBe(7)
+      expect(store.sidebarStats.counts).toEqual({
+        photos: 42,
+        saved: 15,
+        videos: 3,
+        story: 8,
+      })
+    })
+
+    it('loadSummary() 실패 시 summary가 null을 유지한다', async () => {
+      server.use(
+        http.get(`${BASE}/me/summary`, () =>
+          HttpResponse.json({ code: 'INTERNAL_ERROR' }, { status: 500 }),
+        ),
+      )
+
+      const store = useMeStore()
+      await store.loadSummary()
+
+      expect(store.summary).toBeNull()
+      expect(store.sidebarStats.counts).toEqual({})
+    })
+
+    it('$reset() 후 summary가 null로 돌아간다', async () => {
+      server.use(
+        http.get(`${BASE}/me/summary`, () =>
+          HttpResponse.json({
+            streak_days: 5,
+            photo_count: 10,
+            video_count: 2,
+            saved_count: 20,
+            story_count: 4,
+          }),
+        ),
+      )
+
+      const store = useMeStore()
+      await store.loadSummary()
+      expect(store.summary?.streak_days).toBe(5)
+
+      store.$reset()
+      expect(store.summary).toBeNull()
+    })
+  })
 })
