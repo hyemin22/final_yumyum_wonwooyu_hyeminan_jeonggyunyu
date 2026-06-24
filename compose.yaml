@@ -45,6 +45,8 @@ services:
         condition: service_healthy
       transcript:
         condition: service_started
+      mailpit:
+        condition: service_started
     environment:
       # ── DB / JWT (필수) ──────────────────────────────────────────────────────
       - SPRING_DATASOURCE_URL=${SPRING_DATASOURCE_URL}
@@ -52,6 +54,10 @@ services:
       - SPRING_DATASOURCE_PASSWORD=${SPRING_DATASOURCE_PASSWORD}
       - JWT_ACCESS_EXPIRY_MS=${JWT_ACCESS_EXPIRY_MS:-3600000}
       - JWT_REFRESH_EXPIRY_MS=${JWT_REFRESH_EXPIRY_MS:-604800000}
+      # 비밀번호 재설정 메일은 Mailpit(가짜 SMTP)으로 보낸다 — 실제 발송 없이 :8025 UI에서 확인.
+      - SPRING_MAIL_HOST=${SPRING_MAIL_HOST:-mailpit}
+      - SPRING_MAIL_PORT=${SPRING_MAIL_PORT:-1025}
+      - APP_FRONTEND_BASE_URL=${APP_FRONTEND_BASE_URL:-http://localhost:5173}
       # ── GMS AI 게이트웨이 (필수: GMS_API_KEY, TRANSCRIPT_BASE_URL) ────────────
       # GMS_API_KEY: 빈값 → GMS 인증 실패(AI 기능 비동작)이나 앱 기동에는 영향 없음
       - GMS_API_KEY=${GMS_API_KEY:-}
@@ -67,6 +73,14 @@ services:
       - GMS_MEAL_MAX_TOKENS
     ports:
       - "${BACKEND_HOST_PORT:-8080}:8080"
+
+  # 개발/데모용 가짜 SMTP — 1025로 메일을 받아 8025 웹 UI에 보여준다(외부 발송 없음).
+  mailpit:
+    image: axllent/mailpit:v1.21
+    restart: unless-stopped
+    ports:
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "${MAILPIT_UI_PORT:-8025}:8025"
 
 volumes:
   db_data:

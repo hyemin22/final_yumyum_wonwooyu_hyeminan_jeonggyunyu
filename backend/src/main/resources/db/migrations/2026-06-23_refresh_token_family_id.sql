@@ -19,7 +19,9 @@
 --   mysql -u<user> -p <database> < backend/src/main/resources/db/migrations/2026-06-23_refresh_token_family_id.sql
 
 -- 1) 기존 토큰 제거 — NOT NULL 컬럼을 기본값 없이 추가하려면 먼저 테이블을 비워야 한다(재로그인 강제).
-DELETE FROM refresh_token;
+--    TRUNCATE를 쓰면 WHERE 없는 DELETE를 막는 MySQL safe-update mode(Workbench 기본값,
+--    Error 1175)에 걸리지 않는다. refresh_token을 참조하는 FK가 없어 TRUNCATE가 허용된다.
+TRUNCATE TABLE refresh_token;
 
 -- 2) family_id 컬럼 + 복합 인덱스 추가 (schema.sql의 refresh_token 정의와 동일).
 --    컬럼과 인덱스를 하나의 ALTER TABLE로 묶어 원자적으로 처리한다.
