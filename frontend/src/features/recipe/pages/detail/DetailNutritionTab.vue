@@ -19,24 +19,31 @@ const RDA_CARB_G = 324
 const RDA_PROTEIN_G = 55
 const RDA_FAT_G = 54
 
-const hasGoal = computed(() => me.targetKcal !== null)
+// 목표 4종(kcal + 탄단지 %)이 모두 있어야 개인 목표 기준, 하나라도 비면 RDA 일괄 fallback.
+// MealResultPage.goalMacroG 와 동일한 all-or-nothing 패턴 — 라벨 기준 == 계산 기준 보장.
+const hasGoal = computed(
+  () =>
+    me.targetKcal !== null &&
+    me.macroCarbPct !== null &&
+    me.macroProteinPct !== null &&
+    me.macroFatPct !== null,
+)
 
-const targetKcal = computed(() => me.targetKcal ?? RDA_KCAL)
-const targetCarbG = computed(() =>
-  me.macroCarbPct !== null
-    ? Math.round((targetKcal.value * me.macroCarbPct) / 100 / 4)
-    : RDA_CARB_G,
-)
-const targetProteinG = computed(() =>
-  me.macroProteinPct !== null
-    ? Math.round((targetKcal.value * me.macroProteinPct) / 100 / 4)
-    : RDA_PROTEIN_G,
-)
-const targetFatG = computed(() =>
-  me.macroFatPct !== null
-    ? Math.round((targetKcal.value * me.macroFatPct) / 100 / 9)
-    : RDA_FAT_G,
-)
+const targets = computed(() => {
+  const kcal = me.targetKcal
+  const cp = me.macroCarbPct
+  const pp = me.macroProteinPct
+  const fp = me.macroFatPct
+  if (kcal === null || cp === null || pp === null || fp === null) {
+    return { kcal: RDA_KCAL, carb_g: RDA_CARB_G, protein_g: RDA_PROTEIN_G, fat_g: RDA_FAT_G }
+  }
+  return {
+    kcal,
+    carb_g: Math.round((kcal * cp) / 100 / 4),
+    protein_g: Math.round((kcal * pp) / 100 / 4),
+    fat_g: Math.round((kcal * fp) / 100 / 9),
+  }
+})
 
 const ROW_DEFS = [
   { key: 'kcal', label: '칼로리', unit: 'kcal' },
@@ -45,19 +52,13 @@ const ROW_DEFS = [
   { key: 'fat_g', label: '지방', unit: 'g' },
 ] as const
 
-const rows = computed(() => {
-  const targets = {
-    kcal: targetKcal.value,
-    carb_g: targetCarbG.value,
-    protein_g: targetProteinG.value,
-    fat_g: targetFatG.value,
-  }
-  return ROW_DEFS.map((d) => {
+const rows = computed(() =>
+  ROW_DEFS.map((d) => {
     const value = props.nutrition[d.key]
-    const pct = value === null ? null : Math.round((value / targets[d.key]) * 100)
+    const pct = value === null ? null : Math.round((value / targets.value[d.key]) * 100)
     return { ...d, value, pct }
-  })
-})
+  }),
+)
 const maxPct = computed(() => Math.max(0, ...rows.value.map((r) => r.pct ?? 0)))
 </script>
 
@@ -69,7 +70,8 @@ const maxPct = computed(() => Math.max(0, ...rows.value.map((r) => r.pct ?? 0)))
           1인분 영양성분
         </h2>
         <span class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">
-          나의 목표 대비 %
+          <template v-if="hasGoal">나의 목표 대비 %</template>
+          <template v-else>권장량 대비 %</template>
         </span>
       </div>
 
