@@ -580,3 +580,72 @@ export function resetDb() {
   drafts = {}
   draftSeq = 9000
 }
+
+// ── 월간 통계 mock 빌더 (순수 함수 — resetDb 불필요) ──────────────────────────
+
+/** 월간 통계 요약 mock 응답.
+ *  six_month_trend: 요청 월 포함 직전 6개월, 오래된 것부터 (API spec §5). */
+export function buildMonthlySummary(year: number, month: number) {
+  const trend = Array.from({ length: 6 }, (_, i) => {
+    const offset = i - 5
+    let y = year
+    let m = month + offset
+    while (m < 1) {
+      m += 12
+      y--
+    }
+    while (m > 12) {
+      m -= 12
+      y++
+    }
+    return { year: y, month: m, kcal_achievement_rate: 60 + i * 6, balance_score: 62 + i * 4 }
+  })
+  return {
+    year,
+    month,
+    recorded_days: 24,
+    total: {
+      kcal_total: 34080,
+      carb: { grams: 4008, actual_pct: 47, target_pct: 50 },
+      protein: { grams: 1392, actual_pct: 29, target_pct: 30 },
+      fat: { grams: 912, actual_pct: 24, target_pct: 20 },
+    },
+    average: {
+      kcal_total: 1420,
+      carb: { grams: 167, actual_pct: 47, target_pct: 50 },
+      protein: { grams: 58, actual_pct: 29, target_pct: 30 },
+      fat: { grams: 38, actual_pct: 24, target_pct: 20 },
+    },
+    balance_score: 78,
+    calendar: [] as unknown[],
+    six_month_trend: trend,
+  }
+}
+
+/** 월별 상위 음식 mock 응답 — foodsDb 앞 5개 고정 (API spec §6: year·month 포함) */
+export function buildTopFoods(year: number, month: number) {
+  return {
+    year,
+    month,
+    items: [
+      { rank: 1, food_id: 1, name: '닭가슴살', meal_count: 18 },
+      { rank: 2, food_id: 2, name: '현미밥', meal_count: 16 },
+      { rank: 3, food_id: 3, name: '고구마', meal_count: 14 },
+      { rank: 4, food_id: 4, name: '달걀', meal_count: 12 },
+      { rank: 5, food_id: 5, name: '바나나', meal_count: 10 },
+    ],
+  }
+}
+
+/** 월별 식사 시간대 mock 응답 — breakfast / lunch / dinner 3슬롯 (snack 제외, API spec §7: year·month 포함) */
+export function buildMealTimes(year: number, month: number) {
+  return {
+    year,
+    month,
+    items: [
+      { slot: 'breakfast', average_time: '07:45', meal_count: 18 },
+      { slot: 'lunch', average_time: '12:30', meal_count: 22 },
+      { slot: 'dinner', average_time: '19:15', meal_count: 20 },
+    ],
+  }
+}
