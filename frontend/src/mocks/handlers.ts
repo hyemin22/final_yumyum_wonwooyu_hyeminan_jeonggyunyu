@@ -388,6 +388,16 @@ export const handlers = [
     })
   }),
 
+  // GET /insights — 일·주·월 AI 영양 인사이트 (#34)
+  http.get(`${BASE}/insights`, () => {
+    return HttpResponse.json({
+      daily: '오늘 단백질 섭취가 목표의 82%입니다. 저녁 한 끼로 채워보세요.',
+      weekly: '이번 주 전반적으로 지방 섭취가 다소 높습니다.',
+      monthly: '이번 달 식단 균형이 꾸준히 향상되고 있습니다.',
+      generated_at: '2026-06-24T09:00:00',
+    })
+  }),
+
   http.get(`${BASE}/recommendations`, ({ request }) => {
     const url = new URL(request.url)
     const cursor = Number(url.searchParams.get('cursor') ?? 0)

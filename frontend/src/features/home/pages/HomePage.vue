@@ -9,7 +9,7 @@
  * 주간 추이: GET /summaries/weekly 실 배선(#43).
  */
 import { useRouter } from 'vue-router'
-import { Card, Icon } from '@/shared/design-system'
+import { Button, Card, Icon } from '@/shared/design-system'
 import { useHome } from '@/features/home/composables/useHome'
 
 const router = useRouter()
@@ -25,6 +25,10 @@ const {
   weeklyTrend,
   weeklyTrendLoading,
   weeklyTrendError,
+  dailyInsight,
+  insightLoading,
+  insightError,
+  reloadInsight,
   isLoading,
   error,
 } = useHome()
@@ -68,6 +72,37 @@ function macroPct(v: number, g: number) {
       <h1 class="mt-1 text-[length:var(--font-size-h1)] font-extrabold text-[color:var(--color-text)]">
         오늘의 식사 타임라인
       </h1>
+
+      <!-- 일일 인사이트 배너 (#34) -->
+      <section
+        class="mt-4 rounded-[12px] border border-[var(--color-accent)] bg-[var(--color-accent-tint)] p-3"
+      >
+        <div class="mb-2 flex items-center gap-1.5">
+          <span
+            class="rounded-full bg-[var(--color-accent)] px-2 py-1 text-[10px] font-bold text-white"
+          >
+            ✨ AI 일일 인사이트
+          </span>
+        </div>
+        <p class="text-[12px] leading-[1.5] text-[color:var(--color-text)]">
+          {{
+            insightLoading
+              ? '오늘 식단을 분석하고 있어요.'
+              : insightError
+                ? 'AI 분석을 불러오지 못했어요.'
+                : dailyInsight
+          }}
+        </p>
+        <Button
+          v-if="insightError"
+          class="mt-2"
+          variant="secondary"
+          size="sm"
+          @click="reloadInsight()"
+        >
+          분석 다시 시도
+        </Button>
+      </section>
 
       <Card variant="surface" radius="lg" class="mt-5 flex flex-col gap-4 p-5">
         <div class="flex items-center justify-between">
@@ -227,6 +262,37 @@ function macroPct(v: number, g: number) {
           <h1 class="text-[length:var(--font-size-h1)] font-extrabold text-[color:var(--color-text)]">
             오늘의 기록
           </h1>
+        </section>
+
+        <!-- 일일 인사이트 배너 (#34) -->
+        <section
+          class="rounded-[12px] border border-[var(--color-accent)] bg-[var(--color-accent-tint)] p-4"
+        >
+          <div class="mb-2 flex items-center gap-1.5">
+            <span
+              class="rounded-full bg-[var(--color-accent)] px-2 py-1 text-[10px] font-bold text-white"
+            >
+              ✨ AI 일일 인사이트
+            </span>
+          </div>
+          <p class="text-[13px] leading-[1.5] text-[color:var(--color-text)]">
+            {{
+              insightLoading
+                ? '오늘 식단을 분석하고 있어요.'
+                : insightError
+                  ? 'AI 분석을 불러오지 못했어요.'
+                  : dailyInsight
+            }}
+          </p>
+          <Button
+            v-if="insightError"
+            class="mt-2"
+            variant="secondary"
+            size="sm"
+            @click="reloadInsight()"
+          >
+            분석 다시 시도
+          </Button>
         </section>
 
         <section class="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-6">

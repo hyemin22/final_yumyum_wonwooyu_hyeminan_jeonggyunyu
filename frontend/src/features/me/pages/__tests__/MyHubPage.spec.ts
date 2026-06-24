@@ -233,4 +233,56 @@ describe('MyHubPage', () => {
     expect(wrapper.text()).toContain('07:45') // buildMealTimes: breakfast average_time
     expect(wrapper.find('svg[aria-label="6개월 추이 꺾은선 그래프"]').exists()).toBe(true)
   })
+
+  it('당월이면 월간 인사이트 카드를 렌더링한다 (#34)', async () => {
+    // 전역 stats 핸들러 그대로 사용 — /insights만 오버라이드
+    server.use(
+      http.get(`${BASE}/insights`, () =>
+        HttpResponse.json({
+          daily: '일일 인사이트.',
+          weekly: '주간 인사이트.',
+          monthly: '이번 달 식단 균형이 꾸준히 향상되고 있습니다.',
+          generated_at: '2026-05-16T09:00:00',
+        }),
+      ),
+    )
+
+    const wrapper = await mountPage(makeRouter(), pinia)
+
+    expect(wrapper.text()).toContain('AI 코치')
+    expect(wrapper.text()).toContain('이번 달 식단 균형이 꾸준히 향상되고 있습니다.')
+  })
+
+  it('이전 달로 이동하면 월간 인사이트 카드를 제거하고 /insights를 호출하지 않는다 (#34)', async () => {
+    const insightCallCount = { count: 0 }
+
+    // 전역 stats 핸들러 그대로 사용 — /insights만 오버라이드
+    server.use(
+      http.get(`${BASE}/insights`, () => {
+        insightCallCount.count++
+        return HttpResponse.json({
+          daily: '일일.',
+          weekly: '주간.',
+          monthly: '당월 인사이트 텍스트.',
+          generated_at: '2026-05-16T09:00:00',
+        })
+      }),
+    )
+
+    const wrapper = await mountPage(makeRouter(), pinia)
+
+    // 당월: 인사이트 카드 표시
+    expect(wrapper.text()).toContain('당월 인사이트 텍스트.')
+
+    const callsAtMount = insightCallCount.count
+    expect(callsAtMount).toBeGreaterThan(0)
+
+    await wrapper.find('button[aria-label="이전 달"]').trigger('click')
+    await flush()
+
+    // 이전 달로 이동: 인사이트 카드 제거, /insights 추가 미호출
+    expect(wrapper.text()).not.toContain('당월 인사이트 텍스트.')
+    expect(wrapper.text()).not.toContain('AI 코치')
+    expect(insightCallCount.count).toBe(callsAtMount)
+  })
 })

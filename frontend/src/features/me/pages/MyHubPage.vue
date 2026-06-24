@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { Card } from '@/shared/design-system'
+import { Button, Card } from '@/shared/design-system'
 import MyProfileTabs from '@/features/me/components/MyProfileTabs.vue'
 import MyHubSidebar from '@/features/me/components/MyHubSidebar.vue'
 import {
@@ -12,6 +12,7 @@ import {
 import { useMeStore } from '@/features/me/store'
 import { createMySidebarStats } from '@/features/me/components/mySidebarStats'
 import MyBreadcrumb from '@/features/me/components/MyBreadcrumb.vue'
+import { getInsights } from '@/shared/services/insights'
 
 const meStore = useMeStore()
 
@@ -41,6 +42,25 @@ const averageNutrition = computed(() => summary.value?.average ?? null)
 const isInitialLoading = computed(() => loading.value && !summary.value)
 const hasBlockingError = computed(() => !summary.value && !!error.value)
 const mobileSubtitle = '32일 연속 기록'
+
+/**
+ * selectedMonth가 현재 달인지 비교한다.
+ * /insights는 항상 현재 달(이번 달 1일~오늘)을 반환하므로,
+ * 과거/미래 달로 이동하면 월간 인사이트 카드를 제거한다 (#34).
+ * staleness: new Date()는 setup-time에 평가 — 기존 selectedMonth·today와 동일한 거동.
+ */
+const isCurrentMonth = computed(() => {
+  const now = new Date()
+  return (
+    selectedMonth.value.getFullYear() === now.getFullYear() &&
+    selectedMonth.value.getMonth() === now.getMonth()
+  )
+})
+
+// 월간 인사이트 — GET /insights.monthly, 당월에만 표시 (#34)
+const monthlyInsight = ref<string | null>(null)
+const monthlyInsightLoading = ref(false)
+const monthlyInsightError = ref(false)
 
 const averageCards = computed(() => {
   const avg = summary.value?.average
@@ -200,6 +220,21 @@ const chartSeries = computed(() => {
   }
 })
 
+function loadMonthlyInsight() {
+  monthlyInsightLoading.value = true
+  monthlyInsightError.value = false
+  getInsights()
+    .then((res) => {
+      monthlyInsight.value = res.monthly
+    })
+    .catch(() => {
+      monthlyInsightError.value = true
+    })
+    .finally(() => {
+      monthlyInsightLoading.value = false
+    })
+}
+
 async function loadDashboard() {
   const year = selectedMonth.value.getFullYear()
   const month = selectedMonth.value.getMonth() + 1
@@ -258,6 +293,8 @@ onMounted(async () => {
 
   ready.value = true
   void loadDashboard()
+  // 인사이트는 hydration 완료 후 독립 fetch (#34)
+  if (isCurrentMonth.value) loadMonthlyInsight()
 })
 
 watch(
@@ -265,6 +302,12 @@ watch(
   () => {
     if (!ready.value) return
     void loadDashboard()
+    if (isCurrentMonth.value) {
+      loadMonthlyInsight()
+    } else {
+      monthlyInsight.value = null
+      monthlyInsightError.value = false
+    }
   },
 )
 
@@ -396,29 +439,35 @@ function monthShortLabel(_year: number, month: number) {
           </Card>
 
           <template v-else-if="summary">
+            <!-- 월간 인사이트 — 당월에만 표시 (#34 이번 달이 아니면 인사이트 제거) -->
             <Card
+              v-if="isCurrentMonth"
               variant="surface"
               radius="lg"
               class="border border-[#f08d2d] bg-[#fff3e7] p-5 md:p-6"
             >
               <div class="flex items-center gap-2 text-sm font-semibold text-[#ef7c1d]">
-                <span>AI 코치</span>
+                <span>✨ AI 코치</span>
                 <span>월간 인사이트</span>
               </div>
-              <div class="mt-4 grid gap-3 md:grid-cols-2">
-                <div class="rounded-[var(--radius-md)] bg-white p-4">
-                  <p class="text-sm font-semibold text-[#ef7c1d]">현재 상태</p>
-                  <p class="mt-2 text-sm leading-6 text-[color:var(--color-text)]">
-                    월간 AI 인사이트 API는 아직 없어 통계 데이터부터 먼저 연결되어 있습니다.
-                  </p>
-                </div>
-                <div class="rounded-[var(--radius-md)] bg-white p-4">
-                  <p class="text-sm font-semibold text-[#ef7c1d]">안내</p>
-                  <p class="mt-2 text-sm leading-6 text-[color:var(--color-text)]">
-                    월간 요약은 API 응답 기준으로 렌더링되며, 일부 보조 통계가 비어 있으면 해당 섹션만 빈 상태로 표시됩니다.
-                  </p>
-                </div>
-              </div>
+              <p class="mt-3 text-sm leading-relaxed text-[color:var(--color-text)]">
+                {{
+                  monthlyInsightLoading
+                    ? '이번 달 식단을 분석하고 있어요.'
+                    : monthlyInsightError
+                      ? 'AI 분석을 불러오지 못했어요.'
+                      : monthlyInsight
+                }}
+              </p>
+              <Button
+                v-if="monthlyInsightError"
+                class="mt-3"
+                variant="secondary"
+                size="sm"
+                @click="loadMonthlyInsight()"
+              >
+                분석 다시 시도
+              </Button>
             </Card>
 
             <div class="grid gap-3 md:grid-cols-4">
