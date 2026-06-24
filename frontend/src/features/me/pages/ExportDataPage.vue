@@ -65,7 +65,7 @@ const formats = [
       </div>
 
       <div class="mt-5 rounded-[var(--radius-md)] bg-[var(--color-brand-tint)] p-4 text-[length:var(--font-size-label)] leading-6 text-[color:var(--color-text-soft)]">
-        데이터 준비에는 최대 24시간이 걸릴 수 있어요. 완료되면 nyamnyam@email.com 으로 다운로드 링크를 보내드려요.
+        데이터 준비에는 최대 24시간이 걸릴 수 있어요. 완료되면 등록된 이메일로 다운로드 링크를 보내드려요.
       </div>
 
       <Button class="fixed inset-x-4 bottom-4 z-10 md:static md:mt-5 md:w-full" size="lg" variant="primary" disabled>

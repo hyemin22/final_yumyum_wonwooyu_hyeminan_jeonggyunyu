@@ -81,11 +81,11 @@ const todayBadge = computed(() => {
         </RouterLink>
       </p>
 
-      <!-- NYAMNYAM · 2026 footer (모바일 전용 — 웹은 히어로 패널에 있음) -->
+      <!-- SNAPEAT · 2026 footer (모바일 전용 — 웹은 히어로 패널에 있음) -->
       <p
         class="mt-6 text-center text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)] lg:hidden"
       >
-        NYAMNYAM · 2026
+        SNAPEAT · 2026
       </p>
     </div>
   </AuthSplitLayout>

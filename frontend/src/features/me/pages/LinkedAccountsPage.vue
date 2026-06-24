@@ -7,7 +7,7 @@ const accounts = [
     id: 'kakao',
     mark: 'K',
     title: '카카오',
-    desc: 'nyamnyam@kakao.com',
+    desc: 'kakao 연결됨',
     connected: true,
     tone: 'bg-[#FEE500] text-[#3B1E1E]',
   },
