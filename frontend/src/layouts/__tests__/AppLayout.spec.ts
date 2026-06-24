@@ -142,20 +142,22 @@ describe('AppLayout', () => {
     expect(normalBar.isVisible()).toBe(false)
   })
 
-  it('teleport 슬롯(검색·액션)은 크롬 헤더에 항상 존재하고 전환에도 제거되지 않는다', async () => {
+  it('teleport 슬롯(검색·액션·데스크톱검색)은 크롬 헤더에 항상 존재하고 전환에도 제거되지 않는다', async () => {
     // 슬롯이 라우트 전환 중 먼저 사라지면 target-not-found/moveTeleport 크래시가 난다.
-    // 검색→탭→variant 없는 라우트로 옮겨도 두 슬롯이 DOM 에서 제거되지 않아야 한다(불변식 6).
+    // 검색→탭→variant 없는 라우트로 옮겨도 세 슬롯이 DOM 에서 제거되지 않아야 한다(불변식 6).
     const router = makeRouter()
     const wrapper = await mountLayout(router, pinia, '/search')
     const header = wrapper.find('header')
     expect(header.find('#app-header-search-slot').exists()).toBe(true)
     expect(header.find('#app-header-slot').exists()).toBe(true)
+    expect(header.find('#app-header-search-slot-desktop').exists()).toBe(true)
 
     for (const path of ['/a', '/c', '/back']) {
       await router.push(path)
       await wrapper.vm.$nextTick()
       expect(header.find('#app-header-search-slot').exists()).toBe(true)
       expect(header.find('#app-header-slot').exists()).toBe(true)
+      expect(header.find('#app-header-search-slot-desktop').exists()).toBe(true)
     }
   })
 
@@ -172,6 +174,29 @@ describe('AppLayout', () => {
     expect(searchBar.find('#app-header-search-slot').exists()).toBe(true)
     // 일반 바: DOM 에 있으나 검색 모드에서 v-show 로 숨김(제목·뒤로·🔍 미표시).
     expect(normalBar.isVisible()).toBe(false)
+  })
+
+  it('데스크톱 웹 바(검색 페이지): 실제 검색 슬롯 표시, 가짜 pill 버튼 숨김', async () => {
+    // 검색 페이지(isSearchPage=true): 슬롯이 가시, pill 이 불가시 — v-show 독립 검증.
+    // navigation 후 isVisible 갱신 타이밍에 의존하지 않도록 fresh mount 로 테스트.
+    const wrapper = await mountLayout(makeRouter(), pinia, '/search')
+    const header = wrapper.find('header')
+
+    const desktopSlot = header.find('#app-header-search-slot-desktop')
+    const pillBtn = header.find('button[aria-label="레시피 검색"]')
+    expect(desktopSlot.exists()).toBe(true)
+    expect(desktopSlot.isVisible()).toBe(true)
+    expect(pillBtn.exists()).toBe(true)
+    expect(pillBtn.isVisible()).toBe(false)
+  })
+
+  it('데스크톱 웹 바(비검색 페이지): 가짜 pill 버튼 표시, 검색 슬롯 숨김', async () => {
+    // 비검색 chrome 라우트(isSearchPage=false): pill 이 가시, 슬롯이 불가시.
+    const wrapper = await mountLayout(makeRouter(), pinia, '/c')
+    const header = wrapper.find('header')
+
+    expect(header.find('#app-header-search-slot-desktop').isVisible()).toBe(false)
+    expect(header.find('button[aria-label="레시피 검색"]').isVisible()).toBe(true)
   })
 
   it('meta.tab 이 있으면 TabBar 를 올바른 active 로 노출한다', async () => {

@@ -8,9 +8,13 @@
  */
 import { onMounted, nextTick, ref, watch, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useDebounceFn, useIntersectionObserver } from '@vueuse/core'
+import { useDebounceFn, useIntersectionObserver, useMediaQuery } from '@vueuse/core'
 import { Button, Input } from '@/shared/design-system'
-import { useAppHeader, APP_HEADER_SEARCH_SLOT_ID } from '@/shared/composables/useAppHeader'
+import {
+  useAppHeader,
+  APP_HEADER_SEARCH_SLOT_ID,
+  APP_HEADER_SEARCH_SLOT_DESKTOP_ID,
+} from '@/shared/composables/useAppHeader'
 import { recipeService, type RecipeSuggestion, type TagCount } from '../api'
 import { filtersFromQuery, queryFromFilters, withSelectedTags } from '../filterQuery'
 import { useRecipeList } from '../composables/useRecipeList'
@@ -23,7 +27,13 @@ const router = useRouter()
 // 검색 폼은 곧 헤더 콘텐츠 — 셸 헤더 검색 영역으로 teleport.
 // AppLayout 바깥(단독 mount 유닛 테스트, noop → teleportTarget null)에서는 비활성 → 폼이 제자리에 렌더.
 const appHeader = useAppHeader()
-const searchSlot = `#${APP_HEADER_SEARCH_SLOT_ID}`
+// Tailwind md 브레이크포인트(768px) 기준으로 teleport 대상 슬롯을 동적으로 선택.
+// 데스크톱: 웹 바의 #app-header-search-slot-desktop, 모바일: 모바일 바의 #app-header-search-slot.
+// teleportReady가 onMounted+nextTick 이후 true가 되므로 첫 페인트 시점엔 isWide가 이미 결정됨.
+const isWide = useMediaQuery('(min-width: 768px)')
+const searchSlot = computed(() =>
+  `#${isWide.value ? APP_HEADER_SEARCH_SLOT_DESKTOP_ID : APP_HEADER_SEARCH_SLOT_ID}`,
+)
 // 초기 마운트(딥링크/새로고침) 시 셸 헤더 슬롯이 아직 document 에 attach 되기 전이라 teleport 타깃을
 // 못 찾는 문제 방지. Teleport 자체를 onMounted(트리 attach 완료) 이후에 v-if 로 마운트해 타깃에
 // 곧바로 fresh-mount(이동 없음 → moveTeleport 크래시 회피). nextTick 은 paint 전 microtask 라 깜빡임 없음.

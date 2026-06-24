@@ -20,6 +20,7 @@ import {
   useAppHeader,
   APP_HEADER_SLOT_ID,
   APP_HEADER_SEARCH_SLOT_ID,
+  APP_HEADER_SEARCH_SLOT_DESKTOP_ID,
 } from '@/shared/composables/useAppHeader'
 
 const route = useRoute()
@@ -138,7 +139,10 @@ function onBack() {
           >추천</RouterLink
         >
       </nav>
+      <!-- 비검색 페이지: 검색 진입점 pill 버튼. 검색 페이지에서는 숨기고 실제 슬롯이 자리를 차지.
+           teleport 타겟 슬롯은 항상 DOM 에 존재해야 하므로 v-if 금지(불변식 6). -->
       <button
+        v-show="!isSearchPage"
         type="button"
         aria-label="레시피 검색"
         class="ml-4 flex flex-1 items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-bg-muted)] px-4 py-2 text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)] transition-colors hover:bg-[var(--color-border-soft)] focus-visible:outline-none focus-visible:shadow-[var(--ring-brand)] cursor-text"
@@ -147,6 +151,13 @@ function onBack() {
         <Icon name="search" />
         <span>레시피 검색</span>
       </button>
+      <!-- 검색 페이지(C7 FeedSearch): FeedSearchPage 가 검색 폼을 여기로 teleport.
+           v-show 로 비검색 페이지에서 collapse — 슬롯은 항상 DOM 에 유지(불변식 6). -->
+      <div
+        v-show="isSearchPage"
+        :id="APP_HEADER_SEARCH_SLOT_DESKTOP_ID"
+        class="ml-4 flex-1 min-w-0"
+      />
       <div class="flex items-center gap-2">
         <button
           type="button"
