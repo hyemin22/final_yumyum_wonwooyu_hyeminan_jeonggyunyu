@@ -13,14 +13,14 @@ describe('AuthSplitLayout', () => {
     expect(wrapper.text()).toContain('폼 콘텐츠')
   })
 
-  it('shows NYAMNYAM · 2026 in hero', () => {
+  it('shows SNAPEAT · 2026 in hero', () => {
     const wrapper = mount(AuthSplitLayout)
-    expect(wrapper.get('aside').text()).toContain('NYAMNYAM · 2026')
+    expect(wrapper.get('aside').text()).toContain('SNAPEAT · 2026')
   })
 
-  it('shows 냠냠 brand in hero', () => {
+  it('shows SnapEat brand in hero', () => {
     const wrapper = mount(AuthSplitLayout)
-    expect(wrapper.get('aside').text()).toContain('냠냠')
+    expect(wrapper.get('aside').text()).toContain('SnapEat')
   })
 
   it('renders hero-heading slot', () => {

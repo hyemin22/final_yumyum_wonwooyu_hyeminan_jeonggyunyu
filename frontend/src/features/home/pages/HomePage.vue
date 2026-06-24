@@ -11,6 +11,7 @@
 import { useRouter } from 'vue-router'
 import { Button, Card, Icon } from '@/shared/design-system'
 import { useHome } from '@/features/home/composables/useHome'
+import NutritionDonut from '@/features/home/components/NutritionDonut.vue'
 
 const router = useRouter()
 
@@ -107,37 +108,27 @@ function macroPct(v: number, g: number) {
       </section>
 
       <Card variant="surface" radius="lg" class="mt-5 flex flex-col gap-4 p-5">
-        <div class="flex items-center justify-between">
-          <div
-            aria-hidden="true"
-            class="grid size-16 place-items-center rounded-full bg-[var(--color-brand-tint)] text-[length:var(--font-size-label)] font-bold text-[color:var(--color-brand-deep)]"
-          >
-            오늘
-          </div>
-          <div class="text-right">
-            <div class="text-[length:var(--font-size-display)] font-extrabold leading-none text-[color:var(--color-text)]">
-              {{ todayTotal.kcal.toLocaleString() }}
-            </div>
-            <div class="text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
-              / {{ todayTotal.goalKcal.toLocaleString() }} kcal
-            </div>
-          </div>
+        <div class="flex items-center gap-5">
+          <NutritionDonut
+            :consumed="todayTotal.kcal"
+            :goal="todayTotal.goalKcal"
+            :size="104"
+          />
+          <ul class="flex flex-1 flex-col gap-3">
+            <li v-for="m in todayTotal.macros" :key="m.key" class="flex flex-col gap-1">
+              <div class="flex justify-between text-[length:var(--font-size-label)] font-semibold">
+                <span class="text-[color:var(--color-text-soft)]">{{ m.label }}</span>
+                <span class="text-[color:var(--color-text)]">{{ m.value }}/{{ m.goal }}</span>
+              </div>
+              <div class="h-1.5 overflow-hidden rounded-full bg-[var(--color-bg-muted)]">
+                <div
+                  class="h-full rounded-full bg-[var(--color-brand)]"
+                  :style="{ width: macroPct(m.value, m.goal) + '%' }"
+                />
+              </div>
+            </li>
+          </ul>
         </div>
-
-        <ul class="flex flex-col gap-3">
-          <li v-for="m in todayTotal.macros" :key="m.key" class="flex flex-col gap-1">
-            <div class="flex justify-between text-[length:var(--font-size-label)] font-semibold">
-              <span class="text-[color:var(--color-text-soft)]">{{ m.label }}</span>
-              <span class="text-[color:var(--color-text)]">{{ m.value }}/{{ m.goal }}</span>
-            </div>
-            <div class="h-1.5 overflow-hidden rounded-full bg-[var(--color-bg-muted)]">
-              <div
-                class="h-full rounded-full bg-[var(--color-brand)]"
-                :style="{ width: macroPct(m.value, m.goal) + '%' }"
-              />
-            </div>
-          </li>
-        </ul>
       </Card>
 
       <!-- 끼니 타임라인: 로딩·에러·빈 상태 분기 -->
@@ -304,36 +295,27 @@ function macroPct(v: number, g: number) {
               <p class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]">
                 오늘 합계
               </p>
-              <div class="flex items-end gap-4">
-                <div
-                  aria-hidden="true"
-                  class="grid size-20 place-items-center rounded-full bg-[var(--color-brand-tint)] text-[length:var(--font-size-label)] font-bold text-[color:var(--color-brand-deep)]"
-                >
-                  오늘
-                </div>
-                <div>
-                  <div class="text-[length:var(--font-size-display)] font-extrabold leading-none text-[color:var(--color-text)]">
-                    {{ todayTotal.kcal.toLocaleString() }}
-                  </div>
-                  <div class="text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
-                    / {{ todayTotal.goalKcal.toLocaleString() }} kcal
-                  </div>
-                </div>
+              <div class="flex items-center gap-5">
+                <NutritionDonut
+                  :consumed="todayTotal.kcal"
+                  :goal="todayTotal.goalKcal"
+                  :size="120"
+                />
+                <ul class="flex flex-1 flex-col gap-3">
+                  <li v-for="m in todayTotal.macros" :key="m.key" class="flex flex-col gap-1">
+                    <div class="flex justify-between text-[length:var(--font-size-label)] font-semibold">
+                      <span class="text-[color:var(--color-text-soft)]">{{ m.label }}</span>
+                      <span class="text-[color:var(--color-text)]">{{ m.value }}/{{ m.goal }}</span>
+                    </div>
+                    <div class="h-1.5 overflow-hidden rounded-full bg-[var(--color-bg-muted)]">
+                      <div
+                        class="h-full rounded-full bg-[var(--color-brand)]"
+                        :style="{ width: macroPct(m.value, m.goal) + '%' }"
+                      />
+                    </div>
+                  </li>
+                </ul>
               </div>
-              <ul class="flex flex-col gap-3">
-                <li v-for="m in todayTotal.macros" :key="m.key" class="flex flex-col gap-1">
-                  <div class="flex justify-between text-[length:var(--font-size-label)] font-semibold">
-                    <span class="text-[color:var(--color-text-soft)]">{{ m.label }}</span>
-                    <span class="text-[color:var(--color-text)]">{{ m.value }}/{{ m.goal }}</span>
-                  </div>
-                  <div class="h-1.5 overflow-hidden rounded-full bg-[var(--color-bg-muted)]">
-                    <div
-                      class="h-full rounded-full bg-[var(--color-brand)]"
-                      :style="{ width: macroPct(m.value, m.goal) + '%' }"
-                    />
-                  </div>
-                </li>
-              </ul>
             </Card>
 
             <!-- 이번 주 칼로리 추이 — 실 API 배선 -->

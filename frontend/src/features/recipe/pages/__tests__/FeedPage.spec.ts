@@ -1,11 +1,18 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { ref } from 'vue'
 import { setActivePinia, createPinia, type Pinia } from 'pinia'
 import { createRouter, createWebHistory, type Router } from 'vue-router'
 import { server } from '@/mocks/server'
 import { http, HttpResponse } from 'msw'
 import FeedPage from '../FeedPage.vue'
 import type { RecipeListItem } from '../../api'
+
+// dropdown variant의 필터 패널은 isDesktop=true 일 때 인라인 포버로 렌더 → 테스트에서 찾을 수 있음.
+// (isDesktop=false면 BottomSheet Teleport → #overlays 에 렌더 → wrapper에서 접근 불가)
+vi.mock('@/shared/composables/useDeviceLayout', () => ({
+  useDeviceLayout: () => ({ isDesktop: ref(true) }),
+}))
 
 const BASE = 'http://localhost:3000'
 
@@ -112,6 +119,11 @@ describe('FeedPage', () => {
 
     const router = makeRouter()
     const wrapper = await mountFeed(router, pinia)
+
+    // dropdown variant: 필터 패널을 열어야 난이도 칩이 노출됨 (isDesktop=true → 인라인 포버)
+    const filterBtn = wrapper.find('button[aria-expanded]')
+    await filterBtn!.trigger('click')
+    await flush()
 
     const easyChip = wrapper
       .findAll('button')

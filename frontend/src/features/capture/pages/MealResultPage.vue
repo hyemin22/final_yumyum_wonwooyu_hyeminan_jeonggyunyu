@@ -156,6 +156,14 @@ function barWidth(actual: number | null, goal: number): string {
             {{ meal.slotLabelKo }} · {{ meal.eatenAtHHMM }}
           </p>
 
+          <!-- 등록 사진 썸네일 (모바일 전용 — lg에서는 좌 컬럼에 있음) -->
+          <div
+            v-if="meal.photoUrl"
+            class="mt-3 aspect-video overflow-hidden rounded-[var(--radius-lg)] bg-[var(--color-bg-muted)] lg:hidden"
+          >
+            <img :src="meal.photoUrl" alt="등록한 사진" class="size-full object-cover" />
+          </div>
+
           <!-- 웹 2-col: lg+ 에서 좌(사진·날짜) / 우(영양정보) 분리. 모바일은 단일 컬럼. -->
           <div class="mt-3 lg:mt-0 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-6 lg:pt-2">
 

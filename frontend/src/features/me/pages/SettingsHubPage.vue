@@ -83,7 +83,7 @@ async function confirmDelete() {
           <div class="min-w-0">
             <p class="truncate font-extrabold text-[color:var(--color-text)]">{{ nickname ?? '남냠러' }}</p>
             <p class="text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
-              nyamnyam@email.com
+              hello@snapeat.app
             </p>
           </div>
           <RouterLink

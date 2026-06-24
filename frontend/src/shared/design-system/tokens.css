@@ -43,13 +43,13 @@
   /* ── Typography */
   --font-sans: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo",
                "Noto Sans KR", sans-serif;
-  --font-size-caption: 10px;
-  --font-size-label:   12px;
-  --font-size-body:    16px;
-  --font-size-h2:      17px;
-  --font-size-h1:      20px;
-  --font-size-display: 26px;
-  --font-size-hero:    40px;
+  --font-size-caption: 11px;
+  --font-size-label:   13px;
+  --font-size-body:    17px;
+  --font-size-h2:      19px;
+  --font-size-h1:      22px;
+  --font-size-display: 28px;
+  --font-size-hero:    44px;
 
   /* ── Motion */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
@@ -63,7 +63,7 @@
 @layer base {
 :root {
   /* surface */
-  --color-bg:         var(--color-warm-50);
+  --color-bg:         #ffffff;
   --color-bg-surface: #ffffff;
   --color-bg-muted:   rgba(35, 48, 26, 0.06);
   --color-bg-overlay: rgba(35, 48, 26, 0.62);

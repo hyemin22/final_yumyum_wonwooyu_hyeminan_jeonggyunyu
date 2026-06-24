@@ -72,7 +72,7 @@ async function onSubmit() {
       <p
         class="text-[length:var(--font-size-h2)] font-extrabold tracking-wide text-[color:var(--color-text)]"
       >
-        냠냠
+        SnapEat
       </p>
       <p class="text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
         이미 계정이 있나요?

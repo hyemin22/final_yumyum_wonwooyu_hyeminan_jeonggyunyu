@@ -42,11 +42,11 @@ const hasMobileTop = computed(() => !!slots['mobile-top'])
     <aside
       class="hidden lg:flex lg:flex-col lg:justify-between lg:px-12 lg:py-10 bg-[var(--color-bg-hero)]"
     >
-      <!-- 히어로 상단: 냠냠 브랜드 -->
+      <!-- 히어로 상단: SnapEat 브랜드 -->
       <p
         class="text-[length:var(--font-size-h1)] font-extrabold tracking-wide text-[color:var(--color-text-on-hero)]"
       >
-        냠냠
+        SnapEat
       </p>
 
       <!-- 히어로 중단: eyebrow + 헤드라인 + 카피 -->
@@ -79,11 +79,11 @@ const hasMobileTop = computed(() => !!slots['mobile-top'])
         </div>
       </div>
 
-      <!-- 히어로 하단: NYAMNYAM · 2026 -->
+      <!-- 히어로 하단: SNAPEAT · 2026 -->
       <p
         class="text-[length:var(--font-size-caption)] tracking-widest text-[color:var(--color-text-on-hero-soft)]"
       >
-        NYAMNYAM · 2026
+        SNAPEAT · 2026
       </p>
     </aside>
 

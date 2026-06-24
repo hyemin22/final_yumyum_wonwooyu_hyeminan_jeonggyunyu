@@ -6,6 +6,7 @@
  */
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import snapeatMark from '@/assets/brand/snapeat-mark.png'
 import { authService } from '@/features/auth/api'
 import {
   consumeKakaoState,
@@ -64,12 +65,12 @@ onMounted(async () => {
     class="mx-auto flex min-h-dvh max-w-screen-md flex-col items-center justify-center gap-6 px-6"
   >
     <template v-if="!errorMessage">
-      <div
+      <img
+        :src="snapeatMark"
+        alt=""
         aria-hidden="true"
-        class="grid size-16 place-items-center rounded-[var(--radius-lg)] bg-[var(--color-brand)] text-[30px] font-extrabold text-[color:var(--color-text-on-brand)] shadow-[var(--shadow-brand)]"
-      >
-        n
-      </div>
+        class="size-16 rounded-[var(--radius-lg)] shadow-[var(--shadow-brand)]"
+      />
       <p class="text-[length:var(--font-size-body)] text-[color:var(--color-text-soft)]">
         카카오 로그인 중…
       </p>
