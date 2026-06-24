@@ -69,6 +69,7 @@ useIntersectionObserver(sentinel, (entries) => {
 <template>
   <main class="w-full bg-[var(--color-bg)] px-5 pt-4 md:mx-auto md:max-w-screen-xl md:px-8">
     <RecipeFilterBar
+      variant="dropdown"
       :model-value="filters"
       :tag-options="filterTagOptions"
       @update:model-value="onFiltersChange"

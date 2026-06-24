@@ -216,6 +216,7 @@ useIntersectionObserver(sentinel, (entries) => {
         <!-- 검색 후 -->
         <template v-else>
           <RecipeFilterBar
+            variant="dropdown"
             :model-value="filters"
             :tag-options="filterTagOptions"
             @update:model-value="onFiltersChange"
