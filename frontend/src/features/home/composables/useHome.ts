@@ -5,8 +5,6 @@
  * - 취합한 데이터로 todayTotal(kcal·goalKcal·macros)을 조립.
  * - 최근 등록한 끼니(GET /me/photos?limit=7)·주간 추이는 독립 fetch로 실 배선.
  * - 일일 인사이트(GET /insights)는 끼니/목표 로딩과 독립 fetch(#34).
- * - 아직 실 API 없는 영역(dinnerSuggestion)은 PENDING_AREAS 메타로 명시하고
- *   mock 초기값을 그대로 유지.
  * - 동기 composable: ref/computed를 setup() 동안 생성해 EffectScope에 귀속.
  *   fetch는 내부 load()로 분리하고 onMounted(load) 등록. (async useHome 패턴은
  *   onMounted 내 await 이후 currentInstance가 null이 돼 computed가 누수됨.)
@@ -15,12 +13,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { getHomeMeals, getRecentMeals, getWeeklySummary, macroGoalGrams } from '@/features/home/api'
 import type { WeeklyDay } from '@/features/home/api'
 import { meService } from '@/features/me/api'
-import type { MealListItem, DailyTotal, RecentMeal, Recommendation } from '@/features/home/types'
-import {
-  MOCK_DINNER_SUGGESTION,
-  MOCK_DINNER_SUGGESTION_WEB,
-  PENDING_AREAS,
-} from '@/features/home/types'
+import type { MealListItem, DailyTotal, RecentMeal } from '@/features/home/types'
 import { getInsights } from '@/shared/services/insights'
 import { useCaptureStore } from '@/features/capture/store'
 import type { MealSlot } from '@/features/capture/types'
@@ -84,6 +77,9 @@ export function useHome() {
   const weeklyTrend = ref<WeeklyDay[]>([])
   const weeklyTrendLoading = ref(false)
   const weeklyTrendError = ref(false)
+  // 이번 주 집계: WeeklySummary.balance_score, total.kcal_total
+  const weeklyScore = ref<number | null>(null)
+  const weeklyKcalTotal = ref<number>(0)
 
   // 최근 등록한 끼니(최신 7끼) — 실 API 배선
   const recentMeals = ref<RecentMeal[]>([])
@@ -94,14 +90,7 @@ export function useHome() {
   const dailyInsight = ref<string | null>(null)
   const insightLoading = ref(false)
   const insightError = ref(false)
-
-  // 준비중 영역: mock 초기값 유지
-  const dinnerSuggestion = ref<Recommendation>({ ...MOCK_DINNER_SUGGESTION })
-  const dinnerSuggestionWeb = ref<Recommendation[]>(
-    MOCK_DINNER_SUGGESTION_WEB.map((r) => ({ ...r })),
-  )
-
-  const pendingAreas = PENDING_AREAS
+  const insightGeneratedAt = ref<string | null>(null)
 
   function reloadInsight() {
     insightLoading.value = true
@@ -109,6 +98,7 @@ export function useHome() {
     getInsights()
       .then((res) => {
         dailyInsight.value = res.daily
+        insightGeneratedAt.value = res.generated_at
       })
       .catch(() => {
         insightError.value = true
@@ -127,6 +117,8 @@ export function useHome() {
     getWeeklySummary(thisWeekMondayStr())
       .then((res) => {
         weeklyTrend.value = res.days
+        weeklyScore.value = res.balance_score
+        weeklyKcalTotal.value = res.total.kcal_total
       })
       .catch(() => {
         weeklyTrendError.value = true
@@ -226,18 +218,18 @@ export function useHome() {
     recentMeals,
     recentLoading,
     recentError,
-    dinnerSuggestion,
-    dinnerSuggestionWeb,
     weeklyTrend,
     weeklyTrendLoading,
     weeklyTrendError,
+    weeklyScore,
+    weeklyKcalTotal,
     dailyInsight,
     insightLoading,
     insightError,
+    insightGeneratedAt,
     reloadInsight,
     isLoading,
     error,
-    pendingAreas,
     load,
     nextUnrecordedSlot,
   }
