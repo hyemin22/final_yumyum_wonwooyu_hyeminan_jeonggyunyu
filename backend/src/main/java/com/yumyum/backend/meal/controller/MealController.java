@@ -15,6 +15,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -78,6 +79,18 @@ public class MealController {
     public ResponseEntity<Void> deleteMeal(@AuthenticationPrincipal Long userId, @PathVariable Long mealId) {
         mealService.deleteMeal(userId, mealId);
         return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "끼니 사진 프록시", description = "스토리 캔버스 same-origin export용. 사진 바이트를 백엔드에서 중계해 crossOrigin canvas taint를 방지한다.")
+    @GetMapping("/{mealId}/photo")
+    public ResponseEntity<byte[]> getMealPhoto(
+            @AuthenticationPrincipal Long userId,
+            @PathVariable Long mealId) {
+        byte[] bytes = mealService.getMealPhotoBytes(userId, mealId);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_TYPE, MediaType.IMAGE_JPEG_VALUE)
+                .header(HttpHeaders.CACHE_CONTROL, "private, max-age=3600")
+                .body(bytes);
     }
 
     @Operation(summary = "음식 항목 추가", description = "끼니에 음식 항목을 추가한다. food_id가 있으면 food 기준(100g당)으로 영양을 자동 계산하고, 없으면 입력값을 그대로 저장한다. 추가 후 끼니 총량이 재계산된다. AI 분석 결과에서 누락된 음식을 사용자가 직접 추가할 때 사용")

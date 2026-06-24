@@ -9,6 +9,7 @@ import {
   STORY_THUMBNAIL_HEIGHT,
   STORY_THUMBNAIL_WIDTH,
 } from '../canvas/renderStoryCanvas'
+import { http } from '@/shared/services/http'
 
 const props = withDefaults(
   defineProps<{
@@ -52,29 +53,33 @@ const totalKcalLabel = computed(() =>
 async function drawStory(): Promise<void> {
   if (!canvasRef.value || props.photos.length === 0) return
   rendering.value = true
+  // exportable 렌더에서만 blob URL로 pre-fetch (thumbnail은 toBlob 불필요)
+  const blobUrls: string[] = []
   try {
-    let rendered: HTMLCanvasElement
-    try {
-      rendered = await renderStoryCanvas(props.photos, {
-        dateLabel: props.dateLabel,
-        brandLabel: props.brandLabel,
-        totalKcalLabel: totalKcalLabel.value,
-        canvasWidth: canvasWidth.value,
-        canvasHeight: canvasHeight.value,
-        ...(props.exportable ? { imageCrossOrigin: 'anonymous' as const } : {}),
-        macroLabels: { carb: props.carbLabel, protein: props.proteinLabel, fat: props.fatLabel },
-      })
-    } catch (error) {
-      if (!props.exportable) throw error
-      rendered = await renderStoryCanvas(props.photos, {
-        dateLabel: props.dateLabel,
-        brandLabel: props.brandLabel,
-        totalKcalLabel: totalKcalLabel.value,
-        canvasWidth: canvasWidth.value,
-        canvasHeight: canvasHeight.value,
-        macroLabels: { carb: props.carbLabel, protein: props.proteinLabel, fat: props.fatLabel },
-      })
-    }
+    // exportable: axios(Authorization 헤더 포함)로 API 프록시를 통해 사진을 가져와
+    // blob: URL(same-origin)로 변환 — crossOrigin 없이 canvas taint 방지
+    const photosToRender: StoryPhoto[] = props.exportable
+      ? await Promise.all(
+          props.photos.map(async (photo) => {
+            const resp = await http.get<Blob>(`/meals/${photo.mealEntryId}/photo`, {
+              responseType: 'blob',
+            })
+            const blobUrl = URL.createObjectURL(resp.data)
+            blobUrls.push(blobUrl)
+            return { ...photo, photoUrl: blobUrl }
+          }),
+        )
+      : props.photos
+
+    const rendered = await renderStoryCanvas(photosToRender, {
+      dateLabel: props.dateLabel,
+      brandLabel: props.brandLabel,
+      totalKcalLabel: totalKcalLabel.value,
+      canvasWidth: canvasWidth.value,
+      canvasHeight: canvasHeight.value,
+      macroLabels: { carb: props.carbLabel, protein: props.proteinLabel, fat: props.fatLabel },
+    })
+
     const ctx = canvasRef.value.getContext('2d')
     if (!ctx) throw new Error('스토리 미리보기 화면을 준비하지 못했습니다.')
     ctx.clearRect(0, 0, canvasWidth.value, canvasHeight.value)
@@ -86,6 +91,7 @@ async function drawStory(): Promise<void> {
     emit('error', error instanceof Error ? error : new Error('스토리 이미지를 만들지 못했습니다.'))
   } finally {
     rendering.value = false
+    blobUrls.forEach((u) => URL.revokeObjectURL(u))
   }
 }
 

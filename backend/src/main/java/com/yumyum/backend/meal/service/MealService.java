@@ -316,6 +316,20 @@ public class MealService {
         return item;
     }
 
+    /**
+     * 끼니 사진 원본 바이트를 서버 사이드로 가져온다 (same-origin 캔버스 프록시용).
+     * 소유권 검증 포함 — 타인의 끼니 ID로 접근하면 MEAL_NOT_FOUND.
+     */
+    @Transactional(readOnly = true)
+    public byte[] getMealPhotoBytes(Long userId, Long mealId) {
+        MealEntry entry = findOwnedMeal(userId, mealId);
+        String photoKey = entry.getPhotoUrl();
+        if (photoKey == null) {
+            throw new BusinessException(ErrorCode.MEAL_NOT_FOUND);
+        }
+        return photoStorage.fetchBytes(photoKey);
+    }
+
     // meal_entry.photo_url에는 S3 key가 저장됨 → 응답 시 presigned URL로 변환
     private String resolvePhotoUrl(MealEntry entry) {
         String photoKey = entry.getPhotoUrl();
