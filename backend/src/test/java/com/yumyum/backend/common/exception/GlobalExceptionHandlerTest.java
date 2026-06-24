@@ -1,79 +1,33 @@
 package com.yumyum.backend.common.exception;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.security.test.context.support.WithMockUser;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest
-@Import({GlobalExceptionHandler.class, GlobalExceptionHandlerTest.FakeControllerConfig.class})
+// 예외 → ProblemDetail 매핑만 검증하므로 Spring 컨텍스트가 필요 없다.
+// standalone MockMvc로 가짜 컨트롤러 하나에 GlobalExceptionHandler(@RestControllerAdvice)만 엮는다.
+// 과거엔 @WebMvcTest가 앱의 모든 컨트롤러를 스캔해, 컨트롤러가 새로 추가될 때마다 그 의존 서비스를
+// 여기에 @MockitoBean으로 일일이 보강해야 했고 누락되면 컨텍스트 로드가 통째로 깨졌다(머지충돌 자석).
+// standalone은 컨텍스트도 서비스 mock 목록도 없어, 새 컨트롤러가 생겨도 이 테스트가 깨지지 않는다.
 class GlobalExceptionHandlerTest {
 
-    @Autowired
     private MockMvc mockMvc;
 
-    @MockitoBean
-    private com.yumyum.backend.auth.jwt.JwtProvider jwtProvider;
-
-    @MockitoBean
-    private com.yumyum.backend.auth.service.AuthService authService;
-
-    @MockitoBean
-    private com.yumyum.backend.meal.service.MealService mealService;
-
-    @MockitoBean
-    private com.yumyum.backend.meal.service.FoodService foodService;
-
-    @MockitoBean
-    private com.yumyum.backend.profile.service.ProfileService profileService;
-
-    @MockitoBean
-    private com.yumyum.backend.recipe.service.RecipeService recipeService;
-
-    @MockitoBean
-    private com.yumyum.backend.recipe.service.RecipeImportService recipeImportService;
-
-    @MockitoBean
-    private com.yumyum.backend.recipe.service.TagService tagService;
-
-    @MockitoBean
-    private com.yumyum.backend.recipe.service.SavedRecipeService savedRecipeService;
-
-    @MockitoBean
-    private com.yumyum.backend.story.service.StoryService storyService;
-
-    @MockitoBean
-    private com.yumyum.backend.chat.service.ChatService chatService;
-
-    @MockitoBean
-    private com.yumyum.backend.recommendation.service.RecommendationService recommendationService;
-
-    @MockitoBean
-    private com.yumyum.backend.recommendation.service.RecommendationKeywordService recommendationKeywordService;
-
-    // StatisticsController·StatisticsStatsController가 공통으로 의존 — 이번 추천 컨트롤러 추가로
-    // 전체 컨트롤러 스캔 순서가 바뀌며 기존에 빠져 있던 누락이 드러나 함께 보강했다.
-    @MockitoBean
-    private com.yumyum.backend.statistics.service.StatisticsQueryService statisticsQueryService;
-
-    @TestConfiguration
-    static class FakeControllerConfig {
-        @Bean
-        FakeController fakeController() {
-            return new FakeController();
-        }
+    @BeforeEach
+    void setUp() {
+        mockMvc = MockMvcBuilders.standaloneSetup(new FakeController())
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
     }
 
     @RestController
@@ -91,7 +45,6 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    @WithMockUser
     @DisplayName("BusinessException — 해당 ErrorCode의 status·code·message 반환")
     void businessException_returnsErrorResponse() throws Exception {
         mockMvc.perform(get("/test/business-exception"))
@@ -102,7 +55,6 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    @WithMockUser
     @DisplayName("처리되지 않은 예외 — 500 INTERNAL_ERROR 반환")
     void unhandledException_returns500() throws Exception {
         mockMvc.perform(get("/test/unknown-exception"))
