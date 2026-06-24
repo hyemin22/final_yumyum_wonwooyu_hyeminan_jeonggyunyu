@@ -120,4 +120,48 @@ describe('라우터 가드', () => {
     expect(router.currentRoute.value.path).toBe('/home')
     expect(auth.accessToken).toBe('tok')
   })
+
+  it('hydrate가 404 USER_NOT_FOUND ApiError로 실패하면 logout 후 /로 redirect한다', async () => {
+    const auth = useAuthStore()
+    auth.login({ access: 'tok', refresh: 'ref', is_onboarded: true })
+
+    const me = useMeStore()
+    vi.spyOn(me, 'hydrate').mockRejectedValue(
+      new ApiError({
+        message: '유저 없음',
+        status: 404,
+        code: 'USER_NOT_FOUND',
+        detail: '유저 없음',
+        isNetworkError: false,
+      }),
+    )
+
+    const router = makeRouter()
+    await router.push('/home')
+
+    expect(router.currentRoute.value.path).toBe('/')
+    expect(auth.accessToken).toBeNull()
+  })
+
+  it('hydrate가 404 MEAL_NOT_FOUND ApiError로 실패하면 내비게이션을 허용한다', async () => {
+    const auth = useAuthStore()
+    auth.login({ access: 'tok', refresh: 'ref', is_onboarded: true })
+
+    const me = useMeStore()
+    vi.spyOn(me, 'hydrate').mockRejectedValue(
+      new ApiError({
+        message: '끼니 없음',
+        status: 404,
+        code: 'MEAL_NOT_FOUND',
+        detail: '끼니 없음',
+        isNetworkError: false,
+      }),
+    )
+
+    const router = makeRouter()
+    await router.push('/home')
+
+    expect(router.currentRoute.value.path).toBe('/home')
+    expect(auth.accessToken).toBe('tok')
+  })
 })

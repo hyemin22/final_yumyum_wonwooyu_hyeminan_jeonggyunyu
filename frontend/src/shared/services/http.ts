@@ -197,6 +197,14 @@ http.interceptors.response.use(
       return http(config) // 새 토큰은 요청 인터셉터가 재주입
     }
 
+    // 유효 JWT의 principal user가 DB에 없음(DB 재초기화·회원 탈퇴 soft-delete 등) → 세션 무효 확정.
+    // 다른 도메인 404(MEAL_NOT_FOUND·RECIPE_NOT_FOUND 등)와 구분하려고 code로 좁힌다.
+    // 공개 auth 엔드포인트(비밀번호 찾기 등)에서 미존재 이메일 USER_NOT_FOUND가 올 수 있으므로 제외.
+    if (apiError.status === 404 && apiError.code === 'USER_NOT_FOUND' && !isPublicAuthEndpoint) {
+      await logoutToIntro()
+      throw apiError
+    }
+
     throw apiError
   },
 )
