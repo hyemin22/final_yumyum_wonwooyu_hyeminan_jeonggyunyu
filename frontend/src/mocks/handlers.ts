@@ -570,7 +570,8 @@ export const handlers = [
     const url = new URL(request.url)
     const date = url.searchParams.get('date')
     if (!date) return problemDetail('INVALID_INPUT', 'date 쿼리 파라미터가 필요합니다.', 400)
-    const list = getMealsByDate(date)
+    // BE와 동일하게 done 상태만 반환한다(이슈 #29 버그 #1).
+    const list = getMealsByDate(date).filter((meal) => meal.status === 'done')
     return HttpResponse.json(
       list.map((meal) => ({
         id: meal.id,
