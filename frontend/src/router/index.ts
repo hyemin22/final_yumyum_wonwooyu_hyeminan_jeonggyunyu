@@ -8,9 +8,11 @@ const router = createRouter({
   },
   routes: [
     {
+      // IntroPage는 /auth/login으로 통합 — 기존 { name: 'intro' } 참조(http.ts·SettingsHubPage)가
+      // 유효하게 동작하도록 named redirect로 유지
       path: '/',
       name: 'intro',
-      component: () => import('@/features/auth/pages/IntroPage.vue'),
+      redirect: { name: 'auth-login' },
     },
     {
       path: '/auth/login',

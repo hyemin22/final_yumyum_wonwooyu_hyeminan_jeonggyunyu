@@ -19,10 +19,15 @@ export function applyAuthGuard(router: Router) {
 
     const hasToken = !!auth.accessToken
 
-    // 공개 라우트는 통과
-    if (to.name && PUBLIC_ROUTES.has(String(to.name))) return true
+    // 공개 라우트 처리
+    if (to.name && PUBLIC_ROUTES.has(String(to.name))) {
+      // 이미 인증된 사용자가 auth 진입 페이지(login 등)를 재방문하면 홈으로 바운스
+      // kakao-callback은 토큰 교환 중이므로 제외
+      if (hasToken && to.name !== 'auth-kakao-callback') return { name: 'home' }
+      return true
+    }
 
-    // 토큰 없으면 intro로
+    // 토큰 없으면 진입 화면으로 (intro는 /auth/login으로 redirect됨)
     if (!hasToken) return { name: 'intro' }
 
     // me가 아직 수화되지 않았으면 GET /me로 수화

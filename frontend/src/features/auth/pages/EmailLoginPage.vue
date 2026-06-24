@@ -89,25 +89,6 @@ async function onSubmit() {
         </p>
       </div>
 
-      <!-- 웹 전용 카카오 버튼 (상단) -->
-      <Button
-        class="hidden lg:inline-flex"
-        size="lg"
-        variant="kakao"
-        @click="redirectToKakaoAuthorize()"
-      >
-        🐾 카카오로 계속
-      </Button>
-
-      <!-- 웹 전용 구분선 -->
-      <div
-        class="hidden lg:flex items-center gap-3 text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]"
-      >
-        <div class="h-px flex-1 bg-[var(--color-border)]" />
-        <span>또는 이메일로</span>
-        <div class="h-px flex-1 bg-[var(--color-border)]" />
-      </div>
-
       <!-- 공통 폼 -->
       <form class="flex flex-col gap-5" novalidate @submit.prevent="onSubmit">
         <Input
@@ -182,23 +163,22 @@ async function onSubmit() {
         </button>
       </div>
 
-      <!-- 모바일 전용: 또는 구분선 -->
+      <!-- 구분선 -->
       <div
-        class="flex items-center gap-3 text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)] lg:hidden"
+        class="flex items-center gap-3 text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]"
       >
         <div class="h-px flex-1 bg-[var(--color-border)]" />
         <span>또는</span>
         <div class="h-px flex-1 bg-[var(--color-border)]" />
       </div>
 
-      <!-- 모바일 전용: 카카오 버튼 (하단) -->
+      <!-- 카카오 로그인 버튼 -->
       <Button
         size="lg"
         variant="kakao"
-        class="lg:hidden"
         @click="redirectToKakaoAuthorize()"
       >
-        🐾 카카오로 계속
+        🐾 카카오 로그인
       </Button>
 
       <!-- 웹 전용: 가입 링크 -->
