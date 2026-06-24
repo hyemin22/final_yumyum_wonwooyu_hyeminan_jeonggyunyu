@@ -125,7 +125,7 @@ curl -s "http://localhost:8080/stats/meal-times?year=$Y&month=$M"   -H "Authoriz
 ```
 
 기대값:
-- `daily/weekly/monthly` + `six_month_trend`(6개월): `daily_summary`로 **전 구간** 채워짐(현재월·이전월은 실식사 집계, 그 이전은 합성). `balance_score`는 90 전후.
+- `daily/weekly/monthly` + `six_month_trend`(6개월): `daily_summary`로 **전 구간** 채워짐(현재월·이전월은 실식사 집계, 그 이전은 합성). `balance_score`는 탄·단·지 비율이 목표(50/25/25)에 얼마나 맞는지를 0~100점으로 나타내며 **총 칼로리 달성률과 독립**. 실식사 구간은 음식 구성에 따라 변동, 합성 구간은 kcal와 별개의 주기로 비율이 흔들려 두 지표가 다른 궤적을 그림.
 - `top-foods`/`meal-times`는 `meal_entry`(done)+`meal_food_item`(food_id) 실집계라 **현재월·이전월(최근 60일)만 풍부**. 그 이전 월로 이동하면 요약·추이는 나오지만 Top5/식사시간대는 비어있다(월 스코프 한계).
 - `empty@`/`fresh@` 계정: 요약 0·balance NULL·Top5/시간대 빈 응답(빈 상태).
 

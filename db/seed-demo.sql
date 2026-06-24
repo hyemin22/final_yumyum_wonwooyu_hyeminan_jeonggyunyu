@@ -21,7 +21,7 @@
 -- 통계(시드만+API 검증): daily_summary는 ① 실식사 집계(최근 60일) + ② 재귀 CTE 합성(그 이전
 --   ~6개월차)로 일/주/월 요약·6개월 추이를 채운다. Top5/식사시간대는 meal_entry(done)+
 --   meal_food_item(food_id) 실집계라 현재월·이전월(60일 창)만 풍부, 그 이전 월은 요약/추이만.
---   balance_score는 목표(2000kcal) 근접 비례식(40~98) — 리치 유저만 목표 보유.
+--   balance_score는 탄·단·지 비율이 목표(50/25/25)에 맞는 정도(0~100), 총 칼로리와 무관.
 -- ============================================================================
 
 SET NAMES utf8mb4;
@@ -167,38 +167,65 @@ WHERE me.user_id = 90001 AND me.id BETWEEN 910000 AND 919999;
 
 -- ── 5. daily_summary ① 실식사 집계(최근 60일) ────────────────────────────────
 --   유저 삭제로 비워진 상태라 평범한 INSERT(ODKU 불필요).
+--   balance_score: 탄·단·지 비율이 목표(50/25/25)에 얼마나 맞는지 (총 칼로리와 무관).
 INSERT INTO daily_summary (user_id, day, kcal_total, carb_g, protein_g, fat_g, balance_score)
 SELECT
   90001,
-  DATE(eaten_at),
-  SUM(kcal),
-  ROUND(SUM(carb_g), 1),
-  ROUND(SUM(protein_g), 1),
-  ROUND(SUM(fat_g), 1),
-  GREATEST(40, LEAST(98, 100 - ROUND(ABS(SUM(kcal) - 2000) / 25)))
-FROM meal_entry
-WHERE user_id = 90001 AND status = 'done'
-GROUP BY DATE(eaten_at);
+  d,
+  kcal_total,
+  carb_g,
+  protein_g,
+  fat_g,
+  GREATEST(0, LEAST(100, ROUND(
+    (100.0/3) * GREATEST(0, 1 - ABS(carb_pct  - 50) / 25.0) +
+    (100.0/3) * GREATEST(0, 1 - ABS(prot_pct  - 25) / 25.0) +
+    (100.0/3) * GREATEST(0, 1 - ABS(fat_pct   - 25) / 25.0)
+  )))
+FROM (
+  SELECT
+    DATE(eaten_at)              AS d,
+    SUM(kcal)                   AS kcal_total,
+    ROUND(SUM(carb_g),    1)    AS carb_g,
+    ROUND(SUM(protein_g), 1)    AS protein_g,
+    ROUND(SUM(fat_g),     1)    AS fat_g,
+    IF(SUM(carb_g)*4 + SUM(protein_g)*4 + SUM(fat_g)*9 = 0, 0,
+       SUM(carb_g)*4    / (SUM(carb_g)*4 + SUM(protein_g)*4 + SUM(fat_g)*9) * 100) AS carb_pct,
+    IF(SUM(carb_g)*4 + SUM(protein_g)*4 + SUM(fat_g)*9 = 0, 0,
+       SUM(protein_g)*4 / (SUM(carb_g)*4 + SUM(protein_g)*4 + SUM(fat_g)*9) * 100) AS prot_pct,
+    IF(SUM(carb_g)*4 + SUM(protein_g)*4 + SUM(fat_g)*9 = 0, 0,
+       SUM(fat_g)*9     / (SUM(carb_g)*4 + SUM(protein_g)*4 + SUM(fat_g)*9) * 100) AS fat_pct
+  FROM meal_entry
+  WHERE user_id = 90001 AND status = 'done'
+  GROUP BY DATE(eaten_at)
+) AS daily;
 
 -- ── 5-1. daily_summary ② 합성(61~184일전 = 3~6개월차) ────────────────────────
 --   실식사 창(0~59일)과 날짜가 겹치지 않아 충돌 없음 → 평범한 INSERT.
---   kcal는 n으로 결정적 변동(1600~2299), 매크로는 50/25/25 분배, 갭으로 월별 기록일 변동.
+--   kcal는 n으로 결정적 변동(1550~2149). 매크로 비율은 kcal와 별개로 n 기반 변동해
+--   균형 점수가 칼로리 달성률과 다른 궤적을 그리도록 설계.
 INSERT INTO daily_summary (user_id, day, kcal_total, carb_g, protein_g, fat_g, balance_score)
 WITH RECURSIVE
   nums(n) AS (SELECT 60 UNION ALL SELECT n + 1 FROM nums WHERE n < 184),
   gen AS (
     SELECT
       DATE_SUB(@td, INTERVAL n DAY) AS d,
-      (1550 + (n * 53) % 600) AS k
+      (1550 + (n * 53) % 600)       AS k,         -- kcal: 1550~2149 결정적 변동
+      (40  + (n * 17) % 21)         AS carb_pct,  -- 탄수 macroKcal 비율: 40~60%
+      (15  + (n * 11) % 21)         AS prot_pct   -- 단백 macroKcal 비율: 15~35%
     FROM nums
     WHERE n % 7 <> 6 AND (n % 13) <> 3
   )
 SELECT
   90001, d, k,
-  ROUND(k * 0.50 / 4, 1),
-  ROUND(k * 0.25 / 4, 1),
-  ROUND(k * 0.25 / 9, 1),
-  GREATEST(40, LEAST(98, 100 - ROUND(ABS(k - 2000) / 25)))
+  ROUND(k * carb_pct / 400.0,                  1),  -- carb_g   (carb_pct% of kcal, /4 kcal/g)
+  ROUND(k * prot_pct / 400.0,                  1),  -- protein_g
+  ROUND(k * (100 - carb_pct - prot_pct) / 900.0, 1),  -- fat_g  (/9 kcal/g)
+  -- 매크로 분포 점수: 목표 50/25/25 대비 편차 (칼로리 총량과 무관)
+  GREATEST(0, LEAST(100, ROUND(
+    (100.0/3) * GREATEST(0, 1 - ABS(carb_pct                   - 50) / 25.0) +
+    (100.0/3) * GREATEST(0, 1 - ABS(prot_pct                   - 25) / 25.0) +
+    (100.0/3) * GREATEST(0, 1 - ABS((100 - carb_pct - prot_pct) - 25) / 25.0)
+  )))
 FROM gen;
 
 -- ── 6. 스토리(오늘 1 + 주간 1) + 포함 끼니 ────────────────────────────────────
