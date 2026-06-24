@@ -45,15 +45,16 @@ class MySummaryControllerTest {
     @DisplayName("마이 요약 조회 성공 → 200")
     void getSummary_success() throws Exception {
         when(mySummaryService.getSummary(USER_ID))
-                .thenReturn(new MySummaryResponse(5L, 3L, 8L, 2L));
+                .thenReturn(new MySummaryResponse(5L, 3L, 8L, 2L, 12));
 
         mockMvc.perform(get("/me/summary")
                         .header("Authorization", BEARER))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.photos").value(5))
-                .andExpect(jsonPath("$.videos").value(3))
-                .andExpect(jsonPath("$.saved").value(8))
-                .andExpect(jsonPath("$.stories").value(2));
+                .andExpect(jsonPath("$.photo_count").value(5))
+                .andExpect(jsonPath("$.video_count").value(3))
+                .andExpect(jsonPath("$.saved_count").value(8))
+                .andExpect(jsonPath("$.story_count").value(2))
+                .andExpect(jsonPath("$.streak_days").value(12));
 
         verify(mySummaryService).getSummary(USER_ID);
     }

@@ -43,7 +43,7 @@ ENT: USER
 | PATCH | /me/body | 신체정보 수정 · body { height_cm?, weight_kg?, target_weight_kg? } |
 | POST | /me/onboarding/complete | 온보딩 종료 → is_onboarded=true |
 | DELETE | /me | 회원 탈퇴 → soft delete(`deleted_at` 기록), 30일 후 연관 데이터 hard delete (단, 레시피는 콘텐츠 보존·업로더 정보만 NULL 처리) |
-| GET | /me/summary | 마이페이지 허브 집계 → { photos, videos, saved, stories }(각 개수). 각 도메인 개수만 모아 한 번에 반환 |
+| GET | /me/summary | 마이페이지 허브 집계 → { photo_count, video_count, saved_count, story_count, streak_days }(각 개수 및 연속 기록). 각 도메인 개수만 모아 한 번에 반환 |
 | GET | /me/photos?cursor=&limit= | 내 사진 목록 — **분석완료(done)·사진 있는** 끼니 최신순(`eaten_at` DESC). 항목: { id, photo_url(presigned), slot, slot_label, eaten_at, kcal, carb_g, protein_g, fat_g, status } |
 
 > 마이페이지 4종(사진·영상·저장·스토리)의 개수는 `/me/summary`로 한 번에, 목록은 각 엔드포인트(`/me/photos` §2 · `/me/recipes` §8 · `/me/saved` §7 · `/me/stories` §10)로 조회한다.

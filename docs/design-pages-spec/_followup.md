@@ -242,7 +242,7 @@
 #### C4 마이페이지 목록·집계 배선 (mypage-content-api 머지로 신규 가용)
 
 - **근거**: develop `feat/jeonggyun/mypage-content-api` 머지(ffd5e5a)로 `GET /me/recipes`(내 영상, **live만**·최신순·커서·`MyRecipeListController`),
-  `GET /me/photos`(내 사진, done+사진 끼니·presigned URL·`MyPhotoController`), `GET /me/summary`(허브 집계 `{photos,videos,saved,stories}`·`MySummaryController`)가
+  `GET /me/photos`(내 사진, done+사진 끼니·presigned URL·`MyPhotoController`), `GET /me/summary`(허브 집계 `{photo_count,video_count,saved_count,story_count,streak_days}`·`MySummaryController`)가
   실 BE로 추가됐다(`docs/API.md` §2·8). 그러나 FE `me/api.ts`의 `getMyRecipes`는 여전히 "BE 미구현 → MSW 모킹" 주석으로 MSW에 의존(주석 stale).
 - **반영할 것**: `/me/recipes` MSW 의존 제거 + 실 BE 배선. **⚠️ 의미 갭**: 실 BE는 **live만** 반환하나 FE `MyVideosPage`는 processing·review·failed status 배지를 노출 —
   처리중·실패분은 import status 폴링(§8)으로 분리 관리하는 BE 설계와 정합 필요(목록=live, 진행분=폴링). `/me/photos`는 "내 사진"(체크리스트 _planned_) 화면 신규 구현 시,
