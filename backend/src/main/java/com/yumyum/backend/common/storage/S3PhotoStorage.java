@@ -13,6 +13,8 @@ import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
@@ -92,6 +94,17 @@ public class S3PhotoStorage implements PhotoStorage {
                 .signatureDuration(Duration.ofMinutes(presignedUrlExpiryMinutes))
                 .getObjectRequest(g -> g.bucket(bucket).key(key)));
         return presigned.url().toString();
+    }
+
+    @Override
+    public byte[] fetchBytes(String key) {
+        // toUrl()이 S3 키 → presigned URL, 절대 URL → 그대로 반환하므로 양쪽 모두 처리 가능
+        String url = toUrl(key);
+        try (InputStream in = URI.create(url).toURL().openStream()) {
+            return in.readAllBytes();
+        } catch (IOException e) {
+            throw new IllegalStateException("사진 바이트를 가져오지 못했습니다: " + key, e);
+        }
     }
 
     private void validateStorageConfig() {
