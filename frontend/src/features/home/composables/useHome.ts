@@ -4,6 +4,7 @@
  * - 끼니 목록(GET /meals?date=오늘) + 사용자 목표(GET /me)를 병렬 fetch.
  * - 취합한 데이터로 todayTotal(kcal·goalKcal·macros)을 조립.
  * - 최근 등록한 끼니(GET /me/photos?limit=7)·주간 추이는 독립 fetch로 실 배선.
+ * - 일일 인사이트(GET /insights)는 끼니/목표 로딩과 독립 fetch(#34).
  * - 아직 실 API 없는 영역(dinnerSuggestion)은 PENDING_AREAS 메타로 명시하고
  *   mock 초기값을 그대로 유지.
  * - 동기 composable: ref/computed를 setup() 동안 생성해 EffectScope에 귀속.
@@ -20,6 +21,7 @@ import {
   MOCK_DINNER_SUGGESTION_WEB,
   PENDING_AREAS,
 } from '@/features/home/types'
+import { getInsights } from '@/shared/services/insights'
 
 /**
  * 오늘 날짜를 'YYYY-MM-DD' 형식으로 반환한다.
@@ -84,6 +86,11 @@ export function useHome() {
   const recentLoading = ref(false)
   const recentError = ref(false)
 
+  // 일일 인사이트 — GET /insights (#34)
+  const dailyInsight = ref<string | null>(null)
+  const insightLoading = ref(false)
+  const insightError = ref(false)
+
   // 준비중 영역: mock 초기값 유지
   const dinnerSuggestion = ref<Recommendation>({ ...MOCK_DINNER_SUGGESTION })
   const dinnerSuggestionWeb = ref<Recommendation[]>(
@@ -91,6 +98,21 @@ export function useHome() {
   )
 
   const pendingAreas = PENDING_AREAS
+
+  function reloadInsight() {
+    insightLoading.value = true
+    insightError.value = false
+    getInsights()
+      .then((res) => {
+        dailyInsight.value = res.daily
+      })
+      .catch(() => {
+        insightError.value = true
+      })
+      .finally(() => {
+        insightLoading.value = false
+      })
+  }
 
   async function load() {
     isLoading.value = true
@@ -108,6 +130,8 @@ export function useHome() {
       .finally(() => {
         weeklyTrendLoading.value = false
       })
+    // 일일 인사이트는 독립 fetch — 실패해도 끼니/도넛 로딩에 영향 없음.
+    reloadInsight()
 
     // 최근 등록한 끼니도 독립 fetch — 실패해도 끼니/목표 로딩에 영향 없음.
     recentLoading.value = true
@@ -191,6 +215,10 @@ export function useHome() {
     weeklyTrend,
     weeklyTrendLoading,
     weeklyTrendError,
+    dailyInsight,
+    insightLoading,
+    insightError,
+    reloadInsight,
     isLoading,
     error,
     pendingAreas,

@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
 import { http as mswHttp, HttpResponse } from 'msw'
 import { server } from '@/mocks/server'
@@ -195,5 +196,48 @@ describe('useHome composable', () => {
 
     expect(home.recentMeals.value).toEqual([])
     expect(home.error.value).toBeNull()
+  })
+
+  it('케이스 (g) 일일 인사이트 성공: dailyInsight에 텍스트 노출', async () => {
+    server.use(
+      mswHttp.get(`${BASE}/meals`, () => HttpResponse.json([])),
+      mswHttp.get(`${BASE}/me`, () => HttpResponse.json(meDto())),
+      mswHttp.get(`${BASE}/insights`, () =>
+        HttpResponse.json({
+          daily: '오늘 단백질이 목표의 82%입니다.',
+          weekly: '주간 인사이트.',
+          monthly: '월간 인사이트.',
+          generated_at: '2026-06-24T09:00:00',
+        }),
+      ),
+    )
+
+    const home = useHome()
+    await home.load()
+    await flushPromises()
+
+    expect(home.dailyInsight.value).toBe('오늘 단백질이 목표의 82%입니다.')
+    expect(home.insightError.value).toBe(false)
+    expect(home.insightLoading.value).toBe(false)
+  })
+
+  it('케이스 (h) 인사이트 502: insightError=true, 나머지 로딩 영향 없음', async () => {
+    server.use(
+      mswHttp.get(`${BASE}/meals`, () => HttpResponse.json([])),
+      mswHttp.get(`${BASE}/me`, () => HttpResponse.json(meDto())),
+      mswHttp.get(`${BASE}/insights`, () =>
+        HttpResponse.json({ title: 'AI 응답 생성에 실패했습니다' }, { status: 502 }),
+      ),
+    )
+
+    const home = useHome()
+    await home.load()
+    await flushPromises()
+
+    expect(home.insightError.value).toBe(true)
+    expect(home.insightLoading.value).toBe(false)
+    // 인사이트 실패가 끼니/목표 로딩에 영향 없어야 한다.
+    expect(home.error.value).toBeNull()
+    expect(home.isLoading.value).toBe(false)
   })
 })
