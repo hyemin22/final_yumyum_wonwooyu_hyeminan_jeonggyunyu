@@ -4,6 +4,7 @@ import { setActivePinia, createPinia } from 'pinia'
 import { http as mswHttp, HttpResponse } from 'msw'
 import { server } from '@/mocks/server'
 import { useHome } from '../composables/useHome'
+import { useCaptureStore } from '@/features/capture/store'
 
 const BASE = 'http://localhost:3000'
 
@@ -239,5 +240,34 @@ describe('useHome composable', () => {
     // 인사이트 실패가 끼니/목표 로딩에 영향 없어야 한다.
     expect(home.error.value).toBeNull()
     expect(home.isLoading.value).toBe(false)
+  })
+
+  it('케이스 (i) analysisDoneTick 증가 시 load() 재실행 — 홈 목록 자동 갱신 (#29 버그 #2)', async () => {
+    // 1단계: 초기에는 빈 목록.
+    server.use(
+      mswHttp.get(`${BASE}/meals`, () => HttpResponse.json([])),
+      mswHttp.get(`${BASE}/me`, () => HttpResponse.json(meDto())),
+    )
+    const home = useHome()
+    await home.load()
+    await flushPromises()
+    expect(home.meals.value).toHaveLength(0)
+
+    // 2단계: BE가 분석 완료 후 done 끼니를 반환하도록 MSW 재정의.
+    server.use(
+      mswHttp.get(`${BASE}/meals`, () =>
+        HttpResponse.json([
+          mealSummaryDto({ id: 10, slot: 'lunch', eaten_at: '2026-06-16T12:30:00', kcal: 700 }),
+        ]),
+      ),
+    )
+
+    // 3단계: 스낵바가 done 전이 시 호출하는 markAnalysisDone()을 직접 호출 → tick 증가 → watch 발동.
+    useCaptureStore().markAnalysisDone()
+    await flushPromises()
+
+    // load()가 재실행되어 새 끼니 1건이 보여야 한다.
+    expect(home.meals.value).toHaveLength(1)
+    expect(home.meals.value[0]!.id).toBe(10)
   })
 })
