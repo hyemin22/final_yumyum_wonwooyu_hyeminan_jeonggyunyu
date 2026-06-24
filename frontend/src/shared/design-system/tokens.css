@@ -63,7 +63,7 @@
 @layer base {
 :root {
   /* surface */
-  --color-bg:         var(--color-warm-50);
+  --color-bg:         #ffffff;
   --color-bg-surface: #ffffff;
   --color-bg-muted:   rgba(35, 48, 26, 0.06);
   --color-bg-overlay: rgba(35, 48, 26, 0.62);
