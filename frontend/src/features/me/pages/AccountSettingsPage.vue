@@ -13,11 +13,6 @@ const ALLOWED_TYPES = ['image/jpeg', 'image/png']
 const MAX_BYTES = 5 * 1024 * 1024
 
 const nickname = ref(storeNickname.value ?? '남냠러')
-const handle = ref('@nyamnyam_lover')
-const email = ref('nyamnyam@email.com')
-const phone = ref('010-1234-5678')
-const birth = ref('1996-04-12')
-const gender = ref<'female' | 'male' | 'private'>('female')
 const photo = ref<File | null>(null)
 const previewUrl = ref<string | null>(null)
 const submitting = ref(false)
@@ -129,40 +124,8 @@ onBeforeUnmount(revokePreview)
           </div>
         </div>
 
-        <div class="mt-5 grid gap-4 md:grid-cols-2">
+        <div class="mt-5">
           <Input v-model="nickname" label="닉네임" size="lg" :error="nicknameError" />
-          <Input v-model="handle" label="아이디" size="lg" disabled />
-          <Input
-            v-model="email"
-            label="이메일"
-            size="lg"
-            disabled
-            helper="로그인에 사용돼요"
-          />
-          <Input v-model="phone" label="휴대폰" type="tel" size="lg" disabled />
-          <Input v-model="birth" label="생년월일" size="lg" disabled />
-
-          <fieldset class="flex flex-col gap-1">
-            <legend class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]">
-              성별
-            </legend>
-            <div class="grid grid-cols-3 gap-2">
-              <button
-                v-for="item in [
-                  { key: 'female', label: '여성' },
-                  { key: 'male', label: '남성' },
-                  { key: 'private', label: '비공개' },
-                ]"
-                :key="item.key"
-                type="button"
-                class="h-13 rounded-[var(--radius-md)] border text-[length:var(--font-size-label)] font-bold"
-                :class="gender === item.key ? 'border-[var(--color-accent)] bg-[var(--color-accent-tint)] text-[color:var(--color-accent-hover)]' : 'border-[var(--color-border)] bg-white text-[color:var(--color-text-soft)]'"
-                @click="gender = item.key as 'female' | 'male' | 'private'"
-              >
-                {{ item.label }}
-              </button>
-            </div>
-          </fieldset>
         </div>
 
         <p v-if="formError" class="mt-4 text-[14px] text-red-500">{{ formError }}</p>
