@@ -243,10 +243,11 @@ export function useChatSession(recipeId: MaybeRefOrGetter<number>) {
   }
 
   // recipeId 변경 시 재진입 — 같은 컴포넌트 인스턴스 재사용(라우트 param 변경 등) 대비.
+  // 0은 null 대체 sentinel(ChatbotConversation getter: recipeId ?? 0) — enter() 건너뜀.
   watch(
     () => toValue(recipeId),
-    () => {
-      void enter()
+    (id) => {
+      if (id > 0) void enter()
     },
   )
 

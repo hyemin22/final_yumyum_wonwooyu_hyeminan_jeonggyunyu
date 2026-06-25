@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import Icon from './Icon.vue'
+import { acquireScrollLock, releaseScrollLock, pushEsc, popEsc } from './overlayUtils'
 
 type Size = 'sm' | 'md' | 'full'
 
@@ -25,57 +26,6 @@ const sizeClass: Record<Size, string> = {
   sm: 'max-h-[40vh]',
   md: 'max-h-[70vh]',
   full: 'max-h-[92vh]',
-}
-
-// Module-level state shared across all instances — nested sheets stay correct.
-let openCount = 0
-let prevBodyOverflow: string | null = null
-const escStack: Array<() => void> = []
-
-function acquireScrollLock() {
-  if (typeof document === 'undefined') return
-  if (openCount === 0) {
-    prevBodyOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    // #app에 inert 적용 — 배경 콘텐츠 포커스/인터랙션 차단(focus trap).
-    // #overlays는 형제이므로 그대로 인터랙티브 유지.
-    document.getElementById('app')?.setAttribute('inert', '')
-    document.getElementById('app')?.setAttribute('aria-hidden', 'true')
-  }
-  openCount += 1
-}
-
-function releaseScrollLock() {
-  if (typeof document === 'undefined') return
-  if (openCount === 0) return
-  openCount -= 1
-  if (openCount === 0) {
-    document.body.style.overflow = prevBodyOverflow ?? ''
-    prevBodyOverflow = null
-    document.getElementById('app')?.removeAttribute('inert')
-    document.getElementById('app')?.removeAttribute('aria-hidden')
-  }
-}
-
-function topEscHandler(e: KeyboardEvent) {
-  if (e.key !== 'Escape') return
-  const top = escStack[escStack.length - 1]
-  if (!top) return
-  e.stopPropagation()
-  top()
-}
-
-function pushEsc(handler: () => void) {
-  if (typeof document === 'undefined') return
-  if (escStack.length === 0) document.addEventListener('keydown', topEscHandler)
-  escStack.push(handler)
-}
-
-function popEsc(handler: () => void) {
-  if (typeof document === 'undefined') return
-  const i = escStack.lastIndexOf(handler)
-  if (i >= 0) escStack.splice(i, 1)
-  if (escStack.length === 0) document.removeEventListener('keydown', topEscHandler)
 }
 
 // 포커스 복귀: open 시 호출자 요소 저장 → close 시 복원

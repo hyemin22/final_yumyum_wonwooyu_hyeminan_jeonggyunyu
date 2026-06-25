@@ -104,11 +104,10 @@ const router = createRouter({
       meta: { chrome: true, variant: 'back', title: '레시피 상세' },
     },
     {
+      // /recipes/:id/chat 딥링크·북마크 하위호환 리다이렉트 — 챗이 모달로 전환된 이후에도
+      // 외부 공유 URL이 레시피 상세로 착지하도록 유지한다.
       path: '/recipes/:id/chat',
-      name: 'recipe-chat',
-      component: () => import('@/features/chatbot/pages/ChatbotPage.vue'),
-      props: true,
-      meta: { chrome: true, variant: 'back', title: '츄츄츄' },
+      redirect: (to) => ({ name: 'recipe-detail', params: { id: to.params.id } }),
     },
     {
       // /me 탭 그룹 — MyTabsLayout이 사이드바/탭을 1회만 마운트하고 RouterView로 자식 교체.

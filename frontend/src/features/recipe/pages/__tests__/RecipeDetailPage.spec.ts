@@ -7,6 +7,9 @@ import { http, HttpResponse, delay } from 'msw'
 import RecipeDetailPage from '../RecipeDetailPage.vue'
 import type { RecipeDetail } from '../../api'
 
+// Teleport를 인라인 렌더해 wrapper.find()가 동작하게 한다(bottomSheet.layer.spec.ts 패턴).
+const TeleportStub = { template: '<slot />' }
+
 const BASE = 'http://localhost:3000'
 
 const DETAIL: RecipeDetail = {
@@ -51,7 +54,6 @@ function makeRouter() {
       { path: '/feed', name: 'feed', component: { template: '<div/>' } },
       { path: '/me/recipes', name: 'me-recipes', component: { template: '<div/>' } },
       { path: '/recipes/:id', name: 'recipe-detail', component: RecipeDetailPage, props: true },
-      { path: '/recipes/:id/chat', name: 'recipe-chat', component: { template: '<div/>' }, props: true },
       { path: '/me/videos/:id/edit', name: 'me-video-edit', component: { template: '<div/>' }, props: true },
     ],
   })
@@ -61,7 +63,7 @@ async function mountDetail(router: Router, pinia: Pinia, id = '9') {
   await router.push(`/recipes/${id}`)
   const wrapper = mount(RecipeDetailPage, {
     props: { id },
-    global: { plugins: [router, pinia] },
+    global: { plugins: [router, pinia], stubs: { Teleport: TeleportStub } },
   })
   await new Promise((r) => setTimeout(r, 50))
   return wrapper
@@ -96,18 +98,25 @@ describe('RecipeDetailPage', () => {
     expect(wrapper.text()).toContain('10g')
   })
 
-  it('FAB 클릭 시 해당 레시피의 챗봇 라우트로 이동한다', async () => {
+  it('챗봇 FAB 클릭 시 라우트 이동 없이 챗 패널(dialog)이 열린다', async () => {
     server.use(http.get(`${BASE}/recipes/9`, () => HttpResponse.json(DETAIL)))
 
     const router = makeRouter()
     const wrapper = await mountDetail(router, pinia)
 
-    const fab = wrapper.findAll('button').find((b) => b.attributes('aria-label') === '레시피 챗봇 열기')
+    // 패널 닫힌 상태 — dialog 없음, 라우트 변경 없음
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+    const routeBefore = router.currentRoute.value.name
+
+    // ChatbotLauncher FAB 클릭
+    const fab = wrapper.findAll('button').find((b) => b.attributes('aria-label') === '츄츄츄에게 질문하기')
+    expect(fab).toBeTruthy()
     await fab!.trigger('click')
     await flush()
 
-    expect(router.currentRoute.value.name).toBe('recipe-chat')
-    expect(router.currentRoute.value.params.id).toBe('9')
+    // dialog 열림 — 네비게이션 없음
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(true)
+    expect(router.currentRoute.value.name).toBe(routeBefore)
   })
 
   it('저장 토글 — POST 후 응답으로 is_saved·save_count를 반영하고, 재클릭 시 DELETE한다', async () => {
