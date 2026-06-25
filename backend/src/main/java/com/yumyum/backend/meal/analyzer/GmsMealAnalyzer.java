@@ -61,7 +61,7 @@ public class GmsMealAnalyzer implements MealAnalyzer {
     public GmsMealAnalyzer(RestClient gmsRestClient,
                             ObjectMapper objectMapper,
                             PhotoStorage photoStorage,
-                            @Value("${gms.model}") String model,
+                            @Value("${gms.meal-model:gpt-4o}") String model,
                             @Value("${gms.meal-max-tokens}") int maxTokens) {
         this.restClient = gmsRestClient;
         this.objectMapper = objectMapper;

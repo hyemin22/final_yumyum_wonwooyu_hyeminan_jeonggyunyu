@@ -32,8 +32,7 @@ public class GmsRecipeExtractor implements RecipeExtractor {
             "is_recipe"를 false로 하고 ingredients·steps는 빈 배열로 응답해.
             각 조리 단계(steps.text)는 200자 이내로 간결하게 작성해.
 
-    		title·tags·ingredients.name·steps.text는 자막이나 영상 제목이 외국어여도
-            반드시 한국어로 작성해(필요하면 번역해서 써).
+    		[매우 중요] title, tags, ingredients.name, steps.text 등 모든 텍스트 값은 자막이나 영상 제목에 외국어/한자가 있더라도 절대 그대로 쓰지 말고 무조건 100% 한국어로만 번역해서 작성해.
 
             [중요] 자막에 칼로리나 영양성분 정보가 직접 언급되지 않더라도, 추출된 재료와 분량을 바탕으로 반드시 일반적인 기준의 **합리적인 추정치를 직접 계산해서** 넣어. 영양성분을 절대 0으로 비워두지 마.
 
