@@ -5,15 +5,13 @@ import { Button, Icon } from '@/shared/design-system'
 import { storyApi } from '../api'
 import StoryCanvas from '../components/StoryCanvas.vue'
 import StoryPhotoGrid from '../components/StoryPhotoGrid.vue'
-import StoryShareSurface from '../components/StoryShareSurface.vue'
 import { createStoryDraft, provideStoryDraft } from '../composables/useStoryDraft'
 import { useStoryShare } from '../composables/useStoryShare'
 
 const router = useRouter()
 const draftStore = provideStoryDraft(createStoryDraft())
-const { downloadStoryBlob } = useStoryShare()
+const { downloadStoryBlob, shareStoryBlob } = useStoryShare()
 const blob = ref<Blob | null>(null)
-const shareOpen = ref(false)
 const creating = ref(false)
 const error = ref<string | null>(null)
 const savedStoryId = ref<number | null>(null)
@@ -70,6 +68,18 @@ async function download(): Promise<void> {
     await downloadStoryBlob(blob.value, { fileName: `snapeat-${draftStore.draft.value.date}.png` })
   } catch (reason) {
     handleRenderError(reason instanceof Error ? reason : new Error('이미지를 저장하지 못했습니다.'))
+  }
+}
+
+async function share(): Promise<void> {
+  if (!blob.value) return
+  try {
+    await shareStoryBlob(blob.value, {
+      fileName: `snapeat-${draftStore.draft.value.date}.png`,
+      text: `${draftStore.draft.value.date} · ${totalKcal.value.toLocaleString('ko-KR')} KCAL`,
+    })
+  } catch (reason) {
+    handleRenderError(reason instanceof Error ? reason : new Error('공유에 실패했습니다.'))
   }
 }
 
@@ -204,7 +214,7 @@ onMounted(() => void draftStore.hydratePhotoSources())
             size="lg"
             class="w-full"
             :disabled="!blob"
-            @click="shareOpen = true"
+            @click="share"
           >
             공유
           </Button>
@@ -261,7 +271,7 @@ onMounted(() => void draftStore.hydratePhotoSources())
           size="sm"
           class="w-full"
           :disabled="!blob"
-          @click="shareOpen = true"
+          @click="share"
         >
           공유하기
         </Button>
@@ -289,13 +299,6 @@ onMounted(() => void draftStore.hydratePhotoSources())
         <component :is="Component" />
       </Transition>
     </RouterView>
-    <StoryShareSurface
-      :open="shareOpen"
-      :blob="blob"
-      :description="`${draftStore.draft.value.date} · ${totalKcal.toLocaleString('ko-KR')} KCAL`"
-      @close="shareOpen = false"
-      @error="handleRenderError"
-    />
   </main>
 </template>
 
