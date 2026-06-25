@@ -4,7 +4,7 @@
  *
  * 명세(main.md#detail): 영상 플레이어 + 탭 3종(레시피·따라 만들기·영양) + 저장 토글.
  * 탭은 동일 화면 내 서브 탭(flowchart) — 라우트가 아닌 로컬 상태(B2-3 가이드).
- * 챕터는 탭 첫 진입 시 lazy 로드. 챗봇 진입은 레시피 메타 영역 인라인 카드 → /recipes/:id/chat.
+ * 챕터는 탭 첫 진입 시 lazy 로드. 챗봇 진입은 우하단 ChatbotLauncher FAB.
  */
 import { ref, watch, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
@@ -16,7 +16,7 @@ import { extractYoutubeId, embedUrl } from '../youtube'
 import DetailRecipeTab from './detail/DetailRecipeTab.vue'
 import DetailChapterTab from './detail/DetailChapterTab.vue'
 import DetailNutritionTab from './detail/DetailNutritionTab.vue'
-import ChatAssistantAvatar from '@/features/chatbot/components/ChatAssistantAvatar.vue'
+import ChatbotLauncher from '@/features/chatbot/components/ChatbotLauncher.vue'
 
 const props = defineProps<{ id: string }>()
 
@@ -441,26 +441,6 @@ watch(
             {{ shareMessage }}
           </p>
 
-          <!-- 츄츄츄 진입 카드 — 레시피 맥락 안 인라인 배치, 이 레시피와 연결된 질문 유도 -->
-          <Card
-            as="button"
-            variant="brand-tint"
-            :interactive="true"
-            class="flex w-full items-center gap-3 px-4 py-3 text-left"
-            aria-label="츄츄츄에게 이 레시피 질문하기"
-            @click="router.push({ name: 'recipe-chat', params: { id } })"
-          >
-            <ChatAssistantAvatar size="sm" />
-            <div class="min-w-0 flex-1">
-              <p class="text-[length:var(--font-size-label)] font-bold text-[color:var(--color-brand-deep)]">
-                츄츄츄 요리 선생님
-              </p>
-              <p class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]">
-                이 레시피, 뭐든 물어보세요
-              </p>
-            </div>
-            <span aria-hidden="true" class="shrink-0 text-[length:var(--font-size-h2)] text-[color:var(--color-brand)]">›</span>
-          </Card>
         </section>
           </div><!-- /좌 컬럼 -->
 
@@ -546,5 +526,8 @@ watch(
           </div>
         </BottomSheet>
       </template>
+
+    <!-- 우하단 플로팅 챗 FAB + 도킹 위젯 — recipeId가 숫자일 때만 활성(비숫자는 not-found 분기 처리) -->
+    <ChatbotLauncher :recipe-id="numericId" />
   </main>
 </template>
