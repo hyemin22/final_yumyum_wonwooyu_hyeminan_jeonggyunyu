@@ -20,6 +20,7 @@ import { useRouter } from 'vue-router'
 import { Button } from '@/shared/design-system'
 import ChatMessageList from '../components/ChatMessageList.vue'
 import ChatComposer from '../components/ChatComposer.vue'
+import ChatWelcome from '../components/ChatWelcome.vue'
 import { useChatSession } from '../composables/useChatSession'
 
 const props = defineProps<{ id: string }>()
@@ -69,7 +70,7 @@ const showEmpty = computed(
 
 <template>
   <main
-    class="mx-auto flex h-[calc(100dvh-3.5rem)] w-full max-w-screen-md flex-col bg-[var(--color-bg)] md:h-[calc(100dvh-4rem)]"
+    class="mx-auto flex h-[calc(100dvh-3.5rem)] w-full max-w-screen-md flex-col bg-[var(--color-bg-subtle)] md:h-[calc(100dvh-4rem)]"
     aria-label="레시피 AI 챗"
   >
     <!-- 비숫자 id — not-found(상세 페이지와 동일 문구·UX). API 호출 없음. -->
@@ -109,9 +110,13 @@ const showEmpty = computed(
       </button>
     </div>
 
-    <!-- 로드 완료 — 목록 + 컴포저 -->
+    <!-- 로드 완료 — 환영/메시지 목록 + 컴포저 -->
     <template v-else>
-      <div class="relative flex flex-1 flex-col overflow-hidden">
+      <!-- 빈 세션: 환영 화면(아바타 + 안내 + 추천칩) -->
+      <ChatWelcome v-if="showEmpty" @pick="onSubmit" />
+
+      <!-- 대화 있는 세션: 메시지 목록 -->
+      <div v-else class="relative flex flex-1 flex-col overflow-hidden">
         <ChatMessageList
           :messages="messages"
           :loading-older="loadingOlder"
@@ -120,16 +125,6 @@ const showEmpty = computed(
           @load-older="() => loadOlder()"
           @retry="onRetry"
         />
-
-        <!-- 빈 상태 — 목록 영역 위에 안내 오버레이 -->
-        <div
-          v-if="showEmpty"
-          class="pointer-events-none absolute inset-0 flex items-center justify-center px-8 text-center"
-        >
-          <p class="text-[length:var(--font-size-body)] text-[color:var(--color-text-muted)]">
-            이 레시피에 대해 무엇이든 물어보세요
-          </p>
-        </div>
       </div>
 
       <ChatComposer :disabled="sending || loading" @submit="onSubmit" />

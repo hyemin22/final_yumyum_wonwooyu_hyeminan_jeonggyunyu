@@ -108,7 +108,7 @@ const router = createRouter({
       name: 'recipe-chat',
       component: () => import('@/features/chatbot/pages/ChatbotPage.vue'),
       props: true,
-      meta: { chrome: true, variant: 'back', title: '챗봇' },
+      meta: { chrome: true, variant: 'back', title: '츄츄츄' },
     },
     {
       // /me 탭 그룹 — MyTabsLayout이 사이드바/탭을 1회만 마운트하고 RouterView로 자식 교체.
