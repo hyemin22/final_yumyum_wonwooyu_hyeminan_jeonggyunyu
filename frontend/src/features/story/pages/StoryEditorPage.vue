@@ -27,11 +27,11 @@ const totalKcal = computed(() =>
 )
 const carb = computed(
   () =>
-    `${Math.round(draftStore.selectedPhotoSources.value.reduce((sum, item) => sum + (item.nutrition.carbG ?? 0), 0))}g 탄수`,
+    `${Math.round(draftStore.selectedPhotoSources.value.reduce((sum, item) => sum + (item.nutrition.carbG ?? 0), 0))}g 탄수화물`,
 )
 const protein = computed(
   () =>
-    `${Math.round(draftStore.selectedPhotoSources.value.reduce((sum, item) => sum + (item.nutrition.proteinG ?? 0), 0))}g 단백`,
+    `${Math.round(draftStore.selectedPhotoSources.value.reduce((sum, item) => sum + (item.nutrition.proteinG ?? 0), 0))}g 단백질`,
 )
 const fat = computed(
   () =>

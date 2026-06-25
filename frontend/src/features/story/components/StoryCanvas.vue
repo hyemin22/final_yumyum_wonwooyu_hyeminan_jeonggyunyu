@@ -28,8 +28,8 @@ const props = withDefaults(
     dateLabel: '',
     brandLabel: 'SNAPEAT',
     totalKcal: null,
-    carbLabel: '탄수',
-    proteinLabel: '단백',
+    carbLabel: '탄수화물',
+    proteinLabel: '단백질',
     fatLabel: '지방',
     resolutionBadge: false,
     thumbnail: false,
@@ -121,13 +121,7 @@ watch(
       :height="canvasHeight"
       class="h-full w-full"
     />
-    <!-- eslint-disable vue/no-restricted-class -- resolution badge: 의도된 8px (canvas 오버레이, UI 아님) -->
-    <span
-      v-if="resolutionBadge"
-      class="absolute left-2 top-2 rounded-[var(--radius-xs)] bg-black/35 px-1.5 py-0.5 text-[8px] tracking-wider text-white/60"
-      >720×1280</span
-    >
-    <!-- eslint-enable vue/no-restricted-class -->
+    
     <div v-if="rendering" class="absolute inset-0 flex items-center justify-center bg-black/25">
       <span class="rounded-full bg-white/90 px-3 py-1.5 text-[length:var(--font-size-caption)] font-semibold text-[color:var(--color-text)]"
         >렌더링 중...</span

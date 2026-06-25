@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Button, Card, Icon } from '@/shared/design-system'
+import { BottomSheet, Button, Card, Icon } from '@/shared/design-system'
 import { useAppHeader } from '@/shared/composables/useAppHeader'
 import { storyApi } from '../api'
 import StoryCanvas from '../components/StoryCanvas.vue'
@@ -17,6 +17,7 @@ const story = ref<Story | null>(null)
 const blob = ref<Blob | null>(null)
 const loading = ref(false)
 const deleting = ref(false)
+const confirmingDelete = ref(false)
 const error = ref<string | null>(null)
 const storyId = computed(() => Number(route.params.id))
 
@@ -41,8 +42,7 @@ async function download(): Promise<void> {
 }
 
 async function remove(): Promise<void> {
-  if (!window.confirm('스토리를 삭제할까요? 완성된 이미지가 영구 삭제되며 되돌릴 수 없어요.'))
-    return
+  confirmingDelete.value = false
   deleting.value = true
   try {
     await storyApi.deleteStory(storyId.value)
@@ -63,7 +63,7 @@ onMounted(async () => {
 
 <template>
   <main
-    class="min-h-[calc(100dvh-56px)] bg-[var(--color-bg-canvas)] text-[color:var(--color-text)] md:h-[calc(100dvh-64px)] md:min-h-0 md:p-[22px]"
+    class="min-h-[calc(100dvh-56px)] bg-white text-[color:var(--color-text)] md:h-[calc(100dvh-64px)] md:min-h-0 md:p-[22px]"
   >
     <!-- 모바일 삭제 액션 → 셸 헤더 우측 슬롯(#app-header-slot) -->
     <Teleport v-if="teleportReady" :to="appHeader.teleportTarget" :disabled="!appHeader.teleportTarget">
@@ -71,7 +71,7 @@ onMounted(async () => {
         type="button"
         class="flex items-center gap-1 rounded-[var(--radius-sm)] bg-[var(--color-error)] px-2.5 py-1.5 text-[length:var(--font-size-caption)] font-bold text-white disabled:opacity-40"
         :disabled="deleting"
-        @click="remove"
+        @click="confirmingDelete = true"
       >
         <Icon name="trash-fill" aria-hidden="true" /> 삭제
       </button>
@@ -96,19 +96,20 @@ onMounted(async () => {
     >
       <section class="flex min-h-0 flex-col items-center justify-center gap-2.5 p-3 md:p-0">
         <div class="hidden items-center gap-2 md:flex">
-          <span class="inline-flex items-center gap-1 rounded-full bg-[var(--color-brand-tint)] px-3 py-1 text-[length:var(--font-size-caption)] font-bold text-[color:var(--color-brand-deep)]">
+          <span class="inline-flex items-center gap-1 rounded-full bg-[var(--color-brand-tint)] px-3 py-1 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-brand-deep)]">
             <Icon name="check" aria-hidden="true" />완성됨
           </span>
-          <h1 class="text-[length:var(--font-size-label)] font-bold">완성된 스토리</h1>
+          <h1 class="text-[length:var(--font-size-h2)] font-bold">완성된 스토리</h1>
         </div>
         <div class="flex min-h-0 flex-1 items-center justify-center">
           <StoryCanvas
             class="h-full max-h-[600px] md:max-h-full"
             :photos="story.photos"
             :date-label="story.date"
+            brand-label=""
             :total-kcal="story.nutrition.totalKcal"
-            :carb-label="`${story.nutrition.carbG ?? 0}g 탄수`"
-            :protein-label="`${story.nutrition.proteinG ?? 0}g 단백`"
+            :carb-label="`${story.nutrition.carbG ?? 0}g 탄수화물`"
+            :protein-label="`${story.nutrition.proteinG ?? 0}g 단백질`"
             :fat-label="`${story.nutrition.fatG ?? 0}g 지방`"
             resolution-badge
             @rendered="blob = $event.blob"
@@ -122,18 +123,18 @@ onMounted(async () => {
       >
         <div class="hidden md:block">
           <h2 class="text-[length:var(--font-size-h2)] font-extrabold">{{ story.date }}</h2>
-          <p class="mt-1 text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">
+          <p class="mt-1 text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
             720 × 1280 · 단일 템플릿 · 라이브러리 저장됨
           </p>
         </div>
         <hr class="hidden border-[var(--color-border-soft)] md:block" />
         <Card class="flex items-start gap-2 p-3">
           <Icon name="warning-fill" aria-hidden="true" class="mt-0.5 shrink-0 text-[color:var(--color-text-soft)]" />
-          <p class="text-[length:var(--font-size-caption)] leading-f5-relaxed text-[color:var(--color-text-soft)]">
+          <p class="text-[length:var(--font-size-label)] leading-f5-relaxed text-[color:var(--color-text-soft)]">
             완성된 스토리는 <b class="text-[color:var(--color-text)]">수정할 수 없어요.</b> 다시 저장하거나 공유만 할 수 있어요.
           </p>
         </Card>
-        <p v-if="error" class="text-[length:var(--font-size-caption)] text-[color:var(--color-error)]">{{ error }}</p>
+        <p v-if="error" class="text-[length:var(--font-size-label)] text-[color:var(--color-error)]">{{ error }}</p>
         <div class="grid grid-cols-2 gap-2 md:mt-auto md:grid-cols-1">
           <Button
             variant="secondary"
@@ -142,7 +143,7 @@ onMounted(async () => {
             :disabled="!blob"
             @click="download"
           >
-            <Icon name="arrow-down" aria-hidden="true" class="mr-0.5" /> 기기에 저장
+            <Icon name="arrow-down" aria-hidden="true" />기기에 저장
           </Button>
           <Button
             variant="kakao"
@@ -151,13 +152,13 @@ onMounted(async () => {
             :disabled="!blob"
             @click="blob && shareStoryBlob(blob, { text: story ? `${story.date} · ${story.nutrition.totalKcal ?? 0} KCAL` : '' })"
           >
-            공유
+            <Icon name="share" aria-hidden="true" />공유하기&nbsp;&nbsp;
           </Button>
           <button
             type="button"
-            class="hidden h-9 w-full items-center justify-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--color-error)] px-3 text-[length:var(--font-size-label)] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40 md:flex"
+            class="hidden h-13 w-full items-center justify-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--color-error)] px-6 text-[length:var(--font-size-body)] font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-40 md:flex"
             :disabled="deleting"
-            @click="remove"
+            @click="confirmingDelete = true"
           >
             <Icon name="trash-fill" aria-hidden="true" />
             {{ deleting ? '삭제 중...' : '스토리 삭제' }}
@@ -166,5 +167,29 @@ onMounted(async () => {
       </aside>
     </div>
 
+    <!-- 삭제 확인 바텀시트 -->
+    <BottomSheet :open="confirmingDelete" title="정말 삭제하시겠어요?" size="sm" @close="confirmingDelete = false">
+      <div class="px-5 pb-5">
+        <p class="mb-5 text-[length:var(--font-size-body)] text-[color:var(--color-text-muted)]">
+          완성된 이미지가 영구 삭제되며 되돌릴 수 없어요.
+        </p>
+        <div class="flex gap-2">
+          <button
+            type="button"
+            class="flex-1 rounded-[var(--radius-md)] border border-[var(--color-border)] py-3 text-[color:var(--color-text-muted)] font-bold"
+            @click="confirmingDelete = false"
+          >
+            취소
+          </button>
+          <button
+            type="button"
+            class="flex-1 rounded-[var(--radius-md)] bg-[var(--color-error)] py-3 font-bold text-white"
+            @click="remove"
+          >
+            삭제
+          </button>
+        </div>
+      </div>
+    </BottomSheet>
   </main>
 </template>
