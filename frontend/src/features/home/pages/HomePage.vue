@@ -47,12 +47,12 @@ const {
       </section>
 
       <div
-        class="flex flex-col gap-5 md:grid md:grid-cols-[384px_minmax(0,1fr)] md:grid-rows-[auto_auto_auto] md:gap-x-9 md:gap-y-5"
+        class="flex flex-col gap-5 md:grid md:grid-cols-[384px_minmax(0,1fr)] md:grid-rows-[auto_auto_auto] md:items-start md:gap-x-9 md:gap-y-5"
       >
         <TodaySummaryCard
           :total="todayTotal"
           :has-meals="meals.length > 0"
-          class="md:col-start-1 md:row-start-1"
+          class="md:col-start-1 md:row-start-1 md:self-start"
         />
 
         <MealTimeline
@@ -77,7 +77,7 @@ const {
           :goal-kcal="todayTotal.goalKcal"
           :loading="weeklyTrendLoading"
           :error="weeklyTrendError"
-          class="md:col-start-1 md:row-start-2"
+          class="md:col-start-1 md:row-start-2 md:self-start"
         />
 
         <RecentMeals
