@@ -20,6 +20,8 @@ const error = ref<string | null>(null)
 const savedStoryId = ref<number | null>(null)
 
 const selectedCount = computed(() => draftStore.draft.value.selectedPhotoIds.length)
+const saveDisabled = computed(() => selectedCount.value === 0 || creating.value)
+const saveLabel = computed(() => (creating.value ? '저장 중...' : '저장'))
 const totalKcal = computed(() =>
   draftStore.selectedPhotoSources.value.reduce((sum, item) => sum + (item.nutrition.kcal ?? 0), 0),
 )
@@ -111,10 +113,10 @@ onMounted(async () => {
         v-else
         type="button"
         class="text-[length:var(--font-size-caption)] font-bold text-[color:var(--color-accent)] disabled:opacity-40"
-        :disabled="selectedCount === 0 || creating"
+        :disabled="saveDisabled"
         @click="saveStory"
       >
-        {{ creating ? '저장 중...' : '저장' }}
+        {{ saveLabel }}
       </button>
     </Teleport>
 
@@ -246,10 +248,10 @@ onMounted(async () => {
           variant="primary"
           size="md"
           class="w-full"
-          :disabled="selectedCount === 0 || creating"
+          :disabled="saveDisabled"
           @click="saveStory"
         >
-          {{ creating ? '저장 중...' : '저장' }}
+          {{ saveLabel }}
         </Button>
         <Button
           variant="secondary"
