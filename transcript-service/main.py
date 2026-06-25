@@ -48,7 +48,7 @@ def extract_video_id(url: str) -> str | None:
 
 
 def get_metadata(url: str) -> dict:
-    """yt-dlp로 제목·썸네일·길이를 가져온다."""
+    """yt-dlp로 제목·썸네일·길이·챕터를 가져온다."""
     ydl_opts = {
         "quiet": True,
         "no_warnings": True,
@@ -56,10 +56,19 @@ def get_metadata(url: str) -> dict:
     }
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         info = ydl.extract_info(url, download=False)
+        chapters = []
+        if info.get("chapters"):
+            for c in info["chapters"]:
+                chapters.append({
+                    "start_sec": int(c.get("start_time", 0)),
+                    "end_sec": int(c.get("end_time", 0)),
+                    "title": c.get("title", "")
+                })
         return {
             "title": info.get("title", ""),
             "thumbnail_url": info.get("thumbnail"),
             "duration_sec": info.get("duration"),
+            "chapters": chapters,
         }
 
 
@@ -78,7 +87,14 @@ def get_transcript(video_id: str) -> str:
         transcript = next(iter(transcript_list))
 
     entries = transcript.fetch()
-    return " ".join(entry.text for entry in entries)
+    
+    # AI가 챕터를 유추할 수 있도록 각 자막 줄 앞에 [N초] 형태로 타임스탬프를 붙인다.
+    lines = []
+    for entry in entries:
+        start_sec = int(entry.start)
+        lines.append(f"[{start_sec}초] {entry.text}")
+    
+    return " ".join(lines)
 
 
 @app.get("/extract")
@@ -107,13 +123,14 @@ def extract(url: str = Query(..., description="유튜브 영상 URL")):
         meta = get_metadata(canonical_url)
     except Exception as e:
         # 메타 실패는 자막이 있으면 빈 값으로 허용
-        meta = {"title": "", "thumbnail_url": None, "duration_sec": None}
+        meta = {"title": "", "thumbnail_url": None, "duration_sec": None, "chapters": []}
 
     return {
         "title": meta["title"],
         "thumbnail_url": meta["thumbnail_url"],
         "duration_sec": meta["duration_sec"],
         "transcript": transcript_text,
+        "chapters": meta["chapters"],
     }
 
 

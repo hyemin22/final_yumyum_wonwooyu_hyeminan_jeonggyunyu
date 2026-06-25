@@ -484,6 +484,7 @@ watch(
               :chapters="chapters"
               :error="chaptersError"
               :current-start-sec="startSec"
+              :fallback-steps="detail.steps"
               @seek="(sec) => (startSec = sec)"
             />
             <DetailNutritionTab v-else :key="tab" :nutrition="detail.nutrition" />

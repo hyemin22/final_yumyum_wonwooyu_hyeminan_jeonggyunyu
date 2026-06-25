@@ -99,10 +99,14 @@ public interface RecipeMapper {
     // 레시피의 기존 조리 단계를 모두 제거한다.
     void deleteRecipeSteps(Long recipeId);
 
-    // 레시피 조리 단계를 표시 순서와 함께 일괄 생성한다.
-    void insertRecipeSteps(
-            @Param("recipeId") Long recipeId,
-            @Param("items") List<RecipeStepReplaceRow> items);
+    /** 레시피 조리 단계를 표시 순서와 함께 일괄 생성한다 */
+    void insertRecipeSteps(@Param("recipeId") Long recipeId, @Param("items") List<RecipeStepReplaceRow> items);
+
+    /** 레시피 챕터를 삭제한다 */
+    void deleteRecipeChapters(Long recipeId);
+
+    /** 레시피 챕터를 일괄 생성한다 */
+    void insertRecipeChapters(@Param("recipeId") Long recipeId, @Param("items") List<com.yumyum.backend.recipe.query.RecipeChapterReplaceRow> items);
 
     // 레시피를 삭제하며 FK cascade로 연결 데이터를 함께 제거한다.
     void deleteRecipe(Long recipeId);

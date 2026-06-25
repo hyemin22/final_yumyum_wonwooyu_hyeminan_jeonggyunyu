@@ -8,6 +8,8 @@ import com.yumyum.backend.recipe.mapper.RecipeMapper;
 import com.yumyum.backend.recipe.mapper.TagMapper;
 import com.yumyum.backend.recipe.query.RecipeIngredientReplaceRow;
 import com.yumyum.backend.recipe.query.RecipeStepReplaceRow;
+import com.yumyum.backend.recipe.query.RecipeChapterReplaceRow;
+import com.yumyum.backend.recipe.youtube.TranscriptChapter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -79,6 +81,13 @@ public class RecipeImportResultWriter {
             recipeMapper.insertRecipeSteps(recipeId, stepRows);
         }
 
+        // 3-1) 조리 챕터 교체
+        recipeMapper.deleteRecipeChapters(recipeId);
+        if (extraction.chapters() != null && !extraction.chapters().isEmpty()) {
+            List<RecipeChapterReplaceRow> chapterRows = toChapterRows(extraction.chapters());
+            recipeMapper.insertRecipeChapters(recipeId, chapterRows);
+        }
+
         // 4) 태그 교체 (insertIgnore → findIds → insert)
         recipeMapper.deleteRecipeTags(recipeId);
         if (extraction.tags() != null && !extraction.tags().isEmpty()) {
@@ -114,7 +123,7 @@ public class RecipeImportResultWriter {
             // 파싱 불가(예: "적당량")이면 null 처리한다.
             Float amount = parseAmountOrNull(src.amount());
             rows.add(new RecipeIngredientReplaceRow(
-                    truncate(src.name(), INGREDIENT_NAME_MAX), amount, truncate(src.unit(), INGREDIENT_UNIT_MAX), i));
+                    truncate(src.name(), INGREDIENT_NAME_MAX), amount, truncate(src.unit(), INGREDIENT_UNIT_MAX), i + 1));
         }
         return rows;
     }
@@ -122,7 +131,16 @@ public class RecipeImportResultWriter {
     private List<RecipeStepReplaceRow> toStepRows(List<ExtractedStep> steps) {
         List<RecipeStepReplaceRow> rows = new ArrayList<>();
         for (int i = 0; i < steps.size(); i++) {
-            rows.add(new RecipeStepReplaceRow(truncate(steps.get(i).text(), STEP_TEXT_MAX), i));
+            rows.add(new RecipeStepReplaceRow(truncate(steps.get(i).text(), STEP_TEXT_MAX), i + 1));
+        }
+        return rows;
+    }
+
+    private List<RecipeChapterReplaceRow> toChapterRows(List<com.yumyum.backend.recipe.youtube.TranscriptChapter> chapters) {
+        List<RecipeChapterReplaceRow> rows = new ArrayList<>();
+        for (int i = 0; i < chapters.size(); i++) {
+            com.yumyum.backend.recipe.youtube.TranscriptChapter c = chapters.get(i);
+            rows.add(new RecipeChapterReplaceRow(i + 1, c.getStartSec(), c.getEndSec(), truncate(c.getTitle(), TITLE_MAX), null));
         }
         return rows;
     }

@@ -565,6 +565,35 @@
         </foreach>
     </insert>
 
+    <!-- 레시피 챕터를 삭제한다 -->
+    <delete id="deleteRecipeChapters">
+        DELETE FROM recipe_chapter
+        WHERE recipe_id = #{recipeId}
+    </delete>
+
+    <!-- 레시피 챕터를 일괄 생성한다 -->
+    <insert id="insertRecipeChapters">
+        INSERT INTO recipe_chapter (
+            recipe_id,
+            order_idx,
+            start_sec,
+            end_sec,
+            title,
+            thumbnail_url
+        )
+        VALUES
+        <foreach collection="items" item="item" separator=",">
+            (
+                #{recipeId},
+                #{item.orderIdx},
+                #{item.startSec},
+                #{item.endSec},
+                #{item.title},
+                #{item.thumbnailUrl}
+            )
+        </foreach>
+    </insert>
+
     <!-- 레시피를 삭제하며 FK cascade로 연결 데이터를 함께 제거한다 -->
     <delete id="deleteRecipe">
         DELETE FROM recipe

@@ -9,7 +9,8 @@ const emit = defineEmits<{
 
 const period = computed({
   get() {
-    const h = parseInt(props.modelValue.split(':')[0], 10)
+    const parts = props.modelValue.split(':')
+    const h = parseInt(parts[0] || '0', 10)
     return h >= 12 ? 'PM' : 'AM'
   },
   set(newPeriod) {
@@ -19,7 +20,8 @@ const period = computed({
 
 const hour12 = computed({
   get() {
-    const h = parseInt(props.modelValue.split(':')[0], 10)
+    const parts = props.modelValue.split(':')
+    const h = parseInt(parts[0] || '0', 10)
     if (h === 0) return 12
     if (h > 12) return h - 12
     return h
@@ -31,7 +33,8 @@ const hour12 = computed({
 
 const minute = computed({
   get() {
-    return props.modelValue.split(':')[1] || '00'
+    const parts = props.modelValue.split(':')
+    return parts[1] || '00'
   },
   set(newMin) {
     updateTime(period.value, hour12.value, newMin)

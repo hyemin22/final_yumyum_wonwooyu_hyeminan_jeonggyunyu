@@ -24,4 +24,7 @@ public class TranscriptResult {
 
     /** 유튜브 자동자막 전문. 자막 없으면 null 또는 빈 문자열. */
     private String transcript;
+
+    /** 유튜브 챕터 리스트. 없으면 빈 리스트. */
+    private java.util.List<TranscriptChapter> chapters = new java.util.ArrayList<>();
 }
