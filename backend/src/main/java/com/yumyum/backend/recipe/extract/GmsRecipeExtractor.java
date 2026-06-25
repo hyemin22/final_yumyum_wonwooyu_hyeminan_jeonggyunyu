@@ -32,9 +32,12 @@ public class GmsRecipeExtractor implements RecipeExtractor {
             "is_recipe"를 false로 하고 ingredients·steps는 빈 배열로 응답해.
             각 조리 단계(steps.text)는 200자 이내로 간결하게 작성해.
 
+            title·tags·ingredients.name·steps.text는 자막이나 영상 제목이 외국어여도
+            반드시 한국어로 작성해(필요하면 번역해서 써).
+
             {
               "is_recipe": 요리 레시피 영상이면 true, 아니면 false,
-              "title": "레시피 이름",
+              "title": "레시피 이름(한국어)",
               "kcal": 총칼로리(정수, 없으면 null),
               "carb_g": 탄수화물g(소수, 없으면 null),
               "protein_g": 단백질g(소수, 없으면 null),
@@ -43,10 +46,10 @@ public class GmsRecipeExtractor implements RecipeExtractor {
               "difficulty": "easy|medium|hard 중 하나",
               "tags": ["태그1", "태그2"],
               "ingredients": [
-                {"name": "재료명", "amount": "양(숫자만)", "unit": "단위"}
+                {"name": "재료명(한국어)", "amount": "양(숫자만)", "unit": "단위"}
               ],
               "steps": [
-                {"text": "조리 단계 설명"}
+                {"text": "조리 단계 설명(한국어)"}
               ]
             }
             """;

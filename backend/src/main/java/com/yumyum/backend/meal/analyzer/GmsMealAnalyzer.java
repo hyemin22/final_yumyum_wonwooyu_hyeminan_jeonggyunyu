@@ -31,11 +31,14 @@ public class GmsMealAnalyzer implements MealAnalyzer {
             사진이 실제 음식이 아니면(사람·풍경·텍스트·빈 그릇 등) "is_food"를 false로 하고
             items는 빈 배열로 응답해.
 
+            모든 텍스트 필드는 반드시 한국어로 작성해. 음식명이 외국 음식이거나
+            영어 표기가 더 흔하더라도 한국어 음식명(예: "삶은 돼지고기 수육")으로 번역해서 써.
+
             {
               "is_food": 음식 사진이면 true, 아니면 false,
               "items": [
                 {
-                  "name": "음식명",
+                  "name": "음식명(한국어)",
                   "grams": 추정 섭취량(g, 숫자),
                   "kcal": 칼로리(정수),
                   "carb_g": 탄수화물(g, 소수),
