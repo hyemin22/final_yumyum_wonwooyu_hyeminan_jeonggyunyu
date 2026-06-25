@@ -1,14 +1,21 @@
 <script setup lang="ts">
-/**
- * 이번 주 추이 카드.
- * - 이번 주 평균 영양 균형 점수 헤드라인 (정확 숫자)
- * - 칼로리 달성률 + 영양 균형 점수 2계열 SVG 라인차트
- * - 요일별 정확 점수(균형/칼로리달성률) 항상 노출 (hover 불필요)
- */
 import { computed } from 'vue'
 import { Card } from '@/shared/design-system'
-import SectionHeader from './SectionHeader.vue'
 import type { WeeklyDay } from '@/features/home/api'
+
+const LABELS = {
+  title: '\uC774\uBC88 \uC8FC \uCD94\uC774',
+  kcalRate: '\uCE7C\uB85C\uB9AC \uB2EC\uC131\uB960',
+  balance: '\uC601\uC591 \uADE0\uD615 \uC810\uC218',
+  loadError: '\uCD94\uC774\uB97C \uBD88\uB7EC\uC624\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4.',
+  empty: '\uC544\uC9C1 \uAE30\uB85D\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.',
+  pointSuffix: '\uC810',
+} as const
+
+const CHART_WIDTH = 280
+const CHART_HEIGHT = 96
+const X_PAD = 12
+const Y_GUIDES = [100, 75, 50, 25, 0]
 
 const props = defineProps<{
   days: WeeklyDay[]
@@ -20,19 +27,19 @@ const props = defineProps<{
   error: boolean
 }>()
 
-const KO_WEEKDAY = ['일', '월', '화', '수', '목', '금', '토']
+const KO_WEEKDAY = ['\uC77C', '\uC6D4', '\uD654', '\uC218', '\uBAA9', '\uAE08', '\uD1A0']
+
 function dayLabel(dateStr: string): string {
   return KO_WEEKDAY[new Date(dateStr).getDay()] ?? ''
 }
 
-// 오늘 이전(포함)인 날짜만
 const pastWeekDays = computed(() =>
-  props.days.filter(d => {
+  props.days.filter((d) => {
     const parts = d.date.split('-').map(Number)
     const [y, m, day] = [parts[0] ?? 0, parts[1] ?? 1, parts[2] ?? 1]
     const t = props.today
     return new Date(y, m - 1, day) <= new Date(t.getFullYear(), t.getMonth(), t.getDate())
-  })
+  }),
 )
 
 function kcalPct(d: WeeklyDay): number {
@@ -43,161 +50,179 @@ function balanceScore(d: WeeklyDay): number {
   return d.balance_score ?? 0
 }
 
-// viewBox W=280, H=72
 function polyPoints(
   days: WeeklyDay[],
   valueOf: (d: WeeklyDay) => number,
-  W: number,
-  H: number,
+  width: number,
+  height: number,
 ): string {
   if (!days.length) return ''
   const total = props.days.length || 7
+  const slotWidth = total > 0 ? (width - X_PAD * 2) / total : 0
   return days
-    .map(d => {
+    .map((d) => {
       const idx = props.days.indexOf(d)
-      const x = total === 1 ? W / 2 : (idx / (total - 1)) * W
-      const y = H - Math.min((valueOf(d) / 100) * H, H)
+      const x =
+        total === 1
+          ? width / 2
+          : X_PAD + slotWidth * idx + slotWidth / 2
+      const y = height - Math.min((valueOf(d) / 100) * height, height)
       return `${x.toFixed(1)},${y.toFixed(1)}`
     })
     .join(' ')
 }
 
-function dotX(d: WeeklyDay, W: number): number {
+function dotX(d: WeeklyDay, width: number): number {
   const total = props.days.length || 7
   const idx = props.days.indexOf(d)
-  return total === 1 ? W / 2 : (idx / (total - 1)) * W
+  const slotWidth = total > 0 ? (width - X_PAD * 2) / total : 0
+  return total === 1 ? width / 2 : X_PAD + slotWidth * idx + slotWidth / 2
 }
 
-function dotY(val: number, H: number): number {
-  return H - Math.min((val / 100) * H, H)
+function dotY(val: number, height: number): number {
+  return height - Math.min((val / 100) * height, height)
 }
 
 const weekScoreDisplay = computed(() =>
-  props.weekScore !== null ? Math.round(props.weekScore) : null
+  props.weekScore !== null ? Math.round(props.weekScore) : null,
 )
+
+const kcalRate = computed(() => {
+  const daysCount = Math.max(pastWeekDays.value.length, 1)
+  if (props.goalKcal <= 0) return 0
+  return Math.round((props.weekKcalTotal / (props.goalKcal * daysCount)) * 100)
+})
 </script>
 
 <template>
-  <Card variant="surface" radius="lg" class="flex flex-col gap-4 p-5 md:p-6">
-    <SectionHeader label="이번 주 추이" />
-
-    <!-- 로딩 -->
-    <div v-if="loading" class="h-20 animate-pulse rounded-[var(--radius-md)] bg-[var(--color-bg-muted)]" />
-
-    <!-- 에러 -->
-    <p
-      v-else-if="error"
-      class="py-4 text-center text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]"
-    >
-      추이를 불러오지 못했습니다.
-    </p>
-
-    <!-- 데이터 없음 -->
-    <p
-      v-else-if="!days.length"
-      class="py-4 text-center text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]"
-    >
-      아직 기록이 없어요.
-    </p>
-
-    <!-- 정상 -->
-    <div v-else class="flex flex-col gap-3">
-      <!-- 이번 주 영양 균형 점수 헤드라인 -->
-      <div
-        v-if="weekScoreDisplay !== null"
-        class="flex items-baseline gap-2"
-      >
-        <span
-          class="text-[length:var(--font-size-display)] font-extrabold leading-none text-[color:var(--color-brand-deep)]"
-        >
-          {{ weekScoreDisplay }}
+  <Card
+    variant="surface"
+    radius="lg"
+    class="overflow-hidden border-[#e7ebdf] bg-white shadow-[0_24px_40px_rgba(53,71,31,0.08)]"
+  >
+    <div class="flex flex-col gap-4 p-5 md:p-6">
+      <div class="flex items-center justify-between gap-3">
+        <span class="inline-flex rounded-full bg-[#78c22b] px-3 py-1.5 text-[13px] font-bold text-white">
+          {{ LABELS.title }}
         </span>
-        <span class="text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
-          / 100 점 — 이번 주 영양 균형
-        </span>
+        <div class="flex items-center gap-3 text-[11px] font-medium text-[#9aa78f]">
+          <span class="inline-flex items-center gap-1">
+            <span class="h-0.5 w-3 rounded-full bg-[#ff8a1f]" /> {{ LABELS.kcalRate }}
+          </span>
+          <span class="inline-flex items-center gap-1">
+            <span class="h-0.5 w-3 rounded-full bg-[#78c22b]" /> {{ LABELS.balance }}
+          </span>
+        </div>
       </div>
 
-      <!-- 범례 -->
-      <div class="flex gap-4 text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]">
-        <span class="flex items-center gap-1.5">
-          <span class="inline-block h-2 w-5 rounded-full bg-[var(--color-accent)]" />칼로리 달성률
-        </span>
-        <span class="flex items-center gap-1.5">
-          <span class="inline-block h-2 w-5 rounded-full bg-[var(--color-brand-deep)]" />영양 균형 점수
-        </span>
-      </div>
+      <div v-if="loading" class="h-20 animate-pulse rounded-[24px] bg-[#f4f6ed]" />
 
-      <!-- 2계열 라인차트 -->
-      <svg
-        viewBox="0 0 280 72"
-        class="w-full overflow-visible"
-        aria-label="이번 주 칼로리 달성률 및 영양 균형 점수 추이"
-        role="img"
+      <p
+        v-else-if="error"
+        class="py-4 text-center text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]"
       >
-        <line x1="0" y1="36" x2="280" y2="36" stroke="var(--color-border)" stroke-width="1" />
-        <!-- 칼로리 달성률 라인 -->
-        <polyline
-          v-if="pastWeekDays.length"
-          :points="polyPoints(pastWeekDays, kcalPct, 280, 72)"
-          fill="none"
-          stroke="var(--color-accent)"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-        <!-- 영양 균형 점수 라인 -->
-        <polyline
-          v-if="pastWeekDays.length"
-          :points="polyPoints(pastWeekDays, balanceScore, 280, 72)"
-          fill="none"
-          stroke="var(--color-brand-deep)"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-        <!-- 과거 점 (칼로리 달성률) -->
-        <circle
-          v-for="d in pastWeekDays"
-          :key="'k' + d.date"
-          :cx="dotX(d, 280).toFixed(1)"
-          :cy="dotY(kcalPct(d), 72).toFixed(1)"
-          r="3"
-          fill="var(--color-accent)"
-        />
-        <!-- 과거 점 (영양 균형 점수) -->
-        <circle
-          v-for="d in pastWeekDays"
-          :key="'b' + d.date"
-          :cx="dotX(d, 280).toFixed(1)"
-          :cy="dotY(balanceScore(d), 72).toFixed(1)"
-          r="3"
-          fill="var(--color-brand-deep)"
-        />
-      </svg>
+        {{ LABELS.loadError }}
+      </p>
 
-      <!-- 요일 레이블 + 요일별 정확 점수 (균형 점수) -->
-      <div class="grid grid-cols-7 text-center">
-        <div
-          v-for="d in days"
-          :key="d.date"
-          class="flex flex-col gap-0.5"
-        >
-          <span class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">
-            {{ dayLabel(d.date) }}
-          </span>
-          <!-- 점수: 기록 있는 날만, 과거 날짜만 -->
-          <span
-            v-if="pastWeekDays.includes(d) && d.balance_score !== null"
-            class="text-[length:var(--font-size-caption)] font-semibold text-[color:var(--color-brand-deep)]"
-          >
-            {{ Math.round(d.balance_score) }}
-          </span>
-          <span
-            v-else
-            class="text-[length:var(--font-size-caption)] text-[color:var(--color-border)]"
-          >
-            —
-          </span>
+      <p
+        v-else-if="!days.length"
+        class="py-4 text-center text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]"
+      >
+        {{ LABELS.empty }}
+      </p>
+
+      <div v-else class="flex flex-col gap-4">
+        <div class="grid grid-cols-2 gap-4 rounded-[24px] bg-[#fbfcf7] p-4">
+          <div class="border-r border-[#e8eddd] pr-4">
+            <p class="text-[14px] font-bold text-[#4f612c]">{{ LABELS.kcalRate }}</p>
+            <div class="mt-2 flex items-end gap-2">
+              <span class="text-[20px] font-extrabold text-[#202d17] md:text-[28px]">
+                {{ kcalRate }}%
+              </span>
+            </div>
+          </div>
+          <div class="pl-1">
+            <p class="text-[14px] font-bold text-[#4f612c]">{{ LABELS.balance }}</p>
+            <div class="mt-2 flex items-end gap-2">
+              <span class="text-[20px] font-extrabold text-[#202d17] md:text-[28px]">
+                {{ (weekScoreDisplay ?? 0) + LABELS.pointSuffix }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-[30px_minmax(0,1fr)] gap-3 rounded-[24px] bg-[#fbfcf7] px-3 py-3">
+          <div class="flex flex-col justify-between pb-5 pt-1 text-right text-[10px] font-medium text-[#bac4ad]">
+            <span v-for="guide in Y_GUIDES" :key="guide">
+              {{ guide }}
+            </span>
+          </div>
+
+          <div class="min-w-0">
+            <svg
+              :viewBox="`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`"
+              class="w-full overflow-visible"
+              :aria-label="LABELS.title"
+              role="img"
+            >
+              <g v-for="guide in Y_GUIDES" :key="guide">
+                <line
+                  :x1="X_PAD"
+                  :y1="dotY(guide, CHART_HEIGHT).toFixed(1)"
+                  :x2="CHART_WIDTH - X_PAD"
+                  :y2="dotY(guide, CHART_HEIGHT).toFixed(1)"
+                  stroke="#e2e7d7"
+                  stroke-width="1"
+                />
+              </g>
+              <polyline
+                v-if="pastWeekDays.length"
+                :points="polyPoints(pastWeekDays, kcalPct, CHART_WIDTH, CHART_HEIGHT)"
+                fill="none"
+                stroke="#ff8a1f"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <polyline
+                v-if="pastWeekDays.length"
+                :points="polyPoints(pastWeekDays, balanceScore, CHART_WIDTH, CHART_HEIGHT)"
+                fill="none"
+                stroke="#78c22b"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <circle
+                v-for="d in pastWeekDays"
+                :key="'k' + d.date"
+                :cx="dotX(d, CHART_WIDTH).toFixed(1)"
+                :cy="dotY(kcalPct(d), CHART_HEIGHT).toFixed(1)"
+                r="3.5"
+                fill="#ff8a1f"
+              />
+              <circle
+                v-for="d in pastWeekDays"
+                :key="'b' + d.date"
+                :cx="dotX(d, CHART_WIDTH).toFixed(1)"
+                :cy="dotY(balanceScore(d), CHART_HEIGHT).toFixed(1)"
+                r="3.5"
+                fill="#78c22b"
+              />
+            </svg>
+
+            <div class="mt-2 grid grid-cols-7 px-[12px] text-center">
+              <div
+                v-for="d in days"
+                :key="d.date"
+                class="flex justify-center"
+              >
+                <span class="text-[12px] text-[#a1ad95]">
+                  {{ dayLabel(d.date) }}
+                </span>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
