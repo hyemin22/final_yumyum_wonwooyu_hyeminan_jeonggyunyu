@@ -15,7 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-// GMS(SSAFY AI 게이트웨이)를 통해 오늘 추천 키워드와 지난 7일 인사이트를 생성한다.
+// GMS(SSAFY AI 게이트웨이)를 통해 오늘 추천 키워드와 이번 주(월요일~어제) 인사이트를 생성한다.
 // GmsChatAnswerer·GmsRecipeExtractor와 동일한 RestClient 호출 + content JSON 파싱 패턴을 따른다.
 @Slf4j
 @Component
@@ -61,21 +61,21 @@ public class GmsInsightAdvisor {
 
     private static final String SYSTEM_PROMPT = """
             너는 식단 코치 AI야.
-            아래 사용자의 지난 7일 영양 요약과 오늘 부족한 영양소를 분석해서
+            아래 사용자의 이번 주 영양 요약과 오늘 부족한 영양소를 분석해서
             다음 JSON 형식으로만 응답해. 다른 텍스트는 포함하지 마.
 
             {
               "keywords": ["오늘 추천 검색 키워드 3개, 한 단어"],
-              "insight": "지난 7일 식습관에 대한 1~2문장 인사이트"
+              "insight": "이번 주 식습관에 대한 1~2문장 인사이트"
             }
 
-            7일 기록이 없거나 너무 적어 분석할 데이터가 없으면 keywords는 빈 배열로 두고,
+            이번 주 기록이 없거나 너무 적어 분석할 데이터가 없으면 keywords는 빈 배열로 두고,
             insight에는 "아직 기록이 부족해요" 같은 안내 문구를 담아.
             """;
 
     private String buildUserPrompt(InsightContext context) {
-        StringBuilder prompt = new StringBuilder("지난 7일 일간 영양 요약:\n");
-        for (DailySummary day : context.getLast7Days()) {
+        StringBuilder prompt = new StringBuilder("이번 주 일간 영양 요약:\n");
+        for (DailySummary day : context.getSummaries()) {
             prompt.append("- %s: %dkcal, 탄 %.1fg, 단 %.1fg, 지 %.1fg, 균형점수 %s\n".formatted(
                     day.getDay(), day.getKcalTotal(), day.getCarbG(), day.getProteinG(), day.getFatG(),
                     day.getBalanceScore() == null ? "없음" : day.getBalanceScore().toString()));
@@ -123,7 +123,7 @@ public class GmsInsightAdvisor {
 
         List<String> keywords = new ArrayList<>((List<String>) parsed.getOrDefault("keywords", List.of()));
         Object insight = parsed.get("insight");
-        // keywords는 비어있을 수 있다(예: 신규 유저·지난 7일 기록 없음) — insight 문구만 있으면 정상 응답으로 본다.
+        // keywords는 비어있을 수 있다(예: 신규 유저·이번 주 기록 없음) — insight 문구만 있으면 정상 응답으로 본다.
         if (!(insight instanceof String text) || text.isBlank()) {
             log.error("GMS 인사이트 응답에 insight가 없습니다: {}", parsed);
             throw new BusinessException(ErrorCode.AI_RESPONSE_FAILED);

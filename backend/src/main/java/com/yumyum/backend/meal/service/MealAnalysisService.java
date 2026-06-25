@@ -6,6 +6,7 @@ import com.yumyum.backend.meal.analyzer.MealAnalyzer;
 import com.yumyum.backend.meal.analyzer.TransientGmsException;
 import com.yumyum.backend.meal.domain.MealEntry;
 import com.yumyum.backend.meal.mapper.MealEntryMapper;
+import com.yumyum.backend.recommendation.service.InsightService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
@@ -28,6 +29,7 @@ public class MealAnalysisService {
     private final PhotoStorage photoStorage;
     private final MealAnalysisResultWriter resultWriter;
     private final FoodMatchService foodMatchService;
+    private final InsightService insightService;
 
     // 트랜잭션 없이 실행 — DB 반영은 resultWriter의 별도 트랜잭션에서 처리
     @Async
@@ -43,10 +45,21 @@ public class MealAnalysisService {
             // food 마스터 매칭은 외부 임베딩 호출을 동반하므로, DB 트랜잭션(saveResult) 밖에서 미리 해결한다.
             List<Long> matchedFoodIds = foodMatchService.matchAll(result.getItems());
             resultWriter.saveResult(mealEntryId, result, matchedFoodIds);
+            regenerateDailyInsight(entry.getUserId());
         } catch (Exception e) {
             log.error("끼니 분석 실패: mealEntryId={}", mealEntryId, e);
             resultWriter.markFailed(mealEntryId);
             throw new IllegalStateException("끼니 분석 실패: mealEntryId=" + mealEntryId, e);
+        }
+    }
+
+    // 분석 완료로 오늘 영양 데이터가 바뀌었으므로 daily 인사이트를 즉시 다시 생성한다.
+    // GMS 호출이 실패해도 끼니 분석 자체는 이미 done으로 끝났으므로 로그만 남기고 삼킨다(베스트 에포트).
+    private void regenerateDailyInsight(Long userId) {
+        try {
+            insightService.regenerateDaily(userId);
+        } catch (Exception e) {
+            log.warn("daily 인사이트 재생성 실패(끼니 분석 결과에는 영향 없음): userId={}", userId, e);
         }
     }
 
