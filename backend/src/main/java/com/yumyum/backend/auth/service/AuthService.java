@@ -7,7 +7,9 @@ import com.yumyum.backend.auth.dto.AuthTokenResponse;
 import com.yumyum.backend.auth.dto.EmailLoginRequest;
 import com.yumyum.backend.auth.dto.EmailSignupRequest;
 import com.yumyum.backend.auth.dto.KakaoLoginRequest;
+import com.yumyum.backend.auth.dto.RestoreRequest;
 import com.yumyum.backend.auth.dto.TokenRefreshRequest;
+import com.yumyum.backend.auth.exception.AccountPendingRestoreException;
 import com.yumyum.backend.auth.jwt.JwtProvider;
 import com.yumyum.backend.auth.kakao.KakaoClient;
 import com.yumyum.backend.auth.kakao.KakaoRegistrationHelper;
@@ -67,8 +69,8 @@ public class AuthService {
             }
         }
 
-        // 기존 유저 로그인 — 탈퇴 유예기간 내(deleted_at IS NOT NULL)라면 계정 복구 후 로그인
-        User user = restoreIfSoftDeleted(identity.getUserId());
+        // 기존 유저 로그인 — 탈퇴 유예기간 내(deleted_at IS NOT NULL)면 복구 ticket을 던져 확인을 받는다
+        User user = resolveLoginUser(identity.getUserId());
         return issueTokens(user.getId(), user.getIsOnboarded());
     }
 
@@ -106,9 +108,37 @@ public class AuthService {
             throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
         }
 
-        // 탈퇴 유예기간 내(deleted_at IS NOT NULL)라면 계정 복구 후 로그인
-        User user = restoreIfSoftDeleted(identity.getUserId());
+        // 탈퇴 유예기간 내(deleted_at IS NOT NULL)면 복구 ticket을 던져 확인을 받는다
+        User user = resolveLoginUser(identity.getUserId());
         return issueTokens(user.getId(), user.getIsOnboarded());
+    }
+
+    // 탈퇴 유예기간 내 계정 복구를 사용자가 확인한 뒤 호출 — kakaoLogin/emailLogin이
+    // 던진 AccountPendingRestoreException의 restore_token을 그대로 받는다.
+    public AuthTokenResponse confirmRestore(RestoreRequest req) {
+        Claims claims;
+        try {
+            claims = jwtProvider.getClaims(req.getRestoreToken());
+        } catch (JwtException | IllegalArgumentException e) {
+            throw new BusinessException(ErrorCode.INVALID_TOKEN);
+        }
+        if (!"restore".equals(claims.get("type", String.class))) {
+            throw new BusinessException(ErrorCode.INVALID_TOKEN);
+        }
+
+        Long userId = Long.parseLong(claims.getSubject());
+        User user = userMapper.findByIdIncludingDeleted(userId);
+        if (user == null) {
+            throw new BusinessException(ErrorCode.USER_NOT_FOUND);
+        }
+        if (user.getDeletedAt() != null) {
+            if (user.getDeletedAt().isBefore(LocalDateTime.now().minusDays(30))) {
+                throw new BusinessException(ErrorCode.USER_NOT_FOUND);
+            }
+            userMapper.restore(userId);
+        }
+        // deletedAt == null이면 이미 복구된 상태(중복 confirm) — 멱등하게 그냥 토큰을 발급한다
+        return issueTokens(userId, user.getIsOnboarded());
     }
 
     public AuthTokenResponse tokenRefresh(TokenRefreshRequest req) {
@@ -189,10 +219,12 @@ public class AuthService {
         refreshTokenMapper.deleteByFamilyId(familyId, userId);
     }
 
-    // 비밀번호 검증·카카오 OAuth로 본인 확인이 끝난 뒤 호출 — 탈퇴 유예기간 중(deleted_at IS NOT NULL)이면
-    // 계정 복구(deleted_at = NULL) 후 반환. 본인 확인 없는 가입 경로에서 복구를 처리하면
-    // 이메일만 알아도 타인이 탈퇴 계정을 가로챌 수 있어, 반드시 인증된 로그인 흐름에서만 수행한다
-    private User restoreIfSoftDeleted(Long userId) {
+    // 비밀번호 검증·카카오 OAuth로 본인 확인이 끝난 뒤 호출. 탈퇴 유예기간 중(deleted_at IS NOT NULL)이면
+    // 더 이상 자동 복구하지 않고, 복구 ticket을 담아 AccountPendingRestoreException을 던져
+    // 사용자가 명시적으로 동의한 뒤에만(POST /auth/restore) 복구가 이뤄지게 한다(#확인없는 자동복구 제거).
+    // 본인 확인 없는 가입 경로에서 복구를 처리하면 이메일만 알아도 타인이 탈퇴 계정을 가로챌 수 있어,
+    // 반드시 인증된 로그인 흐름에서만 이 메서드를 호출한다.
+    private User resolveLoginUser(Long userId) {
         User user = userMapper.findByIdIncludingDeleted(userId);
         if (user == null) {
             throw new BusinessException(ErrorCode.USER_NOT_FOUND);
@@ -201,8 +233,7 @@ public class AuthService {
             if (user.getDeletedAt().isBefore(LocalDateTime.now().minusDays(30))) {
                 throw new BusinessException(ErrorCode.USER_NOT_FOUND);
             }
-            userMapper.restore(userId);
-            user.setDeletedAt(null);
+            throw new AccountPendingRestoreException(jwtProvider.createRestoreToken(userId));
         }
         return user;
     }

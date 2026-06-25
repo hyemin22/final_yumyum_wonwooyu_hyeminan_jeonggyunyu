@@ -24,6 +24,9 @@ public class JwtProvider {
     @Value("${jwt.refresh-expiry-ms}")
     private long refreshExpiryMs;
 
+    @Value("${jwt.restore-expiry-ms}")
+    private long restoreExpiryMs;
+
     @PostConstruct
     void validateSecret() {
         if (secret.getBytes(StandardCharsets.UTF_8).length < 32) {
@@ -45,6 +48,12 @@ public class JwtProvider {
     // 회전마다 바뀌는 token_hash 대신 이 값으로 family 전체를 지목할 수 있게 한다 (#36)
     public String createRefreshToken(Long userId, String familyId) {
         return buildToken(userId, "refresh", refreshExpiryMs, familyId);
+    }
+
+    // 탈퇴 유예기간 내 계정 복구 확인용 단기 ticket — family 없음, 짧은 만료(기본 10분).
+    // type="restore"로 access/refresh와 구분해, 복구 확정(/auth/restore) 외 용도로 재사용되지 않게 한다.
+    public String createRestoreToken(Long userId) {
+        return buildToken(userId, "restore", restoreExpiryMs, null);
     }
 
     private String buildToken(Long userId, String type, long expiryMs, String familyId) {

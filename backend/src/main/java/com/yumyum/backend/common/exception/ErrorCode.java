@@ -35,6 +35,7 @@ public enum ErrorCode {
     RECIPE_URL_DUPLICATE(HttpStatus.CONFLICT, "이미 등록된 레시피 URL입니다"),
     RECIPE_NOT_PUBLISHABLE(HttpStatus.CONFLICT, "검토(review) 상태의 레시피만 게시할 수 있습니다"),
     CHAT_IN_PROGRESS(HttpStatus.CONFLICT, "이미 답변을 생성 중입니다"),
+    ACCOUNT_PENDING_RESTORE(HttpStatus.CONFLICT, "탈퇴 유예기간 중인 계정입니다. 복구하시겠습니까?"),
 
     // 422
     MEAL_DATE_NOT_ALLOWED(HttpStatus.UNPROCESSABLE_ENTITY, "오늘 날짜의 식사만 등록·수정·삭제할 수 있습니다"),

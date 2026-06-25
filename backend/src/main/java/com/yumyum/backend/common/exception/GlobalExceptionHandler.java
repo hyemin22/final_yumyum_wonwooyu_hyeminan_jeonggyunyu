@@ -1,5 +1,6 @@
 package com.yumyum.backend.common.exception;
 
+import com.yumyum.backend.auth.exception.AccountPendingRestoreException;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
@@ -23,6 +24,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         ErrorCode code = e.getErrorCode();
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(code.getStatus(), code.getMessage());
         problem.setProperty("code", code.name());
+        // 탈퇴 유예기간 계정 발견 시 자동 복구 대신 단기 ticket을 응답에 실어 보내,
+        // 프론트가 사용자 확인을 받은 뒤 POST /auth/restore로 복구를 확정하게 한다.
+        if (e instanceof AccountPendingRestoreException pending) {
+            problem.setProperty("restore_token", pending.getRestoreToken());
+        }
         return ResponseEntity.status(code.getStatus()).body(problem);
     }
 

@@ -47,26 +47,40 @@
 - DB 트리거는 사용하지 않음 — 프로젝트 전체에 트리거가 전무하고, MyBatis로 모든 SQL을
   매퍼에 명시하는 기존 컨벤션과 어긋나기 때문
 
-## 결정 4 — 재가입/복구 정책 (확정: 로그인 흐름에서만 복구, 가입 흐름에서는 복구하지 않음)
+## 결정 4 — 재가입/복구 정책 (확정: 로그인 흐름에서만 복구 가능, 단 자동 복구가 아니라 사용자 확인을 거침)
 - `auth_identity`에 `UNIQUE(provider, email)` / `UNIQUE(provider, provider_uid)` 제약이
   있어, soft delete 상태(`deleted_at` 기록됨, 아직 hard delete 전)인 계정과 같은
   이메일/카카오로 "가입"을 시도하면 단순 신규 가입으로는 충돌(409) 발생
-- **검토했다가 폐기한 안**: 가입(signup) 시점에 `auth_identity` 매칭 + `users.deleted_at`
+- **검토했다가 폐기한 안 1**: 가입(signup) 시점에 `auth_identity` 매칭 + `users.deleted_at`
   분기를 두어 "재가입 = 복구"로 처리하는 방안 — 이메일 인증·비밀번호 검증 등 신원 확인
   없이 이메일/카카오 식별값만 일치하면 복구되므로, 공격자가 **피해자 이메일만 알아도
   탈퇴 유예기간 중인 계정을 가로챌 수 있는 구멍**이 생김 → 폐기
-- **확정 정책**: 복구는 반드시 **로그인 흐름(신원 검증을 통과한 뒤)에서만** 수행
+- **검토했다가 폐기한 안 2**: 로그인(신원 검증 통과)만으로 즉시 자동 복구 — 보안 구멍은
+  없지만, 사용자가 "탈퇴했는데 다시 로그인하니 계정이 조용히 살아난다"고 오인해
+  탈퇴가 안 되는 버그로 오해하는 UX 문제가 발견됨 → 자동 복구 단계 폐기, 사용자 확인
+  단계를 추가하는 쪽으로 변경(2026-06-25)
+- **확정 정책**: 복구는 **로그인 흐름(신원 검증 통과)에서 발견되지만, 실제 복구는
+  사용자가 명시적으로 동의한 뒤에만** 수행하는 2단계 흐름
   - 가입(`/auth/email/signup`) 흐름: `auth_identity` 존재 여부만 보고 그대로 409
     (`deleted_at` 상태와 무관 — "이미 가입된 이메일이니 로그인하라"로 유도)
   - 로그인(`/auth/email/login`, `/auth/kakao`) 흐름: 비밀번호 매칭(이메일) 또는
-    카카오 OAuth 인증(카카오)까지 통과한 뒤, 연결된 `users.deleted_at IS NOT NULL`이면
-    **그제서야 계정 복구**(`deleted_at = NULL`) 후 정상 토큰 발급. 30일 경과로
-    hard delete된 뒤에는 해당 row 자체가 없으므로 자연스럽게 정상 신규 가입 경로를 탐
-  - 구현: `feat/ujk/account-recovery` — `UserMapper.findByIdIncludingDeleted`/`restore` +
-    `AuthService.restoreIfSoftDeleted` (kakaoLogin·emailLogin 공통 사용)
-- 장점: 신원 검증 없이는 복구가 절대 일어나지 않아 계정 탈취 경로를 차단하면서도,
-  soft delete 유예기간이 본래 의도한 "탈퇴 취소" 기능은 그대로 살림
-- 후속 설계 필요: 복구 시 사용자에게 안내 문구(예: "탈퇴 처리된 계정을 복구했습니다")
+    카카오 OAuth 인증(카카오)까지 통과했는데 연결된 `users.deleted_at IS NOT NULL`이면,
+    **복구하지 않고** 409(`ACCOUNT_PENDING_RESTORE`) + 단기(10분) 복구 ticket(`restore_token`,
+    JWT `type=restore`)을 응답에 실어 보냄
+  - 사용자가 복구에 동의하면 `POST /auth/restore`로 그 ticket을 보내야 그제서야
+    `deleted_at = NULL`로 복구되고 정상 토큰이 발급됨. 30일 경과로 hard delete된 뒤에는
+    해당 row 자체가 없으므로 자연스럽게 `USER_NOT_FOUND`로 막힘(로그인·restore 양쪽 동일)
+  - 구현: `feat/ujk/account-recovery`(최초 자동 복구) →
+    `feat/jeonggyun/account-restore-confirm`(사용자 확인 2단계로 분리, 현재 버전) —
+    `AuthService.resolveLoginUser`(로그인 시 ticket 발급) +
+    `AuthService.confirmRestore`(ticket 확정 시 실제 복구), `JwtProvider.createRestoreToken`,
+    `AccountPendingRestoreException`
+- 장점: 신원 검증 없이는 복구 절차 자체가 시작되지 않아 계정 탈취 경로를 차단하면서도,
+  실제 `deleted_at` 변경은 사용자 확인 후로 미뤄 "탈퇴가 조용히 풀린다"는 오해를 없앰
+- 프론트 연동은 별도 작업(이 결정 시점엔 백엔드 API만 구현) — 카카오 콜백/이메일 로그인
+  페이지에서 409 + `restore_token`을 받으면 확인 다이얼로그를 띄우고 동의 시
+  `POST /auth/restore`를 호출해야 함
+- 후속 설계 필요: 복구 확정 시 사용자에게 안내 문구(예: "탈퇴 처리된 계정을 복구했습니다")
   노출 여부, 복구 이벤트 로깅 여부는 별도 결정
 
 ## 알려진 한계 — soft delete 직후에도 기존 access token은 최대 1시간 유효

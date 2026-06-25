@@ -51,6 +51,8 @@ public class SecurityConfig {
                                 "/auth/kakao",
                                 // bearer 불요 — refresh 토큰 자체로 본인 확인 후 폐기 (AuthService.logout)
                                 "/auth/logout",
+                                // 비로그인 — restore_token(단기 ticket) 자체로 본인 확인 (AuthService.confirmRestore)
+                                "/auth/restore",
                                 // 비로그인 비밀번호 재설정 — 본인 확인은 메일 토큰으로 한다(변경 /auth/password/change는 인증 필요)
                                 "/auth/password/forgot",
                                 "/auth/password/reset"
