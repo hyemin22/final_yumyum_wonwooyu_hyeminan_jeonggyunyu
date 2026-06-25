@@ -202,7 +202,7 @@
 - **prototype label**: 요리 추천
 - **app component**: `RecommendV1` (ROUTES `app`)
 - **web component**: `WebV6` (ROUTES `web`)
-- **vue file**: `frontend/src/features/recommend/pages/RecommendPage.vue` ✅ · ~~`components/RecommendationCard.vue`~~ → `features/recipe/components/RecipeCard.vue`(통일) · `components/NutritionBalanceCard.vue`
+- **vue file**: `frontend/src/features/recommend/pages/RecommendPage.vue` ✅ · `features/recipe/components/RecipeCard.vue`(통일) · `components/NutritionBalanceCard.vue`
 - **route**: `/recommend` (`name: recommend`, `meta.chrome` · `tab: 'recommend'`). TabBar [추천] 진입 정상 — dead-link 해소.
 - **transitions**:
   - → [detail](#detail) — 추천 카드 탭 → `/recipes/:id` (`recipe-detail`)
@@ -219,7 +219,7 @@
   - **인터랙티브(tap)**: app — `🔍` / 필터 / 정렬 / 추천 카드 / 더 보기 / TabBar. web — 헤더 / 필터·정렬 / 추천 카드 / 더 보기.
 - **구현 매핑**:
   - **가져갈 영역**: 영양 진단 배너 + 추천 키워드 칩 + 이번 주 영양 밸런스(웹) + 추천 영상 그리드 + 필터/정렬(`RecipeFilterBar` 재사용) + cursor 더 보기.
-  - **frontend 경로**: 뷰 `features/recommend/pages/RecommendPage.vue` · API `features/recommend/api.ts`(`recommendationService.getRecommendations`·`getInsight`) · 컴포넌트 `RecommendationCard.vue`·`NutritionBalanceCard.vue` · 필터 `features/recipe/components/RecipeFilterBar.vue`(`show-sort`) · 리스트 `useRecipeList`/`useCursorList`.
+  - **frontend 경로**: 뷰 `features/recommend/pages/RecommendPage.vue` · API `features/recommend/api.ts`(`recommendationService.getRecommendations`·`getInsight`) · 컴포넌트 `features/recipe/components/RecipeCard.vue`·`features/recommend/components/NutritionBalanceCard.vue` · 필터 `features/recipe/components/RecipeFilterBar.vue`(`show-sort`) · 리스트 `useRecipeList`/`useCursorList`.
   - **프로토타입 대비 델타**:
     - [FUNCTIONAL] **번호식 페이지네이션 → `더 보기`(cursor)** — 프로토타입 "← 이전/다음 →"·"1 2 3 4"는 cursor BE와 불일치, load-more 채택.
     - [VISUAL] **"이번 주 영양 밸런스" 웹 전용** — 모바일(앱 프레임)은 프로토타입대로 미표시(`hidden md:block`).
