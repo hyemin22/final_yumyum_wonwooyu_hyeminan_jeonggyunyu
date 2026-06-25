@@ -126,27 +126,27 @@ onMounted(async () => {
       <aside
         class="hidden min-h-0 flex-col rounded-[var(--radius-md)] border border-[var(--color-border-soft)] bg-[var(--color-bg-surface)] p-3.5 md:flex"
       >
-        <h2 class="text-[length:var(--font-size-label)] font-bold">식단 사진 선택</h2>
-        <p class="mt-0.5 text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">내가 올린 사진 중 최대 3장</p>
+        <h2 class="text-[length:var(--font-size-h2)] font-bold">식단 사진 선택</h2>
+        <p class="mt-0.5 text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">내가 올린 사진 중 최대 3장</p>
         <div class="mt-2 flex items-center justify-between">
-          <span class="text-[length:var(--font-size-caption)] font-semibold text-[color:var(--color-accent)]">선택 {{ selectedCount }} / 3</span>
+          <span class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-accent)]">선택 {{ selectedCount }} / 3</span>
           <input
             :value="draftStore.draft.value.date"
             type="date"
-            class="w-[118px] bg-transparent text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]"
+            class="w-[126px] bg-transparent text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]"
             @change="draftStore.setDate(($event.target as HTMLInputElement).value)"
           />
         </div>
         <div class="story-scroll mt-2 min-h-0 flex-1 overflow-y-auto">
           <p
             v-if="draftStore.loadingSources.value"
-            class="py-8 text-center text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]"
+            class="py-8 text-center text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
           >
             사진을 불러오는 중...
           </p>
           <p
             v-else-if="draftStore.photoSources.value.length === 0"
-            class="rounded-[var(--radius-sm)] bg-[var(--color-bg-tint)] px-3 py-8 text-center text-[length:var(--font-size-caption)] leading-f5-relaxed text-[color:var(--color-text-soft)]"
+            class="rounded-[var(--radius-sm)] bg-[var(--color-bg-tint)] px-3 py-8 text-center text-[length:var(--font-size-label)] leading-f5-relaxed text-[color:var(--color-text-soft)]"
           >
             이 날짜에 선택할 수 있는 식단 사진이 없어요.
           </p>
@@ -164,7 +164,7 @@ onMounted(async () => {
       <section
         class="flex min-h-0 flex-col items-center justify-center gap-2 px-3 py-2 md:px-0 md:py-0"
       >
-        <h2 class="hidden text-[length:var(--font-size-label)] font-bold md:block">스토리 미리보기</h2>
+        <h2 class="hidden text-[length:var(--font-size-h2)] font-bold md:block">스토리 미리보기</h2>
         <div class="flex min-h-0 flex-1 items-center justify-center">
           <StoryCanvas
             v-if="draftStore.selectedStoryPhotos.value.length"
@@ -184,13 +184,13 @@ onMounted(async () => {
             class="flex aspect-[9/16] h-full max-h-[520px] flex-col items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-bg-hero)] px-8 text-center text-[color:var(--color-text-on-hero)] shadow-[var(--shadow-md)] md:max-h-full"
           >
             <Icon name="image" class="text-[length:var(--font-size-display)]" aria-hidden="true" />
-            <strong class="mt-3 text-[length:var(--font-size-label)]">식단 사진을 선택해주세요</strong>
-            <span class="mt-1 text-[length:var(--font-size-caption)] text-[color:var(--color-text-on-hero-soft)]">최대 3장을 선택한 순서대로 배치해요</span>
+            <strong class="mt-3 text-[length:var(--font-size-body)]">식단 사진을 선택해주세요</strong>
+            <span class="mt-1 text-[length:var(--font-size-label)] text-[color:var(--color-text-on-hero-soft)]">최대 3장을 선택한 순서대로 배치해요</span>
           </div>
         </div>
         <button
           type="button"
-          class="h-9 w-full max-w-[360px] rounded-[var(--radius-sm)] border border-[var(--color-accent)] bg-[var(--color-accent-tint)] text-[length:var(--font-size-caption)] font-bold text-[color:var(--color-accent)] md:hidden"
+          class="h-9 w-full max-w-[360px] rounded-[var(--radius-sm)] border border-[var(--color-accent)] bg-[var(--color-accent-tint)] text-[length:var(--font-size-label)] font-bold text-[color:var(--color-accent)] md:hidden"
           @click="router.push({ name: 'story-photo-picker' })"
         >
           <Icon name="image" aria-hidden="true" class="mr-0.5" /> 사진 선택
@@ -220,8 +220,8 @@ onMounted(async () => {
       <aside
         class="hidden flex-col gap-2.5 rounded-[var(--radius-md)] border border-[var(--color-border-soft)] bg-[var(--color-bg-surface)] p-3.5 md:flex"
       >
-        <h2 class="text-[length:var(--font-size-label)] font-bold">내보내기</h2>
-        <p class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">720 × 1280 · 단일 템플릿</p>
+        <h2 class="text-[length:var(--font-size-h2)] font-bold">내보내기</h2>
+        <p class="text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">720 × 1280 · 단일 템플릿</p>
         <hr class="my-1.5 border-[var(--color-border-soft)]" />
         <!-- 저장 완료 후: 완료 버튼(비활성) + 스토리 상세 버튼 -->
         <template v-if="savedStoryId">
