@@ -15,6 +15,7 @@ import { recipeService, type TagCount } from '../api'
 import { filtersFromQuery, queryFromFilters, withSelectedTags } from '../filterQuery'
 import { useRecipeList } from '../composables/useRecipeList'
 import RecipeCard from '../components/RecipeCard.vue'
+import RecipeCardSkeleton from '../components/RecipeCardSkeleton.vue'
 import RecipeFilterBar, { type RecipeFilterState } from '../components/RecipeFilterBar.vue'
 
 const route = useRoute()
@@ -117,7 +118,7 @@ useIntersectionObserver(sentinel, (entries) => {
         </aside>
 
         <!-- 우: 카드 그리드 -->
-        <section class="min-w-0">
+        <section class="min-h-[60dvh] min-w-0">
           <div class="hidden items-center justify-between gap-3 md:flex">
             <h2 class="text-[13px] font-bold md:text-[14px] md:font-semibold">
               전체 레시피
@@ -143,35 +144,40 @@ useIntersectionObserver(sentinel, (entries) => {
             >
               조건에 맞는 레시피가 없어요.
             </p>
-            <p
-              v-else-if="loading && !items.length"
-              class="mt-10 text-center text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
-            >
-              불러오는 중…
-            </p>
+          </div>
+
+          <!-- 초기 로딩: 중앙 텍스트 대신 스켈레톤 그리드 — 팝인·높이 점프 방지 -->
+          <div
+            v-if="loading && !items.length"
+            aria-busy="true"
+            aria-label="레시피 불러오는 중"
+            class="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-3"
+          >
+            <RecipeCardSkeleton v-for="n in 6" :key="n" />
           </div>
 
           <div v-if="error && !items.length" class="mt-3 flex justify-center">
             <Button variant="secondary" size="sm" @click="reload()">다시 시도</Button>
           </div>
 
-          <div v-if="items.length" class="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-3">
+          <div
+            v-if="items.length"
+            :aria-busy="loading"
+            class="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-3"
+          >
             <RecipeCard
               v-for="recipe in items"
               :key="recipe.id"
               :recipe="recipe"
               @click="router.push(`/recipes/${recipe.id}`)"
             />
+            <!-- 무한스크롤 append: 꼬리 스켈레톤으로 공간 예약 — 카드 팝인 점프 완화 -->
+            <template v-if="loading">
+              <RecipeCardSkeleton v-for="n in 3" :key="`sk-${n}`" />
+            </template>
           </div>
 
           <div v-if="nextCursor" ref="sentinel" class="h-px" aria-hidden="true" />
-          <p
-            v-if="loading && items.length"
-            aria-live="polite"
-            class="py-4 text-center text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
-          >
-            더 불러오는 중…
-          </p>
         </section>
       </div>
     </div>
