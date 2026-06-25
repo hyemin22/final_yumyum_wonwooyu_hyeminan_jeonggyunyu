@@ -2,10 +2,10 @@
  * MSW handlers for /me/* onboarding + /auth/token/refresh endpoints.
  *
  * Goal preview formula (to document for backend alignment):
- *   BMR (Mifflin-St Jeor female/avg): 10 * weight_kg + 6.25 * height_cm - 5 * 30
- *   TDEE = BMR * 1.4 (light activity)
- *   daily deficit = (target_weight_kg - weight_kg) * 7700 / 30  (negative = cut)
- *   target_kcal = clamp(round(TDEE + deficit), 800, 5000)
+ *   BMR: 10 * weight_kg + 6.25 * height_cm - 100
+ *   TDEE = BMR * 1.375
+ *   adjust = clamp((weight_kg - target_weight_kg) * 90, -350, 350)
+ *   target_kcal = max(round(TDEE - adjust), 1200)
  *   default macro ratio: carb 50 / protein 25 / fat 25
  *   macro_g: carb = target_kcal * 0.50 / 4, protein = / 4, fat = / 9
  */
@@ -57,10 +57,10 @@ function validateNickname(nickname: unknown): string | null {
 }
 
 function calcPreview(height_cm: number, weight_kg: number, target_weight_kg: number) {
-  const bmr = 10 * weight_kg + 6.25 * height_cm - 5 * 30
-  const tdee = bmr * 1.4
-  const deficit = ((target_weight_kg - weight_kg) * 7700) / 30
-  const target_kcal = Math.max(800, Math.min(5000, Math.round(tdee + deficit)))
+  const bmr = 10 * weight_kg + 6.25 * height_cm - 100
+  const tdee = bmr * 1.375
+  const adjust = Math.max(-350, Math.min(350, (weight_kg - target_weight_kg) * 90))
+  const target_kcal = Math.max(1200, Math.round(tdee - adjust))
   const macro_carb_pct = 50
   const macro_protein_pct = 25
   const macro_fat_pct = 25
