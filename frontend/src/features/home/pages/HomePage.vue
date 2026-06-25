@@ -48,14 +48,28 @@ const {
       </section>
 
       <div
-        class="flex flex-col gap-5 md:grid md:grid-cols-[384px_minmax(0,1fr)] md:grid-rows-[auto_1fr_auto] md:items-start md:gap-x-9 md:gap-y-5"
+        class="flex flex-col gap-5 md:grid md:grid-cols-[384px_minmax(0,1fr)] md:items-start md:gap-x-9 md:gap-y-5"
       >
-        <TodaySummaryCard
-          :total="todayTotal"
-          :has-meals="meals.length > 0"
-          class="md:col-start-1 md:row-start-1 md:self-start motion-safe:animate-f5-fade-in-up"
-          style="animation-delay: 0ms"
-        />
+        <div class="flex flex-col gap-5 md:col-start-1 md:row-start-1">
+          <TodaySummaryCard
+            :total="todayTotal"
+            :has-meals="meals.length > 0"
+            class="motion-safe:animate-f5-fade-in-up"
+            style="animation-delay: 0ms"
+          />
+
+          <WeeklyTrendCard
+            :days="weeklyTrend"
+            :week-score="weeklyScore"
+            :week-kcal-total="weeklyKcalTotal"
+            :today="today"
+            :goal-kcal="todayTotal.goalKcal"
+            :loading="weeklyTrendLoading"
+            :error="weeklyTrendError"
+            class="motion-safe:animate-f5-fade-in-up"
+            style="animation-delay: 120ms"
+          />
+        </div>
 
         <MealTimeline
           :meals="meals"
@@ -68,28 +82,16 @@ const {
           :insight-loading="insightLoading"
           :insight-error="insightError"
           :insight-generated-at="insightGeneratedAt"
-          class="md:col-start-2 md:row-start-1 md:row-span-2 motion-safe:animate-f5-fade-in-up"
+          class="md:col-start-2 md:row-start-1 motion-safe:animate-f5-fade-in-up"
           style="animation-delay: 60ms"
           @reload="reloadInsight()"
-        />
-
-        <WeeklyTrendCard
-          :days="weeklyTrend"
-          :week-score="weeklyScore"
-          :week-kcal-total="weeklyKcalTotal"
-          :today="today"
-          :goal-kcal="todayTotal.goalKcal"
-          :loading="weeklyTrendLoading"
-          :error="weeklyTrendError"
-          class="md:col-start-1 md:row-start-3 md:self-start motion-safe:animate-f5-fade-in-up"
-          style="animation-delay: 120ms"
         />
 
         <RecentMeals
           :meals="recentMeals"
           :loading="recentLoading"
           :error="recentError"
-          class="md:col-span-2 md:row-start-3 motion-safe:animate-f5-fade-in-up"
+          class="md:col-span-2 md:row-start-2 motion-safe:animate-f5-fade-in-up"
           style="animation-delay: 180ms"
         />
       </div>
