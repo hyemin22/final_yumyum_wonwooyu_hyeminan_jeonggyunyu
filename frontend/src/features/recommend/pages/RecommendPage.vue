@@ -6,8 +6,8 @@ import { useDeviceLayout } from '@/shared/composables/useDeviceLayout'
 import RecipeFilterBar, {
   type RecipeFilterState,
 } from '@/features/recipe/components/RecipeFilterBar.vue'
-import RecommendationCard from '../components/RecommendationCard.vue'
-import RecommendationCardSkeleton from '../components/RecommendationCardSkeleton.vue'
+import RecipeCard from '@/features/recipe/components/RecipeCard.vue'
+import RecipeCardSkeleton from '@/features/recipe/components/RecipeCardSkeleton.vue'
 import NutritionBalanceCard from '../components/NutritionBalanceCard.vue'
 import { recommendationService, type RecommendationInsight } from '../api'
 import { useRecipeList } from '@/features/recipe/composables/useRecipeList'
@@ -179,7 +179,7 @@ onMounted(() => {
             aria-label="추천 불러오는 중"
             class="mt-2.5 grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-3"
           >
-            <RecommendationCardSkeleton v-for="n in 6" :key="n" />
+            <RecipeCardSkeleton v-for="n in 6" :key="n" />
           </div>
 
           <div aria-live="polite">
@@ -209,7 +209,7 @@ onMounted(() => {
             :aria-busy="loading"
             class="mt-2.5 grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-3"
           >
-            <RecommendationCard
+            <RecipeCard
               v-for="recipe in filteredRecommendations"
               :key="recipe.id"
               :recipe="recipe"
@@ -218,7 +218,7 @@ onMounted(() => {
             />
             <!-- loadMore 중: 꼬리 스켈레톤으로 공간 예약 -->
             <template v-if="loading && initialized">
-              <RecommendationCardSkeleton v-for="n in 3" :key="`sk-${n}`" />
+              <RecipeCardSkeleton v-for="n in 3" :key="`sk-${n}`" />
             </template>
           </div>
 
