@@ -109,7 +109,7 @@ public class PeriodInsightAdvisor {
         return text;
     }
 
-    // 응답이 ```json 코드블록으로 감싸져 오는 경우를 대비해 펜스를 제거하고 JSON으로 파싱한다.
+    // 응답이 ```json 코드블록으로 감싸져 오는 경우를 대비해 펜스를 제거하고 JSON 파싱한다.
     private String parseResult(String content) {
         String cleaned = content.strip()
                 .replaceFirst("^```(?:json)?\\s*", "")
