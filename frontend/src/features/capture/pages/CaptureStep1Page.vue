@@ -7,7 +7,7 @@
 import { computed, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
-import { Button, Card, Input } from '@/shared/design-system'
+import { Button, Card, Icon, Input } from '@/shared/design-system'
 import { captureApi } from '../api'
 import { useCaptureStore } from '../store'
 import type { MealSlot } from '../types'
@@ -216,7 +216,7 @@ async function onSubmit() {
             </span>
           </span>
           <template v-else>
-            <span aria-hidden="true" class="text-[36px]">📷</span>
+            <Icon name="camera-fill" aria-hidden="true" class="text-[36px] text-[color:var(--color-text-soft)]" />
             <span class="text-[length:var(--font-size-label)] font-semibold">
               {{ isDragging ? '여기에 놓기' : '사진을 끌어다 놓거나 클릭해서 선택' }}
             </span>
