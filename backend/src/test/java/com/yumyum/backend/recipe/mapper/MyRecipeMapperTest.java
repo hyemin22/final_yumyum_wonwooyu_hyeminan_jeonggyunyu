@@ -48,12 +48,12 @@ class MyRecipeMapperTest {
         registry.add("spring.datasource.driver-class-name", MYSQL::getDriverClassName);
     }
 
-    // 업로더의 게시 완료(live)만 id 내림차순으로 조회하고, 비-live(processing/review/failed)는 제외한다.
+    // 업로더의 게시 완료(live)만 최신순으로 조회하고, 비-live(processing/review/failed)는 제외한다.
     @Test
     @DisplayName("findRecipesByUploader → 최신순 + live만 노출")
     void findRecipesByUploader_orderAndLiveOnly() {
         assertThat(recipeMapper.findRecipesByUploader(
-                new MyRecipeListQuery(3L, null, 10)))
+                new MyRecipeListQuery(3L, "recent", null, 10)))
                 .extracting(MyRecipeListItem::getId, MyRecipeListItem::getStatus)
                 .containsExactly(
                         tuple(6L, "live"),
@@ -61,15 +61,17 @@ class MyRecipeMapperTest {
                         tuple(1L, "live"));
     }
 
-    // 커서(recipeId 미만) 조건이 적용되고, 그 안에서도 live만 노출한다.
+    // 커서(createdAt, recipeId) 조건이 적용되고, 그 안에서도 live만 노출한다.
     @Test
     @DisplayName("findRecipesByUploader → 커서 필터")
     void findRecipesByUploader_cursor() {
         MyRecipeCursor cursor = new MyRecipeCursor();
+        cursor.setSort("recent");
         cursor.setRecipeId(6L);
+        cursor.setCreatedAt(java.time.LocalDateTime.of(2026, 6, 15, 10, 0));
 
         assertThat(recipeMapper.findRecipesByUploader(
-                new MyRecipeListQuery(3L, cursor, 10)))
+                new MyRecipeListQuery(3L, "recent", cursor, 10)))
                 .extracting(MyRecipeListItem::getId)
                 .containsExactly(3L, 1L);
     }

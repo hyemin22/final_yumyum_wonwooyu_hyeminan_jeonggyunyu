@@ -58,10 +58,62 @@
         FROM recipe
         WHERE uploader_user_id = #{userId}
           AND status = 'live'
-        <if test="cursor != null">
+        <!-- 최신순(recent) 커서를 적용한다 -->
+        <if test="cursor != null and sort == 'recent'">
+            AND (
+                created_at &lt; #{cursor.createdAt}
+                OR (
+                    created_at = #{cursor.createdAt}
+                    AND id &lt; #{cursor.recipeId}
+                )
+            )
+        </if>
+
+        <!-- 인기순(popular) 커서를 적용한다 -->
+        <if test="cursor != null and sort == 'popular'">
+            AND (
+                save_count &lt; #{cursor.saveCount}
+                OR (
+                    save_count = #{cursor.saveCount}
+                    AND id &lt; #{cursor.recipeId}
+                )
+            )
+        </if>
+
+        <!-- 조리시간 짧은 순(shortest) 커서를 적용한다 -->
+        <if test="cursor != null and sort == 'shortest' and cursor.cookMinutes != null">
+            AND (
+                (
+                    cook_minutes IS NOT NULL
+                    AND (
+                        cook_minutes &gt; #{cursor.cookMinutes}
+                        OR (
+                            cook_minutes = #{cursor.cookMinutes}
+                            AND id &lt; #{cursor.recipeId}
+                        )
+                    )
+                )
+                OR cook_minutes IS NULL
+            )
+        </if>
+        <if test="cursor != null and sort == 'shortest' and cursor.cookMinutes == null">
+            AND cook_minutes IS NULL
             AND id &lt; #{cursor.recipeId}
         </if>
-        ORDER BY id DESC
+
+        <choose>
+            <when test="sort == 'popular'">
+                ORDER BY save_count DESC, id DESC
+            </when>
+            <when test="sort == 'shortest'">
+                ORDER BY cook_minutes IS NULL ASC,
+                         cook_minutes ASC,
+                         id DESC
+            </when>
+            <otherwise>
+                ORDER BY created_at DESC, id DESC
+            </otherwise>
+        </choose>
         LIMIT #{limit}
     </select>
 

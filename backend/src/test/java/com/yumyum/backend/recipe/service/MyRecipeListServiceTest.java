@@ -38,7 +38,7 @@ class MyRecipeListServiceTest {
         when(recipeMapper.findRecipesByUploader(any())).thenReturn(List.of());
 
         MyRecipeListResponse result =
-                myRecipeListService.getMyRecipes(3L, null, null);
+                myRecipeListService.getMyRecipes(3L, "recent", null, null);
 
         ArgumentCaptor<MyRecipeListQuery> captor =
                 ArgumentCaptor.forClass(MyRecipeListQuery.class);
@@ -62,7 +62,7 @@ class MyRecipeListServiceTest {
                 .thenReturn(List.of(tag(1L, "한식"), tag(1L, "고단백")));
 
         MyRecipeListResponse result =
-                myRecipeListService.getMyRecipes(3L, null, 24);
+                myRecipeListService.getMyRecipes(3L, "recent", null, 24);
 
         assertThat(result.getItems()).hasSize(1);
         assertThat(result.getItems().get(0).getStatus()).isEqualTo("live");
@@ -84,7 +84,7 @@ class MyRecipeListServiceTest {
         when(myRecipeCursorCodec.encode(any())).thenReturn("next-cursor");
 
         MyRecipeListResponse result =
-                myRecipeListService.getMyRecipes(3L, null, 2);
+                myRecipeListService.getMyRecipes(3L, "recent", null, 2);
 
         assertThat(result.getItems()).hasSize(2);
         assertThat(result.getNextCursor()).isEqualTo("next-cursor");
@@ -100,7 +100,7 @@ class MyRecipeListServiceTest {
     @DisplayName("내 영상 목록 limit 초과 → INVALID_INPUT")
     void getMyRecipes_invalidLimit() {
         assertInvalidInput(() ->
-                myRecipeListService.getMyRecipes(3L, null, 101));
+                myRecipeListService.getMyRecipes(3L, "recent", null, 101));
         verifyNoInteractions(recipeMapper);
     }
 
@@ -109,10 +109,11 @@ class MyRecipeListServiceTest {
     @DisplayName("내 영상 목록 커서 기준값 누락 → INVALID_INPUT")
     void getMyRecipes_invalidCursor() {
         MyRecipeCursor cursor = new MyRecipeCursor();
+        cursor.setSort("recent");
         when(myRecipeCursorCodec.decode("cursor")).thenReturn(cursor);
 
         assertInvalidInput(() ->
-                myRecipeListService.getMyRecipes(3L, "cursor", 24));
+                myRecipeListService.getMyRecipes(3L, "recent", "cursor", 24));
         verify(recipeMapper, never()).findRecipesByUploader(any());
     }
 

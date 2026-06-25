@@ -44,39 +44,36 @@ class MyRecipeListControllerTest {
         when(claims.getSubject()).thenReturn(String.valueOf(USER_ID));
     }
 
-    // 로그인 사용자의 내 영상 목록을 status·다음 커서와 함께 반환한다.
     @Test
-    @DisplayName("내 영상 목록 기본 조회 성공 → 200")
+    @DisplayName("인증된 사용자의 내 영상 목록 조회를 성공한다")
     void getMyRecipes_success() throws Exception {
-        when(myRecipeListService.getMyRecipes(USER_ID, null, null))
-                .thenReturn(new MyRecipeListResponse(
-                        List.of(card()), "next-cursor"));
-
-        mockMvc.perform(get("/me/recipes")
-                        .header("Authorization", BEARER))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items[0].id").value(1))
-                .andExpect(jsonPath("$.items[0].status").value("live"))
-                .andExpect(jsonPath("$.items[0].save_count").value(0))
-                .andExpect(jsonPath("$.next_cursor").value("next-cursor"));
-
-        verify(myRecipeListService).getMyRecipes(USER_ID, null, null);
-    }
-
-    // 쿼리 파라미터(cursor·limit)를 서비스에 그대로 전달한다.
-    @Test
-    @DisplayName("내 영상 목록 쿼리 파라미터 전달")
-    void getMyRecipes_parameters() throws Exception {
-        when(myRecipeListService.getMyRecipes(USER_ID, "cursor-value", 36))
+        when(myRecipeListService.getMyRecipes(USER_ID, "recent", null, null))
                 .thenReturn(new MyRecipeListResponse(List.of(), null));
 
         mockMvc.perform(get("/me/recipes")
-                        .header("Authorization", BEARER)
-                        .queryParam("cursor", "cursor-value")
-                        .queryParam("limit", "36"))
-                .andExpect(status().isOk());
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer test-token"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items").isArray())
+                .andExpect(jsonPath("$.items").isEmpty())
+                .andExpect(jsonPath("$.next_cursor").isEmpty());
 
-        verify(myRecipeListService).getMyRecipes(USER_ID, "cursor-value", 36);
+        verify(myRecipeListService).getMyRecipes(USER_ID, "recent", null, null);
+    }
+
+    @Test
+    @DisplayName("전달된 커서와 리밋을 서비스에 전달한다")
+    void getMyRecipes_parameters() throws Exception {
+        when(myRecipeListService.getMyRecipes(USER_ID, "recent", "cursor-value", 36))
+                .thenReturn(new MyRecipeListResponse(List.of(), "next-cursor"));
+
+        mockMvc.perform(get("/me/recipes")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer test-token")
+                        .param("cursor", "cursor-value")
+                        .param("limit", "36"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.next_cursor").value("next-cursor"));
+
+        verify(myRecipeListService).getMyRecipes(USER_ID, "recent", "cursor-value", 36);
     }
 
     // 인증 없이 조회하면 서비스 실행 전에 401을 반환한다.

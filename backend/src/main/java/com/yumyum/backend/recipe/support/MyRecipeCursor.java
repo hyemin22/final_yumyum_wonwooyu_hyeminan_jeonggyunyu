@@ -10,5 +10,9 @@ import lombok.Setter;
 @NoArgsConstructor
 public class MyRecipeCursor {
 
+    private String sort;
     private Long recipeId;
+    private java.time.LocalDateTime createdAt;
+    private Integer saveCount;
+    private Integer cookMinutes;
 }
