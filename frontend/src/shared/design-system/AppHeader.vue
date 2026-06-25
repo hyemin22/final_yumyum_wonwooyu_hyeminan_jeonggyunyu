@@ -12,10 +12,10 @@
 import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
-import snapeatMark from '@/assets/brand/snapeat-mark.png'
 import { useMeStore } from '@/features/me/store'
 import UserAvatar from '@/features/me/components/UserAvatar.vue'
 import Icon from './Icon.vue'
+import BrandMark from './BrandMark.vue'
 import {
   useAppHeader,
   APP_HEADER_SLOT_ID,
@@ -108,15 +108,7 @@ function onBack() {
     <div
       class="hidden md:flex h-16 items-center gap-6 border-b border-[var(--color-border)] px-8"
     >
-      <RouterLink to="/home" aria-label="홈으로" class="flex items-center gap-2">
-        <img
-          :src="snapeatMark"
-          alt=""
-          aria-hidden="true"
-          class="size-7 rounded-[var(--radius-sm)]"
-        />
-        <span class="text-[length:var(--font-size-body)] font-extrabold leading-none text-[color:var(--color-text)]">SnapEat</span>
-      </RouterLink>
+      <BrandMark variant="nav" />
       <nav class="flex gap-5 text-[length:var(--font-size-label)] font-semibold">
         <RouterLink
           to="/feed"

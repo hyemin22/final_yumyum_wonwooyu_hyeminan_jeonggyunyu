@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { RouterView, useRouter } from 'vue-router'
 import { Button, Icon } from '@/shared/design-system'
+import { useAppHeader } from '@/shared/composables/useAppHeader'
 import { storyApi } from '../api'
 import StoryCanvas from '../components/StoryCanvas.vue'
 import StoryPhotoGrid from '../components/StoryPhotoGrid.vue'
@@ -9,6 +10,8 @@ import { createStoryDraft, provideStoryDraft } from '../composables/useStoryDraf
 import { useStoryShare } from '../composables/useStoryShare'
 
 const router = useRouter()
+const appHeader = useAppHeader()
+const teleportReady = ref(false)
 const draftStore = provideStoryDraft(createStoryDraft())
 const { downloadStoryBlob, shareStoryBlob } = useStoryShare()
 const blob = ref<Blob | null>(null)
@@ -83,46 +86,37 @@ async function share(): Promise<void> {
   }
 }
 
-onMounted(() => void draftStore.hydratePhotoSources())
+onMounted(async () => {
+  void draftStore.hydratePhotoSources()
+  await nextTick()
+  teleportReady.value = true
+})
 </script>
 
 <template>
   <main
     class="story-editor relative min-h-[calc(100dvh-56px)] bg-[var(--color-bg-canvas)] text-[color:var(--color-text)] md:h-[calc(100dvh-64px)] md:min-h-0 md:overflow-hidden md:p-[18px]"
   >
-    <header class="relative flex h-[52px] items-center justify-between bg-[var(--color-bg-surface)] border-b border-[var(--color-border-soft)] px-3.5 md:hidden">
-      <button
-        type="button"
-        class="grid h-9 w-9 place-items-center rounded-[var(--radius-sm)] transition-colors hover:bg-[var(--color-bg-muted)]"
-        aria-label="닫기"
-        @click="router.push('/')"
-      >
-        <Icon name="close" class="text-[length:var(--font-size-h2)]" />
-      </button>
-      <div class="pointer-events-none absolute inset-x-0 text-center">
-        <h1 class="text-[length:var(--font-size-label)] font-bold">스토리 만들기</h1>
-        <p class="mt-0.5 text-[length:var(--font-size-caption)] tracking-wider text-[color:var(--color-text-muted)]">720 × 1280 · 단일 템플릿</p>
-      </div>
-      <!-- 저장 완료 후: 스토리 상세 진입 버튼 -->
+    <!-- 모바일 저장 액션 → 셸 헤더 우측 슬롯(#app-header-slot) -->
+    <Teleport v-if="teleportReady" :to="appHeader.teleportTarget" :disabled="!appHeader.teleportTarget">
       <button
         v-if="savedStoryId"
         type="button"
-        class="relative z-10 text-[length:var(--font-size-caption)] font-bold text-[color:var(--color-brand-deep)]"
+        class="text-[length:var(--font-size-caption)] font-bold text-[color:var(--color-brand-deep)]"
         @click="router.push(`/stories/${savedStoryId}`)"
       >
         스토리 상세 →
       </button>
-      <!-- 저장 전: 저장 버튼 -->
       <button
         v-else
         type="button"
-        class="relative z-10 text-[length:var(--font-size-caption)] font-bold text-[color:var(--color-accent)] disabled:opacity-40"
+        class="text-[length:var(--font-size-caption)] font-bold text-[color:var(--color-accent)] disabled:opacity-40"
         :disabled="selectedCount === 0 || creating"
         @click="saveStory"
       >
         {{ creating ? '저장 중...' : '저장' }}
       </button>
-    </header>
+    </Teleport>
 
     <div
       class="mx-auto grid h-[calc(100dvh-108px)] max-w-[1200px] grid-cols-1 md:h-full md:grid-cols-[220px_minmax(260px,1fr)_200px] md:gap-3.5"

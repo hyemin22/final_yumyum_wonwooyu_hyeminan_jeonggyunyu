@@ -16,6 +16,7 @@
  * 주의: teleport 미사용 (셸 teleport 함정 회피 — 단일 컴포넌트 CSS 분기)
  */
 import { computed, useSlots } from 'vue'
+import BrandMark from '@/shared/design-system/BrandMark.vue'
 
 const slots = useSlots()
 const hasMobileTop = computed(() => !!slots['mobile-top'])
@@ -28,11 +29,7 @@ const hasMobileTop = computed(() => !!slots['mobile-top'])
       class="hidden lg:flex lg:flex-col lg:justify-between lg:px-12 lg:py-10 bg-[var(--color-bg-hero)]"
     >
       <!-- 히어로 상단: SnapEat 브랜드 -->
-      <p
-        class="text-[length:var(--font-size-h1)] font-extrabold tracking-wide text-[color:var(--color-text-on-hero)]"
-      >
-        SnapEat
-      </p>
+      <BrandMark variant="hero" />
 
       <!-- 히어로 중단: eyebrow + 헤드라인 + 카피 -->
       <div class="flex flex-col gap-4">

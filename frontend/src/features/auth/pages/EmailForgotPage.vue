@@ -7,7 +7,7 @@
  */
 import { computed, ref } from 'vue'
 import { authService } from '@/features/auth/api'
-import { Button, Input } from '@/shared/design-system'
+import { BrandMark, Button, Input } from '@/shared/design-system'
 import AuthSplitLayout from '../components/AuthSplitLayout.vue'
 
 const email = ref('')
@@ -52,11 +52,7 @@ async function onSubmit() {
     <!-- ── 모바일 상단 (lg:hidden) ── -->
     <template #mobile-top>
       <div class="px-8 pt-12 pb-2">
-        <p
-          class="text-[length:var(--font-size-label)] font-bold tracking-widest text-[color:var(--color-brand-deep)]"
-        >
-          SnapEat
-        </p>
+        <BrandMark variant="eyebrow" />
         <h1
           class="mt-1 text-[length:var(--font-size-h1)] font-extrabold text-[color:var(--color-text)]"
         >

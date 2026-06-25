@@ -9,7 +9,7 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { authService } from '@/features/auth/api'
 import { useAuthStore } from '@/features/auth/store'
-import { BottomSheet, Button, Checkbox, Input } from '@/shared/design-system'
+import { BrandMark, BottomSheet, Button, Checkbox, Input } from '@/shared/design-system'
 import TermsContent from '@/features/me/components/TermsContent.vue'
 import PrivacyContent from '@/features/me/components/PrivacyContent.vue'
 
@@ -75,11 +75,7 @@ async function onSubmit() {
     <header
       class="hidden lg:flex items-center justify-between border-b border-[var(--color-border)] bg-[var(--color-bg-surface)] px-10 py-4"
     >
-      <p
-        class="text-[length:var(--font-size-h2)] font-extrabold tracking-wide text-[color:var(--color-text)]"
-      >
-        SnapEat
-      </p>
+      <BrandMark variant="header" />
       <p class="text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
         이미 계정이 있나요?
         <RouterLink
