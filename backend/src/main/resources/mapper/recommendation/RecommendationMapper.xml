@@ -100,17 +100,27 @@
         FROM recipe r
         WHERE r.status = 'live'
 
-        <!-- 부족 매크로 키워드를 태그 또는 제목에 부분일치로 매칭한다.
-             import 시 태그가 AI 자유생성 텍스트라 정확매칭이 비기 쉬워 LIKE로 완화한다. -->
-        AND (
-            r.title LIKE CONCAT('%', #{keyword}, '%')
-            OR r.id IN (
-                SELECT rt.recipe_id
-                FROM recipe_tag rt
-                JOIN tag t ON t.id = rt.tag_id
-                WHERE t.name LIKE CONCAT('%', #{keyword}, '%')
-            )
-        )
+        <!-- 부족 매크로가 그 레시피의 지배 매크로(kcal 기여 최대)인 레시피만 후보로 삼는다.
+             탄수·단백질은 4kcal/g, 지방은 9kcal/g 기준으로 기여도를 비교한다.
+             대상 매크로가 NULL/0이면 후보에서 제외되고(다른 매크로는 NULL이어도 0으로 간주해 배제하지 않음),
+             결과 0건은 RecommendationService가 인기순 폴백으로 전환한다. -->
+        <choose>
+            <when test="macro == 'CARB'">
+                AND r.carb_g IS NOT NULL AND r.carb_g &gt; 0
+                AND r.carb_g * 4 &gt;= COALESCE(r.protein_g, 0) * 4
+                AND r.carb_g * 4 &gt;= COALESCE(r.fat_g, 0) * 9
+            </when>
+            <when test="macro == 'PROTEIN'">
+                AND r.protein_g IS NOT NULL AND r.protein_g &gt; 0
+                AND r.protein_g * 4 &gt;= COALESCE(r.carb_g, 0) * 4
+                AND r.protein_g * 4 &gt;= COALESCE(r.fat_g, 0) * 9
+            </when>
+            <when test="macro == 'FAT'">
+                AND r.fat_g IS NOT NULL AND r.fat_g &gt; 0
+                AND r.fat_g * 9 &gt;= COALESCE(r.carb_g, 0) * 4
+                AND r.fat_g * 9 &gt;= COALESCE(r.protein_g, 0) * 4
+            </when>
+        </choose>
 
         <include refid="commonFilters"/>
 

@@ -69,7 +69,7 @@ class RecommendationControllerTest {
     @DisplayName("추천 목록 기본 조회 → 200")
     void getRecommendations_기본조회_200() throws Exception {
         when(recommendationService.getRecommendations(
-                eq(USER_ID), isNull(), isNull(), isNull(), isNull(), isNull(), isNull()))
+                eq(USER_ID), isNull(), isNull(), isNull(), isNull(), isNull(), isNull(), isNull()))
                 .thenReturn(new RecipeListResponse(List.of(), null));
 
         mockMvc.perform(get("/recommendations").header("Authorization", BEARER))
@@ -78,15 +78,16 @@ class RecommendationControllerTest {
                 .andExpect(jsonPath("$.next_cursor").isEmpty());
 
         verify(recommendationService).getRecommendations(
-                USER_ID, null, null, null, null, null, null);
+                USER_ID, null, null, null, null, null, null, null);
     }
 
-    // 쿼리 파라미터(max_minutes·difficulty·exclude·sort·cursor·limit)를 그대로 서비스에 전달한다.
+    // 쿼리 파라미터(max_minutes·difficulty·exclude·sort·window·cursor·limit)를 그대로 서비스에 전달한다.
     @Test
     @DisplayName("추천 목록 쿼리 파라미터 전달")
     void getRecommendations_파라미터전달() throws Exception {
         when(recommendationService.getRecommendations(
-                eq(USER_ID), eq(30), eq("easy"), eq(List.of("1", "2")), eq("latest"), eq("cursor-value"), eq(10)))
+                eq(USER_ID), eq(30), eq("easy"), eq(List.of("1", "2")), eq("latest"), eq("daily"),
+                eq("cursor-value"), eq(10)))
                 .thenReturn(new RecipeListResponse(List.of(), "next"));
 
         mockMvc.perform(get("/recommendations")
@@ -95,13 +96,14 @@ class RecommendationControllerTest {
                         .param("difficulty", "easy")
                         .param("exclude", "1", "2")
                         .param("sort", "latest")
+                        .param("window", "daily")
                         .param("cursor", "cursor-value")
                         .param("limit", "10"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.next_cursor").value("next"));
 
         verify(recommendationService).getRecommendations(
-                USER_ID, 30, "easy", List.of("1", "2"), "latest", "cursor-value", 10);
+                USER_ID, 30, "easy", List.of("1", "2"), "latest", "daily", "cursor-value", 10);
     }
 
     // 서비스가 INVALID_INPUT을 던지면 공통 예외 처리로 400을 반환한다.
@@ -109,7 +111,7 @@ class RecommendationControllerTest {
     @DisplayName("추천 목록 잘못된 파라미터 → 400")
     void getRecommendations_잘못된파라미터_400() throws Exception {
         when(recommendationService.getRecommendations(
-                eq(USER_ID), eq(0), isNull(), isNull(), isNull(), isNull(), isNull()))
+                eq(USER_ID), eq(0), isNull(), isNull(), isNull(), isNull(), isNull(), isNull()))
                 .thenThrow(new BusinessException(ErrorCode.INVALID_INPUT));
 
         mockMvc.perform(get("/recommendations")
