@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Button, Card, Icon } from '@/shared/design-system'
+import { BottomSheet, Button, Card, Icon } from '@/shared/design-system'
 import { useAppHeader } from '@/shared/composables/useAppHeader'
 import { storyApi } from '../api'
 import StoryCanvas from '../components/StoryCanvas.vue'
@@ -17,6 +17,7 @@ const story = ref<Story | null>(null)
 const blob = ref<Blob | null>(null)
 const loading = ref(false)
 const deleting = ref(false)
+const confirmingDelete = ref(false)
 const error = ref<string | null>(null)
 const storyId = computed(() => Number(route.params.id))
 
@@ -41,8 +42,7 @@ async function download(): Promise<void> {
 }
 
 async function remove(): Promise<void> {
-  if (!window.confirm('스토리를 삭제할까요? 완성된 이미지가 영구 삭제되며 되돌릴 수 없어요.'))
-    return
+  confirmingDelete.value = false
   deleting.value = true
   try {
     await storyApi.deleteStory(storyId.value)
@@ -63,7 +63,7 @@ onMounted(async () => {
 
 <template>
   <main
-    class="min-h-[calc(100dvh-56px)] bg-[var(--color-bg-canvas)] text-[color:var(--color-text)] md:h-[calc(100dvh-64px)] md:min-h-0 md:p-[22px]"
+    class="min-h-[calc(100dvh-56px)] bg-white text-[color:var(--color-text)] md:h-[calc(100dvh-64px)] md:min-h-0 md:p-[22px]"
   >
     <!-- 모바일 삭제 액션 → 셸 헤더 우측 슬롯(#app-header-slot) -->
     <Teleport v-if="teleportReady" :to="appHeader.teleportTarget" :disabled="!appHeader.teleportTarget">
@@ -71,7 +71,7 @@ onMounted(async () => {
         type="button"
         class="flex items-center gap-1 rounded-[var(--radius-sm)] bg-[var(--color-error)] px-2.5 py-1.5 text-[length:var(--font-size-caption)] font-bold text-white disabled:opacity-40"
         :disabled="deleting"
-        @click="remove"
+        @click="confirmingDelete = true"
       >
         <Icon name="trash-fill" aria-hidden="true" /> 삭제
       </button>
@@ -106,6 +106,7 @@ onMounted(async () => {
             class="h-full max-h-[600px] md:max-h-full"
             :photos="story.photos"
             :date-label="story.date"
+            brand-label=""
             :total-kcal="story.nutrition.totalKcal"
             :carb-label="`${story.nutrition.carbG ?? 0}g 탄수화물`"
             :protein-label="`${story.nutrition.proteinG ?? 0}g 단백질`"
@@ -151,13 +152,13 @@ onMounted(async () => {
             :disabled="!blob"
             @click="blob && shareStoryBlob(blob, { text: story ? `${story.date} · ${story.nutrition.totalKcal ?? 0} KCAL` : '' })"
           >
-            공유
+            <Icon name="share" aria-hidden="true" class="mr-0.5" /> 공유하기
           </Button>
           <button
             type="button"
-            class="hidden h-9 w-full items-center justify-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--color-error)] px-3 text-[length:var(--font-size-label)] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40 md:flex"
+            class="hidden h-13 w-full items-center justify-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--color-error)] px-6 text-[length:var(--font-size-body)] font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-40 md:flex"
             :disabled="deleting"
-            @click="remove"
+            @click="confirmingDelete = true"
           >
             <Icon name="trash-fill" aria-hidden="true" />
             {{ deleting ? '삭제 중...' : '스토리 삭제' }}
@@ -166,5 +167,29 @@ onMounted(async () => {
       </aside>
     </div>
 
+    <!-- 삭제 확인 바텀시트 -->
+    <BottomSheet :open="confirmingDelete" title="정말 삭제하시겠어요?" size="sm" @close="confirmingDelete = false">
+      <div class="px-5 pb-5">
+        <p class="mb-5 text-[length:var(--font-size-body)] text-[color:var(--color-text-muted)]">
+          완성된 이미지가 영구 삭제되며 되돌릴 수 없어요.
+        </p>
+        <div class="flex gap-2">
+          <button
+            type="button"
+            class="flex-1 rounded-[var(--radius-md)] border border-[var(--color-border)] py-3 text-[color:var(--color-text-muted)] font-bold"
+            @click="confirmingDelete = false"
+          >
+            취소
+          </button>
+          <button
+            type="button"
+            class="flex-1 rounded-[var(--radius-md)] bg-[var(--color-error)] py-3 font-bold text-white"
+            @click="remove"
+          >
+            삭제
+          </button>
+        </div>
+      </div>
+    </BottomSheet>
   </main>
 </template>
