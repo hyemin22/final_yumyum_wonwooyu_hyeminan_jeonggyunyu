@@ -143,7 +143,7 @@ const durationLabel = computed(() => {
       class="flex flex-col gap-1.5 p-3"
       :class="layout === 'list' ? 'min-w-0 flex-1 justify-center' : ''"
     >
-      <p class="line-clamp-2 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text)]">
+      <p class="line-clamp-2 min-h-[2.5em] text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text)]">
         {{ recipe.title }}
       </p>
 
