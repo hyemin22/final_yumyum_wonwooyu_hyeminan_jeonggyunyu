@@ -32,6 +32,7 @@ import IcArrowLeft from '~icons/ph/arrow-left'
 import IcArrowRight from '~icons/ph/arrow-right'
 import IcArrowUpBold from '~icons/ph/arrow-up-bold'
 import IcArrowDownBold from '~icons/ph/arrow-down-bold'
+import IcArrowUpRight from '~icons/ph/arrow-up-right'
 import IcDotsThreeBold from '~icons/ph/dots-three-bold'
 
 // Content / recipe
@@ -83,6 +84,7 @@ const ICON_MAP = {
   'arrow-up': IcArrowUpBold,
   'arrow-down': IcArrowDownBold,
   more: IcDotsThreeBold,
+  share: IcArrowUpRight,
 
   // Content / recipe
   'bookmark-fill': IcBookmarkFill,
