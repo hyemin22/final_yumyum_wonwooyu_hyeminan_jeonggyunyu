@@ -65,11 +65,16 @@
   --f5-leading-base:    1.5;
   --f5-leading-relaxed: 1.7;
 
-  /* ── Motion */
+  /* ── Motion · easing + duration */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --duration-fast: 120ms;
   --duration-base: 200ms;
   --duration-slow: 320ms;
+
+  /* ── Motion · animate utilities (keyframes 정의는 @theme 밖 참조)
+   * 사용: animate-f5-fade-in, animate-f5-fade-in-up */
+  --animate-f5-fade-in:    f5-fade-in var(--duration-base) var(--ease-standard) both;
+  --animate-f5-fade-in-up: f5-fade-in-up var(--duration-slow) var(--ease-standard) both;
 }
 
 /* 2차 semantic + base — Tailwind preflight과 같은 base layer로 묶어 cascade 순서를 명시.
@@ -241,5 +246,31 @@ body {
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
+  }
+}
+
+/* ── Motion · keyframes (--animate-f5-* 유틸리티가 참조) */
+@keyframes f5-fade-in {
+  from { opacity: 0 }
+  to   { opacity: 1 }
+}
+
+@keyframes f5-fade-in-up {
+  from { opacity: 0; transform: translateY(8px) }
+  to   { opacity: 1; transform: translateY(0) }
+}
+
+/* ── 전역 reduced-motion 안전망
+ * 컴포넌트 단위 motion-reduce: 가드가 주(主) 방어선,
+ * 이 블록은 motion-reduce: 누락 시 보조 바닥망.
+ * 기존 motion-safe:animate-pulse skeleton은 이미 opt-out → 영향 없음. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

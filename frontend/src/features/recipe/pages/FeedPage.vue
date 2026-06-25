@@ -152,6 +152,7 @@ useIntersectionObserver(sentinel, (entries) => {
             v-for="recipe in items"
             :key="recipe.id"
             :recipe="recipe"
+            class="motion-safe:animate-f5-fade-in"
             @click="router.push(`/recipes/${recipe.id}`)"
           />
           <!-- 무한스크롤 append: 꼬리 스켈레톤으로 공간 예약 — 카드 팝인 점프 완화 -->

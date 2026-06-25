@@ -448,15 +448,24 @@ watch(
         </div>
 
         <div class="px-5 pt-4 lg:px-0">
-          <DetailRecipeTab v-if="tab === 'recipe'" :detail="detail" />
-          <DetailChapterTab
-            v-else-if="tab === 'chapter'"
-            :chapters="chapters"
-            :error="chaptersError"
-            :current-start-sec="startSec"
-            @seek="(sec) => (startSec = sec)"
-          />
-          <DetailNutritionTab v-else :nutrition="detail.nutrition" />
+          <Transition
+            mode="out-in"
+            enter-active-class="transition duration-[var(--duration-fast)] ease-[var(--ease-standard)] motion-reduce:transition-none"
+            enter-from-class="opacity-0 translate-y-1 motion-reduce:opacity-100 motion-reduce:translate-y-0"
+            leave-active-class="transition duration-[var(--duration-fast)] ease-[var(--ease-standard)] motion-reduce:transition-none"
+            leave-to-class="opacity-0 motion-reduce:opacity-100"
+          >
+            <DetailRecipeTab v-if="tab === 'recipe'" :key="tab" :detail="detail" />
+            <DetailChapterTab
+              v-else-if="tab === 'chapter'"
+              :key="tab"
+              :chapters="chapters"
+              :error="chaptersError"
+              :current-start-sec="startSec"
+              @seek="(sec) => (startSec = sec)"
+            />
+            <DetailNutritionTab v-else :key="tab" :nutrition="detail.nutrition" />
+          </Transition>
         </div>
           </div><!-- /우 컬럼 -->
         </div><!-- /2-col grid -->
