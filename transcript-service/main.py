@@ -91,8 +91,8 @@ def get_transcript(video_id: str) -> str:
     # AI가 챕터를 유추할 수 있도록 각 자막 줄 앞에 [N초] 형태로 타임스탬프를 붙인다.
     lines = []
     for entry in entries:
-        start_sec = int(entry["start"])
-        lines.append(f"[{start_sec}초] {entry['text']}")
+        start_sec = int(entry.start)
+        lines.append(f"[{start_sec}초] {entry.text}")
     
     return " ".join(lines)
 
