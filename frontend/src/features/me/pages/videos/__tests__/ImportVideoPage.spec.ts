@@ -23,7 +23,7 @@ function makeRouter(): Router {
 
 async function mountPage(router: Router) {
   await router.push('/me/videos/import')
-  const wrapper = mount(ImportVideoPage, { global: { plugins: [router] } })
+  const wrapper = mount(ImportVideoPage, { global: { plugins: [router], stubs: { Teleport: true } } })
   await flush()
   return wrapper
 }

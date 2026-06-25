@@ -96,10 +96,7 @@ async function submit() {
             placeholder="https://youtu.be/..."
             :aria-invalid="inputError ? true : undefined"
             class="h-12 min-w-0 flex-1 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg-surface)] px-3 text-[length:var(--font-size-body)] text-[color:var(--color-text)] placeholder:text-[color:var(--color-text-muted)] focus:border-[var(--color-brand)] focus:outline-none focus:shadow-[var(--ring-brand)]"
-            @input="
-              inputError = null
-              failureReason = null
-            "
+            @input="inputError = null; failureReason = null"
           />
           <Button type="button" variant="secondary" size="lg" @click="pasteFromClipboard">
             <Icon name="clipboard" aria-hidden="true" class="mr-0.5" /> 붙여넣기
