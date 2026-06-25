@@ -1,7 +1,7 @@
 -- ============================================================================
 -- dev 전용 음식 마스터 시드 — 멱등(재실행 안전)
 --
--- * 주입 경로: compose initdb(03-seed-foods.sql, 신규 볼륨) + ./dev seed(기존 볼륨, up 시 자동)
+-- * 주입 경로: compose initdb(04-seed-foods.sql, 신규 볼륨) + ./dev seed(기존 볼륨, up 시 자동)
 -- * 멱등 키: food.food_code UNIQUE(uk_food_code) → INSERT IGNORE (재실행은 no-op)
 -- * 용도: 음식 검색(GET /foods/search) · 끼니 항목(food_id) · 통계 Top5 음식의 마스터.
 -- * 영양값은 100g(ml) 기준 추정치(식약처 식품영양성분DB 컨셉). 정밀도보다 변별·가용성 우선.

@@ -1,7 +1,7 @@
 -- ============================================================================
 -- dev 전용 데모 유저 + 활동 + 통계 시드 — 멱등(재실행 안전)
 --
--- * 주입 경로: compose initdb(04-seed-demo.sql, 신규 볼륨) + ./dev seed(기존 볼륨)
+-- * 주입 경로: compose initdb(05-seed-demo.sql, 신규 볼륨) + ./dev seed(기존 볼륨)
 -- * 선행 의존: seed-dev.sql(레시피)·seed-foods.sql(음식) 먼저 적재돼 있어야 함
 --   (saved_recipe/chat은 recipe.source_url, meal_food_item은 food.food_code 참조).
 --

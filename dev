@@ -480,7 +480,7 @@ cmd_up() {
   fi
   log_info "DB + backend 준비 완료."
 
-  # 7-1. dev 시드 주입 (멱등 — 신규 볼륨은 initdb 02-seed와 중복 실행돼도 무해, 실패해도 기동 계속)
+  # 7-1. dev 시드 주입 (멱등 — 신규 볼륨은 initdb의 seed 스크립트와 중복 실행돼도 무해, 실패해도 기동 계속)
   cmd_seed || log_warn "시드 주입 실패 — 나중에 ./dev seed 로 재시도하세요."
 
   # 8. Vue dev server
@@ -633,16 +633,23 @@ cmd_reset() {
 }
 
 # ── seed ──────────────────────────────────────────────────────────────────────
-# dev 레시피 시드(db/seed-dev.sql)를 멱등 주입.
-# initdb(02-seed-dev.sql)는 볼륨 최초 생성 시에만 실행되므로,
+# dev 레시피·음식 시드(db/seed-dev.sql 등)를 멱등 주입.
+# initdb(03-seed-dev.sql 등)는 볼륨 최초 생성 시에만 실행되므로,
 # 기존 볼륨 보유자를 위해 up 시에도 자동 호출된다.
 cmd_seed() {
   require_docker || return 1
   load_env
 
-  # 주입 순서 중요: 레시피·음식 마스터가 데모(유저+활동+통계)보다 먼저 —
-  # 데모 시드가 recipe(source_url)·food(food_code)를 서브셀렉트로 참조한다.
-  local seed_files=(seed-dev.sql seed-foods.sql seed-demo.sql)
+  # 주입 순서 중요: 식약처 전체 음식 마스터(seed-foods-full)·레시피·dev 음식이
+  # 데모(유저+활동+통계)보다 먼저 — 데모 시드가 recipe(source_url)·food(food_code)를
+  # 서브셀렉트로 참조한다. seed-foods-full.sql은 schema.sql과 같이 backend 리소스에
+  # 있다(food_embedding 백필 대상 — 누락되면 food_embedding 테이블이 거의 비어 채워진다).
+  local seed_files=(
+    backend/src/main/resources/db/seed-foods-full.sql
+    db/seed-dev.sql
+    db/seed-foods.sql
+    db/seed-demo.sql
+  )
 
   local state
   state=$(compose_run ps --format '{{.State}}' db 2>/dev/null | head -1)
@@ -653,17 +660,17 @@ cmd_seed() {
 
   local rc=0 f path
   for f in "${seed_files[@]}"; do
-    path="$SCRIPT_DIR/db/$f"
+    path="$SCRIPT_DIR/$f"
     if [[ ! -f "$path" ]]; then
-      log_warn "시드 파일 없음(건너뜀): db/$f"
+      log_warn "시드 파일 없음(건너뜀): $f"
       continue
     fi
-    log_info "시드 주입 중 (멱등): db/$f ..."
+    log_info "시드 주입 중 (멱등): $f ..."
     if compose_run exec -T -e MYSQL_PWD="${MYSQL_ROOT_PASSWORD:-}" db \
          mysql -uroot "${MYSQL_DATABASE:-nyamnyam}" < "$path"; then
-      log_info "  완료: db/$f"
+      log_info "  완료: $f"
     else
-      log_err "  실패: db/$f (db 로그 확인: ./dev logs db)"
+      log_err "  실패: $f (db 로그 확인: ./dev logs db)"
       log_warn "  이후 시드는 앞 시드(recipe·food)에 의존 — 중단합니다(FK 연쇄 에러 방지)."
       rc=1
       break

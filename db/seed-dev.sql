@@ -1,7 +1,7 @@
 -- ============================================================================
 -- dev 전용 레시피 시드 — 멱등(재실행 안전)
 --
--- * 주입 경로: compose initdb(02-seed-dev.sql, 신규 볼륨) + ./dev seed(기존 볼륨, up 시 자동)
+-- * 주입 경로: compose initdb(03-seed-dev.sql, 신규 볼륨) + ./dev seed(기존 볼륨, up 시 자동)
 -- * 멱등 키: recipe.source_url prefix UNIQUE(768) — canonical watch URL만 사용(768자 미만)
 -- * 전략: recipe는 ON DUPLICATE KEY UPDATE(시드 수정이 재실행으로 전파),
 --   자식(recipe_ingredient/recipe_step/recipe_chapter/recipe_tag)은 DELETE 후 INSERT(수렴형),

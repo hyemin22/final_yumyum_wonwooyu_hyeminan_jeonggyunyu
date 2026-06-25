@@ -32,20 +32,21 @@ curl -s -X POST http://localhost:8080/auth/email/login \
 
 ## 2. 시드 적재 / 재적재
 
-시드 파일은 3개, **적재 순서가 중요**하다(데모가 레시피·음식을 참조).
+시드 파일은 4개, **적재 순서가 중요**하다(데모가 레시피·음식을 참조).
 
 | 파일 | 내용 | 멱등 키 |
 |---|---|---|
+| `backend/src/main/resources/db/seed-foods-full.sql` | 식약처 전체 음식 마스터 19495 (food_embedding 백필 대상) | `food.food_code` (INSERT IGNORE) |
 | `db/seed-dev.sql`   | 레시피 9 + 태그 10 | `recipe.source_url` |
-| `db/seed-foods.sql` | 음식 마스터 40 | `food.food_code` (INSERT IGNORE) |
+| `db/seed-foods.sql` | dev 음식 마스터 40 | `food.food_code` (INSERT IGNORE) |
 | `db/seed-demo.sql`  | 데모 유저 3 + 활동 + 6개월 통계 | 유저 90001~3 DELETE 캐스케이드 후 재삽입 |
 
 주입 경로:
-- **신규 볼륨**: `compose.yaml`의 initdb 마운트(`01-schema`→`02-seed-dev`→`03-seed-foods`→`04-seed-demo`)가 자동 1회 실행.
+- **신규 볼륨**: `compose.yaml`의 initdb 마운트(`01-schema`→`02-seed-foods-full`→`03-seed-dev`→`04-seed-foods`→`05-seed-demo`)가 자동 1회 실행.
 - **기존 볼륨**: `./dev seed` (멱등, `./dev up` 시 자동 호출). `cmd_seed`가 위 순서대로 주입.
 
 ```bash
-./dev up            # 신규 볼륨이면 스키마+3시드 자동, 기존 볼륨이면 seed 재주입
+./dev up            # 신규 볼륨이면 스키마+4시드 자동, 기존 볼륨이면 seed 재주입
 ./dev seed          # 수동 재주입(멱등)
 ./dev reset && ./dev up   # 볼륨 초기화 후 처음부터(스키마 드리프트 해소)
 ```
@@ -56,13 +57,13 @@ curl -s -X POST http://localhost:8080/auth/email/login \
 
 ```bash
 # 1) 스택 기동 — compose가 루트 .env를 자동 substitution.
-#    신규 볼륨이면 initdb 마운트가 schema + 3시드를 자동 1회 주입.
+#    신규 볼륨이면 initdb 마운트가 schema + 4시드를 자동 1회 주입.
 docker compose up -d --build
 
-# 2) 기존 볼륨에 시드 재주입 (멱등). 순서 중요: dev → foods → demo.
+# 2) 기존 볼륨에 시드 재주입 (멱등). 순서 중요: foods-full → dev → foods → demo.
 #    비밀번호는 db 컨테이너 env(MYSQL_ROOT_PASSWORD)를 그대로 써 호스트에 노출 안 함.
-for f in seed-dev.sql seed-foods.sql seed-demo.sql; do
-  docker compose exec -T db sh -c 'exec mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' < "db/$f"
+for f in backend/src/main/resources/db/seed-foods-full.sql db/seed-dev.sql db/seed-foods.sql db/seed-demo.sql; do
+  docker compose exec -T db sh -c 'exec mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' < "$f"
 done
 
 # 3) 처음부터(볼륨 초기화) — 주의: dev DB 전체 삭제
