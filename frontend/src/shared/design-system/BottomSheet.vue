@@ -135,8 +135,8 @@ onBeforeUnmount(() => setOpen(false))
 <template>
   <Teleport to="#overlays">
     <Transition
-      enter-active-class="transition-opacity duration-200"
-      leave-active-class="transition-opacity duration-200"
+      enter-active-class="transition-opacity duration-[var(--duration-base)]"
+      leave-active-class="transition-opacity duration-[var(--duration-base)]"
       enter-from-class="opacity-0"
       leave-to-class="opacity-0"
     >
@@ -151,8 +151,8 @@ onBeforeUnmount(() => setOpen(false))
     </Transition>
 
     <Transition
-      enter-active-class="transition-transform duration-200 ease-out"
-      leave-active-class="transition-transform duration-150 ease-in"
+      enter-active-class="transition-transform duration-[var(--duration-base)] ease-out"
+      leave-active-class="transition-transform duration-[var(--duration-fast)] ease-in"
       enter-from-class="translate-y-full"
       leave-to-class="translate-y-full"
     >

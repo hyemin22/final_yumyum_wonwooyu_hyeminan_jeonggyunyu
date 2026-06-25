@@ -9,6 +9,7 @@ import {
 } from '@/features/me/api'
 import { useMeStore } from '@/features/me/store'
 import MyBreadcrumb from '@/features/me/components/MyBreadcrumb.vue'
+import MyHubSkeleton from '@/features/me/components/MyHubSkeleton.vue'
 import { getInsights } from '@/shared/services/insights'
 
 const meStore = useMeStore()
@@ -399,14 +400,7 @@ function monthShortLabel(_year: number, month: number) {
             </div>
           </header>
 
-          <Card
-            v-if="isInitialLoading"
-            variant="surface"
-            radius="lg"
-            class="flex min-h-[240px] items-center justify-center p-6 text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
-          >
-            월간 통계를 불러오는 중...
-          </Card>
+          <MyHubSkeleton v-if="isInitialLoading" />
 
           <Card
             v-else-if="hasBlockingError"

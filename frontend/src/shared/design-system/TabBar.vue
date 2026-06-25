@@ -46,7 +46,9 @@ withDefaults(
       :to="tab.to"
       :aria-current="active === tab.key ? 'page' : undefined"
       :class="[
-        'flex flex-1 flex-col items-center justify-center gap-1 text-[length:var(--font-size-caption)] font-semibold transition-colors',
+        'flex flex-1 flex-col items-center justify-center gap-1 text-[length:var(--font-size-caption)] font-semibold',
+        'transition-colors duration-[var(--duration-base)] ease-[var(--ease-standard)]',
+        'active:scale-95 motion-reduce:active:scale-100',
         active === tab.key ? 'text-[color:var(--color-brand-deep)]' : 'text-[color:var(--color-text-muted)]',
       ]"
     >
@@ -56,6 +58,12 @@ withDefaults(
         class="text-[18px]"
       />
       <span>{{ tab.label }}</span>
+      <!-- 활성 탭 인디케이터 dot — flex-col 흐름 내 inline, 바 높이·grid 불변 -->
+      <span
+        v-if="active === tab.key"
+        aria-hidden="true"
+        class="h-1 w-1 rounded-full bg-[var(--color-brand-deep)] motion-safe:animate-f5-fade-in"
+      />
     </RouterLink>
 
     <!-- 중앙 FAB 슬롯 (호출 측이 <Fab /> 배치) -->

@@ -47,8 +47,14 @@ function handleKeydown(event: KeyboardEvent) {
       variantClass[props.variant],
       radiusClass[props.radius],
       'border border-[var(--color-border-soft)]',
-      interactive &&
-        'cursor-pointer transition-shadow hover:shadow-[var(--shadow-md)] focus-visible:outline-none focus-visible:shadow-[var(--ring-brand)]',
+      interactive && [
+        'cursor-pointer',
+        'transition duration-[var(--duration-base)] ease-[var(--ease-standard)]',
+        'hover:shadow-[var(--shadow-md)] hover:-translate-y-0.5',
+        'active:translate-y-0 active:scale-[0.99]',
+        'focus-visible:outline-none focus-visible:shadow-[var(--ring-brand)]',
+        'motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100',
+      ],
     ]"
     @keydown="handleKeydown"
   >

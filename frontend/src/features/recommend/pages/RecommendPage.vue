@@ -213,6 +213,7 @@ onMounted(() => {
               v-for="recipe in filteredRecommendations"
               :key="recipe.id"
               :recipe="recipe"
+              class="motion-safe:animate-f5-fade-in"
               @click="router.push(`/recipes/${recipe.id}`)"
             />
             <!-- loadMore 중: 꼬리 스켈레톤으로 공간 예약 -->

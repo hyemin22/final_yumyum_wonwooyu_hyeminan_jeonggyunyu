@@ -55,7 +55,8 @@ function toggle() {
     <span
       aria-hidden="true"
       :class="[
-        'inline-flex size-5 flex-shrink-0 items-center justify-center rounded-[var(--radius-xs)] border transition-colors',
+        'inline-flex size-5 flex-shrink-0 items-center justify-center rounded-[var(--radius-xs)] border',
+        'transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] motion-reduce:transition-none',
         'peer-focus-visible:shadow-[var(--ring-accent)]',
         modelValue
           ? 'border-[var(--color-accent)] bg-[var(--color-accent)]'
@@ -67,7 +68,7 @@ function toggle() {
         v-if="modelValue"
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 12 12"
-        class="size-3"
+        class="size-3 motion-safe:animate-f5-fade-in"
         fill="none"
         stroke="white"
         stroke-width="2"

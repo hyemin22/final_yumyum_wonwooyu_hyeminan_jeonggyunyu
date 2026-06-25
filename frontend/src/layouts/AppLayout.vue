@@ -71,7 +71,19 @@ function goToStoryCreate() {
     <AppHeader v-if="showHeader" />
 
     <div :class="contentClass">
-      <RouterView />
+      <!-- mode="out-in": 이전 페이지 완전 leave(teleport 언마운트) 후 새 페이지 enter.
+           AppHeader teleport 레이스 방지. key=meta.tab??path: query-only 변경(필터 등)엔 전환 미발동. -->
+      <RouterView v-slot="{ Component, route: matchedRoute }">
+        <Transition
+          mode="out-in"
+          enter-active-class="transition duration-[var(--duration-base)] ease-[var(--ease-standard)] motion-reduce:transition-none"
+          enter-from-class="translate-y-2 opacity-0 motion-reduce:translate-y-0 motion-reduce:opacity-100"
+          leave-active-class="transition duration-[var(--duration-fast)] ease-[var(--ease-standard)] motion-reduce:transition-none"
+          leave-to-class="translate-y-1 opacity-0 motion-reduce:translate-y-0 motion-reduce:opacity-100"
+        >
+          <component :is="Component" :key="matchedRoute.meta.tab ?? matchedRoute.path" />
+        </Transition>
+      </RouterView>
     </div>
 
     <!-- 고정은 래퍼 div 가 담당 — TabBar 루트는 자체 position:relative(FAB 의 absolute -top-7 기준)라
