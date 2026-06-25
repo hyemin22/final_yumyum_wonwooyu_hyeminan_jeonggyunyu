@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Card } from '@/shared/design-system'
+import { Card, Icon } from '@/shared/design-system'
 import type { RecipeListItem } from '../api'
 import { recipeService } from '../api'
 
@@ -89,11 +89,11 @@ const durationLabel = computed(() => {
         class="absolute inset-0 size-full object-cover"
       />
       <span
-        v-else
         aria-hidden="true"
-        class="absolute inset-0 grid place-items-center text-[length:var(--font-size-h1)]"
+        v-else
+        class="absolute inset-0 grid place-items-center text-[length:var(--font-size-h1)] text-[color:var(--color-text-muted)]"
       >
-        🍳
+        <Icon name="fork-knife-fill" />
       </span>
 
       <!-- import 상태 배지 — 분석중(accent·점멸 점)·실패(overlay). 정상(live/review)은 배지 없음. -->
@@ -134,7 +134,7 @@ const durationLabel = computed(() => {
           class="grid size-8 place-items-center rounded-full bg-white/90 text-[13px] shadow-sm transition-colors hover:bg-white disabled:opacity-50"
           @click.stop="toggleSave"
         >
-          {{ localSaved ? '🔖' : '🔲' }}
+          <Icon :name="localSaved ? 'bookmark-fill' : 'bookmark'" />
         </button>
       </div>
     </div>
@@ -153,8 +153,8 @@ const durationLabel = computed(() => {
           {{ platform }} · {{ recipe.kcal ? `${recipe.kcal}kcal` : '—' }} ·
           {{ recipe.cook_minutes ? `${recipe.cook_minutes}분` : '—' }}
         </p>
-        <p class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]">
-          🔖 {{ localSaveCount }}
+        <p class="inline-flex items-center gap-0.5 text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]">
+          <Icon name="bookmark-fill" aria-hidden="true" />{{ localSaveCount }}
         </p>
       </template>
 
@@ -164,7 +164,9 @@ const durationLabel = computed(() => {
           <span v-if="recipe.kcal">{{ recipe.kcal }}kcal</span>
           <span v-if="recipe.cook_minutes">{{ recipe.cook_minutes }}분</span>
           <span v-if="recipe.difficulty">{{ DIFFICULTY_LABEL[recipe.difficulty] }}</span>
-          <span>🔖 {{ localSaveCount }}</span>
+          <span class="inline-flex items-center gap-0.5">
+            <Icon name="bookmark-fill" aria-hidden="true" />{{ localSaveCount }}
+          </span>
         </div>
         <div v-if="recipe.tags.length" class="flex flex-wrap gap-1">
           <span
