@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Button, Card, Icon } from '@/shared/design-system'
+import { useAppHeader } from '@/shared/composables/useAppHeader'
 import { storyApi } from '../api'
 import StoryCanvas from '../components/StoryCanvas.vue'
 import { useStoryShare } from '../composables/useStoryShare'
@@ -9,6 +10,8 @@ import type { Story } from '../types'
 
 const route = useRoute()
 const router = useRouter()
+const appHeader = useAppHeader()
+const teleportReady = ref(false)
 const { downloadStoryBlob, shareStoryBlob } = useStoryShare()
 const story = ref<Story | null>(null)
 const blob = ref<Blob | null>(null)
@@ -51,26 +54,19 @@ async function remove(): Promise<void> {
   }
 }
 
-onMounted(() => void hydrate())
+onMounted(async () => {
+  void hydrate()
+  await nextTick()
+  teleportReady.value = true
+})
 </script>
 
 <template>
   <main
     class="min-h-[calc(100dvh-56px)] bg-[var(--color-bg-canvas)] text-[color:var(--color-text)] md:h-[calc(100dvh-64px)] md:min-h-0 md:p-[22px]"
   >
-    <header class="flex h-[52px] items-center justify-between border-b border-[var(--color-border-soft)] bg-[var(--color-bg-surface)] px-3.5 md:hidden">
-      <button
-        type="button"
-        class="grid h-9 w-9 place-items-center rounded-[var(--radius-sm)] transition-colors hover:bg-[var(--color-bg-muted)]"
-        aria-label="뒤로"
-        @click="router.push('/me/stories')"
-      >
-        <Icon name="arrow-left" class="text-[length:var(--font-size-h2)]" />
-      </button>
-      <div class="text-center">
-        <h1 class="text-[length:var(--font-size-label)] font-bold">완성된 스토리</h1>
-        <p class="mt-0.5 text-[length:var(--font-size-caption)] tracking-wider text-[color:var(--color-text-muted)]">720 × 1280 · 단일 템플릿</p>
-      </div>
+    <!-- 모바일 삭제 액션 → 셸 헤더 우측 슬롯(#app-header-slot) -->
+    <Teleport v-if="teleportReady" :to="appHeader.teleportTarget" :disabled="!appHeader.teleportTarget">
       <button
         type="button"
         class="flex items-center gap-1 rounded-[var(--radius-sm)] bg-[var(--color-error)] px-2.5 py-1.5 text-[length:var(--font-size-caption)] font-bold text-white disabled:opacity-40"
@@ -79,7 +75,7 @@ onMounted(() => void hydrate())
       >
         <Icon name="trash-fill" aria-hidden="true" /> 삭제
       </button>
-    </header>
+    </Teleport>
 
     <div
       v-if="loading"

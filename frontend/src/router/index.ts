@@ -241,7 +241,7 @@ const router = createRouter({
       path: '/stories/new',
       name: 'story-create',
       component: () => import('@/features/story/pages/StoryEditorPage.vue'),
-      meta: { chrome: true, variant: 'back', title: '스토리 만들기' },
+      meta: { chrome: true, variant: 'back', title: '스토리 만들기', backTo: '/' },
       children: [
         {
           path: 'photos',
@@ -256,7 +256,7 @@ const router = createRouter({
       name: 'story-detail',
       component: () => import('@/features/story/pages/StoryCompletePage.vue'),
       props: true,
-      meta: { chrome: true, variant: 'back', title: '스토리 상세' },
+      meta: { chrome: true, variant: 'back', title: '스토리 상세', backTo: '/me/stories' },
     },
   ],
 })

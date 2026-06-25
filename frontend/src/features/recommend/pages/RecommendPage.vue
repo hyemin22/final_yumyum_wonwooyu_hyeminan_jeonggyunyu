@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { Button, Icon } from '@/shared/design-system'
+import { BrowseHeader, Button } from '@/shared/design-system'
 import { useDeviceLayout } from '@/shared/composables/useDeviceLayout'
 import RecipeFilterBar, {
   type RecipeFilterState,
@@ -79,25 +79,11 @@ onMounted(() => {
     class="min-h-dvh bg-[var(--color-bg)] pb-[calc(var(--tabbar-height)+max(var(--safe-area-bottom),1rem))] md:pb-10"
   >
     <div class="mx-auto w-full max-w-screen-xl px-[18px] pt-4 md:px-8 md:pt-6">
-      <header class="flex items-start justify-between">
-        <div>
-          <h1 class="text-[20px] font-bold text-[color:var(--color-text)] md:text-[22px]">
-            요리 추천
-          </h1>
-          <p class="mt-1 text-[11px] text-[color:var(--color-text-muted)]">
-            <span class="md:hidden">최근 식단 분석 기반</span>
-            <span class="hidden md:inline">최근 7일 식단 + 저장 영상 분석 기반</span>
-          </p>
-        </div>
-        <button
-          type="button"
-          aria-label="레시피 검색"
-          class="grid size-8 place-items-center rounded-full text-[16px] text-[color:var(--color-text-soft)] md:hidden"
-          @click="router.push('/feed/search')"
-        >
-          <Icon name="search" />
-        </button>
-      </header>
+      <BrowseHeader
+        title="요리 추천"
+        subtitle-mobile="최근 식단 분석 기반"
+        subtitle-desktop="최근 7일 식단 + 저장 영상 분석 기반"
+      />
 
       <div class="mt-4 hidden border-b border-[var(--color-border-soft)] md:flex">
         <div

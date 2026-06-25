@@ -10,7 +10,7 @@
 import { onMounted, ref, watch, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useIntersectionObserver } from '@vueuse/core'
-import { Button, Icon } from '@/shared/design-system'
+import { BrowseHeader, Button } from '@/shared/design-system'
 import { recipeService, type TagCount } from '../api'
 import { filtersFromQuery, queryFromFilters, withSelectedTags } from '../filterQuery'
 import { useRecipeList } from '../composables/useRecipeList'
@@ -73,25 +73,11 @@ useIntersectionObserver(sentinel, (entries) => {
     class="min-h-dvh bg-[var(--color-bg)] pb-[calc(var(--tabbar-height)+max(var(--safe-area-bottom),1rem))] md:pb-10"
   >
     <div class="mx-auto w-full max-w-screen-xl px-5 pt-4 md:px-8 md:pt-6">
-      <header class="flex items-start justify-between">
-        <div>
-          <h1 class="text-[20px] font-bold text-[color:var(--color-text)] md:text-[22px]">
-            레시피
-          </h1>
-          <p class="mt-1 text-[11px] text-[color:var(--color-text-muted)]">
-            <span class="md:hidden">영상 레시피 둘러보기</span>
-            <span class="hidden md:inline">난이도·조리시간으로 원하는 레시피를 찾아보세요</span>
-          </p>
-        </div>
-        <button
-          type="button"
-          aria-label="레시피 검색"
-          class="grid size-8 place-items-center rounded-full text-[16px] text-[color:var(--color-text-soft)] md:hidden"
-          @click="router.push('/feed/search')"
-        >
-          <Icon name="search" />
-        </button>
-      </header>
+      <BrowseHeader
+        title="레시피"
+        subtitle-mobile="영상 레시피 둘러보기"
+        subtitle-desktop="난이도·조리시간으로 원하는 레시피를 찾아보세요"
+      />
 
       <!-- 모바일: dropdown 필터바 (태그 숨김, 난이도·시간·정렬 유지) -->
       <div class="mt-4 md:hidden">
