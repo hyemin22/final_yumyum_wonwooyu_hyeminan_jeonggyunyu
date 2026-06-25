@@ -113,7 +113,7 @@ watch(
 
 <template>
   <div
-    class="relative aspect-[9/16] h-full max-h-full overflow-hidden rounded-[12px] bg-[#23301a] shadow-[0_16px_48px_rgba(0,0,0,0.3)]"
+    class="relative aspect-[9/16] h-full max-h-full overflow-hidden rounded-[var(--radius-md)] bg-[var(--color-bg-hero)] shadow-[var(--shadow-md)]"
   >
     <canvas
       ref="canvasRef"
@@ -121,13 +121,15 @@ watch(
       :height="canvasHeight"
       class="h-full w-full"
     />
+    <!-- eslint-disable vue/no-restricted-class -- resolution badge: 의도된 8px (canvas 오버레이, UI 아님) -->
     <span
       v-if="resolutionBadge"
-      class="absolute left-2 top-2 rounded-[4px] bg-black/35 px-1.5 py-0.5 text-[8px] tracking-wider text-white/60"
+      class="absolute left-2 top-2 rounded-[var(--radius-xs)] bg-black/35 px-1.5 py-0.5 text-[8px] tracking-wider text-white/60"
       >720×1280</span
     >
+    <!-- eslint-enable vue/no-restricted-class -->
     <div v-if="rendering" class="absolute inset-0 flex items-center justify-center bg-black/25">
-      <span class="rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold text-[#23301a]"
+      <span class="rounded-full bg-white/90 px-3 py-1.5 text-[length:var(--font-size-caption)] font-semibold text-[color:var(--color-text)]"
         >렌더링 중...</span
       >
     </div>

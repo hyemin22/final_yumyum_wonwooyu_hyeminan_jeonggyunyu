@@ -76,7 +76,7 @@ onMounted(() => void draftStore.hydratePhotoSources())
 
 <template>
   <main
-    class="story-editor relative min-h-[calc(100dvh-56px)] bg-[var(--color-warm-200)] text-[color:var(--color-text)] md:h-[calc(100dvh-64px)] md:min-h-0 md:overflow-hidden md:p-[18px]"
+    class="story-editor relative min-h-[calc(100dvh-56px)] bg-[var(--color-bg-canvas)] text-[color:var(--color-text)] md:h-[calc(100dvh-64px)] md:min-h-0 md:overflow-hidden md:p-[18px]"
   >
     <header class="relative flex h-[52px] items-center justify-between bg-[var(--color-bg-surface)] border-b border-[var(--color-border-soft)] px-3.5 md:hidden">
       <button
@@ -127,7 +127,7 @@ onMounted(() => void draftStore.hydratePhotoSources())
           </p>
           <p
             v-else-if="draftStore.photoSources.value.length === 0"
-            class="rounded-[var(--radius-sm)] bg-[var(--color-warm-100)] px-3 py-8 text-center text-[length:var(--font-size-caption)] leading-f5-relaxed text-[color:var(--color-text-soft)]"
+            class="rounded-[var(--radius-sm)] bg-[var(--color-bg-tint)] px-3 py-8 text-center text-[length:var(--font-size-caption)] leading-f5-relaxed text-[color:var(--color-text-soft)]"
           >
             이 날짜에 선택할 수 있는 식단 사진이 없어요.
           </p>

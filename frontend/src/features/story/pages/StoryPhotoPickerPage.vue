@@ -83,7 +83,7 @@ onMounted(() => {
             <span
               class="absolute right-1 top-1 grid h-4 w-4 place-items-center rounded-full bg-black/50 text-white"
             >
-              <Icon name="close" class="text-[10px]" aria-hidden="true" />
+              <Icon name="close" class="text-[length:var(--font-size-caption)]" aria-hidden="true" />
             </span>
             <span
               class="absolute bottom-1 left-1 rounded-[var(--radius-xs)] bg-black/60 px-1.5 py-0.5 text-[length:var(--font-size-caption)] text-white"
@@ -106,7 +106,7 @@ onMounted(() => {
         </p>
         <div
           v-else-if="draftStore.photoSources.value.length === 0"
-          class="rounded-[var(--radius-md)] bg-[var(--color-warm-100)] px-5 py-12 text-center"
+          class="rounded-[var(--radius-md)] bg-[var(--color-bg-tint)] px-5 py-12 text-center"
         >
           <p class="text-[length:var(--font-size-label)] font-bold">선택할 수 있는 사진이 없어요</p>
           <p class="mt-1 text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]">먼저 식단 사진을 기록해주세요.</p>

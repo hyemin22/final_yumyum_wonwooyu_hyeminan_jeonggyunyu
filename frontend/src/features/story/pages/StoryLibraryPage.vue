@@ -50,7 +50,7 @@ useIntersectionObserver(sentinel, (entries) => {
 </script>
 
 <template>
-  <main class="min-h-[calc(100dvh-56px)] bg-[var(--color-warm-50)] px-4 py-5 text-[color:var(--color-text)] md:px-6 md:py-6">
+  <main class="min-h-[calc(100dvh-56px)] bg-[var(--color-bg-subtle)] px-4 py-5 text-[color:var(--color-text)] md:px-6 md:py-6">
     <div class="mx-auto max-w-[1180px] md:grid md:grid-cols-[260px_minmax(0,1fr)] md:gap-6">
       <MyHubSidebar active="story" :stats="sidebarStats" class="hidden md:flex" />
 

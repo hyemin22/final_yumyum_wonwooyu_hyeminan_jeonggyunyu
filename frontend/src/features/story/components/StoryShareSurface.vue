@@ -96,7 +96,7 @@ async function download(): Promise<void> {
         @click="download"
       >
         <span
-          class="flex h-10 w-10 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-warm-100)] text-[color:var(--color-text)]"
+          class="flex h-10 w-10 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-bg-tint)] text-[color:var(--color-text)]"
         >
           <Icon name="arrow-down" class="text-[length:var(--font-size-body)]" aria-hidden="true" />
         </span>
@@ -148,7 +148,7 @@ async function download(): Promise<void> {
             @click="download"
           >
             <span
-              class="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-warm-100)]"
+              class="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-bg-tint)]"
             >
               <Icon name="arrow-down" aria-hidden="true" />
             </span>

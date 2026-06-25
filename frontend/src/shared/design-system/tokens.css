@@ -77,6 +77,10 @@
   --color-bg-surface: #ffffff;
   --color-bg-muted:   rgba(35, 48, 26, 0.06);
   --color-bg-overlay: rgba(35, 48, 26, 0.62);
+  /* warm neutral surfaces (semantic alias of primitives — page/panel/canvas 계층) */
+  --color-bg-subtle:  var(--color-warm-50);   /* 가장 연한 페이지 배경 (#f6f7f1) */
+  --color-bg-tint:    var(--color-warm-100);  /* 패널·칩·힌트 틴트 (#eef2e6) */
+  --color-bg-canvas:  var(--color-warm-200);  /* 에디터·캔버스 배경 (#f1f0ec) */
 
   /* hero panel (auth split left side) */
   --color-bg-hero:          var(--color-ink-900);
@@ -166,11 +170,14 @@ body {
  * 예: bg-f5-surface, text-f5-text-soft, text-f5-body, rounded-f5-md */
 @theme inline {
   /* ── Color · surface → bg-f5-* */
-  --color-f5-bg:      var(--color-bg);
-  --color-f5-surface: var(--color-bg-surface);
-  --color-f5-muted:   var(--color-bg-muted);
-  --color-f5-overlay: var(--color-bg-overlay);
-  --color-f5-hero:    var(--color-bg-hero);
+  --color-f5-bg:         var(--color-bg);
+  --color-f5-surface:    var(--color-bg-surface);
+  --color-f5-muted:      var(--color-bg-muted);
+  --color-f5-overlay:    var(--color-bg-overlay);
+  --color-f5-hero:       var(--color-bg-hero);
+  --color-f5-bg-subtle:  var(--color-bg-subtle);
+  --color-f5-bg-tint:    var(--color-bg-tint);
+  --color-f5-bg-canvas:  var(--color-bg-canvas);
 
   /* ── Color · text → text-f5-* */
   --color-f5-text:         var(--color-text);

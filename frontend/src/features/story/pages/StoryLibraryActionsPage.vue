@@ -72,7 +72,7 @@ async function remove(): Promise<void> {
         class="flex w-full items-center gap-3 border-b border-[var(--color-border-soft)] px-4 py-3.5 text-left transition-colors hover:bg-[var(--color-bg-muted)]"
         @click="share"
       >
-        <span class="grid h-8 w-8 place-items-center rounded-[var(--radius-sm)] bg-[var(--color-warm-100)]">
+        <span class="grid h-8 w-8 place-items-center rounded-[var(--radius-sm)] bg-[var(--color-bg-tint)]">
           <Icon name="arrow-up" aria-hidden="true" />
         </span>
         <span class="flex-1 text-[length:var(--font-size-label)] font-semibold">공유</span>
@@ -84,7 +84,7 @@ async function remove(): Promise<void> {
         :disabled="downloading"
         @click="download"
       >
-        <span class="grid h-8 w-8 place-items-center rounded-[var(--radius-sm)] bg-[var(--color-warm-100)]">
+        <span class="grid h-8 w-8 place-items-center rounded-[var(--radius-sm)] bg-[var(--color-bg-tint)]">
           <Icon name="arrow-down" aria-hidden="true" />
         </span>
         <span class="flex-1 text-[length:var(--font-size-label)] font-semibold">{{

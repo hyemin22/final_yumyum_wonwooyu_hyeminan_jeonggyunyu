@@ -39,7 +39,7 @@ onMounted(() => void hydrate())
 
 <template>
   <main
-    class="min-h-[calc(100dvh-56px)] bg-[var(--color-warm-200)] p-4 text-[color:var(--color-text)] md:h-[calc(100dvh-64px)] md:min-h-0 md:p-[22px]"
+    class="min-h-[calc(100dvh-56px)] bg-[var(--color-bg-canvas)] p-4 text-[color:var(--color-text)] md:h-[calc(100dvh-64px)] md:min-h-0 md:p-[22px]"
   >
     <div class="mx-auto flex h-full max-w-[900px] flex-col items-center justify-center gap-3">
       <div class="flex items-center gap-2">

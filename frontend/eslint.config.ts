@@ -69,5 +69,22 @@ export default defineConfigWithVueTs(
     },
   },
 
+  // story 피처 강화 게이트 — story는 Phase 2b에서 전면 토큰 전환 완료.
+  // 다른 피처는 점진 전환 예정이므로 스코프를 story/*로 한정.
+  // 확장 이슈: TODO — me, capture, recipe, recommend 파일이 정리되면 global 블록으로 병합.
+  {
+    name: 'app/story-pixel-literal-gate',
+    files: ['src/features/story/**/*.vue'],
+    rules: {
+      'vue/no-restricted-class': [
+        'error',
+        // 오프-스케일 폰트 크기 리터럴 금지 — text-[length:var(--font-size-*)] 로 대체
+        '/^(?:hover:|focus:|md:|lg:|sm:|xl:)*text-\\[\\d+(?:\\.\\d+)?(?:px|rem|em)\\]$/',
+        // 오프-스케일 border-radius 리터럴 금지 — rounded-[var(--radius-*)] 로 대체
+        '/^(?:hover:|focus:|md:|lg:|sm:|xl:)*rounded(?:-[tblrse]{1,2})?-\\[\\d+(?:\\.\\d+)?(?:px|rem)\\]$/',
+      ],
+    },
+  },
+
   skipFormatting,
 )

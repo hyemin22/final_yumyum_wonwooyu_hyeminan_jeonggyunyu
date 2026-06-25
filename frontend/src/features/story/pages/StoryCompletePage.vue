@@ -58,7 +58,7 @@ onMounted(() => void hydrate())
 
 <template>
   <main
-    class="min-h-[calc(100dvh-56px)] bg-[var(--color-warm-200)] text-[color:var(--color-text)] md:h-[calc(100dvh-64px)] md:min-h-0 md:p-[22px]"
+    class="min-h-[calc(100dvh-56px)] bg-[var(--color-bg-canvas)] text-[color:var(--color-text)] md:h-[calc(100dvh-64px)] md:min-h-0 md:p-[22px]"
   >
     <header class="flex h-[52px] items-center justify-between border-b border-[var(--color-border-soft)] bg-[var(--color-bg-surface)] px-3.5 md:hidden">
       <button
