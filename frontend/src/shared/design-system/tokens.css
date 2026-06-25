@@ -28,6 +28,10 @@
   --color-kakao:     #fee500;
   --color-kakao-ink: #191600;
 
+  /* ── Color · error (destructive, validation) */
+  --color-error-500: #c0392b;
+  --color-error-50:  #fbe4e0;
+
   /* ── Color · warm neutral surface */
   --color-warm-50:  #f6f7f1;
   --color-warm-100: #eef2e6;
@@ -40,9 +44,13 @@
   --radius-lg:   22px;
   --radius-pill: 999px;
 
-  /* ── Typography */
-  --font-sans: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo",
-               "Noto Sans KR", sans-serif;
+  /* ── Typography · family
+   * "PretendardVariable" = index.html CDN 로드, wght 45–920 가변축 지원.
+   * 순서: 브랜드 가변 폰트 → 브랜드 정적 폰트 → 시스템 폰트 */
+  --font-sans: "PretendardVariable", "Pretendard", -apple-system, BlinkMacSystemFont,
+               "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+
+  /* ── Typography · size */
   --font-size-caption: 11px;
   --font-size-label:   13px;
   --font-size-body:    17px;
@@ -50,6 +58,12 @@
   --font-size-h1:      22px;
   --font-size-display: 28px;
   --font-size-hero:    44px;
+
+  /* ── Typography · line-height
+   * f5- namespace로 Tailwind 기본 leading-* 와 충돌 없이 @theme inline 에서 노출. */
+  --f5-leading-tight:   1.25;
+  --f5-leading-base:    1.5;
+  --f5-leading-relaxed: 1.7;
 
   /* ── Motion */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
@@ -67,6 +81,10 @@
   --color-bg-surface: #ffffff;
   --color-bg-muted:   rgba(35, 48, 26, 0.06);
   --color-bg-overlay: rgba(35, 48, 26, 0.62);
+  /* warm neutral surfaces (semantic alias of primitives — page/panel/canvas 계층) */
+  --color-bg-subtle:  var(--color-warm-50);   /* 가장 연한 페이지 배경 (#f6f7f1) */
+  --color-bg-tint:    var(--color-warm-100);  /* 패널·칩·힌트 틴트 (#eef2e6) */
+  --color-bg-canvas:  var(--color-warm-200);  /* 에디터·캔버스 배경 (#f1f0ec) */
 
   /* hero panel (auth split left side) */
   --color-bg-hero:          var(--color-ink-900);
@@ -93,6 +111,10 @@
   --color-accent-hover: var(--color-accent-600);
   --color-accent-tint:  var(--color-accent-300);
 
+  /* error (destructive actions, validation) */
+  --color-error:      var(--color-error-500);
+  --color-error-tint: var(--color-error-50);
+
   /* border */
   --color-border:      rgba(35, 48, 26, 0.12);
   --color-border-soft: rgba(35, 48, 26, 0.07);
@@ -107,6 +129,17 @@
   /* focus ring */
   --ring-brand:  0 0 0 4px color-mix(in srgb, var(--color-brand-600) 35%, transparent);
   --ring-accent: 0 0 0 4px var(--color-accent-300);
+
+  /* ── Typography roles — 역할별 권장 조합 (font-size + leading + weight)
+   * 이 조합을 준수하면 동일 역할끼리 동일 타이포가 보장된다.
+   *
+   *   page-title  : text-f5-h1 (22px)      leading-f5-base (1.5)     font-extrabold (800)
+   *   display-title: text-f5-display (28px) leading-f5-tight (1.25)   font-extrabold (800)
+   *   section-head: text-f5-label (13px)    leading-f5-base (1.5)     font-bold (700)
+   *   body        : text-f5-body (17px)     leading-f5-relaxed (1.7)  font-normal (400)
+   *   body-emphasis: text-f5-body (17px)    leading-f5-relaxed (1.7)  font-semibold (600)
+   *   caption     : text-f5-caption (11px)  leading-f5-base (1.5)     font-medium (500)
+   */
 
   /* spacing — 페이지가 직접 참조할 수 있는 의미 단위 (Tailwind p-N/m-N 스케일과 분리) */
   --space-1: 4px;
@@ -134,6 +167,7 @@ body {
   color: var(--color-text);
   font-family: var(--font-sans);
   font-size: var(--font-size-body);
+  line-height: var(--f5-leading-relaxed);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -144,11 +178,14 @@ body {
  * 예: bg-f5-surface, text-f5-text-soft, text-f5-body, rounded-f5-md */
 @theme inline {
   /* ── Color · surface → bg-f5-* */
-  --color-f5-bg:      var(--color-bg);
-  --color-f5-surface: var(--color-bg-surface);
-  --color-f5-muted:   var(--color-bg-muted);
-  --color-f5-overlay: var(--color-bg-overlay);
-  --color-f5-hero:    var(--color-bg-hero);
+  --color-f5-bg:         var(--color-bg);
+  --color-f5-surface:    var(--color-bg-surface);
+  --color-f5-muted:      var(--color-bg-muted);
+  --color-f5-overlay:    var(--color-bg-overlay);
+  --color-f5-hero:       var(--color-bg-hero);
+  --color-f5-bg-subtle:  var(--color-bg-subtle);
+  --color-f5-bg-tint:    var(--color-bg-tint);
+  --color-f5-bg-canvas:  var(--color-bg-canvas);
 
   /* ── Color · text → text-f5-* */
   --color-f5-text:         var(--color-text);
@@ -192,4 +229,9 @@ body {
   --radius-f5-md:   var(--radius-md);
   --radius-f5-lg:   var(--radius-lg);
   --radius-f5-pill: var(--radius-pill);
+
+  /* ── Line height → leading-f5-* (Tailwind leading-* 와 충돌 회피) */
+  --leading-f5-tight:   var(--f5-leading-tight);
+  --leading-f5-base:    var(--f5-leading-base);
+  --leading-f5-relaxed: var(--f5-leading-relaxed);
 }

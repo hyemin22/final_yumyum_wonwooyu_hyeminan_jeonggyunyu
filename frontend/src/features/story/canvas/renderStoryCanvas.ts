@@ -165,9 +165,7 @@ export async function renderStoryCanvas(
   const loadedImages = await Promise.all(
     sortedPhotos.map(async (photo) => ({
       photo,
-      image: await loadCanvasImage(photo.photoUrl, {
-        ...(options.imageCrossOrigin ? { crossOrigin: options.imageCrossOrigin } : {}),
-      }),
+      image: await loadCanvasImage(photo.photoUrl, (options.imageCrossOrigin ? { crossOrigin: options.imageCrossOrigin } : {})),
     })),
   )
 

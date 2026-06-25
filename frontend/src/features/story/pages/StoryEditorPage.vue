@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { RouterView, useRouter } from 'vue-router'
+import { Button, Icon } from '@/shared/design-system'
 import { storyApi } from '../api'
 import StoryCanvas from '../components/StoryCanvas.vue'
 import StoryPhotoGrid from '../components/StoryPhotoGrid.vue'
@@ -75,23 +76,28 @@ onMounted(() => void draftStore.hydratePhotoSources())
 
 <template>
   <main
-    class="story-editor relative min-h-[calc(100dvh-56px)] bg-[#e8e6e0] text-[#23301a] md:h-[calc(100dvh-64px)] md:min-h-0 md:overflow-hidden md:p-[18px]"
+    class="story-editor relative min-h-[calc(100dvh-56px)] bg-[var(--color-bg-canvas)] text-[color:var(--color-text)] md:h-[calc(100dvh-64px)] md:min-h-0 md:overflow-hidden md:p-[18px]"
   >
-    <header class="relative flex h-[52px] items-center justify-between bg-white px-3.5 md:hidden">
-      <button type="button" class="text-[20px]" aria-label="닫기" @click="router.push('/')">
-        ×
+    <header class="relative flex h-[52px] items-center justify-between bg-[var(--color-bg-surface)] border-b border-[var(--color-border-soft)] px-3.5 md:hidden">
+      <button
+        type="button"
+        class="grid h-9 w-9 place-items-center rounded-[var(--radius-sm)] transition-colors hover:bg-[var(--color-bg-muted)]"
+        aria-label="닫기"
+        @click="router.push('/')"
+      >
+        <Icon name="close" class="text-[length:var(--font-size-h2)]" />
       </button>
       <div class="pointer-events-none absolute inset-x-0 text-center">
-        <h1 class="text-xs font-bold">스토리 만들기</h1>
-        <p class="mt-0.5 text-[8px] tracking-wider text-[#a7ad9c]">720 × 1280 · 단일 템플릿</p>
+        <h1 class="text-[length:var(--font-size-label)] font-bold">스토리 만들기</h1>
+        <p class="mt-0.5 text-[length:var(--font-size-caption)] tracking-wider text-[color:var(--color-text-muted)]">720 × 1280 · 단일 템플릿</p>
       </div>
-        <button
-          type="button"
-          class="relative z-10 text-[11px] font-bold text-[#f5821f] disabled:opacity-40"
-          :disabled="selectedCount === 0 || creating"
-          @click="saveStory"
-        >
-          📚 저장
+      <button
+        type="button"
+        class="relative z-10 text-[length:var(--font-size-caption)] font-bold text-[color:var(--color-accent)] disabled:opacity-40"
+        :disabled="selectedCount === 0 || creating"
+        @click="saveStory"
+      >
+        저장
       </button>
     </header>
 
@@ -99,29 +105,29 @@ onMounted(() => void draftStore.hydratePhotoSources())
       class="mx-auto grid h-[calc(100dvh-108px)] max-w-[1200px] grid-cols-1 md:h-full md:grid-cols-[220px_minmax(260px,1fr)_200px] md:gap-3.5"
     >
       <aside
-        class="hidden min-h-0 flex-col rounded-[12px] border border-[#23301a]/[.07] bg-white p-3.5 md:flex"
+        class="hidden min-h-0 flex-col rounded-[var(--radius-md)] border border-[var(--color-border-soft)] bg-[var(--color-bg-surface)] p-3.5 md:flex"
       >
-        <h2 class="text-xs font-bold">식단 사진 선택</h2>
-        <p class="mt-0.5 text-[9px] text-[#a7ad9c]">내가 올린 사진 중 최대 3장</p>
+        <h2 class="text-[length:var(--font-size-label)] font-bold">식단 사진 선택</h2>
+        <p class="mt-0.5 text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">내가 올린 사진 중 최대 3장</p>
         <div class="mt-2 flex items-center justify-between">
-          <span class="text-[10px] font-semibold text-[#f5821f]">선택 {{ selectedCount }} / 3</span>
+          <span class="text-[length:var(--font-size-caption)] font-semibold text-[color:var(--color-accent)]">선택 {{ selectedCount }} / 3</span>
           <input
             :value="draftStore.draft.value.date"
             type="date"
-            class="w-[118px] bg-transparent text-[9px] text-[#6a7360]"
+            class="w-[118px] bg-transparent text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]"
             @change="draftStore.setDate(($event.target as HTMLInputElement).value)"
           />
         </div>
         <div class="story-scroll mt-2 min-h-0 flex-1 overflow-y-auto">
           <p
             v-if="draftStore.loadingSources.value"
-            class="py-8 text-center text-[10px] text-[#a7ad9c]"
+            class="py-8 text-center text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]"
           >
             사진을 불러오는 중...
           </p>
           <p
             v-else-if="draftStore.photoSources.value.length === 0"
-            class="rounded-[8px] bg-[#eef2e6] px-3 py-8 text-center text-[10px] leading-relaxed text-[#6a7360]"
+            class="rounded-[var(--radius-sm)] bg-[var(--color-bg-tint)] px-3 py-8 text-center text-[length:var(--font-size-caption)] leading-f5-relaxed text-[color:var(--color-text-soft)]"
           >
             이 날짜에 선택할 수 있는 식단 사진이 없어요.
           </p>
@@ -139,7 +145,7 @@ onMounted(() => void draftStore.hydratePhotoSources())
       <section
         class="flex min-h-0 flex-col items-center justify-center gap-2 px-3 py-2 md:px-0 md:py-0"
       >
-        <h2 class="hidden text-xs font-bold md:block">스토리 미리보기</h2>
+        <h2 class="hidden text-[length:var(--font-size-label)] font-bold md:block">스토리 미리보기</h2>
         <div class="flex min-h-0 flex-1 items-center justify-center">
           <StoryCanvas
             v-if="draftStore.selectedStoryPhotos.value.length"
@@ -156,75 +162,77 @@ onMounted(() => void draftStore.hydratePhotoSources())
           />
           <div
             v-else
-            class="flex aspect-[9/16] h-full max-h-[520px] flex-col items-center justify-center rounded-[12px] bg-[#23301a] px-8 text-center text-white shadow-[0_16px_48px_rgba(0,0,0,.3)] md:max-h-full"
+            class="flex aspect-[9/16] h-full max-h-[520px] flex-col items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-bg-hero)] px-8 text-center text-[color:var(--color-text-on-hero)] shadow-[var(--shadow-md)] md:max-h-full"
           >
-            <span class="text-[30px]">🖼</span>
-            <strong class="mt-3 text-[14px]">식단 사진을 선택해주세요</strong>
-            <span class="mt-1 text-[10px] text-white/55">최대 3장을 선택한 순서대로 배치해요</span>
+            <Icon name="image" class="text-[length:var(--font-size-display)]" aria-hidden="true" />
+            <strong class="mt-3 text-[length:var(--font-size-label)]">식단 사진을 선택해주세요</strong>
+            <span class="mt-1 text-[length:var(--font-size-caption)] text-[color:var(--color-text-on-hero-soft)]">최대 3장을 선택한 순서대로 배치해요</span>
           </div>
         </div>
         <button
           type="button"
-          class="h-9 w-full max-w-[360px] rounded-[8px] border border-[#f5821f] bg-[#ffe8d0] text-[11px] font-bold text-[#f5821f] md:hidden"
+          class="h-9 w-full max-w-[360px] rounded-[var(--radius-sm)] border border-[var(--color-accent)] bg-[var(--color-accent-tint)] text-[length:var(--font-size-caption)] font-bold text-[color:var(--color-accent)] md:hidden"
           @click="router.push({ name: 'story-photo-picker' })"
         >
-          🖼 사진 선택
+          <Icon name="image" aria-hidden="true" class="mr-0.5" /> 사진 선택
         </button>
         <div class="grid w-full max-w-[360px] grid-cols-2 gap-2 md:hidden">
-          <button
-            type="button"
-            class="h-[42px] rounded-[8px] border border-[#23301a]/10 bg-white text-xs font-bold disabled:opacity-40"
+          <Button
+            variant="secondary"
+            size="lg"
+            class="w-full"
             :disabled="!blob"
             @click="download"
           >
-            ↓ 기기에 저장
-          </button>
-          <button
-            type="button"
-            class="h-[42px] rounded-[8px] bg-[#f5821f] text-xs font-bold text-white shadow-[0_6px_16px_rgba(245,130,31,.32)] disabled:opacity-40"
+            <Icon name="arrow-down" aria-hidden="true" class="mr-0.5" /> 저장
+          </Button>
+          <Button
+            variant="accent"
+            size="lg"
+            class="w-full"
             :disabled="!blob"
             @click="shareOpen = true"
           >
-            ↗ 공유
-          </button>
+            공유
+          </Button>
         </div>
       </section>
 
       <aside
-        class="hidden flex-col gap-2.5 rounded-[12px] border border-[#23301a]/[.07] bg-white p-3.5 md:flex"
+        class="hidden flex-col gap-2.5 rounded-[var(--radius-md)] border border-[var(--color-border-soft)] bg-[var(--color-bg-surface)] p-3.5 md:flex"
       >
-        <h2 class="text-xs font-bold">내보내기</h2>
-        <p class="text-[9px] text-[#a7ad9c]">720 × 1280 · 단일 템플릿</p>
-        <hr class="my-1.5 border-[#23301a]/[.07]" />
-        <button
-          type="button"
-          class="h-10 rounded-[8px] bg-[#f5821f] text-xs font-bold text-white disabled:opacity-40"
+        <h2 class="text-[length:var(--font-size-label)] font-bold">내보내기</h2>
+        <p class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">720 × 1280 · 단일 템플릿</p>
+        <hr class="my-1.5 border-[var(--color-border-soft)]" />
+        <Button
+          variant="primary"
+          size="md"
+          class="w-full"
           :disabled="selectedCount === 0 || creating"
           @click="saveStory"
         >
-          {{ creating ? '저장 중...' : '📚 저장' }}
-        </button>
-        <button
-          type="button"
-          class="h-9 rounded-[8px] border border-[#23301a]/10 bg-white text-[11px] font-bold disabled:opacity-40"
+          {{ creating ? '저장 중...' : '저장' }}
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          class="w-full"
           :disabled="!blob"
           @click="download"
         >
-          ↓ 기기에 저장
-        </button>
-        <button
-          type="button"
-          class="h-9 rounded-[8px] border border-[#f0d800] bg-[#fee500] text-[11px] font-extrabold text-[#1a1a1a] disabled:opacity-40"
+          <Icon name="arrow-down" aria-hidden="true" class="mr-0.5" /> 기기에 저장
+        </Button>
+        <Button
+          variant="kakao"
+          size="sm"
+          class="w-full"
           :disabled="!blob"
           @click="shareOpen = true"
         >
-          <span class="mr-1 rounded-[4px] bg-[#1a1a1a] px-1 py-0.5 text-[8px] text-[#fee500]"
-            >K</span
-          >
           공유하기
-        </button>
-        <p class="mt-auto text-[9px] leading-relaxed text-[#a7ad9c]">
-          <b class="text-[#6a7360]">저장</b>하면 내 라이브러리에 보관되어<br />마이 › 스토리에서
+        </Button>
+        <p class="mt-auto text-[length:var(--font-size-caption)] leading-f5-relaxed text-[color:var(--color-text-muted)]">
+          <b class="text-[color:var(--color-text-soft)]">저장</b>하면 내 라이브러리에 보관되어<br />마이 › 스토리에서
           다시 볼 수 있어요.
         </p>
       </aside>
@@ -232,7 +240,7 @@ onMounted(() => void draftStore.hydratePhotoSources())
 
     <p
       v-if="error"
-      class="fixed bottom-3 left-1/2 z-20 -translate-x-1/2 rounded-[8px] bg-[#c0392b] px-4 py-2 text-xs text-white"
+      class="fixed bottom-3 left-1/2 z-20 -translate-x-1/2 rounded-[var(--radius-sm)] bg-[var(--color-error)] px-4 py-2 text-[length:var(--font-size-caption)] text-white"
     >
       {{ error }}
     </p>
