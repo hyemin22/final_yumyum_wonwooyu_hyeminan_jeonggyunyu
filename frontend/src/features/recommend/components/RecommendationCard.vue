@@ -14,6 +14,7 @@ function formatDuration(seconds: number | null) {
 <template>
   <Card
     as="button"
+    type="button"
     radius="sm"
     interactive
     data-testid="recommendation-card"

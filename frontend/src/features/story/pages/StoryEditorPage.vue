@@ -240,7 +240,7 @@ onMounted(() => void draftStore.hydratePhotoSources())
 
     <p
       v-if="error"
-      class="fixed bottom-3 left-1/2 z-20 -translate-x-1/2 rounded-[var(--radius-sm)] bg-[#c0392b] px-4 py-2 text-[length:var(--font-size-caption)] text-white"
+      class="fixed bottom-3 left-1/2 z-20 -translate-x-1/2 rounded-[var(--radius-sm)] bg-[var(--color-error)] px-4 py-2 text-[length:var(--font-size-caption)] text-white"
     >
       {{ error }}
     </p>

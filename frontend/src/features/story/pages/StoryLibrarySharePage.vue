@@ -49,7 +49,7 @@ onMounted(() => void hydrate())
         <h1 class="text-[length:var(--font-size-label)] font-bold">스토리 다시 공유</h1>
       </div>
       <p v-if="loading" class="py-24 text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">스토리를 불러오는 중...</p>
-      <p v-else-if="error && !story" class="py-24 text-[length:var(--font-size-label)] text-[#c0392b]">{{ error }}</p>
+      <p v-else-if="error && !story" class="py-24 text-[length:var(--font-size-label)] text-[color:var(--color-error)]">{{ error }}</p>
       <StoryCanvas
         v-else-if="story"
         class="min-h-0 flex-1"
@@ -82,7 +82,7 @@ onMounted(() => void hydrate())
           공유 열기
         </Button>
       </div>
-      <p v-if="error && story" class="text-[length:var(--font-size-caption)] text-[#c0392b]">{{ error }}</p>
+      <p v-if="error && story" class="text-[length:var(--font-size-caption)] text-[color:var(--color-error)]">{{ error }}</p>
     </div>
     <StoryShareSurface
       :open="shareOpen"

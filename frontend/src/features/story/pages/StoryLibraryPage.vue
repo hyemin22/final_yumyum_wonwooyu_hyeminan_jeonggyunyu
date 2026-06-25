@@ -79,7 +79,7 @@ useIntersectionObserver(sentinel, (entries) => {
           스토리를 불러오는 중입니다...
         </div>
         <div v-else-if="error && !stories.length" class="py-24 text-center">
-          <p class="text-[length:var(--font-size-label)] text-[#c0392b]">스토리 목록을 불러오지 못했습니다.</p>
+          <p class="text-[length:var(--font-size-label)] text-[color:var(--color-error)]">스토리 목록을 불러오지 못했습니다.</p>
           <Button
             variant="secondary"
             size="sm"

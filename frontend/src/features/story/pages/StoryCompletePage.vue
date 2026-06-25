@@ -75,7 +75,7 @@ onMounted(() => void hydrate())
       </div>
       <button
         type="button"
-        class="text-[length:var(--font-size-caption)] font-bold text-[#c0392b] disabled:opacity-40"
+        class="text-[length:var(--font-size-caption)] font-bold text-[color:var(--color-error)] disabled:opacity-40"
         :disabled="deleting"
         @click="remove"
       >
@@ -91,7 +91,7 @@ onMounted(() => void hydrate())
     </div>
     <div
       v-else-if="error && !story"
-      class="flex h-[60vh] flex-col items-center justify-center gap-3 text-[length:var(--font-size-label)] text-[#c0392b]"
+      class="flex h-[60vh] flex-col items-center justify-center gap-3 text-[length:var(--font-size-label)] text-[color:var(--color-error)]"
     >
       <p>{{ error }}</p>
       <Button variant="secondary" size="sm" @click="hydrate">다시 시도</Button>
@@ -139,7 +139,7 @@ onMounted(() => void hydrate())
             완성된 스토리는 <b class="text-[color:var(--color-text)]">수정할 수 없어요.</b> 다시 저장하거나 공유만 할 수 있어요.
           </p>
         </Card>
-        <p v-if="error" class="text-[length:var(--font-size-caption)] text-[#c0392b]">{{ error }}</p>
+        <p v-if="error" class="text-[length:var(--font-size-caption)] text-[color:var(--color-error)]">{{ error }}</p>
         <div class="grid grid-cols-2 gap-2 md:mt-auto md:grid-cols-1">
           <Button
             variant="secondary"
@@ -162,7 +162,7 @@ onMounted(() => void hydrate())
           <Button
             variant="ghost"
             size="sm"
-            class="hidden w-full text-[#c0392b] hover:bg-[#fbe4e0] md:flex"
+            class="hidden w-full text-[color:var(--color-error)] hover:bg-[var(--color-error-tint)] md:flex"
             :disabled="deleting"
             @click="remove"
           >

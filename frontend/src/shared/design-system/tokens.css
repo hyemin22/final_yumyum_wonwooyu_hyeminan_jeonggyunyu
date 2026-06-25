@@ -28,6 +28,10 @@
   --color-kakao:     #fee500;
   --color-kakao-ink: #191600;
 
+  /* ── Color · error (destructive, validation) */
+  --color-error-500: #c0392b;
+  --color-error-50:  #fbe4e0;
+
   /* ── Color · warm neutral surface */
   --color-warm-50:  #f6f7f1;
   --color-warm-100: #eef2e6;
@@ -106,6 +110,10 @@
   --color-accent:       var(--color-accent-500);
   --color-accent-hover: var(--color-accent-600);
   --color-accent-tint:  var(--color-accent-300);
+
+  /* error (destructive actions, validation) */
+  --color-error:      var(--color-error-500);
+  --color-error-tint: var(--color-error-50);
 
   /* border */
   --color-border:      rgba(35, 48, 26, 0.12);

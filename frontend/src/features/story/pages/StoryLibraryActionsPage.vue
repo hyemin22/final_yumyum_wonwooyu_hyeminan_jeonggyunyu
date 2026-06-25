@@ -94,11 +94,11 @@ async function remove(): Promise<void> {
       </button>
       <button
         type="button"
-        class="flex w-full items-center gap-3 px-4 py-3.5 text-left text-[#c0392b] transition-colors hover:bg-[#fbe4e0] disabled:opacity-50"
+        class="flex w-full items-center gap-3 px-4 py-3.5 text-left text-[color:var(--color-error)] transition-colors hover:bg-[var(--color-error-tint)] disabled:opacity-50"
         :disabled="deleting"
         @click="remove"
       >
-        <span class="grid h-8 w-8 place-items-center rounded-[var(--radius-sm)] bg-[#fbe4e0]">
+        <span class="grid h-8 w-8 place-items-center rounded-[var(--radius-sm)] bg-[var(--color-error-tint)]">
           <Icon name="trash-fill" aria-hidden="true" />
         </span>
         <span class="flex-1 text-[length:var(--font-size-label)] font-semibold">{{
@@ -106,7 +106,7 @@ async function remove(): Promise<void> {
         }}</span>
       </button>
     </div>
-    <p v-if="error" class="mt-3 rounded-[var(--radius-sm)] bg-[#fbe4e0] px-3 py-2 text-[length:var(--font-size-caption)] text-[#c0392b]">
+    <p v-if="error" class="mt-3 rounded-[var(--radius-sm)] bg-[var(--color-error-tint)] px-3 py-2 text-[length:var(--font-size-caption)] text-[color:var(--color-error)]">
       {{ error }}
     </p>
     <Button

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { BottomSheet, Button, Icon } from '@/shared/design-system'
 import { useDeviceLayout } from '@/shared/composables/useDeviceLayout'
 import { useStoryShare } from '../composables/useStoryShare'
@@ -28,6 +28,34 @@ const emit = defineEmits<{
 const { isDesktop } = useDeviceLayout()
 const { bridgeAvailable, webShareAvailable, downloadStoryBlob, shareStoryBlob } = useStoryShare()
 const busy = ref(false)
+const dialogRef = ref<HTMLElement | null>(null)
+
+function handleEsc(e: KeyboardEvent) {
+  if (e.key === 'Escape') emit('close')
+}
+
+watch(
+  () => props.open,
+  (isOpen) => {
+    if (!isDesktop.value) return
+    if (isOpen) {
+      document.body.style.overflow = 'hidden'
+      window.addEventListener('keydown', handleEsc)
+      void nextTick(() => {
+        const first = dialogRef.value?.querySelector<HTMLElement>('button, [tabindex]')
+        first?.focus()
+      })
+    } else {
+      document.body.style.overflow = ''
+      window.removeEventListener('keydown', handleEsc)
+    }
+  },
+)
+
+onBeforeUnmount(() => {
+  document.body.style.overflow = ''
+  window.removeEventListener('keydown', handleEsc)
+})
 const shareLabel = computed(() =>
   bridgeAvailable.value ? '카카오로 공유' : webShareAvailable.value ? '공유하기' : '이미지 다운로드',
 )
@@ -121,6 +149,7 @@ async function download(): Promise<void> {
         @click="emit('close')"
       />
       <section
+        ref="dialogRef"
         role="dialog"
         aria-modal="true"
         :aria-label="title"
