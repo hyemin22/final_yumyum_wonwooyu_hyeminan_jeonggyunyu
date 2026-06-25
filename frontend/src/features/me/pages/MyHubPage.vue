@@ -610,7 +610,7 @@ function monthShortLabel(_year: number, month: number) {
                   <li
                     v-for="item in topFoods"
                     :key="item.rank"
-                    class="grid grid-cols-[24px_minmax(0,1fr)_44%_48px] items-center gap-3"
+                    class="grid grid-cols-[24px_minmax(0,1fr)_25%_48px] items-center gap-3"
                   >
                     <span class="text-sm text-[color:var(--color-text-muted)]">{{ item.rank }}</span>
                     <span class="truncate text-sm font-semibold text-[color:var(--color-text)]">
