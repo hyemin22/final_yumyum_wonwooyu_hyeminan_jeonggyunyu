@@ -15,19 +15,25 @@ export interface RecipeFilterState {
   sort: RecipeSort
 }
 
-const props = defineProps<{
-  modelValue: RecipeFilterState
-  tagOptions: TagCount[]
-  variant?: 'chips' | 'dropdown'
-  singleDifficulty?: boolean
-  showSort?: boolean
-  /** chips 변형: 태그 칩 렌더 여부 (기본 true). false 시 태그 행 숨김. */
-  showTags?: boolean
-  /** dropdown/chips 변형: 난이도 필터 표시 여부 (기본 true) */
-  showDifficulty?: boolean
-  /** dropdown/chips 변형: 조리시간 필터 표시 여부 (기본 true) */
-  showTime?: boolean
-}>()
+// Vue는 생략된 Boolean prop을 undefined가 아니라 false로 캐스팅한다.
+// showTags/showDifficulty/showTime은 "생략 시 표시"가 기본 의도이므로
+// withDefaults로 true를 명시해 캐스팅(false)을 덮는다. 명시 :show-*="false"는 그대로 false.
+const props = withDefaults(
+  defineProps<{
+    modelValue: RecipeFilterState
+    tagOptions: TagCount[]
+    variant?: 'chips' | 'dropdown'
+    singleDifficulty?: boolean
+    showSort?: boolean
+    /** chips 변형: 태그 칩 렌더 여부 (기본 true). false 시 태그 행 숨김. */
+    showTags?: boolean
+    /** dropdown/chips 변형: 난이도 필터 표시 여부 (기본 true) */
+    showDifficulty?: boolean
+    /** dropdown/chips 변형: 조리시간 필터 표시 여부 (기본 true) */
+    showTime?: boolean
+  }>(),
+  { showTags: true, showDifficulty: true, showTime: true },
+)
 
 const emit = defineEmits<{ 'update:modelValue': [value: RecipeFilterState] }>()
 
