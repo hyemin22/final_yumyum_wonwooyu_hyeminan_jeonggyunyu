@@ -213,7 +213,6 @@ function goImport() {
             </button>
           </div>
         </div>
-        <Button variant="secondary" size="sm" disabled>편집</Button>
         <Button variant="primary" size="sm" @click="goImport">+ 영상 가져오기</Button>
       </div>
     </header>
