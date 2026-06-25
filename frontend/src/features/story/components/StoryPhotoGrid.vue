@@ -54,7 +54,7 @@ function selectedOrder(id: number): number {
       <span
         class="absolute bottom-1 left-1 max-w-[calc(100%-8px)] truncate rounded-[var(--radius-xs)] bg-black/60 px-1.5 py-0.5 text-[length:var(--font-size-caption)] font-semibold text-white"
       >
-        {{ source.slotLabel || source.slot }}
+        {{ source.slotLabel || ({ breakfast: '아침', lunch: '점심', dinner: '저녁', snack: '간식', late_night: '야식' } as Record<string, string>)[source.slot] || source.slot }}
       </span>
     </button>
   </div>

@@ -87,7 +87,7 @@ onMounted(() => {
             </span>
             <span
               class="absolute bottom-1 left-1 rounded-[var(--radius-xs)] bg-black/60 px-1.5 py-0.5 text-[length:var(--font-size-caption)] text-white"
-              >{{ item.slotLabel || item.slot }}</span
+              >{{ item.slotLabel || ({ breakfast: '아침', lunch: '점심', dinner: '저녁', snack: '간식', late_night: '야식' } as Record<string, string>)[item.slot] || item.slot }}</span
             >
           </button>
         </div>
