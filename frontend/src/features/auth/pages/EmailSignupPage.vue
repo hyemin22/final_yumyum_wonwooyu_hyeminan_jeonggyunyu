@@ -9,7 +9,7 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { authService } from '@/features/auth/api'
 import { useAuthStore } from '@/features/auth/store'
-import { BrandMark, BottomSheet, Button, Checkbox, Input } from '@/shared/design-system'
+import { BrandMark, Button, Checkbox, Input } from '@/shared/design-system'
 import TermsContent from '@/features/me/components/TermsContent.vue'
 import PrivacyContent from '@/features/me/components/PrivacyContent.vue'
 
@@ -166,17 +166,17 @@ async function onSubmit() {
 
           <!-- 동의 체크박스 — 실제 동의 취득 (IMPROVE ⑧ 재검토 결정: 명시적 동의) -->
           <Checkbox v-model="agreeTerms">
-            <span class="text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
+            <span class="text-[15px] text-[color:var(--color-text-soft)]">
               (필수)
               <button
                 type="button"
-                class="underline font-semibold text-[color:var(--color-brand-deep)]"
+                class="underline font-semibold text-[15px] text-[color:var(--color-brand-deep)]"
                 @click.stop="showTerms = true"
               >서비스 이용약관</button>
               및
               <button
                 type="button"
-                class="underline font-semibold text-[color:var(--color-brand-deep)]"
+                class="underline font-semibold text-[15px] text-[color:var(--color-brand-deep)]"
                 @click.stop="showPrivacy = true"
               >개인정보 처리방침</button>
               동의
@@ -209,13 +209,65 @@ async function onSubmit() {
     </div>
   </div>
 
-  <!-- 약관 모달 -->
-  <BottomSheet :open="showTerms" title="서비스 이용약관" size="lg" @close="showTerms = false">
-    <TermsContent />
-  </BottomSheet>
+  <Teleport to="#overlays">
+    <div
+      v-if="showTerms || showPrivacy"
+      class="fixed inset-0 z-[var(--z-modal)] bg-[rgba(16,24,16,0.48)] backdrop-blur-[2px]"
+      @click="showTerms = false; showPrivacy = false"
+    />
 
-  <!-- 개인정보 처리방침 모달 -->
-  <BottomSheet :open="showPrivacy" title="개인정보 처리방침" size="lg" @close="showPrivacy = false">
-    <PrivacyContent />
-  </BottomSheet>
+    <div
+      v-if="showTerms"
+      class="fixed inset-0 z-[calc(var(--z-modal)+1)] flex items-center justify-center p-4"
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="서비스 이용약관"
+        class="flex max-h-[min(80vh,720px)] w-full max-w-2xl flex-col overflow-hidden rounded-[28px] bg-white shadow-[0_28px_60px_rgba(16,24,16,0.24)]"
+        @click.stop
+      >
+        <div class="flex items-center justify-between border-b border-[var(--color-border)] px-6 py-4">
+          <h2 class="text-[22px] font-extrabold text-[color:var(--color-text)]">서비스 이용약관</h2>
+          <button
+            type="button"
+            class="rounded-full px-3 py-1 text-sm font-semibold text-[color:var(--color-text-soft)] hover:bg-[var(--color-bg-muted)]"
+            @click="showTerms = false"
+          >
+            닫기
+          </button>
+        </div>
+        <div class="overflow-y-auto px-6 py-5">
+          <TermsContent />
+        </div>
+      </div>
+    </div>
+
+    <div
+      v-if="showPrivacy"
+      class="fixed inset-0 z-[calc(var(--z-modal)+1)] flex items-center justify-center p-4"
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="개인정보 처리방침"
+        class="flex max-h-[min(80vh,720px)] w-full max-w-2xl flex-col overflow-hidden rounded-[28px] bg-white shadow-[0_28px_60px_rgba(16,24,16,0.24)]"
+        @click.stop
+      >
+        <div class="flex items-center justify-between border-b border-[var(--color-border)] px-6 py-4">
+          <h2 class="text-[22px] font-extrabold text-[color:var(--color-text)]">개인정보 처리방침</h2>
+          <button
+            type="button"
+            class="rounded-full px-3 py-1 text-sm font-semibold text-[color:var(--color-text-soft)] hover:bg-[var(--color-bg-muted)]"
+            @click="showPrivacy = false"
+          >
+            닫기
+          </button>
+        </div>
+        <div class="overflow-y-auto px-6 py-5">
+          <PrivacyContent />
+        </div>
+      </div>
+    </div>
+  </Teleport>
 </template>

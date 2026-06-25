@@ -48,7 +48,7 @@ async function onSubmit() {
 </script>
 
 <template>
-  <AuthSplitLayout>
+  <AuthSplitLayout hero-image-url="/landing-auth.png">
     <!-- ── 히어로 슬롯 ── -->
     <template #hero-heading>찍어두면<br />레시피가 됩니다</template>
     <template #hero-body>

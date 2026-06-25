@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
-import { Card, Icon } from '@/shared/design-system'
+import { Card } from '@/shared/design-system'
 import SectionHeader from './SectionHeader.vue'
 import type { RecentMeal } from '@/features/home/types'
 
@@ -30,7 +30,7 @@ const router = useRouter()
         <button
           type="button"
           class="text-[length:var(--font-size-label)] font-semibold text-[#6ea223] hover:underline"
-          @click="router.push({ name: 'me-photos' })"
+          @click="router.push('/me/photos')"
         >
           {{ LABELS.all }}
         </button>
@@ -53,26 +53,21 @@ const router = useRouter()
 
     <Card
       v-else-if="meals.length === 0"
-      variant="muted"
-      radius="md"
-      class="flex flex-col items-center gap-2 px-4 py-6 text-center"
+      variant="surface"
+      radius="lg"
+      class="border-[#e7ebdf] bg-[#fbfcf8] px-4 py-10 text-center shadow-[0_18px_28px_rgba(42,57,26,0.06)]"
     >
-      <p class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text)]">
-        {{ LABELS.empty }}
-      </p>
-      <p class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]">
-        {{ LABELS.helper }}
-      </p>
-      <button
-        type="button"
-        class="mt-1 rounded-full bg-[var(--color-accent)] px-3 py-1 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-on-accent)]"
-        @click="router.push('/capture')"
-      >
-        <Icon name="plus" /> {{ LABELS.create }}
-      </button>
+      <div class="mx-auto max-w-[272px] rounded-[24px] bg-white px-5 py-4 shadow-[0_16px_26px_rgba(42,57,26,0.08)]">
+        <p class="text-[15px] font-extrabold tracking-[-0.02em] text-[#213116]">
+          {{ LABELS.empty }}
+        </p>
+        <p class="mt-1.5 text-[12px] font-medium leading-5 text-[#9cab96]">
+          {{ LABELS.helper }}
+        </p>
+      </div>
     </Card>
 
-    <div v-else class="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-6">
+    <div v-else class="grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-6">
       <Card
         v-for="meal in meals"
         :key="meal.id"
@@ -80,7 +75,7 @@ const router = useRouter()
         variant="surface"
         radius="lg"
         interactive
-        class="flex flex-col overflow-hidden border-[#e7ebdf] shadow-[0_18px_28px_rgba(42,57,26,0.06)]"
+        class="flex h-full flex-col overflow-hidden border-[#e7ebdf] shadow-[0_18px_28px_rgba(42,57,26,0.06)]"
         @click="router.push('/meals/' + meal.id)"
       >
         <div class="relative aspect-[1.18/1] w-full bg-[var(--color-bg-muted)]">
@@ -97,7 +92,7 @@ const router = useRouter()
             {{ meal.kcal != null ? meal.kcal : 0 }}
           </span>
         </div>
-        <div class="flex flex-col gap-1 px-3 py-3">
+        <div class="flex min-h-[72px] flex-col gap-1 px-3 py-3">
           <span
             class="line-clamp-1 text-[15px] font-extrabold tracking-[-0.03em] text-[#192414]"
           >

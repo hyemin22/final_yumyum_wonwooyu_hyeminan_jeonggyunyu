@@ -18,6 +18,15 @@
 import { computed, useSlots } from 'vue'
 import BrandMark from '@/shared/design-system/BrandMark.vue'
 
+const props = withDefaults(
+  defineProps<{
+    heroImageUrl?: string | null
+  }>(),
+  {
+    heroImageUrl: null,
+  },
+)
+
 const slots = useSlots()
 const hasMobileTop = computed(() => !!slots['mobile-top'])
 </script>
@@ -26,13 +35,26 @@ const hasMobileTop = computed(() => !!slots['mobile-top'])
   <div class="min-h-dvh lg:grid lg:grid-cols-2">
     <!-- ── 좌측 히어로 패널 (lg 이상에서만 표시) ── -->
     <aside
-      class="hidden lg:flex lg:flex-col lg:justify-between lg:px-12 lg:py-10 bg-[var(--color-bg-hero)]"
+      class="relative hidden overflow-hidden lg:flex lg:flex-col lg:justify-between lg:px-12 lg:py-10 bg-[var(--color-bg-hero)]"
     >
+      <img
+        v-if="props.heroImageUrl"
+        :src="props.heroImageUrl"
+        alt=""
+        class="absolute inset-0 h-full w-full object-cover"
+      />
+      <div
+        v-if="props.heroImageUrl"
+        class="absolute inset-0 bg-[linear-gradient(90deg,rgba(8,12,8,0.82)_0%,rgba(11,17,11,0.68)_36%,rgba(15,22,15,0.4)_100%)]"
+      />
+
       <!-- 히어로 상단: SnapEat 브랜드 -->
-      <BrandMark variant="hero" />
+      <div class="relative z-10">
+        <BrandMark variant="hero" />
+      </div>
 
       <!-- 히어로 중단: eyebrow + 헤드라인 + 카피 -->
-      <div class="flex flex-col gap-4">
+      <div class="relative z-10 flex flex-col gap-4">
         <!-- eyebrow 슬롯 -->
         <slot name="hero-eyebrow" />
 
@@ -48,7 +70,7 @@ const hasMobileTop = computed(() => !!slots['mobile-top'])
 
       <!-- 히어로 하단: SNAPEAT · 2026 -->
       <p
-        class="text-[length:var(--font-size-caption)] tracking-widest text-[color:var(--color-text-on-hero-soft)]"
+        class="relative z-10 text-[length:var(--font-size-caption)] tracking-widest text-[color:var(--color-text-on-hero-soft)]"
       >
         SNAPEAT · 2026
       </p>

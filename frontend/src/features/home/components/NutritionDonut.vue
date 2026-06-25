@@ -45,8 +45,7 @@ const dashArray = computed(
       :r="RADIUS"
       :stroke-width="STROKE"
       fill="none"
-      class="stroke-[var(--color-bg-muted)]"
-      style="stroke: var(--color-brand-50)"
+      style="stroke: rgba(255, 255, 255, 0.9)"
     />
     <!-- 진행 링 -->
     <circle

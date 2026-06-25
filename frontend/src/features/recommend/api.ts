@@ -27,6 +27,7 @@ export interface RecommendationListResponse {
 
 export interface RecommendationParams {
   cursor?: string
+  limit?: number
   max_minutes?: number
   difficulty?: RecipeDifficulty
   sort?: RecipeSort
@@ -59,7 +60,7 @@ async function getFallbackRecommendations(
   const response = await recipeService.getRecipes({
     cursor: params.cursor,
     sort: params.sort,
-    limit: 20,
+    limit: params.limit ?? 20,
   })
   const available = response.items.filter((recipe) => {
     const matchesMinutes =
@@ -81,6 +82,7 @@ export const recommendationService = {
       const response = await http.get<RecommendationListResponse>('/recommendations', {
         params: {
           cursor: params.cursor,
+          limit: params.limit,
           max_minutes: params.max_minutes,
           difficulty: params.difficulty,
           sort: params.sort,

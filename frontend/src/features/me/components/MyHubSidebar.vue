@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useRoute } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useMeStore } from '@/features/me/store'
 import UserAvatar from '@/features/me/components/UserAvatar.vue'
@@ -7,6 +8,7 @@ import type { MySidebarStats } from './mySidebarStats'
 
 defineProps<{ stats?: MySidebarStats; settingsActive?: boolean }>()
 
+const route = useRoute()
 const meStore = useMeStore()
 const { nickname, avatarUrl } = storeToRefs(meStore)
 </script>
@@ -16,7 +18,7 @@ const { nickname, avatarUrl } = storeToRefs(meStore)
     <section class="flex flex-col items-center text-center">
       <UserAvatar :nickname="nickname" :avatar-url="avatarUrl" size="lg" />
       <p class="mt-4 text-[length:var(--font-size-h2)] font-extrabold text-[color:var(--color-text)]">
-        {{ nickname ?? '남냠러' }}
+        {{ nickname ?? '사용자' }}
       </p>
       <p
         v-if="stats?.streak"
@@ -37,23 +39,16 @@ const { nickname, avatarUrl } = storeToRefs(meStore)
         v-for="tab in MY_NAV_TABS"
         :key="tab.key"
         :to="tab.to ?? '/me'"
-        custom
-        v-slot="{ isExactActive, href, navigate }"
+        class="flex items-center justify-between rounded-[var(--radius-sm)] px-3 py-2.5 text-[color:var(--color-text-soft)] hover:bg-[var(--color-bg-muted)]"
+        :class="route.path === (tab.to ?? '/me') && !settingsActive ? 'bg-[var(--color-accent-tint)] font-bold text-[color:var(--color-accent-hover)]' : ''"
       >
-        <a
-          :href="href"
-          @click="navigate"
-          class="flex items-center justify-between rounded-[var(--radius-sm)] px-3 py-2.5 text-[color:var(--color-text-soft)] hover:bg-[var(--color-bg-muted)]"
-          :class="isExactActive && !settingsActive ? 'bg-[var(--color-accent-tint)] font-bold text-[color:var(--color-accent-hover)]' : ''"
+        <span>{{ tab.label }}</span>
+        <span
+          v-if="stats?.counts?.[tab.key] != null"
+          class="text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
         >
-          <span>{{ tab.label }}</span>
-          <span
-            v-if="stats?.counts?.[tab.key] != null"
-            class="text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]"
-          >
-            {{ stats.counts[tab.key] }}
-          </span>
-        </a>
+          {{ stats.counts[tab.key] }}
+        </span>
       </RouterLink>
     </nav>
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useMeStore } from '@/features/me/store'
 import UserAvatar from '@/features/me/components/UserAvatar.vue'
@@ -8,6 +9,7 @@ import { MY_NAV_TABS } from './myNav'
 
 defineProps<{ subtitle?: string; actionLabel?: string; actionTo?: string }>()
 
+const route = useRoute()
 const meStore = useMeStore()
 const { nickname, avatarUrl, sidebarStats } = storeToRefs(meStore)
 const appHeader = useAppHeader()
@@ -20,13 +22,17 @@ onMounted(async () => {
 </script>
 
 <template>
-  <Teleport v-if="teleportReady" :to="appHeader.teleportTarget" :disabled="!appHeader.teleportTarget">
+  <Teleport
+    v-if="teleportReady"
+    :to="appHeader.teleportTarget"
+    :disabled="!appHeader.teleportTarget"
+  >
     <RouterLink
       to="/me/settings"
       aria-label="설정"
       class="rounded-full p-1 text-[length:var(--font-size-body)] text-[color:var(--color-text-soft)]"
     >
-      ⚙
+      설정
     </RouterLink>
   </Teleport>
 
@@ -34,7 +40,7 @@ onMounted(async () => {
     <UserAvatar :nickname="nickname" :avatar-url="avatarUrl" size="lg" />
     <div class="min-w-0">
       <p class="text-[length:var(--font-size-h2)] font-extrabold text-[color:var(--color-text)]">
-        {{ nickname ?? '남냠러' }}
+        {{ nickname ?? '사용자' }}
       </p>
       <p
         v-if="subtitle || sidebarStats.streak"
@@ -60,17 +66,10 @@ onMounted(async () => {
       v-for="tab in MY_NAV_TABS"
       :key="tab.key"
       :to="tab.to ?? '/me'"
-      custom
-      v-slot="{ isExactActive, href, navigate }"
+      class="shrink-0 border-b-2 border-transparent pb-2 text-[color:var(--color-text-muted)]"
+      :class="route.path === (tab.to ?? '/me') ? 'border-[var(--color-accent)] font-bold text-[color:var(--color-accent-hover)]' : ''"
     >
-      <a
-        :href="href"
-        @click="navigate"
-        class="shrink-0 border-b-2 border-transparent pb-2 text-[color:var(--color-text-muted)]"
-        :class="isExactActive ? 'border-[var(--color-accent)] font-bold text-[color:var(--color-accent-hover)]' : ''"
-      >
-        {{ tab.label }}
-      </a>
+      {{ tab.label }}
     </RouterLink>
   </nav>
 </template>
