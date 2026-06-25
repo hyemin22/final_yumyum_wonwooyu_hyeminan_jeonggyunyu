@@ -35,6 +35,7 @@ public class GmsRecipeExtractor implements RecipeExtractor {
     		[매우 중요] title, tags, ingredients.name, steps.text 등 모든 텍스트 값은 자막이나 영상 제목에 외국어/한자가 있더라도 절대 그대로 쓰지 말고 무조건 100% 한국어로만 번역해서 작성해.
 
             [중요] 자막에 칼로리나 영양성분 정보가 직접 언급되지 않더라도, 추출된 재료와 분량을 바탕으로 반드시 일반적인 기준의 **합리적인 추정치를 직접 계산해서** 넣어. 영양성분을 절대 0으로 비워두지 마.
+            자막의 `[N초]` 타임스탬프를 참고하여, 각 조리 단계(step)가 해당 영상에서 시작되는 시간(start_sec)과 종료되는 시간(end_sec)을 초 단위 정수로 추출해.
 
             {
               "is_recipe": 요리 레시피 영상이면 true, 아니면 false,
@@ -50,7 +51,7 @@ public class GmsRecipeExtractor implements RecipeExtractor {
                 {"name": "재료명(한국어)", "amount": "양(숫자만)", "unit": "단위"}
               ],
               "steps": [
-                {"text": "조리 단계 설명(한국어)"}
+                {"text": "조리 단계 설명(한국어)", "start_sec": 시작초(정수, 모르면 0), "end_sec": 종료초(정수, 모르면 0)}
               ]
             }
             """;
@@ -191,7 +192,9 @@ public class GmsRecipeExtractor implements RecipeExtractor {
                 .filter(item -> item instanceof Map)
                 .map(item -> {
                     Map<String, Object> step = (Map<String, Object>) item;
-                    return new ExtractedStep(getString(step, "text"));
+                    Integer startSec = getInteger(step, "start_sec");
+                    Integer endSec = getInteger(step, "end_sec");
+                    return new ExtractedStep(getString(step, "text"), startSec != null ? startSec : 0, endSec != null ? endSec : 0);
                 })
                 .toList();
     }

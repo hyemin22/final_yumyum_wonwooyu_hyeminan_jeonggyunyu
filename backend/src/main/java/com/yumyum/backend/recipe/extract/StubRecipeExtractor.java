@@ -29,8 +29,8 @@ public class StubRecipeExtractor implements RecipeExtractor {
                         new ExtractedIngredient("참치캔", "1", "개")
                 ),
                 List.of(
-                        new ExtractedStep("김치를 잘게 썬다."),
-                        new ExtractedStep("참치와 함께 볶는다.")
+                        new ExtractedStep("김치를 잘게 썬다.", 0, 5),
+                        new ExtractedStep("참치와 함께 볶는다.", 5, 10)
                 ),
                 null // chapters
         );

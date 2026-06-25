@@ -51,6 +51,20 @@ public class RecipeImportWorker {
 
             // 추출 결과에 트랜스크립트에서 받은 메타데이터를 덮어쓴다
             // (GMS는 메타를 알 수 없으므로 파이썬에서 받은 값이 우선)
+            java.util.List<com.yumyum.backend.recipe.youtube.TranscriptChapter> finalChapters = transcript.getChapters();
+            if (finalChapters == null || finalChapters.isEmpty()) {
+                finalChapters = new java.util.ArrayList<>();
+                for (com.yumyum.backend.recipe.extract.ExtractedStep step : extraction.steps()) {
+                    if (step.startSec() != null && step.startSec() > 0) {
+                        com.yumyum.backend.recipe.youtube.TranscriptChapter c = new com.yumyum.backend.recipe.youtube.TranscriptChapter();
+                        c.setStartSec(step.startSec());
+                        c.setEndSec(step.endSec() != null ? step.endSec() : step.startSec() + 10);
+                        c.setTitle(step.text());
+                        finalChapters.add(c);
+                    }
+                }
+            }
+
             RecipeExtraction withMeta = new RecipeExtraction(
                     resolveTitle(extraction.title(), transcript.getTitle()),
                     transcript.getThumbnailUrl(),
@@ -64,7 +78,7 @@ public class RecipeImportWorker {
                     extraction.tags(),
                     extraction.ingredients(),
                     extraction.steps(),
-                    transcript.getChapters()
+                    finalChapters
             );
 
             resultWriter.saveResult(recipeId, withMeta);
