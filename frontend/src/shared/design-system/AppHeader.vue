@@ -113,9 +113,9 @@ function onBack() {
           :src="snapeatMark"
           alt=""
           aria-hidden="true"
-          class="size-8 rounded-[var(--radius-sm)]"
+          class="size-7 rounded-[var(--radius-sm)]"
         />
-        <span class="text-[length:var(--font-size-body)] font-extrabold text-[color:var(--color-text)]">SnapEat</span>
+        <span class="text-[length:var(--font-size-body)] font-extrabold leading-none text-[color:var(--color-text)]">SnapEat</span>
       </RouterLink>
       <nav class="flex gap-5 text-[length:var(--font-size-label)] font-semibold">
         <RouterLink

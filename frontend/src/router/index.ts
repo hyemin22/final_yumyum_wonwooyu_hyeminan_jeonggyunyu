@@ -210,12 +210,6 @@ const router = createRouter({
       meta: { chrome: true, variant: 'back', title: '연결된 계정' },
     },
     {
-      path: '/me/settings/export',
-      name: 'me-settings-export',
-      component: () => import('@/features/me/pages/ExportDataPage.vue'),
-      meta: { chrome: true, variant: 'back', title: '데이터 내보내기' },
-    },
-    {
       path: '/me/settings/terms',
       name: 'me-settings-terms',
       component: () => import('@/features/me/pages/TermsOfServicePage.vue'),
@@ -242,31 +236,17 @@ const router = createRouter({
       ],
     },
     {
-      path: '/stories/:id/complete',
-      name: 'story-complete',
+      path: '/stories/:id',
+      name: 'story-detail',
       component: () => import('@/features/story/pages/StoryCompletePage.vue'),
       props: true,
-      meta: { chrome: true, variant: 'back', title: '스토리 완료' },
+      meta: { chrome: true, variant: 'back', title: '스토리 상세' },
     },
     {
       path: '/me/stories',
       name: 'story-library',
       component: () => import('@/features/story/pages/StoryLibraryPage.vue'),
       meta: { chrome: true, variant: 'back', title: '내 스토리' },
-    },
-    {
-      path: '/me/stories/:id/actions',
-      name: 'story-library-actions',
-      component: () => import('@/features/story/pages/StoryLibraryActionsPage.vue'),
-      props: true,
-      meta: { chrome: true, variant: 'back', title: '스토리 관리' },
-    },
-    {
-      path: '/me/stories/:id/share',
-      name: 'story-library-share',
-      component: () => import('@/features/story/pages/StoryLibrarySharePage.vue'),
-      props: true,
-      meta: { chrome: true, variant: 'back', title: '스토리 공유' },
     },
   ],
 })

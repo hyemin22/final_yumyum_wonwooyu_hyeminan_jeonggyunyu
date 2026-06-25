@@ -6,13 +6,13 @@
  * 단일 반응형 레이아웃 (이중 md:hidden / md:block 트리 제거).
  * 데이터는 useHome (실 API: GET /meals?date=오늘 + GET /me).
  * 컴포넌트: TodaySummaryCard · MealTimeline · WeeklyTrendCard · RecentMeals
+ * C2: AiInsightCard는 MealTimeline 하단에 통합 — 별도 배너 제거.
  */
 import { useHome } from '@/features/home/composables/useHome'
 import TodaySummaryCard from '@/features/home/components/TodaySummaryCard.vue'
 import MealTimeline from '@/features/home/components/MealTimeline.vue'
 import WeeklyTrendCard from '@/features/home/components/WeeklyTrendCard.vue'
 import RecentMeals from '@/features/home/components/RecentMeals.vue'
-import AiInsightCard from '@/features/home/components/AiInsightCard.vue'
 
 const {
   today,
@@ -54,20 +54,10 @@ const {
         </h1>
       </section>
 
-      <!-- AI 영양 분석 배너 — 전체폭, 그리드 밖 -->
-      <AiInsightCard
-        :insight="dailyInsight"
-        :loading="insightLoading"
-        :error="insightError"
-        :generated-at="insightGeneratedAt"
-        class="mb-5 md:mb-6"
-        @reload="reloadInsight()"
-      />
-
       <!--
         단일 DOM — 모바일은 flex col 순서대로,
         데스크톱은 CSS Grid로 2열 재배치.
-        순서: [TodaySummary, Timeline(right tall), WeeklyTrend, RecentMeals(full)]
+        순서: [TodaySummary, Timeline+AI(right tall), WeeklyTrend, RecentMeals(full)]
       -->
       <div
         class="flex flex-col gap-5 md:grid md:gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] md:grid-rows-[auto_auto_auto]"
@@ -78,14 +68,19 @@ const {
           class="md:col-start-1 md:row-start-1"
         />
 
-        <!-- 식사 타임라인: 모바일 2위 / 데스크톱 col2 row1~2 (tall) -->
+        <!-- 식사 타임라인 (+ AI 영양 분석 통합): 모바일 2위 / 데스크톱 col2 row1~2 (tall) -->
         <MealTimeline
           :meals="meals"
           :now-label="nowLabel"
           :next-unrecorded-slot="nextUnrecordedSlot"
           :is-loading="isLoading"
           :error="!!error"
+          :daily-insight="dailyInsight"
+          :insight-loading="insightLoading"
+          :insight-error="insightError"
+          :insight-generated-at="insightGeneratedAt"
           class="md:col-start-2 md:row-start-1 md:row-span-2"
+          @reload="reloadInsight()"
         />
 
         <!-- 이번 주 추이: 모바일 3위 / 데스크톱 col1 row2 -->

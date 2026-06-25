@@ -16,6 +16,7 @@ const blob = ref<Blob | null>(null)
 const shareOpen = ref(false)
 const creating = ref(false)
 const error = ref<string | null>(null)
+const savedStoryId = ref<number | null>(null)
 
 const selectedCount = computed(() => draftStore.draft.value.selectedPhotoIds.length)
 const totalKcal = computed(() =>
@@ -54,7 +55,8 @@ async function saveStory(): Promise<void> {
       date: draftStore.draft.value.date,
       photoIds: draftStore.draft.value.selectedPhotoIds,
     })
-    await router.push(`/stories/${story.id}/complete`)
+    // F5: 저장 후 상세로 이동하지 않고 현재 화면에서 완료 상태로 전환
+    savedStoryId.value = story.id
   } catch (reason) {
     error.value = reason instanceof Error ? reason.message : '스토리를 저장하지 못했습니다.'
   } finally {
@@ -91,13 +93,24 @@ onMounted(() => void draftStore.hydratePhotoSources())
         <h1 class="text-[length:var(--font-size-label)] font-bold">스토리 만들기</h1>
         <p class="mt-0.5 text-[length:var(--font-size-caption)] tracking-wider text-[color:var(--color-text-muted)]">720 × 1280 · 단일 템플릿</p>
       </div>
+      <!-- 저장 완료 후: 스토리 상세 진입 버튼 -->
       <button
+        v-if="savedStoryId"
+        type="button"
+        class="relative z-10 text-[length:var(--font-size-caption)] font-bold text-[color:var(--color-brand-deep)]"
+        @click="router.push(`/stories/${savedStoryId}`)"
+      >
+        스토리 상세 →
+      </button>
+      <!-- 저장 전: 저장 버튼 -->
+      <button
+        v-else
         type="button"
         class="relative z-10 text-[length:var(--font-size-caption)] font-bold text-[color:var(--color-accent)] disabled:opacity-40"
         :disabled="selectedCount === 0 || creating"
         @click="saveStory"
       >
-        저장
+        {{ creating ? '저장 중...' : '저장' }}
       </button>
     </header>
 
@@ -204,7 +217,28 @@ onMounted(() => void draftStore.hydratePhotoSources())
         <h2 class="text-[length:var(--font-size-label)] font-bold">내보내기</h2>
         <p class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">720 × 1280 · 단일 템플릿</p>
         <hr class="my-1.5 border-[var(--color-border-soft)]" />
+        <!-- 저장 완료 후: 완료 버튼(비활성) + 스토리 상세 버튼 -->
+        <template v-if="savedStoryId">
+          <Button
+            variant="secondary"
+            size="md"
+            class="w-full"
+            disabled
+          >
+            완료 ✓
+          </Button>
+          <Button
+            variant="primary"
+            size="md"
+            class="w-full"
+            @click="router.push(`/stories/${savedStoryId}`)"
+          >
+            스토리 상세 →
+          </Button>
+        </template>
+        <!-- 저장 전: 저장 버튼 -->
         <Button
+          v-else
           variant="primary"
           size="md"
           class="w-full"

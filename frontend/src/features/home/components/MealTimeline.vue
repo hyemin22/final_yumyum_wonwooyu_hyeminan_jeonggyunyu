@@ -1,21 +1,16 @@
 <script setup lang="ts">
 /**
  * 식사 타임라인 — 수직 레일 디자인.
- *
- * 레일 구조:
- *   - 좌측 수직선: 연속 타임라인 뼈대 (--color-border)
- *   - 노드 점: 각 끼니마다 수직선 위 brand 채움 원
- *   - 지금 마커: accent 색상 라이브 마커 (prefers-reduced-motion 시 펄스 off)
- *   - 미기록 고스트 노드: 속 빈 점선 원 — 미래는 비어 있음, 기록 CTA만 표시
- *   - 완료 노드: 🎉 모든 주요 끼니 기록 완료 표시
- *
- * AI 일일 인사이트는 AiInsightCard(상단 배너)로 분리됨.
+ * C2: AiInsightCard를 타임라인 하단에 통합.
  */
 import { useRouter } from 'vue-router'
 import { Card, Icon } from '@/shared/design-system'
+import AiInsightCard from './AiInsightCard.vue'
 import SectionHeader from './SectionHeader.vue'
 import type { MealListItem } from '@/features/home/types'
 import type { MealSlot } from '@/features/capture/types'
+
+const emit = defineEmits<{ reload: [] }>()
 
 defineProps<{
   meals: MealListItem[]
@@ -23,6 +18,11 @@ defineProps<{
   nextUnrecordedSlot: MealSlot | null
   isLoading: boolean
   error: boolean | Error | null
+  // AI 인사이트 props
+  dailyInsight: string | null
+  insightLoading: boolean
+  insightError: boolean
+  insightGeneratedAt: string | null
 }>()
 
 const router = useRouter()
@@ -213,5 +213,16 @@ const SLOT_KO: Record<string, string> = { breakfast: '아침', lunch: '점심', 
         </Card>
       </li>
     </ol>
+
+    <!-- AI 영양 분석 — 타임라인 하단 통합 (C2) -->
+    <div class="mt-4 border-t border-[var(--color-border-soft)] pt-4">
+      <AiInsightCard
+        :insight="dailyInsight"
+        :loading="insightLoading"
+        :error="insightError"
+        :generated-at="insightGeneratedAt"
+        @reload="emit('reload')"
+      />
+    </div>
   </Card>
 </template>

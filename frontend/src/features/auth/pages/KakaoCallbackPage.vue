@@ -65,12 +65,15 @@ onMounted(async () => {
     class="mx-auto flex min-h-dvh max-w-screen-md flex-col items-center justify-center gap-6 px-6"
   >
     <template v-if="!errorMessage">
-      <img
-        :src="snapeatMark"
-        alt=""
-        aria-hidden="true"
-        class="size-16 rounded-[var(--radius-lg)] shadow-[var(--shadow-brand)]"
-      />
+      <!-- 로딩 원: 로고를 원형 컨테이너 정중앙에 배치 -->
+      <div class="grid size-24 place-items-center rounded-full bg-[var(--color-brand-tint)] shadow-[var(--shadow-brand)]">
+        <img
+          :src="snapeatMark"
+          alt=""
+          aria-hidden="true"
+          class="size-12 rounded-[var(--radius-sm)]"
+        />
+      </div>
       <p class="text-[length:var(--font-size-body)] text-[color:var(--color-text-soft)]">
         카카오 로그인 중…
       </p>

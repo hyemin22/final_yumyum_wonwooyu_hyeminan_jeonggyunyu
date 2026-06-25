@@ -7,7 +7,6 @@
  */
 import { computed, ref } from 'vue'
 import { authService } from '@/features/auth/api'
-import { redirectToKakaoAuthorize } from '@/features/auth/kakao'
 import { Button, Input } from '@/shared/design-system'
 import AuthSplitLayout from '../components/AuthSplitLayout.vue'
 
@@ -47,7 +46,7 @@ async function onSubmit() {
     </template>
     <template #hero-heading>비밀번호를<br />잊으셨나요?</template>
     <template #hero-body>
-      가입에 사용한 이메일로 재설정 링크를 보내드려요.<br />카카오로 가입했다면 카카오로 로그인하세요.
+      가입에 사용한 이메일로 재설정 링크를 보내드려요.
     </template>
 
     <!-- ── 모바일 상단 (lg:hidden) ── -->
@@ -126,18 +125,6 @@ async function onSubmit() {
         >
           재설정 링크 받기
         </Button>
-
-        <!-- 카카오 가입자 링크 (app+web — FUNCTIONAL 델타) -->
-        <p class="text-center text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
-          카카오로 가입했나요?
-          <button
-            type="button"
-            class="font-semibold text-[color:var(--color-brand-deep)] hover:underline"
-            @click="redirectToKakaoAuthorize()"
-          >
-            카카오로 로그인
-          </button>
-        </p>
 
         <!-- 모바일 전용: 로그인으로 돌아가기 -->
         <RouterLink
