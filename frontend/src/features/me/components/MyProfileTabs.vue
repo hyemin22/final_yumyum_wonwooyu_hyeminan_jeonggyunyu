@@ -4,9 +4,9 @@ import { storeToRefs } from 'pinia'
 import { useMeStore } from '@/features/me/store'
 import UserAvatar from '@/features/me/components/UserAvatar.vue'
 import { useAppHeader } from '@/shared/composables/useAppHeader'
-import { MY_NAV_TABS, type MyNavKey } from './myNav'
+import { MY_NAV_TABS } from './myNav'
 
-defineProps<{ active: MyNavKey; subtitle?: string; actionLabel?: string; actionTo?: string }>()
+defineProps<{ subtitle?: string; actionLabel?: string; actionTo?: string }>()
 
 const meStore = useMeStore()
 const { nickname, avatarUrl, sidebarStats } = storeToRefs(meStore)
@@ -60,10 +60,17 @@ onMounted(async () => {
       v-for="tab in MY_NAV_TABS"
       :key="tab.key"
       :to="tab.to ?? '/me'"
-      class="shrink-0 border-b-2 border-transparent pb-2 text-[color:var(--color-text-muted)]"
-      :class="tab.key === active ? 'border-[var(--color-accent)] font-bold text-[color:var(--color-accent-hover)]' : ''"
+      custom
+      v-slot="{ isExactActive, href, navigate }"
     >
-      {{ tab.label }}
+      <a
+        :href="href"
+        @click="navigate"
+        class="shrink-0 border-b-2 border-transparent pb-2 text-[color:var(--color-text-muted)]"
+        :class="isExactActive ? 'border-[var(--color-accent)] font-bold text-[color:var(--color-accent-hover)]' : ''"
+      >
+        {{ tab.label }}
+      </a>
     </RouterLink>
   </nav>
 </template>

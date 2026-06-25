@@ -111,28 +111,44 @@ const router = createRouter({
       meta: { chrome: true, variant: 'back', title: '챗봇' },
     },
     {
+      // /me 탭 그룹 — MyTabsLayout이 사이드바/탭을 1회만 마운트하고 RouterView로 자식 교체.
+      // 자식 name·URL 보존 → 기존 RouterLink·router.push 호출부 수정 불필요.
+      // /me/videos/*·/me/settings/*는 풀스크린 플로우라 형제 라우트로 분리 유지.
       path: '/me',
-      name: 'me',
-      component: () => import('@/features/me/pages/MyHubPage.vue'),
-      meta: { chrome: true, variant: 'home', title: '마이', tab: 'mypage' },
-    },
-    {
-      path: '/me/photos',
-      name: 'me-photos',
-      component: () => import('@/features/me/pages/MyPhotosPage.vue'),
-      meta: { chrome: true, variant: 'home', title: '마이', tab: 'mypage' },
-    },
-    {
-      path: '/me/saved',
-      name: 'me-saved',
-      component: () => import('@/features/me/pages/SavedRecipesPage.vue'),
-      meta: { chrome: true, variant: 'back', title: '저장한 레시피' },
-    },
-    {
-      path: '/me/recipes',
-      name: 'me-recipes',
-      component: () => import('@/features/me/pages/MyVideosPage.vue'),
-      meta: { chrome: true, variant: 'home', title: '마이', tab: 'mypage' },
+      component: () => import('@/features/me/components/MyTabsLayout.vue'),
+      meta: { chrome: true },
+      children: [
+        {
+          path: '',
+          name: 'me',
+          component: () => import('@/features/me/pages/MyHubPage.vue'),
+          meta: { variant: 'home', title: '마이', tab: 'mypage' },
+        },
+        {
+          path: 'photos',
+          name: 'me-photos',
+          component: () => import('@/features/me/pages/MyPhotosPage.vue'),
+          meta: { variant: 'home', title: '마이', tab: 'mypage' },
+        },
+        {
+          path: 'saved',
+          name: 'me-saved',
+          component: () => import('@/features/me/pages/SavedRecipesPage.vue'),
+          meta: { variant: 'back', title: '저장한 레시피' },
+        },
+        {
+          path: 'recipes',
+          name: 'me-recipes',
+          component: () => import('@/features/me/pages/MyVideosPage.vue'),
+          meta: { variant: 'home', title: '마이', tab: 'mypage' },
+        },
+        {
+          path: 'stories',
+          name: 'story-library',
+          component: () => import('@/features/story/pages/StoryLibraryPage.vue'),
+          meta: { variant: 'back', title: '내 스토리' },
+        },
+      ],
     },
     // ── 영상 가져오기(import) 플로우 #23 — 전부 보호 라우트(로그인 필요). ──
     // 웹 캡처 URL(/me/videos/:id/edit) 기준 /me/videos/* 네임스페이스.
@@ -241,12 +257,6 @@ const router = createRouter({
       component: () => import('@/features/story/pages/StoryCompletePage.vue'),
       props: true,
       meta: { chrome: true, variant: 'back', title: '스토리 상세' },
-    },
-    {
-      path: '/me/stories',
-      name: 'story-library',
-      component: () => import('@/features/story/pages/StoryLibraryPage.vue'),
-      meta: { chrome: true, variant: 'back', title: '내 스토리' },
     },
   ],
 })
