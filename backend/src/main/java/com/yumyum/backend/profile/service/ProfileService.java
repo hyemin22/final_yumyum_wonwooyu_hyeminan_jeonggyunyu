@@ -175,8 +175,8 @@ public class ProfileService {
     private int calculateTargetKcal(float weightKg, float targetWeightKg, int heightCm) {
         double bmr = 10 * weightKg + 6.25 * heightCm - 100;
         double tdee = bmr * 1.375;
-        if (targetWeightKg < weightKg) return (int) Math.max(1200, tdee - 500);
-        if (targetWeightKg > weightKg) return (int) (tdee + 300);
-        return (int) tdee;
+        double weightDiffKg = weightKg - targetWeightKg;
+        double adjustKcal = Math.max(-350, Math.min(350, weightDiffKg * 90));
+        return (int) Math.max(1200, tdee - adjustKcal);
     }
 }

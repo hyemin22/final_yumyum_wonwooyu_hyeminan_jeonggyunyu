@@ -81,7 +81,7 @@ function goToStoryCreate() {
           leave-active-class="transition duration-[var(--duration-fast)] ease-[var(--ease-standard)] motion-reduce:transition-none"
           leave-to-class="translate-y-1 opacity-0 motion-reduce:translate-y-0 motion-reduce:opacity-100"
         >
-          <component :is="Component" :key="matchedRoute.meta.tab ?? matchedRoute.path" />
+          <component :is="Component" :key="matchedRoute.name ?? matchedRoute.path" />
         </Transition>
       </RouterView>
     </div>

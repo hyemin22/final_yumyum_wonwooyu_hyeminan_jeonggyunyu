@@ -88,7 +88,7 @@ const router = createRouter({
       path: '/feed/search',
       name: 'feed-search',
       component: () => import('@/features/recipe/pages/FeedSearchPage.vue'),
-      meta: { chrome: true, variant: 'back', search: true },
+      meta: { chrome: true, variant: 'back', search: true, tab: 'feed' },
     },
     {
       path: '/recommend',

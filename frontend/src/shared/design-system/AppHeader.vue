@@ -44,6 +44,11 @@ const isSearchPage = computed(() => variant.value === 'back' && route.meta.searc
 
 // nav active — HomePage 의 하드코딩(홈) 대신 현재 라우트의 meta.tab 에서 파생.
 const activeTab = computed(() => route.meta.tab)
+const desktopTabs = [
+  { key: 'home', label: '\uD648', to: '/home' },
+  { key: 'feed', label: '\uB808\uC2DC\uD53C', to: '/feed' },
+  { key: 'recommend', label: '\uCD94\uCC9C', to: '/recommend' },
+]
 
 function onBack() {
   if (route.meta.backTo) router.push(route.meta.backTo)
@@ -106,30 +111,23 @@ function onBack() {
 
     <!-- ─────────────────────────── 웹 ─────────────────────────── -->
     <div
-      class="hidden md:flex h-16 items-center gap-6 border-b border-[var(--color-border)] px-8"
+      class="hidden h-16 items-center gap-6 border-b border-[var(--color-border)] bg-white px-8 md:flex"
     >
       <BrandMark variant="nav" />
       <nav class="flex gap-5 text-[length:var(--font-size-label)] font-semibold">
         <RouterLink
-          to="/feed"
+          v-for="tab in desktopTabs"
+          :key="tab.key"
+          :to="tab.to"
           class="transition-colors duration-150"
           :class="
-            activeTab === 'feed'
+            activeTab === tab.key
               ? 'text-[color:var(--color-brand-deep)]'
               : 'text-[color:var(--color-text-soft)] hover:text-[color:var(--color-text)]'
           "
-          >레시피</RouterLink
         >
-        <RouterLink
-          to="/recommend"
-          class="transition-colors duration-150"
-          :class="
-            activeTab === 'recommend'
-              ? 'text-[color:var(--color-brand-deep)]'
-              : 'text-[color:var(--color-text-soft)] hover:text-[color:var(--color-text)]'
-          "
-          >추천</RouterLink
-        >
+          {{ tab.label }}
+        </RouterLink>
       </nav>
       <!-- 비검색 페이지: 검색 진입점 pill 버튼. 검색 페이지에서는 숨기고 실제 슬롯이 자리를 차지.
            teleport 타겟 슬롯은 항상 DOM 에 존재해야 하므로 v-if 금지(불변식 6). -->
@@ -137,7 +135,7 @@ function onBack() {
         v-show="!isSearchPage"
         type="button"
         aria-label="레시피 검색"
-        class="ml-4 flex flex-1 items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-bg-muted)] px-4 py-2 text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)] transition-colors hover:bg-[var(--color-border-soft)] focus-visible:outline-none focus-visible:shadow-[var(--ring-brand)] cursor-text"
+        class="ml-4 flex flex-1 items-center gap-2 rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-bg-muted)] px-4 py-2 text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)] transition-colors hover:bg-[var(--color-border-soft)] focus-visible:outline-none focus-visible:shadow-[var(--ring-brand)] cursor-text"
         @click="router.push('/feed/search')"
       >
         <Icon name="search" />
