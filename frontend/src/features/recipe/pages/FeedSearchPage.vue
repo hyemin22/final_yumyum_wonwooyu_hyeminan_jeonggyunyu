@@ -366,7 +366,7 @@ useIntersectionObserver(sentinel, (entries) => {
 
         <p
           v-else
-          class="hidden py-12 text-center text-[length:var(--font-size-body)] text-[color:var(--color-text-muted)] md:block"
+          class="py-10 text-center text-[length:var(--font-size-body)] text-[color:var(--color-text-muted)] md:py-12"
         >
           키워드를 입력하고 인기 태그를 골라 레시피를 찾아보세요.
         </p>

@@ -71,11 +71,10 @@ function goToStoryCreate() {
     <AppHeader v-if="showHeader" />
 
     <div :class="contentClass">
-      <!-- mode="out-in": 이전 페이지 완전 leave(teleport 언마운트) 후 새 페이지 enter.
-           AppHeader teleport 레이스 방지. key=meta.tab??path: query-only 변경(필터 등)엔 전환 미발동. -->
+      <!-- AppHeader teleport 슬롯이 라우트 메타에 맞춰 먼저 바뀌어도 본문이 비지 않도록
+           이전/다음 페이지를 동시에 전환한다. key=name??path: query-only 변경(필터 등)엔 전환 미발동. -->
       <RouterView v-slot="{ Component, route: matchedRoute }">
         <Transition
-          mode="out-in"
           enter-active-class="transition duration-[var(--duration-base)] ease-[var(--ease-standard)] motion-reduce:transition-none"
           enter-from-class="translate-y-2 opacity-0 motion-reduce:translate-y-0 motion-reduce:opacity-100"
           leave-active-class="transition duration-[var(--duration-fast)] ease-[var(--ease-standard)] motion-reduce:transition-none"
