@@ -143,7 +143,7 @@ onMounted(async () => {
             :disabled="!blob"
             @click="download"
           >
-            <Icon name="arrow-down" aria-hidden="true" class="mr-0.5" /> 기기에 저장
+            <Icon name="arrow-down" aria-hidden="true" />기기에 저장
           </Button>
           <Button
             variant="kakao"
@@ -152,7 +152,7 @@ onMounted(async () => {
             :disabled="!blob"
             @click="blob && shareStoryBlob(blob, { text: story ? `${story.date} · ${story.nutrition.totalKcal ?? 0} KCAL` : '' })"
           >
-            <Icon name="share" aria-hidden="true" class="mr-0.5" /> 공유하기
+            <Icon name="share" aria-hidden="true" />공유하기
           </Button>
           <button
             type="button"
