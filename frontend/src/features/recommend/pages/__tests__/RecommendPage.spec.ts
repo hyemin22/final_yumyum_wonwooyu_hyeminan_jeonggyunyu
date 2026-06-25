@@ -170,9 +170,9 @@ describe('RecommendPage', () => {
     const wrapper = await mountPage(makeRouter(), pinia)
 
     // 백엔드가 반환한 순서를 그대로 렌더(프론트 재정렬 없음)
-    expect(wrapper.findAll('[data-testid="recommendation-card"]')[0]!.text()).toContain(
-      '최근 느린 요리',
-    )
+    // RecipeCard (recipe-detail 진입 버튼)에서 제목 텍스트 확인
+    const cards = wrapper.findAll('button').filter((b) => b.text().includes('느린 요리') || b.text().includes('빠른 요리'))
+    expect(cards[0]!.text()).toContain('최근 느린 요리')
     // 정렬 컨트롤 노출 + 기본 latest 로 첫 요청
     const sortButton = wrapper.findAll('button').find((button) => button.text().includes('정렬'))!
     expect(sortButton).toBeTruthy()
