@@ -25,6 +25,14 @@ public class FoodEmbeddingBackfillService {
     private final FoodEmbeddingIndex foodEmbeddingIndex;
     private final ObjectMapper objectMapper;
 
+    // 전체 재생성(모델·차원 변경 시): 기존 행을 모두 삭제한 뒤 backfillMissing으로 전건 재임베딩한다.
+    // food_embedding 전체가 "누락"이 되어 현재 model/dims 기준으로 재생성된다 — 정합성 갭 해소.
+    public int reembedAll() {
+        log.info("음식 임베딩 전체 삭제 후 재생성");
+        foodEmbeddingMapper.deleteAll();
+        return backfillMissing();
+    }
+
     // 누락 음식을 모두 임베딩한 뒤 인덱스를 갱신한다. 적재 건수를 반환한다.
     // 배치 하나가 게이트웨이 일시 오류(5xx 등)로 실패해도 재시도로 흡수하고, 끝까지 실패한
     // 배치가 있으면 그 지점에서 멈춘다 — 이미 적재된 배치는 멱등(upsert)이라 다음 실행에서 이어진다.

@@ -33,6 +33,10 @@
         WHERE fe.food_id IS NULL
     </select>
 
+    <delete id="deleteAll">
+        DELETE FROM food_embedding
+    </delete>
+
     <insert id="upsert">
         INSERT INTO food_embedding (food_id, model, dims, embedding)
         VALUES (#{foodId}, #{model}, #{dims}, #{embedding})

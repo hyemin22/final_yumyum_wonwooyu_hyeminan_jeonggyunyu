@@ -15,6 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
+import org.mockito.InOrder;
 
 @ExtendWith(MockitoExtension.class)
 class FoodEmbeddingBackfillServiceTest {
@@ -80,6 +81,30 @@ class FoodEmbeddingBackfillServiceTest {
         verify(embeddingClient).embed(List.of("매콤 떡볶이", "콩조림"));
         verify(foodEmbeddingMapper).upsert(eq(1L), any(), anyInt(), any());
         verify(foodEmbeddingMapper).upsert(eq(2L), any(), anyInt(), any());
+        verify(foodEmbeddingIndex).reload();
+    }
+
+    // reembedAll은 전체 삭제 후 backfillMissing을 호출해 현재 model/dims로 전건 재생성한다.
+    @Test
+    @DisplayName("reembedAll은 deleteAll이 백필 앞에 호출되어 전건 재생성한다")
+    void reembedAll_전체삭제후백필() {
+        List<FoodEmbeddingTarget> batch = List.of(target(1L, "김치찌개"));
+        when(foodEmbeddingMapper.findFoodsWithoutEmbedding(anyInt()))
+                .thenReturn(batch)
+                .thenReturn(List.of());
+        when(embeddingClient.embed(List.of("김치찌개")))
+                .thenReturn(List.of(new float[]{1f, 0f}));
+        when(embeddingClient.model()).thenReturn("text-embedding-3-small");
+        when(embeddingClient.dimensions()).thenReturn(1536);
+
+        int total = service.reembedAll();
+
+        assertThat(total).isEqualTo(1);
+        // deleteAll이 백필(findFoodsWithoutEmbedding) 앞에 실행됨을 순서 검증.
+        InOrder order = inOrder(foodEmbeddingMapper);
+        order.verify(foodEmbeddingMapper).deleteAll();
+        order.verify(foodEmbeddingMapper).findFoodsWithoutEmbedding(anyInt());
+        verify(foodEmbeddingMapper).upsert(eq(1L), any(), anyInt(), any());
         verify(foodEmbeddingIndex).reload();
     }
 

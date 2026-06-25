@@ -30,4 +30,7 @@ public interface FoodEmbeddingMapper {
                 @Param("model") String model,
                 @Param("dims") int dims,
                 @Param("embedding") String embedding);
+
+    // 전체 재생성(모델·차원 변경) 전처리: food_embedding 전행 삭제.
+    void deleteAll();
 }

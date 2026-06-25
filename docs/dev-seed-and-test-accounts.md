@@ -80,6 +80,32 @@ docker compose exec db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATA
 
 프론트는 dev 스크립트와 무관하게 `cd frontend && npm install && npm run dev`(Vite). 로그인은 §1.
 
+### 음식 임베딩 백필
+
+서빙 백엔드는 기본적으로 자동 백필하지 않는다(`food.embedding.backfill-on-startup=false`).
+시맨틱 검색·사진 매칭을 쓰려면 아래 1회성 잡을 별도로 실행한다(**GMS_API_KEY 필요**, 19,495건 기준 ≈ 150회 GMS 호출).
+
+```bash
+# 누락 음식만 채움 (기본 · 멱등 · 재실행 안전)
+docker compose run --rm backend \
+  --app.task=embedding-backfill \
+  --spring.main.web-application-type=none
+
+# 전체 재생성 (모델·차원 변경 후: 기존 행 삭제 → 전건 재임베딩)
+docker compose run --rm backend \
+  --app.task=embedding-backfill \
+  --app.embedding.mode=full \
+  --spring.main.web-application-type=none
+
+# db만 이미 떠 있으면 --no-deps로 transcript·mailpit 기동 생략 가능
+docker compose run --rm --no-deps backend \
+  --app.task=embedding-backfill \
+  --spring.main.web-application-type=none
+```
+
+잡은 백필 완료 후 **exit 0** 종료. 실패(GMS 오류 등)는 **exit 1**으로 가시화된다.
+임베딩 없이 기동해도 `FoodEmbeddingIndex`가 빈 인덱스로 시작해 검색은 prefix 폴백으로 동작한다.
+
 ### 성능
 대량 적재는 볼륨당 1회(initdb). `./dev up`마다 도는 멱등 재주입은 전체 < 600행이라 1초 미만.
 6개월 추이를 더 길게/촘촘히 늘릴 때만 `daily_summary`에 count-guard를 고려한다.
