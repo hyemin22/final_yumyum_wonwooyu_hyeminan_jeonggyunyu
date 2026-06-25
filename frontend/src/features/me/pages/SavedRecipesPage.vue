@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useIntersectionObserver } from '@vueuse/core'
+import { useIntersectionObserver, onClickOutside } from '@vueuse/core'
 import { Button } from '@/shared/design-system'
 import { meService, type SavedRecipeSort } from '../api'
 import { useRecipeList } from '@/features/recipe/composables/useRecipeList'
@@ -27,6 +27,18 @@ const { items, nextCursor, loading, error, initialized, reload, loadMore } = use
 const sentinel = ref<HTMLElement | null>(null)
 const skeletonItems = Array.from({ length: 8 }, (_, index) => index)
 
+const desktopSortOpen = ref(false)
+const desktopSortRef = ref<HTMLElement | null>(null)
+onClickOutside(desktopSortRef, () => { desktopSortOpen.value = false })
+
+const mobileSortOpen = ref(false)
+const mobileSortRef = ref<HTMLElement | null>(null)
+onClickOutside(mobileSortRef, () => { mobileSortOpen.value = false })
+
+function onSortSelect(value: SavedRecipeSort) {
+  router.replace({ query: value === 'recent' ? {} : { sort: value } })
+}
+
 onMounted(() => {
   reload()
   void meStore.loadSummary()
@@ -51,14 +63,34 @@ function onSortChange(event: Event) {
   <!-- Mobile saved list -->
   <div class="md:hidden">
     <div class="mt-4 flex justify-end">
-      <select
-        aria-label="정렬"
-        :value="sort"
-        class="rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-white px-4 py-2 text-[length:var(--font-size-label)] font-bold"
-        @change="onSortChange"
-      >
-        <option v-for="item in SORTS" :key="item.value" :value="item.value">{{ item.label }}</option>
-      </select>
+      <div class="relative" ref="mobileSortRef">
+        <button
+          type="button"
+          :aria-expanded="mobileSortOpen"
+          class="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-bg-surface)] px-3 text-[11px] font-bold text-[color:var(--color-text)]"
+          @click="mobileSortOpen = !mobileSortOpen"
+        >
+          <span class="text-[color:var(--color-text-muted)]">정렬</span>
+          {{ SORTS.find(s => s.value === sort)?.label ?? '최근 저장순' }}
+          <span aria-hidden="true" class="text-[9px]">▾</span>
+        </button>
+        <div
+          v-if="mobileSortOpen"
+          class="absolute right-0 z-[var(--z-dropdown)] mt-2 w-48 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-bg-surface)] p-2 shadow-[var(--shadow-md)]"
+        >
+          <button
+            v-for="item in SORTS"
+            :key="item.value"
+            type="button"
+            class="flex w-full items-center gap-2 rounded-[var(--radius-sm)] px-3 py-2.5 text-left text-[12px]"
+            :class="sort === item.value ? 'bg-[var(--color-brand-tint)] font-bold' : ''"
+            @click="onSortSelect(item.value); mobileSortOpen = false"
+          >
+            <span class="w-3 text-[color:var(--color-brand-deep)]">{{ sort === item.value ? '✓' : '' }}</span>
+            {{ item.label }}
+          </button>
+        </div>
+      </div>
     </div>
 
     <p v-if="error && !items.length" class="mt-10 text-center text-[color:var(--color-text-soft)]">
@@ -98,14 +130,34 @@ function onSortChange(event: Event) {
           총 {{ meStore.summary?.saved_count ?? items.length }}개
         </p>
       </div>
-      <select
-        aria-label="정렬"
-        :value="sort"
-        class="rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-white px-4 py-2 text-[length:var(--font-size-label)] font-bold"
-        @change="onSortChange"
-      >
-        <option v-for="item in SORTS" :key="item.value" :value="item.value">{{ item.label }}</option>
-      </select>
+      <div class="relative" ref="desktopSortRef">
+        <button
+          type="button"
+          :aria-expanded="desktopSortOpen"
+          class="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-bg-surface)] px-4 text-[13px] font-bold text-[color:var(--color-text)]"
+          @click="desktopSortOpen = !desktopSortOpen"
+        >
+          <span class="text-[color:var(--color-text-muted)]">정렬</span>
+          {{ SORTS.find(s => s.value === sort)?.label ?? '최근 저장순' }}
+          <span aria-hidden="true" class="text-[9px]">▾</span>
+        </button>
+        <div
+          v-if="desktopSortOpen"
+          class="absolute right-0 z-[var(--z-dropdown)] mt-2 w-48 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-bg-surface)] p-2 shadow-[var(--shadow-md)]"
+        >
+          <button
+            v-for="item in SORTS"
+            :key="item.value"
+            type="button"
+            class="flex w-full items-center gap-2 rounded-[var(--radius-sm)] px-3 py-2.5 text-left text-[12px]"
+            :class="sort === item.value ? 'bg-[var(--color-brand-tint)] font-bold' : ''"
+            @click="onSortSelect(item.value); desktopSortOpen = false"
+          >
+            <span class="w-3 text-[color:var(--color-brand-deep)]">{{ sort === item.value ? '✓' : '' }}</span>
+            {{ item.label }}
+          </button>
+        </div>
+      </div>
     </header>
 
     <p v-if="error && !items.length" class="mt-10 text-center text-[color:var(--color-text-soft)]">
