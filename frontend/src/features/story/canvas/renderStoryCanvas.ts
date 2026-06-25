@@ -115,11 +115,13 @@ function drawOverlay(ctx: CanvasRenderingContext2D, options: StoryCanvasOverlayO
   ctx.fillText(dateLabel, sideInset, topInset)
 
   const kcalTop = STORY_CANVAS_HEIGHT - 340
-  ctx.font = '900 154px "Helvetica Neue", Arial, sans-serif'
+  ctx.font = '900 132px "Helvetica Neue", Arial, sans-serif'
   ctx.fillText(totalKcalLabel, sideInset, kcalTop)
-  ctx.font = '500 28px Pretendard, sans-serif'
+  const kcalWidth = ctx.measureText(totalKcalLabel).width
+  
+  ctx.font = '600 24px Pretendard, sans-serif'
   ctx.fillStyle = 'rgba(255,255,255,.72)'
-  ctx.fillText('KCAL · TODAY', sideInset, kcalTop + 156)
+  ctx.fillText('KCAL · TODAY', sideInset + kcalWidth + 16, kcalTop + 96)
 
   const macroTop = kcalTop + 222
   const macroWidth = STORY_CANVAS_WIDTH - sideInset * 2
