@@ -12,6 +12,7 @@ import { captureApi } from '../api'
 import { useCaptureStore } from '../store'
 import type { MealSlot } from '../types'
 import { isApiError } from '@/shared/services/http'
+import CustomTimePicker from '../components/CustomTimePicker.vue'
 
 const router = useRouter()
 const captureStore = useCaptureStore()
@@ -166,15 +167,7 @@ async function onSubmit() {
 
         <div class="flex flex-col gap-1.5 items-start mt-2">
           <p class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]">시각</p>
-          <label class="relative inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-bg-surface)] px-4 text-[13px] font-bold text-[color:var(--color-text)] hover:bg-[var(--color-bg-muted)] transition-colors">
-            {{ time }}
-            <span aria-hidden="true" class="text-[9px]">▾</span>
-            <input
-              type="time"
-              v-model="time"
-              class="absolute inset-0 opacity-0 w-full h-full cursor-pointer"
-            />
-          </label>
+          <CustomTimePicker v-model="time" />
         </div>
       </div>
 

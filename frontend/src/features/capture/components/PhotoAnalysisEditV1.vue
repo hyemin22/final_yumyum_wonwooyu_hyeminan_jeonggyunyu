@@ -13,6 +13,7 @@ import { captureApi, composeEatenAt } from '../api'
 import { Button } from '@/shared/design-system'
 import type { Meal, MealItem, MealNutrition, MealSlot } from '../types'
 import FoodAddSheet from './FoodAddSheet.vue'
+import CustomTimePicker from './CustomTimePicker.vue'
 
 const props = defineProps<{
   meal: Meal
@@ -167,7 +168,12 @@ function handleFoodAdded(item: MealItem) {
 
     <!-- 끼니 메타 수정 -->
     <div class="mb-8 flex flex-col gap-4">
-      <h2 class="text-[length:var(--font-size-h2)] font-bold">끼니 및 시간</h2>
+      <div class="flex items-end justify-between">
+        <h2 class="text-[length:var(--font-size-h2)] font-bold">끼니 및 시간</h2>
+        <span class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]">
+          수정 내용은 자동으로 실시간 저장돼요.
+        </span>
+      </div>
       <div class="flex flex-wrap gap-2">
         <button
           v-for="opt in slotOptions"
@@ -187,16 +193,7 @@ function handleFoodAdded(item: MealItem) {
       </div>
       <div class="flex flex-col gap-2 items-start mt-1">
         <p class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]">시각</p>
-        <label class="relative inline-flex h-11 items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-bg-surface)] px-5 text-[length:var(--font-size-body)] font-bold text-[color:var(--color-text)] hover:bg-[var(--color-bg-muted)] transition-colors">
-          {{ time }}
-          <span aria-hidden="true" class="text-[11px]">▾</span>
-          <input
-            type="time"
-            v-model="time"
-            @change="handleMetaBlur"
-            class="absolute inset-0 opacity-0 w-full h-full cursor-pointer"
-          />
-        </label>
+        <CustomTimePicker v-model="time" @change="handleMetaBlur" />
       </div>
     </div>
 
