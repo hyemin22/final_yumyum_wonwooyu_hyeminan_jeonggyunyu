@@ -49,7 +49,7 @@ onMounted(() => {
 watch(
   () => route.query,
   () => {
-    if (route.name === 'me-videos') reload()
+    if (route.name === 'me-recipes') reload()
   },
 )
 
