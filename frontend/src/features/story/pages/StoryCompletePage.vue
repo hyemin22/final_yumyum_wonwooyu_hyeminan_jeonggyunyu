@@ -152,7 +152,7 @@ onMounted(async () => {
             :disabled="!blob"
             @click="blob && shareStoryBlob(blob, { text: story ? `${story.date} · ${story.nutrition.totalKcal ?? 0} KCAL` : '' })"
           >
-            <Icon name="share" aria-hidden="true" />공유하기
+            <Icon name="share" aria-hidden="true" />공유하기&nbsp;&nbsp;
           </Button>
           <button
             type="button"
