@@ -613,7 +613,7 @@ function monthShortLabel(_year: number, month: number) {
                     class="grid grid-cols-[24px_minmax(0,1fr)_25%_48px] items-center gap-3"
                   >
                     <span class="text-sm text-[color:var(--color-text-muted)]">{{ item.rank }}</span>
-                    <span class="truncate text-sm font-semibold text-[color:var(--color-text)]">
+                    <span class="truncate text-sm font-semibold text-[color:var(--color-text)]" :title="item.name">
                       {{ item.name }}
                     </span>
                     <span class="h-2 rounded-full bg-[#ececec]">
