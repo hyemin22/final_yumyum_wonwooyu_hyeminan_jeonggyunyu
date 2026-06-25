@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { Button, Card } from '@/shared/design-system'
-import MyProfileTabs from '@/features/me/components/MyProfileTabs.vue'
-import MyHubSidebar from '@/features/me/components/MyHubSidebar.vue'
 import {
   meService,
   type MealTimeItem,
@@ -12,10 +10,8 @@ import {
 import { useMeStore } from '@/features/me/store'
 import MyBreadcrumb from '@/features/me/components/MyBreadcrumb.vue'
 import { getInsights } from '@/shared/services/insights'
-import { storeToRefs } from 'pinia'
 
 const meStore = useMeStore()
-const { sidebarStats } = storeToRefs(meStore)
 
 const selectedMonth = ref(new Date(new Date().getFullYear(), new Date().getMonth(), 1))
 const summary = ref<MonthlySummaryResponse | null>(null)
@@ -372,17 +368,8 @@ function monthShortLabel(_year: number, month: number) {
 </script>
 
 <template>
-  <div class="bg-[var(--color-bg)]">
-    <main class="px-5 pt-6 md:px-8 md:py-8">
-      <div class="md:hidden">
-        <MyProfileTabs active="stats" />
-      </div>
-
-      <div class="mx-auto md:grid md:max-w-screen-xl md:grid-cols-[220px_minmax(0,1fr)] md:gap-6">
-        <MyHubSidebar active="stats" :stats="sidebarStats" class="hidden md:flex" />
-
-        <section class="flex flex-col gap-4">
-          <header class="space-y-2 md:space-y-1">
+  <section class="flex flex-col gap-4">
+    <header class="space-y-2 md:space-y-1">
             <MyBreadcrumb :crumbs="hubBreadcrumbs" class="hidden mb-3 md:block" />
             <div class="flex items-center gap-3">
               <button
@@ -724,8 +711,5 @@ function monthShortLabel(_year: number, month: number) {
               아직 이번 달에 기록된 식사가 없어 평균, 상위 음식, 식사 시간대가 비어 있어요.
             </Card>
           </template>
-        </section>
-      </div>
-    </main>
-  </div>
+  </section>
 </template>

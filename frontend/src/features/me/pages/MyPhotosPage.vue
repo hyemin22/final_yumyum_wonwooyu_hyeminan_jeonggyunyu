@@ -1,9 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
-import MyProfileTabs from '@/features/me/components/MyProfileTabs.vue'
-import MyHubSidebar from '@/features/me/components/MyHubSidebar.vue'
 import MyBreadcrumb from '@/features/me/components/MyBreadcrumb.vue'
 import { getHomeMeals } from '@/features/home/api'
 import type { MealListItem } from '@/features/home/types'
@@ -11,7 +8,6 @@ import { useMeStore } from '@/features/me/store'
 
 const router = useRouter()
 const meStore = useMeStore()
-const { sidebarStats } = storeToRefs(meStore)
 
 const LOOKBACK_DAYS = 14
 
@@ -74,103 +70,96 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="bg-[var(--color-bg)] md:hidden">
-    <main class="px-4 pt-6 pb-24">
-      <MyProfileTabs active="photos" />
-      <div class="mt-4 flex items-center justify-between text-[length:var(--font-size-label)]">
-        <span class="text-[color:var(--color-text-soft)]">최근순</span>
-        <span class="font-bold text-[color:var(--color-accent-hover)]">{{ displayCount }}장</span>
-      </div>
+  <!-- Mobile photo view -->
+  <div class="md:hidden">
+    <div class="mt-4 flex items-center justify-between text-[length:var(--font-size-label)]">
+      <span class="text-[color:var(--color-text-soft)]">최근순</span>
+      <span class="font-bold text-[color:var(--color-accent-hover)]">{{ displayCount }}장</span>
+    </div>
 
-      <p v-if="error" class="mt-6 text-[length:var(--font-size-label)] text-red-500">{{ error }}</p>
+    <p v-if="error" class="mt-6 text-[length:var(--font-size-label)] text-red-500">{{ error }}</p>
 
-      <section v-else-if="isLoading" class="mt-3 grid grid-cols-3 gap-1.5">
-        <article
-          v-for="item in skeletonItems"
-          :key="item"
-          class="aspect-square rounded-[var(--radius-sm)] bg-[#d7c89f]"
-        />
-      </section>
+    <section v-else-if="isLoading" class="mt-3 grid grid-cols-3 gap-1.5">
+      <article
+        v-for="item in skeletonItems"
+        :key="item"
+        class="aspect-square rounded-[var(--radius-sm)] bg-[#d7c89f]"
+      />
+    </section>
 
-      <section
-        v-else-if="hasEmptyState"
-        class="mt-6 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-white px-5 py-8 text-center"
+    <section
+      v-else-if="hasEmptyState"
+      class="mt-6 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-white px-5 py-8 text-center"
+    >
+      <p class="text-[length:var(--font-size-body)] font-bold text-[color:var(--color-text)]">
+        아직 불러올 사진이 없어요.
+      </p>
+      <p class="mt-2 text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
+        최근 {{ LOOKBACK_DAYS }}일 안에 기록한 끼니 사진이 여기 모여요.
+      </p>
+    </section>
+
+    <section v-else class="mt-3 grid grid-cols-3 gap-1.5">
+      <article
+        v-for="photo in photos"
+        :key="`${photo.id}-${photo.time}`"
+        role="button"
+        tabindex="0"
+        class="cursor-pointer overflow-hidden rounded-[var(--radius-sm)] bg-[#d7c89f] hover:opacity-90 hover:scale-[1.02] transition-all duration-150"
+        @click="router.push('/meals/' + photo.id)"
+        @keydown.enter="router.push('/meals/' + photo.id)"
       >
-        <p class="text-[length:var(--font-size-body)] font-bold text-[color:var(--color-text)]">
-          아직 불러올 사진이 없어요.
-        </p>
-        <p class="mt-2 text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
-          최근 {{ LOOKBACK_DAYS }}일 안에 기록한 끼니 사진이 여기 모여요.
-        </p>
-      </section>
-
-      <section v-else class="mt-3 grid grid-cols-3 gap-1.5">
-        <article
-          v-for="photo in photos"
-          :key="`${photo.id}-${photo.time}`"
-          role="button"
-          tabindex="0"
-          class="cursor-pointer overflow-hidden rounded-[var(--radius-sm)] bg-[#d7c89f] hover:opacity-90 hover:scale-[1.02] transition-all duration-150"
-          @click="router.push('/meals/' + photo.id)"
-          @keydown.enter="router.push('/meals/' + photo.id)"
-        >
-          <img :src="photo.image" :alt="photo.title" class="aspect-square w-full object-cover" />
-        </article>
-      </section>
-    </main>
+        <img :src="photo.image" :alt="photo.title" class="aspect-square w-full object-cover" />
+      </article>
+    </section>
   </div>
 
-  <div class="hidden bg-[var(--color-bg)] md:block">
-    <main class="mx-auto grid max-w-screen-xl grid-cols-[220px_minmax(0,1fr)]">
-      <MyHubSidebar active="photos" :stats="sidebarStats" />
+  <!-- Desktop photo view -->
+  <div class="hidden md:block">
+    <MyBreadcrumb :crumbs="[{ label: '마이', to: '/me' }, { label: '내 사진' }]" class="mb-3" />
+    <h1 class="mt-1 text-[28px] font-extrabold text-[color:var(--color-text)]">내 사진</h1>
+    <p class="mt-1 text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
+      총 {{ displayCount }}장 · 최근순
+    </p>
 
-      <section class="px-8 py-8">
-        <MyBreadcrumb :crumbs="[{ label: '마이', to: '/me' }, { label: '내 사진' }]" class="hidden mb-3 md:block" />
-        <h1 class="mt-1 text-[28px] font-extrabold text-[color:var(--color-text)]">내 사진</h1>
-        <p class="mt-1 text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
-          총 {{ displayCount }}장 · 최근순
-        </p>
+    <p v-if="error" class="mt-6 text-[length:var(--font-size-label)] text-red-500">{{ error }}</p>
 
-        <p v-if="error" class="mt-6 text-[length:var(--font-size-label)] text-red-500">{{ error }}</p>
+    <section v-else-if="isLoading" class="mt-5 grid grid-cols-4 gap-3 lg:grid-cols-5 xl:grid-cols-6">
+      <article
+        v-for="item in skeletonItems"
+        :key="item"
+        class="aspect-square rounded-[var(--radius-md)] bg-[#d7c89f]"
+      />
+    </section>
 
-        <section v-else-if="isLoading" class="mt-5 grid grid-cols-4 gap-3 lg:grid-cols-5 xl:grid-cols-6">
-          <article
-            v-for="item in skeletonItems"
-            :key="item"
-            class="aspect-square rounded-[var(--radius-md)] bg-[#d7c89f]"
-          />
-        </section>
+    <section
+      v-else-if="hasEmptyState"
+      class="mt-6 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-white px-6 py-12 text-center"
+    >
+      <p class="text-[length:var(--font-size-body)] font-bold text-[color:var(--color-text)]">
+        아직 불러올 사진이 없어요.
+      </p>
+      <p class="mt-2 text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
+        최근 {{ LOOKBACK_DAYS }}일의 끼니 사진을 이 화면에서 확인할 수 있어요.
+      </p>
+    </section>
 
-        <section
-          v-else-if="hasEmptyState"
-          class="mt-6 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-white px-6 py-12 text-center"
-        >
-          <p class="text-[length:var(--font-size-body)] font-bold text-[color:var(--color-text)]">
-            아직 불러올 사진이 없어요.
-          </p>
-          <p class="mt-2 text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
-            최근 {{ LOOKBACK_DAYS }}일의 끼니 사진을 이 화면에서 확인할 수 있어요.
-          </p>
-        </section>
-
-        <section v-else class="mt-5 grid grid-cols-4 gap-3 lg:grid-cols-5 xl:grid-cols-6">
-          <article
-            v-for="photo in photos"
-            :key="`${photo.id}-${photo.time}`"
-            role="button"
-            tabindex="0"
-            class="group cursor-pointer overflow-hidden rounded-[var(--radius-md)] bg-[#d7c89f] hover:opacity-90 hover:scale-[1.02] transition-all duration-150"
-            @click="router.push('/meals/' + photo.id)"
-            @keydown.enter="router.push('/meals/' + photo.id)"
-          >
-            <img
-              :src="photo.image"
-              :alt="photo.title"
-              class="aspect-square w-full object-cover transition duration-300 group-hover:scale-105"
-            />
-          </article>
-        </section>
-      </section>
-    </main>
+    <section v-else class="mt-5 grid grid-cols-4 gap-3 lg:grid-cols-5 xl:grid-cols-6">
+      <article
+        v-for="photo in photos"
+        :key="`${photo.id}-${photo.time}`"
+        role="button"
+        tabindex="0"
+        class="group cursor-pointer overflow-hidden rounded-[var(--radius-md)] bg-[#d7c89f] hover:opacity-90 hover:scale-[1.02] transition-all duration-150"
+        @click="router.push('/meals/' + photo.id)"
+        @keydown.enter="router.push('/meals/' + photo.id)"
+      >
+        <img
+          :src="photo.image"
+          :alt="photo.title"
+          class="aspect-square w-full object-cover transition duration-300 group-hover:scale-105"
+        />
+      </article>
+    </section>
   </div>
 </template>
