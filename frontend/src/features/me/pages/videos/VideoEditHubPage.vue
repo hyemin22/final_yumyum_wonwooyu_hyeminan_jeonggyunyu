@@ -12,7 +12,7 @@
  */
 import { ref, computed, watch, onMounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
-import { Button, Card, BottomSheet, Icon } from '@/shared/design-system'
+import { Button, Card, Icon } from '@/shared/design-system'
 import { useAppHeader } from '@/shared/composables/useAppHeader'
 import { isApiError } from '@/shared/services/http'
 import {
@@ -410,19 +410,39 @@ async function doPublish() {
         </div>
       </div>
 
-      <!-- 저장+게시 확인 시트 -->
-      <BottomSheet :open="confirmingSave" title="영상 공개" size="sm" @close="confirmingSave = false">
-        <div class="flex flex-col gap-4">
-          <p class="text-[length:var(--font-size-body)] text-[color:var(--color-text-soft)]">
-            검토를 마쳤어요. 저장하면 다른 사용자에게 공개돼요.
-          </p>
-          <p v-if="saveError" aria-live="polite" class="text-[length:var(--font-size-label)] text-red-500">{{ saveError }}</p>
-          <div class="flex gap-2">
-            <Button variant="secondary" class="flex-1" :disabled="publishing" @click="confirmingSave = false">취소</Button>
-            <Button variant="primary" class="flex-1" :loading="publishing" @click="doPublish">저장 후 공개</Button>
+      <Teleport to="#overlays">
+        <Transition
+          enter-active-class="transition-opacity duration-[var(--duration-base)]"
+          leave-active-class="transition-opacity duration-[var(--duration-fast)]"
+          enter-from-class="opacity-0"
+          leave-to-class="opacity-0"
+        >
+          <div
+            v-if="confirmingSave"
+            class="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-[var(--color-bg-overlay)] px-5"
+            @click.self="confirmingSave = false"
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="video-publish-title"
+              class="w-full max-w-sm rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-bg-surface)] px-5 py-5 shadow-[var(--shadow-brand)]"
+            >
+              <h2 id="video-publish-title" class="text-[length:var(--font-size-body)] font-bold text-[color:var(--color-text)]">
+                영상 공개
+              </h2>
+              <p class="mt-2 text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
+                검토를 마쳤어요. 저장하면 다른 사용자에게 공개돼요.
+              </p>
+              <p v-if="saveError" aria-live="polite" class="mt-3 text-[length:var(--font-size-label)] text-red-500">{{ saveError }}</p>
+              <div class="mt-5 flex gap-2">
+                <Button variant="secondary" class="flex-1" :disabled="publishing" @click="confirmingSave = false">취소</Button>
+                <Button variant="primary" class="flex-1" :loading="publishing" @click="doPublish">저장 후 공개</Button>
+              </div>
+            </div>
           </div>
-        </div>
-      </BottomSheet>
+        </Transition>
+      </Teleport>
     </template>
   </main>
 </template>
