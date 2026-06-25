@@ -291,10 +291,12 @@ INSERT INTO chat_message (session_id, role, content, created_at) VALUES
   (930001, 'assistant', '재료를 모두 2배로 하되 물은 1.8배만 넣어야 간이 싱거워지지 않습니다.', DATE_SUB(NOW(), INTERVAL 2 DAY) + INTERVAL 10 MINUTE);
 
 -- ── 9. AI 인사이트(daily/weekly/monthly) ──────────────────────────────────────
+-- content는 InsightService가 읽는 JSON 포맷이다. daily·monthly는 {"insight":...},
+-- weekly는 추천탭 키워드를 함께 들고 있어 {"insight":...,"keywords":[...]}이다.
 INSERT INTO insight (user_id, scope, content) VALUES
-  (90001, 'daily',   '오늘은 단백질 섭취가 목표를 잘 채웠어요. 저녁엔 탄수화물을 조금 줄여보세요.'),
-  (90001, 'weekly',  '이번 주 평균 칼로리가 목표 범위(약 2000kcal) 안에 안정적으로 들어왔습니다. 주말 야식만 주의해요.'),
-  (90001, 'monthly', '이번 달 기록률이 70%를 넘었어요. 꾸준함이 가장 큰 무기입니다!');
+  (90001, 'daily',   '{"insight":"오늘은 단백질 섭취가 목표를 잘 채웠어요. 저녁엔 탄수화물을 조금 줄여보세요."}'),
+  (90001, 'weekly',  '{"insight":"이번 주 평균 칼로리가 목표 범위(약 2000kcal) 안에 안정적으로 들어왔습니다. 주말 야식만 주의해요.","keywords":["고단백","저당","두부요리"]}'),
+  (90001, 'monthly', '{"insight":"이번 달 기록률이 70%를 넘었어요. 꾸준함이 가장 큰 무기입니다!"}');
 
 -- ════════════════════════════════════════════════════════════════════════════
 -- 내영상(가져온 레시피): 데모 유저 소유 · 상태 다양(live×3/review/processing/failed)

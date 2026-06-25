@@ -4,7 +4,7 @@ import com.yumyum.backend.auth.jwt.JwtProvider;
 import com.yumyum.backend.common.exception.GlobalExceptionHandler;
 import com.yumyum.backend.config.SecurityConfig;
 import com.yumyum.backend.recommendation.dto.NutritionInsightResponse;
-import com.yumyum.backend.recommendation.service.NutritionInsightService;
+import com.yumyum.backend.recommendation.service.InsightService;
 import io.jsonwebtoken.Claims;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -22,13 +22,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(NutritionInsightController.class)
+@WebMvcTest(InsightController.class)
 @Import({SecurityConfig.class, GlobalExceptionHandler.class})
-class NutritionInsightControllerTest {
+class InsightControllerTest {
 
     @Autowired MockMvc mockMvc;
 
-    @MockitoBean NutritionInsightService nutritionInsightService;
+    @MockitoBean InsightService insightService;
     @MockitoBean JwtProvider jwtProvider;
 
     private static final long USER_ID = 3L;
@@ -46,7 +46,7 @@ class NutritionInsightControllerTest {
     @Test
     @DisplayName("영양 인사이트 조회 성공 → 200")
     void getInsight_success() throws Exception {
-        when(nutritionInsightService.getInsight(USER_ID))
+        when(insightService.getInsights(USER_ID))
                 .thenReturn(new NutritionInsightResponse(
                         "오늘", "이번 주", "이번 달", LocalDateTime.of(2026, 6, 22, 9, 0)));
 
@@ -58,7 +58,7 @@ class NutritionInsightControllerTest {
                 .andExpect(jsonPath("$.monthly").value("이번 달"))
                 .andExpect(jsonPath("$.generated_at").exists());
 
-        verify(nutritionInsightService).getInsight(USER_ID);
+        verify(insightService).getInsights(USER_ID);
     }
 
     // 인증 없이 조회하면 서비스 실행 전에 401을 반환한다.
@@ -68,6 +68,6 @@ class NutritionInsightControllerTest {
         mockMvc.perform(get("/insights"))
                 .andExpect(status().isUnauthorized());
 
-        verifyNoInteractions(nutritionInsightService);
+        verifyNoInteractions(insightService);
     }
 }
