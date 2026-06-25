@@ -7,6 +7,7 @@ import RecipeFilterBar, {
   type RecipeFilterState,
 } from '@/features/recipe/components/RecipeFilterBar.vue'
 import RecommendationCard from '../components/RecommendationCard.vue'
+import RecommendationCardSkeleton from '../components/RecommendationCardSkeleton.vue'
 import NutritionBalanceCard from '../components/NutritionBalanceCard.vue'
 import { recommendationService, type RecommendationInsight } from '../api'
 import { useRecipeList } from '@/features/recipe/composables/useRecipeList'
@@ -171,7 +172,7 @@ onMounted(() => {
           />
         </aside>
 
-        <section class="mt-[18px] min-w-0 md:mt-0">
+        <section class="mt-[18px] min-h-[60dvh] min-w-0 md:mt-0">
           <div class="flex items-center justify-between gap-3">
             <h2 class="text-[13px] font-bold md:text-[14px] md:font-semibold">
               <span class="md:hidden">추천 영상</span>
@@ -192,14 +193,18 @@ onMounted(() => {
             />
           </div>
 
+          <!-- 초기 로딩: 스켈레톤 그리드 — 팝인·높이 점프 방지 -->
+          <div
+            v-if="loading && !initialized"
+            aria-busy="true"
+            aria-label="추천 불러오는 중"
+            class="mt-2.5 grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-3"
+          >
+            <RecommendationCardSkeleton v-for="n in 6" :key="n" />
+          </div>
+
           <div aria-live="polite">
-            <p
-              v-if="loading && !initialized"
-              class="py-12 text-center text-[11px] text-[color:var(--color-text-muted)]"
-            >
-              맞춤 추천을 준비하는 중…
-            </p>
-            <div v-else-if="error" class="py-12 text-center">
+            <div v-if="error && !loading" class="py-12 text-center">
               <p class="text-[12px] text-[color:var(--color-text-soft)]">
                 추천을 불러오지 못했습니다.
               </p>
@@ -222,6 +227,7 @@ onMounted(() => {
 
           <div
             v-if="filteredRecommendations.length"
+            :aria-busy="loading"
             class="mt-2.5 grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-3"
           >
             <RecommendationCard
@@ -230,12 +236,14 @@ onMounted(() => {
               :recipe="recipe"
               @click="router.push(`/recipes/${recipe.id}`)"
             />
+            <!-- loadMore 중: 꼬리 스켈레톤으로 공간 예약 -->
+            <template v-if="loading && initialized">
+              <RecommendationCardSkeleton v-for="n in 3" :key="`sk-${n}`" />
+            </template>
           </div>
 
-          <div v-if="nextCursor" class="mt-3.5 flex justify-center md:mt-[18px]">
-            <Button variant="secondary" size="sm" :disabled="loading" @click="loadMore">
-              {{ loading ? '불러오는 중…' : '더 보기' }}
-            </Button>
+          <div v-if="nextCursor && !loading" class="mt-3.5 flex justify-center md:mt-[18px]">
+            <Button variant="secondary" size="sm" @click="loadMore">더 보기</Button>
           </div>
         </section>
       </div>

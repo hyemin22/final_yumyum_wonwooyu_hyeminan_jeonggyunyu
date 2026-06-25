@@ -45,7 +45,7 @@ function formatDuration(seconds: number | null) {
     </div>
     <div class="px-2 py-2 md:p-2.5">
       <!-- compact 카드: caption(11px) 기반 — 밀집 그리드에서 의도된 작은 크기 -->
-      <p class="line-clamp-2 text-[length:var(--font-size-caption)] font-semibold leading-f5-base text-[color:var(--color-text)]">
+      <p class="line-clamp-2 min-h-[2.5em] text-[length:var(--font-size-caption)] font-semibold leading-f5-base text-[color:var(--color-text)]">
         {{ recipe.title }}
       </p>
       <p class="mt-0.5 truncate text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">
