@@ -44,11 +44,16 @@ const isSearchPage = computed(() => variant.value === 'back' && route.meta.searc
 
 // nav active — HomePage 의 하드코딩(홈) 대신 현재 라우트의 meta.tab 에서 파생.
 const activeTab = computed(() => route.meta.tab)
+// \uD648\uC740 BrandMark(\uBC30\uB108)\uAC00 /home \uB9C1\uD06C\uB97C \uB2F4\uB2F9\uD558\uBBC0\uB85C nav \uC5D0\uC11C \uC81C\uAC70.
 const desktopTabs = [
-  { key: 'home', label: '\uD648', to: '/home' },
   { key: 'feed', label: '\uB808\uC2DC\uD53C', to: '/feed' },
   { key: 'recommend', label: '\uCD94\uCC9C', to: '/recommend' },
 ]
+
+// CTA \uBC84\uD2BC active: \uD574\uB2F9 \uD50C\uB85C\uC6B0 \uACBD\uB85C \uB9E4\uCE6D.
+const isCaptureActive = computed(() => route.path === '/capture')
+const isVideoActive = computed(() => route.path.startsWith('/me/videos'))
+const isStoryActive = computed(() => route.path.startsWith('/stories/new'))
 
 function onBack() {
   if (route.meta.backTo) router.push(route.meta.backTo)
@@ -119,10 +124,10 @@ function onBack() {
           v-for="tab in desktopTabs"
           :key="tab.key"
           :to="tab.to"
-          class="transition-colors duration-150"
+          class="relative transition-colors duration-150"
           :class="
             activeTab === tab.key
-              ? 'text-[color:var(--color-brand-deep)]'
+              ? 'text-[color:var(--color-brand-deep)] after:absolute after:left-0 after:right-0 after:-bottom-1 after:h-0.5 after:rounded-full after:bg-[color:var(--color-brand-deep)]'
               : 'text-[color:var(--color-text-soft)] hover:text-[color:var(--color-text)]'
           "
         >
@@ -152,7 +157,9 @@ function onBack() {
         <!-- CTA: accent fill (주황) — 끼니 기록이 가장 핵심 액션 -->
         <button
           type="button"
+          :aria-current="isCaptureActive ? 'page' : undefined"
           class="inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--color-accent)] px-3 py-2 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-on-accent)] shadow-[var(--shadow-accent)] transition-all duration-150 hover:bg-[var(--color-accent-hover)] hover:-translate-y-0.5 active:scale-95 focus-visible:outline-none focus-visible:shadow-[var(--ring-brand)]"
+          :class="isCaptureActive ? 'outline outline-2 outline-offset-2 outline-[color:var(--color-brand-deep)]' : ''"
           @click="router.push('/capture')"
         >
           <Icon name="camera-fill" /><span>끼니 기록</span>
@@ -160,7 +167,9 @@ function onBack() {
         <!-- 2차: brand-tint (초록 배경) — 레시피 영상 등록 -->
         <button
           type="button"
+          :aria-current="isVideoActive ? 'page' : undefined"
           class="inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--color-brand-tint)] px-3 py-2 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-brand-deep)] transition-all duration-150 hover:bg-[var(--color-brand-soft)] hover:-translate-y-0.5 active:scale-95 focus-visible:outline-none focus-visible:shadow-[var(--ring-brand)]"
+          :class="isVideoActive ? 'outline outline-2 outline-offset-2 outline-[color:var(--color-brand-deep)]' : ''"
           @click="router.push('/me/videos/import')"
         >
           <Icon name="video-fill" /><span>레시피 영상</span>
@@ -168,7 +177,9 @@ function onBack() {
         <!-- 3차: ghost (중립 테두리) — 스토리 만들기 -->
         <button
           type="button"
+          :aria-current="isStoryActive ? 'page' : undefined"
           class="inline-flex items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border)] px-3 py-2 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text)] transition-all duration-150 hover:bg-[var(--color-bg-muted)] hover:-translate-y-0.5 active:scale-95 focus-visible:outline-none focus-visible:shadow-[var(--ring-brand)]"
+          :class="isStoryActive ? 'outline outline-2 outline-offset-2 outline-[color:var(--color-brand-deep)]' : ''"
           @click="router.push('/stories/new')"
         >
           <Icon name="sparkle" /><span>스토리 만들기</span>
