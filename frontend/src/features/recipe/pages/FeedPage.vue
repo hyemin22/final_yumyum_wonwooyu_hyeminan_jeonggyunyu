@@ -5,7 +5,7 @@
  * 명세(main.md#feed): 태그(복수 AND)·난이도(복수 OR)·조리시간(15/30/60 단일) 필터 +
  * 정렬 3종 + cursor 무한 스크롤. 앱·웹은 같은 API — 화면 폭에 따라 카드 열 수만 조절.
  * 필터·정렬 상태는 라우트 query가 단일 진실 소스(뒤로가기·새로고침 복원).
- * 웹(md+): 좌측 aside에 chips variant 태그 레일 + 필터. 모바일: dropdown.
+ * 웹(md+): 좌측 aside에 dropdown variant 필터+정렬(/recommend과 동일 외형). 모바일: dropdown.
  */
 import { onMounted, ref, watch, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -93,22 +93,24 @@ useIntersectionObserver(sentinel, (entries) => {
         </button>
       </header>
 
-      <!-- 모바일: dropdown 필터바 (태그 숨김, 난이도·시간 유지) -->
+      <!-- 모바일: dropdown 필터바 (태그 숨김, 난이도·시간·정렬 유지) -->
       <div class="mt-4 md:hidden">
         <RecipeFilterBar
           variant="dropdown"
           :model-value="filters"
           :tag-options="filterTagOptions"
           :show-tags="false"
+          show-sort
           @update:model-value="onFiltersChange"
         />
       </div>
 
       <!-- 웹: 2-col aside + 카드 그리드 -->
       <div class="mt-4 md:mt-[18px] md:grid md:grid-cols-[280px_minmax(0,1fr)] md:gap-5">
-        <!-- 좌: 필터 (태그 숨김, 난이도·시간 유지) -->
+        <!-- 좌: 필터+정렬 — dropdown variant(/recommend과 동일 외형, 난이도 복수선택 유지) -->
         <aside class="hidden flex-col gap-3.5 md:flex">
           <RecipeFilterBar
+            variant="dropdown"
             :model-value="filters"
             :tag-options="filterTagOptions"
             :show-tags="false"
