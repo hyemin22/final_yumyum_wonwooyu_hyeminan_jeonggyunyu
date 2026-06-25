@@ -247,6 +247,33 @@ cd backend
 ./mvnw spring-boot:run
 ```
 
+### Windows (Docker 전용) 빠른 실행
+
+Docker Desktop만 있으면 됩니다 — 호스트에 Node.js / JDK 불필요. 프론트엔드까지 컨테이너로 기동합니다.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\dev.ps1 up
+```
+
+| 동사 | 설명 |
+|------|------|
+| `up` | DB + backend + frontend 기동 + 시드 주입 |
+| `down` | 서비스 종료 (볼륨 보존) |
+| `reset` | DB 볼륨 초기화 |
+| `seed` | 시드 재주입 (멱등) |
+| `status` | 서비스 상태 확인 |
+| `logs [svc]` | 로그 확인 |
+
+**포트:** Frontend 5173 / Backend 8080 / MySQL 3306 / Mailpit UI 8025
+
+> ⚠️ **시연 전 빌드 워밍업:** 첫 `up`은 Maven 빌드 + `npm ci`로 수분 소요됩니다. 시연 전 미리 `up`을 한 번 돌려두세요. 이후 기동은 빠릅니다.
+
+AI 기능(끼니 분석·챗봇 등)은 루트 `.env`에 `GMS_API_KEY=<키>` 설정 후 `up`.
+
+---
+
+mac/Linux는 기존 `./dev`(bash) 스크립트를 그대로 사용합니다.
+
 ## 협업 도구
 
 | 용도 | 도구 |

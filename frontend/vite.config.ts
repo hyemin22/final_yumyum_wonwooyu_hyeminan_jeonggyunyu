@@ -19,4 +19,10 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url))
     },
   },
+  server: {
+    // Windows Docker bind-mount는 inotify 이벤트 미전달 → polling으로 HMR 보장.
+    // VITE_USE_POLLING은 compose.windows.yaml 컨테이너 환경에서만 true,
+    // 맥/Linux 호스트 Vite(./dev)에선 미설정 → false(기본 동작 유지).
+    watch: { usePolling: !!process.env.VITE_USE_POLLING },
+  },
 })

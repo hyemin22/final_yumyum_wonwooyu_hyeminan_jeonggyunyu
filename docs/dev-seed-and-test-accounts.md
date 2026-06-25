@@ -51,6 +51,18 @@ curl -s -X POST http://localhost:8080/auth/email/login \
 ./dev reset && ./dev up   # 볼륨 초기화 후 처음부터(스키마 드리프트 해소)
 ```
 
+### Windows에서 시드 적재 (`dev.ps1`)
+
+Windows 머신에서는 `dev.ps1`이 동일한 순서로 시드를 자동 주입합니다.
+
+```powershell
+.\dev.ps1 up    # 기동 + 시드 자동 주입 (신규/기존 볼륨 모두)
+.\dev.ps1 seed  # 수동 재주입 (멱등)
+.\dev.ps1 reset # 볼륨 초기화 후 .\dev.ps1 up 으로 처음부터
+```
+
+테스트 계정 `demo@nyam.test` / `nyamnyam1234` 및 demo 데이터는 동일하게 사용 가능합니다.
+
 ### dev 스크립트 없이 직접 실행 (docker compose)
 
 `./dev`는 「루트 `.env` 로드 + `docker compose` 기동 + 시드 주입」 래퍼일 뿐이다. 직접 실행:
