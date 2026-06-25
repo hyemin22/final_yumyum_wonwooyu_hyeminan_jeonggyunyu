@@ -156,7 +156,8 @@ public class GmsRecipeExtractor implements RecipeExtractor {
                     normalizeDifficulty(getString(map, "difficulty")),
                     tags,
                     ingredients,
-                    steps
+                    steps,
+                    null // chapters: 파이썬 파싱 결과에서 워커가 덮어씀
             );
         } catch (ExtractionFailedException e) {
             throw e;

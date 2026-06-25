@@ -63,7 +63,8 @@ public class RecipeImportWorker {
                     extraction.difficulty(),
                     extraction.tags(),
                     extraction.ingredients(),
-                    extraction.steps()
+                    extraction.steps(),
+                    transcript.getChapters()
             );
 
             resultWriter.saveResult(recipeId, withMeta);

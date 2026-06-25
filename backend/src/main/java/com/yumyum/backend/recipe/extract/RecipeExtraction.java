@@ -18,6 +18,7 @@ public record RecipeExtraction(
         String difficulty,          // easy / medium / hard
         List<String> tags,
         List<ExtractedIngredient> ingredients,
-        List<ExtractedStep> steps
+        List<ExtractedStep> steps,
+        List<com.yumyum.backend.recipe.youtube.TranscriptChapter> chapters
 ) {
 }

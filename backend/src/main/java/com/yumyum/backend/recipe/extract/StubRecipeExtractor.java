@@ -22,14 +22,17 @@ public class StubRecipeExtractor implements RecipeExtractor {
                 25f,
                 15f,
                 30,
-                "medium",
-                List.of("한식", "스텁"),
+                "easy",
+                List.of("한식", "간단", "자취"),
                 List.of(
-                        new ExtractedIngredient("재료1", "100", "g"),
-                        new ExtractedIngredient("재료2", "2", "개")),
+                        new ExtractedIngredient("김치", "150", "g"),
+                        new ExtractedIngredient("참치캔", "1", "개")
+                ),
                 List.of(
-                        new ExtractedStep("1단계: 재료를 준비한다."),
-                        new ExtractedStep("2단계: 조리한다."))
+                        new ExtractedStep("김치를 잘게 썬다."),
+                        new ExtractedStep("참치와 함께 볶는다.")
+                ),
+                null // chapters
         );
     }
 }
