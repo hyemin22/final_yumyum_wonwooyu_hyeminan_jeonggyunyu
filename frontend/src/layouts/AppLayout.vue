@@ -43,11 +43,14 @@ const contentClass = computed(() =>
 )
 
 // 라우트 변경 시 헤더 동적 상태 초기화 — 페이지 간 stale title/action 누수 방지.
+const isInternalMeRoute = ref(false)
+
 watch(
   () => route.fullPath,
-  () => {
+  (newFullPath, oldFullPath) => {
     appHeader.reset()
     fabPickerOpen.value = false
+    isInternalMeRoute.value = newFullPath.startsWith('/me') && (oldFullPath ? oldFullPath.startsWith('/me') : false)
   },
 )
 
@@ -75,6 +78,7 @@ function goToStoryCreate() {
            이전/다음 페이지를 동시에 전환한다. key=name??path: query-only 변경(필터 등)엔 전환 미발동. -->
       <RouterView v-slot="{ Component, route: matchedRoute }">
         <Transition
+          :css="!isInternalMeRoute"
           enter-active-class="transition duration-[var(--duration-base)] ease-[var(--ease-standard)] motion-reduce:transition-none"
           enter-from-class="translate-y-2 opacity-0 motion-reduce:translate-y-0 motion-reduce:opacity-100"
           leave-active-class="transition duration-[var(--duration-fast)] ease-[var(--ease-standard)] motion-reduce:transition-none"
