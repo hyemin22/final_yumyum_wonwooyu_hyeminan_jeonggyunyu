@@ -11,7 +11,7 @@
 import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
-import { Button } from '@/shared/design-system'
+import { Button, Card } from '@/shared/design-system'
 import { captureApi } from '../api'
 import { isApiError } from '@/shared/services/http'
 import type { Meal, MealItem, MealNutrition } from '../types'
@@ -169,7 +169,7 @@ function barWidth(actual: number | null, goal: number): string {
 
             <!-- 좌 컬럼: 등록 사진 + 날짜 (lg 전용) -->
             <div class="hidden lg:flex lg:flex-col lg:gap-3">
-              <div class="aspect-square overflow-hidden rounded-[20px] bg-[var(--color-bg-muted)]">
+              <div class="aspect-square overflow-hidden rounded-[var(--radius-lg)] bg-[var(--color-bg-muted)]">
                 <img
                   v-if="meal.photoUrl"
                   :src="meal.photoUrl"
@@ -192,31 +192,33 @@ function barWidth(actual: number | null, goal: number): string {
             <div class="flex flex-col gap-4">
 
               <!-- 식사유형 헤딩 (lg 전용) -->
-              <h1 class="hidden lg:block text-[length:var(--font-size-h2)] font-extrabold text-[color:var(--color-text)]">
+              <h1 class="hidden lg:block text-[length:var(--font-size-h1)] font-extrabold text-[color:var(--color-text)]">
                 {{ meal.slotLabelKo }}
               </h1>
 
               <!-- 총칼로리 hero 카드 -->
-              <div
-                class="rounded-[16px] bg-[var(--color-brand-tint)] p-5 text-center shadow-sm"
+              <Card
+                variant="brand-tint"
+                radius="lg"
+                class="p-5 text-center"
                 aria-label="끼니 총 칼로리"
               >
-                <p class="text-[48px] font-extrabold leading-tight text-[color:var(--color-brand-deep)]">
+                <p class="text-[length:var(--font-size-hero)] font-extrabold leading-f5-tight">
                   {{ fmt(meal.nutrition.kcal) }}
-                  <span class="text-[20px] font-bold">kcal</span>
+                  <span class="text-[length:var(--font-size-h1)] font-bold">kcal</span>
                 </p>
                 <p
                   v-if="goalPct !== null"
-                  class="mt-1 text-[length:var(--font-size-label)] text-[color:var(--color-brand-deep)] opacity-75"
+                  class="mt-1 text-[length:var(--font-size-label)] opacity-75"
                 >
                   일일 목표의 {{ goalPct }}%
                 </p>
-              </div>
+              </Card>
 
               <!-- 탄단지 3-카드 (값 + 목표 대비 진행바) -->
               <div class="grid grid-cols-3 gap-2 md:gap-3" aria-label="탄단지 영양">
                 <!-- 탄수화물 -->
-                <div class="rounded-[12px] bg-[var(--color-bg-surface)] p-3 shadow-sm">
+                <Card class="p-3">
                   <p class="mb-1 text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">탄수화물</p>
                   <p class="text-[length:var(--font-size-body)] font-extrabold text-[color:var(--color-text)]">
                     {{ fmt(meal.nutrition.carbG) }}g
@@ -230,9 +232,9 @@ function barWidth(actual: number | null, goal: number): string {
                       :style="{ width: barWidth(meal.nutrition.carbG, goalMacroG.carb) }"
                     />
                   </div>
-                </div>
+                </Card>
                 <!-- 단백질 -->
-                <div class="rounded-[12px] bg-[var(--color-bg-surface)] p-3 shadow-sm">
+                <Card class="p-3">
                   <p class="mb-1 text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">단백질</p>
                   <p class="text-[length:var(--font-size-body)] font-extrabold text-[color:var(--color-text)]">
                     {{ fmt(meal.nutrition.proteinG) }}g
@@ -246,9 +248,9 @@ function barWidth(actual: number | null, goal: number): string {
                       :style="{ width: barWidth(meal.nutrition.proteinG, goalMacroG.protein) }"
                     />
                   </div>
-                </div>
+                </Card>
                 <!-- 지방 -->
-                <div class="rounded-[12px] bg-[var(--color-bg-surface)] p-3 shadow-sm">
+                <Card class="p-3">
                   <p class="mb-1 text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">지방</p>
                   <p class="text-[length:var(--font-size-body)] font-extrabold text-[color:var(--color-text)]">
                     {{ fmt(meal.nutrition.fatG) }}g
@@ -262,7 +264,7 @@ function barWidth(actual: number | null, goal: number): string {
                       :style="{ width: barWidth(meal.nutrition.fatG, goalMacroG.fat) }"
                     />
                   </div>
-                </div>
+                </Card>
               </div>
 
               <!-- 음식 항목 리스트 -->
@@ -273,11 +275,8 @@ function barWidth(actual: number | null, goal: number): string {
                   분석된 음식
                 </h2>
                 <ul class="flex flex-col gap-2">
-                  <li
-                    v-for="item in meal.items"
-                    :key="item.id"
-                    class="flex items-start justify-between rounded-[12px] bg-[var(--color-bg-surface)] p-3 shadow-sm"
-                  >
+                  <li v-for="item in meal.items" :key="item.id">
+                  <Card class="flex items-start justify-between p-3">
                     <div class="flex-1">
                       <div class="flex items-center gap-1.5">
                         <span
@@ -303,6 +302,7 @@ function barWidth(actual: number | null, goal: number): string {
                       <p>{{ fmt(item.nutrition.kcal) }} kcal</p>
                       <p>탄 {{ fmt(item.nutrition.carbG) }} · 단 {{ fmt(item.nutrition.proteinG) }} · 지 {{ fmt(item.nutrition.fatG) }}g</p>
                     </div>
+                  </Card>
                   </li>
                 </ul>
               </section>
