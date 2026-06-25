@@ -96,10 +96,10 @@ onMounted(async () => {
     >
       <section class="flex min-h-0 flex-col items-center justify-center gap-2.5 p-3 md:p-0">
         <div class="hidden items-center gap-2 md:flex">
-          <span class="inline-flex items-center gap-1 rounded-full bg-[var(--color-brand-tint)] px-3 py-1 text-[length:var(--font-size-caption)] font-bold text-[color:var(--color-brand-deep)]">
+          <span class="inline-flex items-center gap-1 rounded-full bg-[var(--color-brand-tint)] px-3 py-1 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-brand-deep)]">
             <Icon name="check" aria-hidden="true" />완성됨
           </span>
-          <h1 class="text-[length:var(--font-size-label)] font-bold">완성된 스토리</h1>
+          <h1 class="text-[length:var(--font-size-h2)] font-bold">완성된 스토리</h1>
         </div>
         <div class="flex min-h-0 flex-1 items-center justify-center">
           <StoryCanvas
@@ -107,8 +107,8 @@ onMounted(async () => {
             :photos="story.photos"
             :date-label="story.date"
             :total-kcal="story.nutrition.totalKcal"
-            :carb-label="`${story.nutrition.carbG ?? 0}g 탄수`"
-            :protein-label="`${story.nutrition.proteinG ?? 0}g 단백`"
+            :carb-label="`${story.nutrition.carbG ?? 0}g 탄수화물`"
+            :protein-label="`${story.nutrition.proteinG ?? 0}g 단백질`"
             :fat-label="`${story.nutrition.fatG ?? 0}g 지방`"
             resolution-badge
             @rendered="blob = $event.blob"
@@ -122,18 +122,18 @@ onMounted(async () => {
       >
         <div class="hidden md:block">
           <h2 class="text-[length:var(--font-size-h2)] font-extrabold">{{ story.date }}</h2>
-          <p class="mt-1 text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">
+          <p class="mt-1 text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
             720 × 1280 · 단일 템플릿 · 라이브러리 저장됨
           </p>
         </div>
         <hr class="hidden border-[var(--color-border-soft)] md:block" />
         <Card class="flex items-start gap-2 p-3">
           <Icon name="warning-fill" aria-hidden="true" class="mt-0.5 shrink-0 text-[color:var(--color-text-soft)]" />
-          <p class="text-[length:var(--font-size-caption)] leading-f5-relaxed text-[color:var(--color-text-soft)]">
+          <p class="text-[length:var(--font-size-label)] leading-f5-relaxed text-[color:var(--color-text-soft)]">
             완성된 스토리는 <b class="text-[color:var(--color-text)]">수정할 수 없어요.</b> 다시 저장하거나 공유만 할 수 있어요.
           </p>
         </Card>
-        <p v-if="error" class="text-[length:var(--font-size-caption)] text-[color:var(--color-error)]">{{ error }}</p>
+        <p v-if="error" class="text-[length:var(--font-size-label)] text-[color:var(--color-error)]">{{ error }}</p>
         <div class="grid grid-cols-2 gap-2 md:mt-auto md:grid-cols-1">
           <Button
             variant="secondary"
