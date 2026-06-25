@@ -42,7 +42,7 @@ public class PeriodInsightAdvisor {
     private static final String SYSTEM_PROMPT = """
             너는 식단 코치 AI야.
             아래 사용자의 %s 영양 요약을 분석해서 1~2문장 인사이트를 다음 JSON 형식으로만 응답해. 다른 텍스트는 포함하지 마.
-            [매우 중요] 인사이트(insight) 내용은 외국어나 한자가 섞이지 않도록 무조건 100% 한국어로만 작성해서 응답해.
+            [매우 중요] 인사이트(insight) 내용은 외국어나 한자가 섞이지 않도록 무조건 100%% 한국어로만 작성해서 응답해.
 
             {
               "insight": "1~2문장 인사이트"
@@ -109,7 +109,7 @@ public class PeriodInsightAdvisor {
         return text;
     }
 
-    // 응답이 ```json 코드블록으로 감싸져 오는 경우를 대비해 펜스를 제거하고 JSON으로 파싱한다.
+    // 응답이 ```json 코드블록으로 감싸져 오는 경우를 대비해 펜스를 제거하고 JSON 파싱한다.
     private String parseResult(String content) {
         String cleaned = content.strip()
                 .replaceFirst("^```(?:json)?\\s*", "")
