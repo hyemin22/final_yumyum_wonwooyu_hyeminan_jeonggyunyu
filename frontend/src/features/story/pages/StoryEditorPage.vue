@@ -97,7 +97,7 @@ onMounted(async () => {
 
 <template>
   <main
-    class="story-editor relative min-h-[calc(100dvh-56px)] bg-[var(--color-bg-canvas)] text-[color:var(--color-text)] md:h-[calc(100dvh-64px)] md:min-h-0 md:overflow-hidden md:p-[18px]"
+    class="story-editor relative min-h-[calc(100dvh-56px)] bg-white text-[color:var(--color-text)] md:h-[calc(100dvh-64px)] md:min-h-0 md:overflow-hidden md:p-[18px]"
   >
     <!-- 모바일 저장 액션 → 셸 헤더 우측 슬롯(#app-header-slot) -->
     <Teleport v-if="teleportReady" :to="appHeader.teleportTarget" :disabled="!appHeader.teleportTarget">
@@ -121,7 +121,7 @@ onMounted(async () => {
     </Teleport>
 
     <div
-      class="mx-auto grid h-[calc(100dvh-108px)] max-w-[1200px] grid-cols-1 md:h-full md:grid-cols-[220px_minmax(260px,1fr)_200px] md:gap-3.5"
+      class="mx-auto grid h-[calc(100dvh-108px)] w-full max-w-none grid-cols-1 md:h-full md:grid-cols-[340px_minmax(260px,1fr)_240px] md:gap-3.5"
     >
       <aside
         class="hidden min-h-0 flex-col rounded-[var(--radius-md)] border border-[var(--color-border-soft)] bg-[var(--color-bg-surface)] p-3.5 md:flex"
