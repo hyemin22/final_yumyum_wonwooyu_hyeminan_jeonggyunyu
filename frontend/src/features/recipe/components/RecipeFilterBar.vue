@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { onClickOutside } from '@vueuse/core'
 import { BottomSheet } from '@/shared/design-system'
 import { useDeviceLayout } from '@/shared/composables/useDeviceLayout'
 import type { RecipeDifficulty, RecipeSort, TagCount } from '../api'
@@ -53,6 +54,11 @@ const SORTS: { value: RecipeSort; label: string }[] = [
 
 const { isDesktop } = useDeviceLayout()
 const menu = ref<'filter' | 'sort' | null>(null)
+const rootRef = ref<HTMLElement | null>(null)
+
+// dropdown 변형: 루트 바깥 클릭 시 메뉴 닫기.
+// #overlays 제외 — BottomSheet가 teleport되는 영역이므로 시트 내부 클릭이 '바깥'으로 오인되는 것을 방지.
+onClickOutside(rootRef, () => { if (menu.value) menu.value = null }, { ignore: ['#overlays'] })
 const filterCount = computed(
   () => props.modelValue.difficulties.length + (props.modelValue.maxMinutes === null ? 0 : 1),
 )
@@ -114,7 +120,7 @@ const chipOff =
 </script>
 
 <template>
-  <div v-if="variant === 'dropdown'" class="relative flex flex-col gap-2">
+  <div v-if="variant === 'dropdown'" ref="rootRef" class="relative flex flex-col gap-2">
     <div class="flex items-center gap-2">
       <div class="relative">
         <button
@@ -178,13 +184,6 @@ const chipOff =
               </button>
             </div>
           </div>
-          <button
-            type="button"
-            class="mt-5 h-9 w-full rounded-[var(--radius-md)] bg-[var(--color-brand)] text-[12px] font-bold text-[color:var(--color-text-on-brand)]"
-            @click="menu = null"
-          >
-            적용하기
-          </button>
         </div>
       </div>
 
@@ -278,20 +277,13 @@ const chipOff =
           </button>
         </div>
       </div>
-      <div class="mt-6 flex gap-2">
+      <div class="mt-6">
         <button
           type="button"
-          class="h-11 flex-1 rounded-[var(--radius-md)] border border-[var(--color-border)] font-semibold"
+          class="h-11 w-full rounded-[var(--radius-md)] border border-[var(--color-border)] font-semibold"
           @click="resetFilters"
         >
           초기화
-        </button>
-        <button
-          type="button"
-          class="h-11 flex-1 rounded-[var(--radius-md)] bg-[var(--color-brand)] font-bold text-[color:var(--color-text-on-brand)]"
-          @click="menu = null"
-        >
-          적용하기
         </button>
       </div>
     </BottomSheet>

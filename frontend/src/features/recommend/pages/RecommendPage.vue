@@ -83,15 +83,8 @@ onMounted(() => {
         title="요리 추천"
         subtitle-mobile="최근 식단 분석 기반"
         subtitle-desktop="최근 7일 식단 + 저장 영상 분석 기반"
+        tab-label="✨ 내 영양소 기준"
       />
-
-      <div class="mt-4 hidden border-b border-[var(--color-border-soft)] md:flex">
-        <div
-          class="border-b-2 border-[var(--color-accent)] py-2.5 text-[13px] font-bold text-[color:var(--color-accent-hover)]"
-        >
-          ✨ 내 영양소 기준
-        </div>
-      </div>
 
       <div class="mt-4 md:mt-[18px] md:grid md:grid-cols-[280px_minmax(0,1fr)] md:gap-5">
         <aside class="flex flex-col gap-3.5">
