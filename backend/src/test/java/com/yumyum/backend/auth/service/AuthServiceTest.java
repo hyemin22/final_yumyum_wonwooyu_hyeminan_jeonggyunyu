@@ -7,7 +7,9 @@ import com.yumyum.backend.auth.dto.AuthTokenResponse;
 import com.yumyum.backend.auth.dto.EmailLoginRequest;
 import com.yumyum.backend.auth.dto.EmailSignupRequest;
 import com.yumyum.backend.auth.dto.KakaoLoginRequest;
+import com.yumyum.backend.auth.dto.RestoreRequest;
 import com.yumyum.backend.auth.dto.TokenRefreshRequest;
+import com.yumyum.backend.auth.exception.AccountPendingRestoreException;
 import com.yumyum.backend.auth.kakao.KakaoClient;
 import com.yumyum.backend.auth.kakao.KakaoRegistrationHelper;
 import com.yumyum.backend.auth.kakao.KakaoUserInfo;
@@ -92,8 +94,10 @@ class AuthServiceTest {
         verify(userMapper, never()).restore(any());
     }
 
+    // 탈퇴 유예기간 내 계정은 더 이상 로그인 즉시 자동 복구되지 않는다 — 복구 ticket을 담은
+    // AccountPendingRestoreException을 던져 사용자 확인(POST /auth/restore)을 기다린다.
     @Test
-    void kakaoLogin_탈퇴유예기간_재로그인시_계정복구() {
+    void kakaoLogin_탈퇴유예기간_재로그인시_복구ticket발급() {
         KakaoUserInfo kakaoUser = kakaoUserInfo(12345L, "kakao@example.com");
         AuthIdentity existing = authIdentity(1L, "12345", "kakao");
         User softDeleted = user(1L, true, LocalDateTime.now().minusDays(3));
@@ -101,14 +105,14 @@ class AuthServiceTest {
         when(kakaoClient.getUserInfo("auth-code", "http://localhost:3000/callback")).thenReturn(kakaoUser);
         when(authIdentityMapper.findByProviderAndProviderUid("kakao", "12345")).thenReturn(existing);
         when(userMapper.findByIdIncludingDeleted(1L)).thenReturn(softDeleted);
-        when(jwtProvider.createAccessToken(1L)).thenReturn("access-token");
-        when(jwtProvider.createRefreshToken(eq(1L), anyString())).thenReturn("refresh-token");
-        when(jwtProvider.getRefreshExpiryMs()).thenReturn(604800000L);
+        when(jwtProvider.createRestoreToken(1L)).thenReturn("restore-ticket");
 
-        AuthTokenResponse result = authService.kakaoLogin(kakaoRequest("auth-code", "http://localhost:3000/callback"));
-
-        assertThat(result.getAccess()).isEqualTo("access-token");
-        verify(userMapper).restore(1L);
+        assertThatThrownBy(() -> authService.kakaoLogin(kakaoRequest("auth-code", "http://localhost:3000/callback")))
+                .isInstanceOf(AccountPendingRestoreException.class)
+                .extracting(e -> ((AccountPendingRestoreException) e).getRestoreToken())
+                .isEqualTo("restore-ticket");
+        verify(userMapper, never()).restore(any());
+        verify(jwtProvider, never()).createAccessToken(any());
     }
 
     @Test
@@ -232,22 +236,24 @@ class AuthServiceTest {
         verify(userMapper, never()).restore(any());
     }
 
+    // 탈퇴 유예기간 내 계정은 더 이상 로그인 즉시 자동 복구되지 않는다 — 복구 ticket을 담은
+    // AccountPendingRestoreException을 던져 사용자 확인(POST /auth/restore)을 기다린다.
     @Test
-    void emailLogin_탈퇴유예기간_재로그인시_계정복구() {
+    void emailLogin_탈퇴유예기간_재로그인시_복구ticket발급() {
         AuthIdentity identity = authIdentity(1L, "hashed");
         User softDeleted = user(1L, true, LocalDateTime.now().minusDays(10));
 
         when(authIdentityMapper.findByProviderAndEmail("email", "test@example.com")).thenReturn(identity);
         when(passwordEncoder.matches("password", "hashed")).thenReturn(true);
         when(userMapper.findByIdIncludingDeleted(1L)).thenReturn(softDeleted);
-        when(jwtProvider.createAccessToken(1L)).thenReturn("access-token");
-        when(jwtProvider.createRefreshToken(eq(1L), anyString())).thenReturn("refresh-token");
-        when(jwtProvider.getRefreshExpiryMs()).thenReturn(604800000L);
+        when(jwtProvider.createRestoreToken(1L)).thenReturn("restore-ticket");
 
-        AuthTokenResponse result = authService.emailLogin(loginRequest("test@example.com", "password"));
-
-        assertThat(result.getAccess()).isEqualTo("access-token");
-        verify(userMapper).restore(1L);
+        assertThatThrownBy(() -> authService.emailLogin(loginRequest("test@example.com", "password")))
+                .isInstanceOf(AccountPendingRestoreException.class)
+                .extracting(e -> ((AccountPendingRestoreException) e).getRestoreToken())
+                .isEqualTo("restore-ticket");
+        verify(userMapper, never()).restore(any());
+        verify(jwtProvider, never()).createAccessToken(any());
     }
 
     @Test
@@ -286,6 +292,85 @@ class AuthServiceTest {
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.INVALID_CREDENTIALS);
+    }
+
+    // ─── confirmRestore ────────────────────────────────────────────────────
+    // 로그인이 던진 AccountPendingRestoreException의 restore_token을 사용자 확인 후 보내는 흐름
+
+    @Test
+    void confirmRestore_유예기간내_복구후_토큰발급() {
+        User softDeleted = user(1L, true, LocalDateTime.now().minusDays(3));
+
+        when(jwtProvider.getClaims("restore-ticket")).thenReturn(claims);
+        when(claims.get("type", String.class)).thenReturn("restore");
+        when(claims.getSubject()).thenReturn("1");
+        when(userMapper.findByIdIncludingDeleted(1L)).thenReturn(softDeleted);
+        when(jwtProvider.createAccessToken(1L)).thenReturn("access-token");
+        when(jwtProvider.createRefreshToken(eq(1L), anyString())).thenReturn("refresh-token");
+        when(jwtProvider.getRefreshExpiryMs()).thenReturn(604800000L);
+
+        AuthTokenResponse result = authService.confirmRestore(restoreRequest("restore-ticket"));
+
+        assertThat(result.getAccess()).isEqualTo("access-token");
+        verify(userMapper).restore(1L);
+    }
+
+    @Test
+    void confirmRestore_30일초과_USER_NOT_FOUND() {
+        User expired = user(1L, true, LocalDateTime.now().minusDays(31));
+
+        when(jwtProvider.getClaims("restore-ticket")).thenReturn(claims);
+        when(claims.get("type", String.class)).thenReturn("restore");
+        when(claims.getSubject()).thenReturn("1");
+        when(userMapper.findByIdIncludingDeleted(1L)).thenReturn(expired);
+
+        assertThatThrownBy(() -> authService.confirmRestore(restoreRequest("restore-ticket")))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.USER_NOT_FOUND);
+        verify(userMapper, never()).restore(any());
+    }
+
+    // 같은 ticket으로 중복 confirm(이미 복구된 상태)해도 에러 없이 멱등하게 토큰만 다시 발급한다
+    @Test
+    void confirmRestore_이미복구된계정_중복confirm_멱등하게_토큰발급() {
+        User alreadyRestored = user(1L, true);
+
+        when(jwtProvider.getClaims("restore-ticket")).thenReturn(claims);
+        when(claims.get("type", String.class)).thenReturn("restore");
+        when(claims.getSubject()).thenReturn("1");
+        when(userMapper.findByIdIncludingDeleted(1L)).thenReturn(alreadyRestored);
+        when(jwtProvider.createAccessToken(1L)).thenReturn("access-token");
+        when(jwtProvider.createRefreshToken(eq(1L), anyString())).thenReturn("refresh-token");
+        when(jwtProvider.getRefreshExpiryMs()).thenReturn(604800000L);
+
+        AuthTokenResponse result = authService.confirmRestore(restoreRequest("restore-ticket"));
+
+        assertThat(result.getAccess()).isEqualTo("access-token");
+        verify(userMapper, never()).restore(any());
+    }
+
+    @Test
+    void confirmRestore_유효하지않은ticket_INVALID_TOKEN() {
+        when(jwtProvider.getClaims("garbage")).thenThrow(new JwtException("invalid"));
+
+        assertThatThrownBy(() -> authService.confirmRestore(restoreRequest("garbage")))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.INVALID_TOKEN);
+    }
+
+    // access/refresh 토큰을 restore 엔드포인트에 오용하는 것을 차단
+    @Test
+    void confirmRestore_access토큰을_restore자리에보냄_INVALID_TOKEN() {
+        when(jwtProvider.getClaims("access-token")).thenReturn(claims);
+        when(claims.get("type", String.class)).thenReturn("access");
+
+        assertThatThrownBy(() -> authService.confirmRestore(restoreRequest("access-token")))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.INVALID_TOKEN);
+        verify(userMapper, never()).findByIdIncludingDeleted(any());
     }
 
     // ─── tokenRefresh ──────────────────────────────────────────────────────
@@ -517,6 +602,12 @@ class AuthServiceTest {
     private TokenRefreshRequest refreshRequest(String token) {
         TokenRefreshRequest req = new TokenRefreshRequest();
         req.setRefresh(token);
+        return req;
+    }
+
+    private RestoreRequest restoreRequest(String restoreToken) {
+        RestoreRequest req = new RestoreRequest();
+        req.setRestoreToken(restoreToken);
         return req;
     }
 

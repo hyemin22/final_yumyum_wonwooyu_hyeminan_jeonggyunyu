@@ -1,8 +1,10 @@
 package com.yumyum.backend.auth.controller;
 
 import com.yumyum.backend.auth.dto.AuthTokenResponse;
+import com.yumyum.backend.auth.exception.AccountPendingRestoreException;
 import com.yumyum.backend.auth.jwt.JwtProvider;
 import com.yumyum.backend.auth.service.AuthService;
+import com.yumyum.backend.auth.service.PasswordService;
 import com.yumyum.backend.common.exception.BusinessException;
 import com.yumyum.backend.common.exception.ErrorCode;
 import com.yumyum.backend.common.exception.GlobalExceptionHandler;
@@ -31,6 +33,7 @@ class AuthControllerTest {
 
     @MockitoBean AuthService authService;
     @MockitoBean JwtProvider jwtProvider;
+    @MockitoBean PasswordService passwordService;
 
     private static final AuthTokenResponse TOKEN_RESPONSE =
             new AuthTokenResponse("access-token", "refresh-token", false);
@@ -62,6 +65,20 @@ class AuthControllerTest {
                         .content("{\"code\":\"bad-code\",\"redirect_uri\":\"http://localhost:3000/callback\"}"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("INVALID_TOKEN"));
+    }
+
+    @Test
+    @DisplayName("탈퇴 유예기간 계정으로 카카오 로그인 → 409 ACCOUNT_PENDING_RESTORE + restore_token")
+    void kakaoLogin_탈퇴유예기간계정_409_복구ticket반환() throws Exception {
+        when(authService.kakaoLogin(any()))
+                .thenThrow(new AccountPendingRestoreException("restore-ticket"));
+
+        mockMvc.perform(post("/auth/kakao")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"auth-code\",\"redirect_uri\":\"http://localhost:3000/callback\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ACCOUNT_PENDING_RESTORE"))
+                .andExpect(jsonPath("$.restore_token").value("restore-ticket"));
     }
 
     @Test
@@ -157,6 +174,45 @@ class AuthControllerTest {
         mockMvc.perform(post("/auth/email/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"test@example.com\",\"password\":\"\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+    }
+
+    // ─── restore ───────────────────────────────────────────────────────────
+    // 로그인이 던진 409 ACCOUNT_PENDING_RESTORE의 restore_token을 사용자 확인 후 보내는 흐름
+
+    @Test
+    @DisplayName("복구 ticket 확정 성공 → 200 + 토큰 반환")
+    void restore_성공_200() throws Exception {
+        when(authService.confirmRestore(any())).thenReturn(TOKEN_RESPONSE);
+
+        mockMvc.perform(post("/auth/restore")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"restore_token\":\"restore-ticket\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.access").value("access-token"))
+                .andExpect(jsonPath("$.refresh").value("refresh-token"));
+    }
+
+    @Test
+    @DisplayName("유효하지 않은 restore_token → 401 INVALID_TOKEN")
+    void restore_유효하지않은ticket_401() throws Exception {
+        when(authService.confirmRestore(any()))
+                .thenThrow(new BusinessException(ErrorCode.INVALID_TOKEN));
+
+        mockMvc.perform(post("/auth/restore")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"restore_token\":\"garbage\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("INVALID_TOKEN"));
+    }
+
+    @Test
+    @DisplayName("restore_token 비어있음 → 400 INVALID_INPUT")
+    void restore_토큰없음_400() throws Exception {
+        mockMvc.perform(post("/auth/restore")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"restore_token\":\"\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
     }

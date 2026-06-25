@@ -8,6 +8,7 @@ import com.yumyum.backend.auth.dto.KakaoLoginRequest;
 import com.yumyum.backend.auth.dto.LogoutRequest;
 import com.yumyum.backend.auth.dto.PasswordForgotRequest;
 import com.yumyum.backend.auth.dto.PasswordResetRequest;
+import com.yumyum.backend.auth.dto.RestoreRequest;
 import com.yumyum.backend.auth.dto.TokenRefreshRequest;
 import com.yumyum.backend.auth.service.AuthService;
 import com.yumyum.backend.auth.service.PasswordService;
@@ -53,6 +54,22 @@ public class AuthController {
     @PostMapping("/token/refresh")
     public ResponseEntity<AuthTokenResponse> tokenRefresh(@Valid @RequestBody TokenRefreshRequest request) {
         return ResponseEntity.ok(authService.tokenRefresh(request));
+    }
+
+    @Operation(
+            summary = "탈퇴 유예기간 계정 복구 확정",
+            description = "로그인(/auth/kakao, /auth/email/login) 시 탈퇴 유예기간(30일) 내 계정이 발견되면 "
+                    + "자동 복구하지 않고 409(ACCOUNT_PENDING_RESTORE) 응답의 restore_token을 내려준다. "
+                    + "사용자가 복구에 동의했을 때만 이 엔드포인트로 그 ticket을 보내 실제 복구(deleted_at = NULL)와 "
+                    + "토큰 발급을 확정한다.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "복구 확정 + 로그인 토큰 발급"),
+            @ApiResponse(responseCode = "401", description = "유효하지 않거나 만료된 restore_token(INVALID_TOKEN)"),
+            @ApiResponse(responseCode = "404", description = "유예기간(30일) 초과로 이미 정리된 계정(USER_NOT_FOUND)")
+    })
+    @PostMapping("/restore")
+    public ResponseEntity<AuthTokenResponse> restore(@Valid @RequestBody RestoreRequest request) {
+        return ResponseEntity.ok(authService.confirmRestore(request));
     }
 
     // bearer 불요 — refresh 토큰 자체(서명 검증된 JWT)로 본인 확인 후 폐기한다.
