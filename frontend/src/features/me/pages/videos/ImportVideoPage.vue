@@ -152,7 +152,7 @@ async function submit() {
             <div class="flex items-start gap-3">
               <span
                 aria-hidden="true"
-                class="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-red-100 text-sm font-extrabold text-red-600"
+                class="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-red-100 text-[length:var(--font-size-label)] font-extrabold text-red-600"
               >
                 !
               </span>

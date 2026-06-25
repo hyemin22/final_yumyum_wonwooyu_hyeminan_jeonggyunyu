@@ -16,7 +16,7 @@ const router = useRouter()
 </script>
 
 <template>
-  <header class="flex items-start justify-between">
+  <header class="flex items-start justify-between border-b border-[var(--color-border-soft)] pb-4">
     <div>
       <h1 class="text-[20px] font-bold text-[color:var(--color-text)] md:text-[22px]">
         {{ title }}
