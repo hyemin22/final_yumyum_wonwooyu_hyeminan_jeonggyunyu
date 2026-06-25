@@ -7,6 +7,7 @@ import { useCursorList } from '@/shared/composables/useCursorList'
 import { storyApi } from '../api'
 import StoryCanvas from '../components/StoryCanvas.vue'
 import { useMeStore } from '@/features/me/store'
+import MyBreadcrumb from '@/features/me/components/MyBreadcrumb.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -48,25 +49,28 @@ useIntersectionObserver(sentinel, (entries) => {
 
 <template>
   <section class="text-[color:var(--color-text)]">
-    <div class="mb-[18px] flex items-start gap-3.5">
+    <div class="hidden md:block">
+      <MyBreadcrumb :crumbs="[{ label: '마이', to: '/me' }, { label: '스토리' }]" class="mb-3" />
+    </div>
+    <header class="mb-5 flex items-start justify-between gap-4">
       <div>
-        <p class="mb-1 text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">마이 스토리</p>
-        <h1 class="text-[length:var(--font-size-h1)] font-extrabold tracking-tight">
+        <h1 class="text-[28px] font-extrabold text-[color:var(--color-text)]">
           생성한 스토리 이미지
         </h1>
-        <p class="mt-1 text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">
-          최근 생성본을 모아보고 카드 메뉴에서 공유, 다운로드, 삭제를 이어갈 수 있어요.
+        <p class="mt-1 text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
+          총 {{ meStore.summary?.story_count ?? stories.length }}개 · 최근 생성본을 모아보고 공유, 다운로드, 삭제를 이어갈 수 있어요.
         </p>
       </div>
-      <div class="flex-1" />
-      <Button
-        variant="accent"
-        size="sm"
-        @click="router.push('/stories/new')"
-      >
-        새로 만들기
-      </Button>
-    </div>
+      <div class="flex items-center gap-2">
+        <Button
+          variant="accent"
+          size="sm"
+          @click="router.push('/stories/new')"
+        >
+          새로 만들기
+        </Button>
+      </div>
+    </header>
 
     <div v-if="loading && !stories.length" class="py-24 text-center text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
       스토리를 불러오는 중입니다...
@@ -88,8 +92,8 @@ useIntersectionObserver(sentinel, (entries) => {
         <div class="h-[100px] w-14 rounded-[var(--radius-xs)] bg-[var(--color-bg-hero)]" />
         <div class="h-[100px] w-14 rotate-[5deg] rounded-[var(--radius-xs)] bg-[var(--color-bg-hero)]" />
       </div>
-      <h2 class="mt-5 text-[length:var(--font-size-label)] font-bold">아직 만든 스토리가 없어요.</h2>
-      <p class="mt-1.5 text-[length:var(--font-size-caption)] leading-f5-relaxed text-[color:var(--color-text-muted)]">
+      <h2 class="mt-5 text-[length:var(--font-size-body)] font-bold text-[color:var(--color-text-soft)]">아직 만든 스토리가 없어요.</h2>
+      <p class="mt-1.5 text-[length:var(--font-size-label)] leading-f5-relaxed text-[color:var(--color-text-muted)]">
         오늘 먹은 사진들을 모아<br />스토리용 이미지로 만들어보세요.
       </p>
       <Button

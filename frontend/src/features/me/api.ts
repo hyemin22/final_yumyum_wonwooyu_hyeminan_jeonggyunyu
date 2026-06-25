@@ -135,7 +135,7 @@ export const meService = {
   getSaved: (params: { sort?: SavedRecipeSort; cursor?: string } = {}) =>
     http.get<RecipeListResponse>('/me/saved', { params }).then((r) => r.data),
 
-  getMyRecipes: (params: { cursor?: string } = {}) =>
+  getMyRecipes: (params: { sort?: SavedRecipeSort; cursor?: string } = {}) =>
     http.get<MyVideoListResponse>('/me/recipes', { params }).then((r) => r.data),
 
   /**

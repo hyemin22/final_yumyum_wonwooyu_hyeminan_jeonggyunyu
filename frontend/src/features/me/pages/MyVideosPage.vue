@@ -1,26 +1,57 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
-import { useIntersectionObserver } from '@vueuse/core'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useIntersectionObserver, onClickOutside } from '@vueuse/core'
 import { Button } from '@/shared/design-system'
-import { meService, type MyVideoListItem } from '../api'
+import { meService, type MyVideoListItem, type SavedRecipeSort } from '../api'
 import { useCursorList } from '@/shared/composables/useCursorList'
 import MyBreadcrumb from '@/features/me/components/MyBreadcrumb.vue'
 import { useMeStore } from '@/features/me/store'
 
+const SORTS: { value: SavedRecipeSort; label: string }[] = [
+  { value: 'recent', label: '최근 저장순' },
+  { value: 'popular', label: '인기순' },
+  { value: 'shortest', label: '조리시간 짧은 순' },
+]
+
+const route = useRoute()
 const router = useRouter()
 const meStore = useMeStore()
 
+const sort = computed<SavedRecipeSort>(() => {
+  const value = route.query.sort
+  return SORTS.some((item) => item.value === value) ? (value as SavedRecipeSort) : 'recent'
+})
+
 const { items, nextCursor, loading, error, initialized, reload, loadMore } =
-  useCursorList<MyVideoListItem>((cursor) => meService.getMyRecipes({ cursor }))
+  useCursorList<MyVideoListItem>((cursor) => meService.getMyRecipes({ sort: sort.value === 'recent' ? undefined : sort.value, cursor }))
 
 const sentinel = ref<HTMLElement | null>(null)
 const skeletonItems = Array.from({ length: 8 }, (_, index) => index)
+
+const desktopSortOpen = ref(false)
+const desktopSortRef = ref<HTMLElement | null>(null)
+onClickOutside(desktopSortRef, () => { desktopSortOpen.value = false })
+
+const mobileSortOpen = ref(false)
+const mobileSortRef = ref<HTMLElement | null>(null)
+onClickOutside(mobileSortRef, () => { mobileSortOpen.value = false })
+
+function onSortSelect(value: SavedRecipeSort) {
+  router.replace({ query: value === 'recent' ? {} : { sort: value } })
+}
 
 onMounted(() => {
   reload()
   void meStore.loadSummary()
 })
+
+watch(
+  () => route.query,
+  () => {
+    if (route.name === 'me-recipes') reload()
+  },
+)
 
 useIntersectionObserver(sentinel, (entries) => {
   if (entries.some((entry) => entry.isIntersecting)) loadMore()
@@ -44,14 +75,35 @@ function goImport() {
       + 영상 가져오기(링크)
     </Button>
 
-    <div class="mt-3 flex justify-end">
-      <button
-        type="button"
-        disabled
-        class="rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-white px-4 py-2 text-[length:var(--font-size-label)] font-bold"
-      >
-        정렬 최근 저장순
-      </button>
+    <div class="mt-4 flex justify-end">
+      <div class="relative" ref="mobileSortRef">
+        <button
+          type="button"
+          :aria-expanded="mobileSortOpen"
+          class="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-bg-surface)] px-3 text-[11px] font-bold text-[color:var(--color-text)]"
+          @click="mobileSortOpen = !mobileSortOpen"
+        >
+          <span class="text-[color:var(--color-text-muted)]">정렬</span>
+          {{ SORTS.find(s => s.value === sort)?.label ?? '최근 저장순' }}
+          <span aria-hidden="true" class="text-[9px]">▾</span>
+        </button>
+        <div
+          v-if="mobileSortOpen"
+          class="absolute right-0 z-[var(--z-dropdown)] mt-2 w-48 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-bg-surface)] p-2 shadow-[var(--shadow-md)]"
+        >
+          <button
+            v-for="item in SORTS"
+            :key="item.value"
+            type="button"
+            class="flex w-full items-center gap-2 rounded-[var(--radius-sm)] px-3 py-2.5 text-left text-[12px]"
+            :class="sort === item.value ? 'bg-[var(--color-brand-tint)] font-bold' : ''"
+            @click="onSortSelect(item.value); mobileSortOpen = false"
+          >
+            <span class="w-3 text-[color:var(--color-brand-deep)]">{{ sort === item.value ? '✓' : '' }}</span>
+            {{ item.label }}
+          </button>
+        </div>
+      </div>
     </div>
 
     <p
@@ -133,15 +185,34 @@ function goImport() {
       </div>
 
       <div class="flex items-center gap-2">
-        <button
-          type="button"
-          disabled
-          class="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-border)] px-3 py-1.5 text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]"
-        >
-          정렬 <span class="font-semibold text-[color:var(--color-text)]">최근 저장순</span>
-          <span aria-hidden="true">⌄</span>
-        </button>
-        <Button variant="secondary" size="sm" disabled>편집</Button>
+        <div class="relative" ref="desktopSortRef">
+          <button
+            type="button"
+            :aria-expanded="desktopSortOpen"
+            class="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-bg-surface)] px-4 text-[13px] font-bold text-[color:var(--color-text)]"
+            @click="desktopSortOpen = !desktopSortOpen"
+          >
+            <span class="text-[color:var(--color-text-muted)]">정렬</span>
+            {{ SORTS.find(s => s.value === sort)?.label ?? '최근 저장순' }}
+            <span aria-hidden="true" class="text-[9px]">▾</span>
+          </button>
+          <div
+            v-if="desktopSortOpen"
+            class="absolute right-0 z-[var(--z-dropdown)] mt-2 w-48 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-bg-surface)] p-2 shadow-[var(--shadow-md)]"
+          >
+            <button
+              v-for="item in SORTS"
+              :key="item.value"
+              type="button"
+              class="flex w-full items-center gap-2 rounded-[var(--radius-sm)] px-3 py-2.5 text-left text-[12px]"
+              :class="sort === item.value ? 'bg-[var(--color-brand-tint)] font-bold' : ''"
+              @click="onSortSelect(item.value); desktopSortOpen = false"
+            >
+              <span class="w-3 text-[color:var(--color-brand-deep)]">{{ sort === item.value ? '✓' : '' }}</span>
+              {{ item.label }}
+            </button>
+          </div>
+        </div>
         <Button variant="primary" size="sm" @click="goImport">+ 영상 가져오기</Button>
       </div>
     </header>

@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 public class MyRecipeListQuery {
 
     private final Long userId;
+    private final String sort;
     private final MyRecipeCursor cursor;
     private final int limit;
 }

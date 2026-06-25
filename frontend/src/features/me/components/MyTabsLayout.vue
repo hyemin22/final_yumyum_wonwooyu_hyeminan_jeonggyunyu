@@ -21,14 +21,14 @@ onMounted(async () => {
 </script>
 
 <template>
-  <main class="min-h-[calc(100dvh-56px)] bg-[var(--color-bg)] md:min-h-[calc(100dvh-64px)]">
+  <main class="min-h-[calc(100dvh-3.5rem)] bg-[var(--color-bg)] md:min-h-[calc(100dvh-4rem)]">
     <!-- Mobile: profile header + tab strip. MyProfileTabs root is a fragment so needs a wrapper. -->
     <div class="px-5 pt-6 md:hidden">
       <MyProfileTabs />
     </div>
 
     <div class="mx-auto md:grid md:max-w-screen-xl md:grid-cols-[220px_minmax(0,1fr)] md:gap-6">
-      <MyHubSidebar :stats="sidebarStats" class="hidden md:flex" />
+      <MyHubSidebar :stats="sidebarStats" class="hidden md:flex md:self-start transform-gpu" />
 
       <section class="px-5 pt-4 pb-4 md:px-8 md:py-8">
         <RouterView />
