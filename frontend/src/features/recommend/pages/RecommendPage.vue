@@ -93,7 +93,7 @@ onMounted(() => {
           >
             <div class="mb-2 flex items-center gap-1.5 md:mb-2.5">
               <span
-                class="rounded-full bg-[var(--color-accent)] px-2 py-1 text-[10px] font-bold text-white"
+                class="rounded-full bg-[var(--color-accent)] px-2 py-1 text-[10px] font-bold text-[color:var(--color-text-on-accent)]"
               >
                 <span class="md:hidden">✨ AI</span>
                 <span class="hidden md:inline">✨ AI 영양분석</span>
@@ -132,7 +132,7 @@ onMounted(() => {
               <span
                 v-for="tag in keywordTags"
                 :key="tag"
-                class="rounded-full border border-[var(--color-accent)] bg-white px-2.5 py-1 text-[10px] font-bold text-[color:var(--color-accent-hover)]"
+                class="rounded-full border border-[var(--color-accent)] bg-[var(--color-bg-surface)] px-2.5 py-1 text-[10px] font-bold text-[color:var(--color-accent-hover)]"
               >
                 #{{ tag }}
               </span>
