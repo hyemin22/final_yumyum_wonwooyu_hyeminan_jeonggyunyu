@@ -79,7 +79,7 @@ useIntersectionObserver(sentinel, (entries) => {
           </h1>
           <p class="mt-1 text-[11px] text-[color:var(--color-text-muted)]">
             <span class="md:hidden">영상 레시피 둘러보기</span>
-            <span class="hidden md:inline">태그·난이도·조리시간으로 원하는 레시피를 찾아보세요</span>
+            <span class="hidden md:inline">난이도·조리시간으로 원하는 레시피를 찾아보세요</span>
           </p>
         </div>
         <button
