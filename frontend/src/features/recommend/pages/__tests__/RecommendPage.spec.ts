@@ -103,6 +103,49 @@ describe('RecommendPage', () => {
     expect(wrapper.text()).toContain('닭가슴살 샐러드')
     expect(wrapper.text()).toContain('버섯 리조또')
     expect(wrapper.get('button[aria-label="레시피 검색"]').attributes('type')).toBe('button')
+    // 키워드 있을 때 빈상태 오버레이 미노출
+    expect(wrapper.text()).not.toContain('최근 7일간 기록된 식단이 없어요')
+  })
+
+  it('최근 7일 식단 기록이 없으면 빈상태 오버레이를 노출한다', async () => {
+    server.use(
+      http.get(`${BASE}/recommendations/keywords`, () =>
+        HttpResponse.json({
+          keywords: [],
+          insight: '이번 주 기록이 부족해요. 며칠 기록하면 주간 패턴을 알려드릴게요.',
+          balance: [],
+          generated_at: '2026-06-25T09:00:00',
+        }),
+      ),
+      http.get(`${BASE}/recommendations`, () =>
+        HttpResponse.json({ items: [recipe(1, '닭가슴살 샐러드')], next_cursor: null }),
+      ),
+    )
+
+    const wrapper = await mountPage(makeRouter(), pinia)
+
+    expect(wrapper.text()).toContain('최근 7일간 기록된 식단이 없어요')
+    expect(wrapper.text()).toContain('식단을 기록하면 AI가 영양을 분석해 드려요')
+    // 오버레이 중 insight 안내문은 표시 안 됨(인터페이스 오염 방지)
+    expect(wrapper.text()).not.toContain('이번 주 기록이 부족해요')
+    // 키워드 칩 없음
+    expect(wrapper.text()).not.toContain('#')
+  })
+
+  it('인사이트 에러 상태에서는 빈상태 오버레이가 뜨지 않는다', async () => {
+    server.use(
+      http.get(`${BASE}/recommendations/keywords`, () =>
+        HttpResponse.json({}, { status: 500 }),
+      ),
+      http.get(`${BASE}/recommendations`, () =>
+        HttpResponse.json({ items: [recipe(1, '닭가슴살 샐러드')], next_cursor: null }),
+      ),
+    )
+
+    const wrapper = await mountPage(makeRouter(), pinia)
+
+    expect(wrapper.text()).not.toContain('최근 7일간 기록된 식단이 없어요')
+    expect(wrapper.text()).toContain('AI 분석을 불러오지 못했어요.')
   })
 
   it('필터 변경 시 max_minutes와 difficulty로 첫 페이지를 다시 요청한다', async () => {

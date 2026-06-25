@@ -43,6 +43,16 @@ const {
 
 const keywordTags = computed(() => insight.value?.keywords ?? [])
 const balance = computed(() => insight.value?.balance ?? [])
+// 최근 7일 기록 없음: BE는 기록 0이면 keywords=[] 반환(insight는 NO_DATA 안내문).
+// Array.isArray 로 keywords 필드 누락(파싱 실패)과 빈 배열을 구분한다.
+const noWeeklyData = computed(
+  () =>
+    !insightLoading.value &&
+    !insightError.value &&
+    insight.value !== null &&
+    Array.isArray(insight.value.keywords) &&
+    insight.value.keywords.length === 0,
+)
 
 const filteredRecommendations = computed(() => recommendations.value)
 
@@ -81,14 +91,15 @@ onMounted(() => {
     <div class="mx-auto w-full max-w-screen-xl px-[18px] pt-4 md:px-8 md:pt-6">
       <BrowseHeader
         title="요리 추천"
-        subtitle-mobile="최근 식단 분석 기반"
-        subtitle-desktop="최근 7일 식단 + 저장 영상 분석 기반"
+        subtitle-mobile="최근 7일 식단 기반"
+        subtitle-desktop="최근 7일 식단 기반"
       />
 
       <div class="mt-4 md:mt-[18px] md:grid md:grid-cols-[280px_minmax(0,1fr)] md:gap-5">
         <aside class="flex flex-col gap-3.5">
           <section
-            class="rounded-[12px] border border-[var(--color-accent)] bg-[var(--color-accent-tint)] p-3 md:p-4"
+            class="relative rounded-[12px] border border-[var(--color-accent)] bg-[var(--color-accent-tint)] p-3 md:p-4"
+            :class="{ 'min-h-[120px]': noWeeklyData }"
           >
             <div class="mb-2 flex items-center gap-1.5 md:mb-2.5">
               <span
@@ -109,7 +120,9 @@ onMounted(() => {
                   ? '최근 식단을 분석하고 있어요.'
                   : insightError
                     ? 'AI 분석을 불러오지 못했어요.'
-                    : insight?.insight
+                    : noWeeklyData
+                      ? ''
+                      : insight?.insight
               }}
             </p>
             <Button
@@ -135,6 +148,22 @@ onMounted(() => {
               >
                 #{{ tag }}
               </span>
+            </div>
+            <div
+              v-if="noWeeklyData"
+              role="status"
+              class="absolute inset-0 flex items-center justify-center rounded-[12px] bg-white/42 px-4 backdrop-blur-[1.5px]"
+            >
+              <div
+                class="w-full max-w-[240px] rounded-[16px] bg-white/78 px-4 py-3 text-center shadow-[0_16px_30px_rgba(118,146,73,0.14)]"
+              >
+                <p class="text-[13px] font-extrabold tracking-[-0.02em] text-[#213116]">
+                  최근 7일간 기록된 식단이 없어요
+                </p>
+                <p class="mt-1 text-[11px] font-medium leading-5 text-[#778b5d]">
+                  식단을 기록하면 AI가 영양을 분석해 드려요
+                </p>
+              </div>
             </div>
           </section>
 
