@@ -28,7 +28,7 @@ onMounted(async () => {
     </div>
 
     <div class="mx-auto md:grid md:max-w-screen-xl md:grid-cols-[220px_minmax(0,1fr)] md:gap-6">
-      <MyHubSidebar :stats="sidebarStats" class="hidden md:flex" />
+      <MyHubSidebar :stats="sidebarStats" class="hidden md:flex md:self-start" />
 
       <section class="px-5 pt-4 pb-4 md:px-8 md:py-8">
         <RouterView />
