@@ -88,7 +88,7 @@ onMounted(() => {
       <div class="mt-4 md:mt-[18px] md:grid md:grid-cols-[280px_minmax(0,1fr)] md:gap-5">
         <aside class="flex flex-col gap-3.5">
           <section
-            class="rounded-[12px] border border-[var(--color-accent)] bg-[var(--color-accent-tint)] p-3 md:p-4"
+            class="relative overflow-hidden min-h-[100px] rounded-[12px] border border-[var(--color-accent)] bg-[var(--color-accent-tint)] p-3 md:p-4"
           >
             <div class="mb-2 flex items-center gap-1.5 md:mb-2.5">
               <span
@@ -135,6 +135,20 @@ onMounted(() => {
               >
                 #{{ tag }}
               </span>
+            </div>
+
+            <div
+              v-if="!insightLoading && !insightError && !insight?.insight"
+              class="absolute inset-0 flex items-center justify-center bg-white/42 px-6 backdrop-blur-[1.5px]"
+            >
+              <div class="w-full max-w-[272px] rounded-[24px] bg-white/78 px-5 py-4 text-center shadow-[0_16px_30px_rgba(118,146,73,0.14)]">
+                <p class="text-[15px] font-extrabold tracking-[-0.02em] text-[#213116]">
+                  최근 7일 식단 기록이 없어요
+                </p>
+                <p class="mt-1.5 text-[12px] font-medium leading-5 text-[#778b5d]">
+                  식사를 기록하면 AI가 식단을 분석해 드려요
+                </p>
+              </div>
             </div>
           </section>
 
