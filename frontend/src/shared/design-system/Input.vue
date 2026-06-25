@@ -71,7 +71,7 @@ const sizeClass: Record<Size, string> = {
       :class="[
         'w-full rounded-[var(--radius-md)] bg-[var(--color-bg-surface)]',
         'text-[color:var(--color-text)] placeholder:text-[color:var(--color-text-muted)]',
-        'border transition-colors',
+        'border transition-[color,box-shadow,border-color] duration-[var(--duration-fast)] ease-[var(--ease-standard)] motion-reduce:transition-none',
         error
           ? 'border-[var(--color-accent)] focus:shadow-[var(--ring-accent)]'
           : 'border-[var(--color-border)] focus:border-[var(--color-brand)] focus:shadow-[var(--ring-brand)]',

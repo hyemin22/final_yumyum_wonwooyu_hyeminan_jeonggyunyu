@@ -52,7 +52,8 @@ const {
         <TodaySummaryCard
           :total="todayTotal"
           :has-meals="meals.length > 0"
-          class="md:col-start-1 md:row-start-1 md:self-start"
+          class="md:col-start-1 md:row-start-1 md:self-start motion-safe:animate-f5-fade-in-up"
+          style="animation-delay: 0ms"
         />
 
         <MealTimeline
@@ -65,7 +66,8 @@ const {
           :insight-loading="insightLoading"
           :insight-error="insightError"
           :insight-generated-at="insightGeneratedAt"
-          class="md:col-start-2 md:row-start-1 md:row-span-2"
+          class="md:col-start-2 md:row-start-1 md:row-span-2 motion-safe:animate-f5-fade-in-up"
+          style="animation-delay: 60ms"
           @reload="reloadInsight()"
         />
 
@@ -77,14 +79,16 @@ const {
           :goal-kcal="todayTotal.goalKcal"
           :loading="weeklyTrendLoading"
           :error="weeklyTrendError"
-          class="md:col-start-1 md:row-start-2 md:self-start"
+          class="md:col-start-1 md:row-start-2 md:self-start motion-safe:animate-f5-fade-in-up"
+          style="animation-delay: 120ms"
         />
 
         <RecentMeals
           :meals="recentMeals"
           :loading="recentLoading"
           :error="recentError"
-          class="md:col-span-2 md:row-start-3"
+          class="md:col-span-2 md:row-start-3 motion-safe:animate-f5-fade-in-up"
+          style="animation-delay: 180ms"
         />
       </div>
     </main>

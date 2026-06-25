@@ -38,7 +38,9 @@ const sizeClass: Record<Size, string> = {
     :disabled="disabled"
     :aria-label="ariaLabel"
     :class="[
-      'inline-flex items-center justify-center rounded-full ring-4 ring-[var(--color-bg-surface)] transition-colors',
+      'inline-flex items-center justify-center rounded-full ring-4 ring-[var(--color-bg-surface)]',
+      'transition duration-[var(--duration-fast)] ease-[var(--ease-standard)]',
+      'hover:scale-105 active:scale-95 motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:active:scale-100',
       'focus-visible:outline-none focus-visible:shadow-[var(--ring-brand)]',
       'disabled:opacity-50 disabled:cursor-not-allowed',
       variantClass[props.variant],
