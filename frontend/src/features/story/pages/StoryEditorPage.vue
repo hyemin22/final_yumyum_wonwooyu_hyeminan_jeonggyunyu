@@ -227,7 +227,7 @@ onMounted(async () => {
         <template v-if="savedStoryId">
           <Button
             variant="secondary"
-            size="md"
+            size="sm"
             class="w-full"
             disabled
           >
@@ -235,7 +235,7 @@ onMounted(async () => {
           </Button>
           <Button
             variant="primary"
-            size="md"
+            size="sm"
             class="w-full"
             @click="router.push(`/stories/${savedStoryId}`)"
           >
@@ -246,7 +246,7 @@ onMounted(async () => {
         <Button
           v-else
           variant="primary"
-          size="md"
+          size="sm"
           class="w-full"
           :disabled="saveDisabled"
           @click="saveStory"
