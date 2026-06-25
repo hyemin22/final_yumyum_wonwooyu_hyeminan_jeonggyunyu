@@ -79,16 +79,17 @@ async function onSubmit() {
 <template>
   <main class="mx-auto flex min-h-dvh max-w-screen-sm flex-col px-6 pt-14 pb-10">
     <header class="mb-10">
-      <button
-        type="button"
-        class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]"
-        @click="router.back()"
-      >
-        ← 뒤로
-      </button>
-      <p class="mt-4 text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
-        3 / 3
-      </p>
+      <div class="flex flex-col gap-1">
+        <p class="text-[length:var(--font-size-label)] font-semibold">
+          <span class="text-[color:var(--color-accent)]">STEP 3 / 3</span>
+          <span class="text-[color:var(--color-text-soft)]"> · 목표 설정</span>
+        </p>
+        <div class="flex gap-1">
+          <div class="h-1 flex-1 rounded-full bg-[var(--color-accent)]" aria-hidden="true" />
+          <div class="h-1 flex-1 rounded-full bg-[var(--color-accent)]" aria-hidden="true" />
+          <div class="h-1 flex-1 rounded-full bg-[var(--color-accent)]" aria-hidden="true" />
+        </div>
+      </div>
       <h1 class="mt-2 text-[length:var(--font-size-h1)] font-extrabold text-[color:var(--color-text)]">
         목표를 설정해주세요
       </h1>

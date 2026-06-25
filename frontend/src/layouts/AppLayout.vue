@@ -113,22 +113,28 @@ function goToStoryCreate() {
       size="sm"
       @close="fabPickerOpen = false"
     >
-      <div class="flex flex-col gap-3">
+      <div class="flex flex-col gap-4 pt-1">
         <button
           type="button"
-          class="flex min-h-14 w-full items-center justify-between rounded-[var(--radius-md)] bg-[var(--color-accent)] px-4 py-3 text-left font-bold text-[color:var(--color-text-on-accent)] transition-colors hover:bg-[var(--color-accent-hover)] focus-visible:outline-none focus-visible:shadow-[var(--ring-brand)]"
+          class="flex min-h-[72px] w-full items-center justify-between rounded-[20px] bg-[var(--color-accent)] px-5 py-4 text-left text-[color:var(--color-text-on-accent)] transition-colors hover:bg-[var(--color-accent-hover)] focus-visible:outline-none focus-visible:shadow-[var(--ring-brand)]"
           @click="goToCapture"
         >
-          <span>끼니 기록</span>
+          <div class="flex flex-col gap-1">
+            <span class="text-[16px] font-extrabold">끼니 기록</span>
+            <span class="text-[12px] font-medium text-white/80">사진 등록 후 AI 분석으로 바로 기록해요</span>
+          </div>
           <Icon name="camera-fill" />
         </button>
 
         <button
           type="button"
-          class="flex min-h-14 w-full items-center justify-between rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg-surface)] px-4 py-3 text-left font-semibold text-[color:var(--color-text)] transition-colors hover:bg-[var(--color-bg-muted)] focus-visible:outline-none focus-visible:shadow-[var(--ring-brand)]"
+          class="flex min-h-[72px] w-full items-center justify-between rounded-[20px] border border-[var(--color-border)] bg-[var(--color-bg-surface)] px-5 py-4 text-left text-[color:var(--color-text)] transition-colors hover:bg-[var(--color-bg-muted)] focus-visible:outline-none focus-visible:shadow-[var(--ring-brand)]"
           @click="goToStoryCreate"
         >
-          <span>스토리 만들기</span>
+          <div class="flex flex-col gap-1">
+            <span class="text-[16px] font-extrabold">스토리 만들기</span>
+            <span class="text-[12px] font-medium text-[color:var(--color-text-soft)]">오늘 식단을 짧은 기록으로 묶어볼 수 있어요</span>
+          </div>
           <span class="text-[length:var(--font-size-caption)]">바로 만들기</span>
         </button>
       </div>

@@ -154,12 +154,24 @@ async function onSubmit() {
 
 <template>
   <main class="mx-auto flex max-w-screen-md flex-col px-6 pt-12 pb-16">
-    <header class="mb-10">
-      <h1 class="text-[length:var(--font-size-h1)] font-extrabold text-[color:var(--color-text)]">
-        기본 정보 입력
-      </h1>
-      <p class="mt-2 text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
-        닉네임, 신체정보, 목표를 한 번에 설정해요.
+        <header class="mb-10">
+          <div class="mb-6 hidden flex-col gap-2 lg:flex">
+            <div class="flex flex-col gap-1">
+              <p class="text-[length:var(--font-size-label)] font-semibold">
+                <span class="text-[color:var(--color-accent)]">STEP 2 / 2</span>
+                <span class="text-[color:var(--color-text-soft)]"> · 개인정보 입력</span>
+              </p>
+              <div class="flex gap-1">
+                <div class="h-1 flex-1 rounded-full bg-[var(--color-accent)]" aria-hidden="true" />
+                <div class="h-1 flex-1 rounded-full bg-[var(--color-accent)]" aria-hidden="true" />
+              </div>
+            </div>
+          </div>
+          <h1 class="text-[length:var(--font-size-h1)] font-extrabold text-[color:var(--color-text)]">
+            기본 정보 입력
+          </h1>
+          <p class="mt-2 text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
+            닉네임, 신체정보, 목표를 한 번에 설정해요.
       </p>
     </header>
 

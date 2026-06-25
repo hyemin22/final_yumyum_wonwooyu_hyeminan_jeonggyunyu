@@ -33,13 +33,13 @@ const sections = [
       최종 업데이트 · 시행일: 2026년 3월 1일
     </p>
     <div class="mt-4 border-t border-[var(--color-border-soft)] pt-4">
-      <p class="leading-7 text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
+      <p class="text-[15px] leading-8 text-[color:var(--color-text-soft)]">
         SnapEat은 이용자의 개인정보를 소중히 다루며, 관련 법령에 따라 아래와 같이
         개인정보를 수집, 이용, 보관합니다.
       </p>
       <section v-for="section in sections" :key="section.title" class="mt-5">
-        <h2 class="text-[length:var(--font-size-label)] font-extrabold text-[color:var(--color-text)]">{{ section.title }}</h2>
-        <p class="mt-1.5 leading-7 text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">{{ section.body }}</p>
+        <h2 class="text-[15px] font-extrabold text-[color:var(--color-text)]">{{ section.title }}</h2>
+        <p class="mt-1.5 text-[15px] leading-8 text-[color:var(--color-text-soft)]">{{ section.body }}</p>
       </section>
       <p class="mt-6 border-t border-[var(--color-border-soft)] pt-4 text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">
         문의: privacy@snapeat.app

@@ -80,9 +80,9 @@ const totalRate = computed(() => {
 
       <div
         v-if="!hasMeals"
-        class="absolute inset-0 flex items-center justify-center bg-white/42 px-6 backdrop-blur-[1.5px]"
+        class="absolute inset-0 flex items-center justify-center bg-white/34 px-6 backdrop-blur-[1.5px]"
       >
-        <div class="w-full max-w-[272px] rounded-[24px] bg-white/78 px-5 py-4 text-center shadow-[0_16px_30px_rgba(118,146,73,0.14)]">
+        <div class="w-full max-w-[272px] rounded-[24px] bg-white/88 px-5 py-4 text-center shadow-[0_16px_30px_rgba(118,146,73,0.14)]">
           <p class="text-[15px] font-extrabold tracking-[-0.02em] text-[#213116]">
             {{ LABELS.emptyTitle }}
           </p>

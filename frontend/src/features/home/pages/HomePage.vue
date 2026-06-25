@@ -22,6 +22,7 @@ const {
   weeklyScore,
   weeklyKcalTotal,
   dailyInsight,
+  dailyRecommendations,
   insightLoading,
   insightError,
   insightGeneratedAt,
@@ -47,7 +48,7 @@ const {
       </section>
 
       <div
-        class="flex flex-col gap-5 md:grid md:grid-cols-[384px_minmax(0,1fr)] md:grid-rows-[auto_auto_auto] md:items-start md:gap-x-9 md:gap-y-5"
+        class="flex flex-col gap-5 md:grid md:grid-cols-[384px_minmax(0,1fr)] md:grid-rows-[auto_1fr_auto] md:items-start md:gap-x-9 md:gap-y-5"
       >
         <TodaySummaryCard
           :total="todayTotal"
@@ -63,6 +64,7 @@ const {
           :is-loading="isLoading"
           :error="!!error"
           :daily-insight="dailyInsight"
+          :daily-recommendations="dailyRecommendations"
           :insight-loading="insightLoading"
           :insight-error="insightError"
           :insight-generated-at="insightGeneratedAt"
@@ -79,7 +81,7 @@ const {
           :goal-kcal="todayTotal.goalKcal"
           :loading="weeklyTrendLoading"
           :error="weeklyTrendError"
-          class="md:col-start-1 md:row-start-2 md:self-start motion-safe:animate-f5-fade-in-up"
+          class="md:col-start-1 md:row-start-3 md:self-start motion-safe:animate-f5-fade-in-up"
           style="animation-delay: 120ms"
         />
 

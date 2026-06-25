@@ -13,7 +13,8 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { getHomeMeals, getRecentMeals, getWeeklySummary, macroGoalGrams } from '@/features/home/api'
 import type { WeeklyDay } from '@/features/home/api'
 import { meService } from '@/features/me/api'
-import type { MealListItem, DailyTotal, RecentMeal } from '@/features/home/types'
+import type { MealListItem, DailyTotal, RecentMeal, HomeRecommendation } from '@/features/home/types'
+import { recommendationService } from '@/features/recommend/api'
 import { getInsights } from '@/shared/services/insights'
 import { useCaptureStore } from '@/features/capture/store'
 import type { MealSlot } from '@/features/capture/types'
@@ -91,6 +92,7 @@ export function useHome() {
   const insightLoading = ref(false)
   const insightError = ref(false)
   const insightGeneratedAt = ref<string | null>(null)
+  const dailyRecommendations = ref<HomeRecommendation[]>([])
 
   function reloadInsight() {
     insightLoading.value = true
@@ -128,6 +130,15 @@ export function useHome() {
       })
     // 일일 인사이트는 독립 fetch — 실패해도 끼니/도넛 로딩에 영향 없음.
     reloadInsight()
+
+    recommendationService
+      .getRecommendations({ window: 'daily', limit: 2 })
+      .then((res) => {
+        dailyRecommendations.value = res.items.slice(0, 2)
+      })
+      .catch(() => {
+        dailyRecommendations.value = []
+      })
 
     // 최근 등록한 끼니도 독립 fetch — 실패해도 끼니/목표 로딩에 영향 없음.
     recentLoading.value = true
@@ -224,6 +235,7 @@ export function useHome() {
     weeklyScore,
     weeklyKcalTotal,
     dailyInsight,
+    dailyRecommendations,
     insightLoading,
     insightError,
     insightGeneratedAt,

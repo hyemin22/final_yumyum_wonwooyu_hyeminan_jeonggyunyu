@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { Card, Icon } from '@/shared/design-system'
-import type { MealListItem } from '@/features/home/types'
+import type { HomeRecommendation, MealListItem } from '@/features/home/types'
 import type { MealSlot } from '@/features/capture/types'
 
 const LABELS = {
@@ -38,6 +38,7 @@ const props = defineProps<{
   isLoading: boolean
   error: boolean | Error | null
   dailyInsight: string | null
+  dailyRecommendations: HomeRecommendation[]
   insightLoading: boolean
   insightError: boolean
   insightGeneratedAt: string | null
@@ -84,8 +85,20 @@ function toneOf(slot: string) {
 
 function mealTitle(meal: MealListItem) {
   return meal.foodNames.length
-    ? [...new Set(meal.foodNames)].join(' & ')
+    ? [...new Set(meal.foodNames)].join(', ')
     : `${meal.slotLabelKo} \uAE30\uB85D`
+}
+
+function formatDuration(seconds: number | null) {
+  if (!seconds || seconds <= 0) return null
+  const min = Math.floor(seconds / 60)
+  const sec = seconds % 60
+  return `${min}:${String(sec).padStart(2, '0')}`
+}
+
+function formatMacroGrams(value: number | null | undefined) {
+  const amount = value ?? 0
+  return Number.isInteger(amount) ? String(amount) : amount.toFixed(1)
 }
 
 const insightGeneratedLabel = computed(() => {
@@ -126,15 +139,20 @@ const insightGeneratedLabel = computed(() => {
 
       <div
         v-else-if="!meals.length"
-        class="rounded-[24px] bg-[#f8fbf0] px-4 py-10 text-center"
+        class="rounded-[24px] border border-[#e3ead7] bg-white px-4 py-10 shadow-[0_18px_30px_rgba(36,52,23,0.06)]"
       >
-        <p class="text-base font-bold text-[#1d2a17]">{{ LABELS.empty }}</p>
-        <RouterLink
-          to="/capture"
-          class="mt-3 inline-flex rounded-full bg-[#79c12f] px-4 py-2 text-sm font-bold text-white shadow-[0_16px_28px_rgba(121,193,47,0.28)]"
-        >
-          {{ LABELS.firstRecord }}
-        </RouterLink>
+        <div class="mx-auto flex max-w-[272px] flex-col items-center rounded-[24px] bg-[#f3f8e7] px-5 py-4 text-center shadow-[0_16px_28px_rgba(110,162,35,0.14)]">
+          <p class="text-[15px] font-extrabold tracking-[-0.02em] text-[#213116]">
+            {{ LABELS.empty }}
+          </p>
+          <button
+            type="button"
+            class="mt-2 inline-flex cursor-pointer items-center rounded-full bg-[#e7f2d0] px-3 py-1.5 text-[12px] font-bold leading-5 text-[#6ea223] transition-colors hover:bg-[#ddefbf] hover:text-[#5d911b]"
+            @click="router.push('/capture')"
+          >
+            {{ LABELS.firstRecord }}
+          </button>
+        </div>
       </div>
 
       <ol v-else class="relative flex flex-col gap-6 md:gap-7">
@@ -200,15 +218,15 @@ const insightGeneratedLabel = computed(() => {
                 <div class="mt-4 flex flex-wrap gap-2">
                   <span class="inline-flex items-center gap-1 rounded-full border border-[#dfe5d2] bg-white px-2.5 py-1 text-[13px] font-semibold text-[#607047]">
                     <span class="size-2 rounded-full bg-[#7fc82d]" />
-                    {{ '\uD0C4 ' + (meal.nutrition.carbG ?? 0) + ' g' }}
+                    {{ '\uD0C4\uC218\uD654\uBB3C ' + formatMacroGrams(meal.nutrition.carbG) + ' g' }}
                   </span>
                   <span class="inline-flex items-center gap-1 rounded-full border border-[#dfe5d2] bg-white px-2.5 py-1 text-[13px] font-semibold text-[#8b5a2c]">
                     <span class="size-2 rounded-full bg-[#ff8a1f]" />
-                    {{ '\uB2E8 ' + (meal.nutrition.proteinG ?? 0) + ' g' }}
+                    {{ '\uB2E8\uBC31\uC9C8 ' + formatMacroGrams(meal.nutrition.proteinG) + ' g' }}
                   </span>
                   <span class="inline-flex items-center gap-1 rounded-full border border-[#dfe5d2] bg-white px-2.5 py-1 text-[13px] font-semibold text-[#4c7334]">
                     <span class="size-2 rounded-full bg-[#5ca42f]" />
-                    {{ '\uC9C0 ' + (meal.nutrition.fatG ?? 0) + ' g' }}
+                    {{ '\uC9C0\uBC29 ' + formatMacroGrams(meal.nutrition.fatG) + ' g' }}
                   </span>
                 </div>
               </div>
@@ -312,6 +330,34 @@ const insightGeneratedLabel = computed(() => {
                     <p class="mt-1 text-[12px] font-medium text-[#82a05e]">{{ LABELS.insightReloadBody }}</p>
                   </div>
                   <div class="text-[14px] font-bold text-[#ef7d1d]">{{ LABELS.refresh }}</div>
+                </button>
+              </div>
+
+              <div
+                v-if="dailyRecommendations.length"
+                class="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2"
+              >
+                <button
+                  v-for="recipe in dailyRecommendations"
+                  :key="recipe.id"
+                  type="button"
+                  class="flex items-center gap-3 rounded-[18px] bg-white px-3 py-3 text-left shadow-[0_12px_22px_rgba(119,92,53,0.08)] transition-transform hover:-translate-y-0.5"
+                  @click="router.push(`/recipes/${recipe.id}`)"
+                >
+                  <div class="flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-[#fff1dd] text-[#ef7d1d]">
+                    <Icon name="play-fill" class="text-[18px]" />
+                  </div>
+                  <div class="min-w-0">
+                    <p class="line-clamp-1 text-[14px] font-extrabold text-[#241a12]">
+                      {{ recipe.title }}
+                    </p>
+                    <p class="mt-1 text-[12px] font-medium text-[#9f7b53]">
+                      {{ recipe.kcal ?? 0 }} kcal
+                      <template v-if="formatDuration(recipe.duration_sec)">
+                        · {{ formatDuration(recipe.duration_sec) }}
+                      </template>
+                    </p>
+                  </div>
                 </button>
               </div>
             </div>

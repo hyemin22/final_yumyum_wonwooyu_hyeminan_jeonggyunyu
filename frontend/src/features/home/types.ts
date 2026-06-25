@@ -3,8 +3,10 @@
  * useHome / 홈 컴포넌트들이 공통으로 참조한다.
  */
 import type { Meal } from '@/features/capture/types'
+import type { RecipeListItem } from '@/features/recipe/api'
 
 export type { Meal }
+export type { RecipeListItem as HomeRecommendation }
 
 /** 끼니 목록 카드용 — Meal + 대표 음식명(food_names, 삽입순, 없으면 []) */
 export interface MealListItem extends Meal {
@@ -36,4 +38,3 @@ export interface RecentMeal {
   /** 'HH:MM' */
   timeLabel: string
 }
-

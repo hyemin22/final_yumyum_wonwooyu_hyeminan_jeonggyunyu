@@ -46,9 +46,17 @@ async function onSubmit() {
 <template>
   <main class="mx-auto flex min-h-dvh max-w-screen-sm flex-col px-6 pt-14 pb-10">
     <header class="mb-10">
-      <p class="text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
-        1 / 3
-      </p>
+      <div class="flex flex-col gap-1">
+        <p class="text-[length:var(--font-size-label)] font-semibold">
+          <span class="text-[color:var(--color-accent)]">STEP 1 / 3</span>
+          <span class="text-[color:var(--color-text-soft)]"> · 프로필 입력</span>
+        </p>
+        <div class="flex gap-1">
+          <div class="h-1 flex-1 rounded-full bg-[var(--color-accent)]" aria-hidden="true" />
+          <div class="h-1 flex-1 rounded-full bg-[var(--color-border)]" aria-hidden="true" />
+          <div class="h-1 flex-1 rounded-full bg-[var(--color-border)]" aria-hidden="true" />
+        </div>
+      </div>
       <h1 class="mt-2 text-[length:var(--font-size-h1)] font-extrabold text-[color:var(--color-text)]">
         닉네임을 입력해주세요
       </h1>
