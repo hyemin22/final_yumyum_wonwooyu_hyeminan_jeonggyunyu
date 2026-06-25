@@ -426,23 +426,25 @@ function monthShortLabel(_year: number, month: number) {
               v-if="isCurrentMonth"
               variant="surface"
               radius="lg"
-              class="border border-[#f08d2d] bg-[#fff3e7] p-5 md:p-6"
+              class="relative overflow-hidden border border-[#f08d2d] bg-[#fff3e7] p-5 md:p-6"
             >
               <div class="flex items-center gap-2 text-sm font-semibold text-[#ef7c1d]">
                 <span>✨ AI 코치</span>
                 <span>월간 인사이트</span>
               </div>
-              <p class="mt-3 text-sm leading-relaxed text-[color:var(--color-text)]">
+              <p class="mt-3 text-sm leading-relaxed text-[color:var(--color-text)]" :class="{ 'blur-[2px] opacity-40': isEmptyMonth }">
                 {{
-                  monthlyInsightLoading
-                    ? '이번 달 식단을 분석하고 있어요.'
-                    : monthlyInsightError
-                      ? 'AI 분석을 불러오지 못했어요.'
-                      : monthlyInsight
+                  isEmptyMonth
+                    ? '이번 달 식단 기록이 아직 충분하지 않네요! 맛있는 음식 사진을 꾸준히 기록하시면 AI가 식습관을 분석해서 맞춤형 조언을 제공해 드립니다.'
+                    : monthlyInsightLoading
+                      ? '이번 달 식단을 분석하고 있어요.'
+                      : monthlyInsightError
+                        ? 'AI 분석을 불러오지 못했어요.'
+                        : monthlyInsight
                 }}
               </p>
               <Button
-                v-if="monthlyInsightError"
+                v-if="monthlyInsightError && !isEmptyMonth"
                 class="mt-3"
                 variant="secondary"
                 size="sm"
@@ -450,6 +452,16 @@ function monthShortLabel(_year: number, month: number) {
               >
                 분석 다시 시도
               </Button>
+
+              <!-- 불투명 흰색 오버레이 -->
+              <div
+                v-if="isEmptyMonth"
+                class="absolute inset-0 flex items-center justify-center bg-white/42 px-6 backdrop-blur-[1.5px]"
+              >
+                <div class="rounded-[var(--radius-lg)] bg-white px-4 py-2 text-center text-sm font-bold text-[color:var(--color-text-soft)] shadow-sm">
+                  아직 기록이 부족해요
+                </div>
+              </div>
             </Card>
 
             <div class="grid gap-3 md:grid-cols-4">
