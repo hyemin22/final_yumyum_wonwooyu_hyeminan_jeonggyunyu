@@ -28,8 +28,8 @@ const {
 
 const isEmpty = computed(() => initialized.value && !loading.value && stories.value.length === 0)
 
-function openActions(id: number) {
-  void router.push(`/me/stories/${id}/actions`)
+function openDetail(id: number) {
+  void router.push(`/stories/${id}`)
 }
 
 onMounted(() => {
@@ -51,7 +51,7 @@ useIntersectionObserver(sentinel, (entries) => {
 
 <template>
   <main class="min-h-[calc(100dvh-56px)] bg-[var(--color-bg-subtle)] px-4 py-5 text-[color:var(--color-text)] md:px-6 md:py-6">
-    <div class="mx-auto max-w-[1180px] md:grid md:grid-cols-[260px_minmax(0,1fr)] md:gap-6">
+    <div class="mx-auto max-w-screen-xl md:grid md:grid-cols-[220px_minmax(0,1fr)] md:gap-6">
       <MyHubSidebar active="story" :stats="sidebarStats" class="hidden md:flex" />
 
       <section>
@@ -115,7 +115,7 @@ useIntersectionObserver(sentinel, (entries) => {
         >
           <article v-for="story in stories" :key="story.id" class="group min-w-0">
             <div class="relative aspect-[9/16] w-full">
-              <button type="button" class="block h-full w-full" @click="openActions(story.id)">
+              <button type="button" class="block h-full w-full" @click="openDetail(story.id)">
                 <StoryCanvas
                   class="h-full w-full rounded-[var(--radius-sm)] shadow-none"
                   :photos="story.photos"
@@ -135,7 +135,7 @@ useIntersectionObserver(sentinel, (entries) => {
                 type="button"
                 title="스토리 보기"
                 class="absolute right-1.5 top-1.5 grid h-7 w-7 place-items-center rounded-full bg-[var(--color-bg-surface)]/95 shadow-sm md:opacity-0 md:transition md:group-hover:opacity-100"
-                @click.stop="openActions(story.id)"
+                @click.stop="openDetail(story.id)"
               >
                 <Icon name="more" class="text-[length:var(--font-size-label)]" />
               </button>

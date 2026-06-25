@@ -21,6 +21,12 @@ const props = defineProps<{
   variant?: 'chips' | 'dropdown'
   singleDifficulty?: boolean
   showSort?: boolean
+  /** chips 변형: 태그 칩 렌더 여부 (기본 true). false 시 태그 행 숨김. */
+  showTags?: boolean
+  /** dropdown/chips 변형: 난이도 필터 표시 여부 (기본 true) */
+  showDifficulty?: boolean
+  /** dropdown/chips 변형: 조리시간 필터 표시 여부 (기본 true) */
+  showTime?: boolean
 }>()
 
 const emit = defineEmits<{ 'update:modelValue': [value: RecipeFilterState] }>()
@@ -136,7 +142,7 @@ const chipOff =
               전체 해제
             </button>
           </div>
-          <div class="mt-4">
+          <div v-if="showTime !== false" class="mt-4">
             <p class="text-[11px] font-semibold text-[color:var(--color-text-soft)]">조리시간</p>
             <div class="mt-2 flex flex-wrap gap-2" role="group" aria-label="조리시간 필터">
               <button
@@ -151,7 +157,7 @@ const chipOff =
               </button>
             </div>
           </div>
-          <div class="mt-4">
+          <div v-if="showDifficulty !== false" class="mt-4">
             <p class="text-[11px] font-semibold text-[color:var(--color-text-soft)]">난이도</p>
             <div class="mt-2 flex flex-wrap gap-2" role="group" aria-label="난이도 필터">
               <button
@@ -236,7 +242,7 @@ const chipOff =
       @close="menu = null"
     >
       <p class="text-[11px] text-[color:var(--color-text-muted)]">조건을 선택하면 목록이 좁혀져요.</p>
-      <div class="mt-5">
+      <div v-if="showTime !== false" class="mt-5">
         <p class="text-[13px] font-bold">조리시간</p>
         <div class="mt-2 flex flex-wrap gap-2" role="group" aria-label="조리시간 필터">
           <button
@@ -251,7 +257,7 @@ const chipOff =
           </button>
         </div>
       </div>
-      <div class="mt-5">
+      <div v-if="showDifficulty !== false" class="mt-5">
         <p class="text-[13px] font-bold">난이도</p>
         <div class="mt-2 flex flex-wrap gap-2" role="group" aria-label="난이도 필터">
           <button
@@ -286,7 +292,8 @@ const chipOff =
   </div>
 
   <div v-else class="flex flex-col gap-2">
-    <div v-if="tagOptions.length" class="flex flex-wrap gap-1.5" role="group" aria-label="태그 필터">
+    <!-- 태그 칩 (showTags !== false일 때만) -->
+    <div v-if="showTags !== false && tagOptions.length" class="flex flex-wrap gap-1.5" role="group" aria-label="태그 필터">
       <button
         v-for="tag in tagOptions"
         :key="tag.name"
@@ -299,8 +306,11 @@ const chipOff =
       </button>
     </div>
 
-    <div class="flex flex-wrap items-center gap-1.5">
-      <div class="flex gap-1.5" role="group" aria-label="난이도 필터">
+    <div
+      v-if="showDifficulty !== false || showTime !== false || showSort !== false"
+      class="flex flex-wrap items-center gap-1.5"
+    >
+      <div v-if="showDifficulty !== false" class="flex gap-1.5" role="group" aria-label="난이도 필터">
         <button
           v-for="d in DIFFICULTIES"
           :key="d.value"
@@ -313,9 +323,13 @@ const chipOff =
         </button>
       </div>
 
-      <span aria-hidden="true" class="mx-0.5 h-4 w-px bg-[var(--color-border)]" />
+      <span
+        v-if="showDifficulty !== false && showTime !== false"
+        aria-hidden="true"
+        class="mx-0.5 h-4 w-px bg-[var(--color-border)]"
+      />
 
-      <div class="flex gap-1.5" role="group" aria-label="조리시간 필터">
+      <div v-if="showTime !== false" class="flex gap-1.5" role="group" aria-label="조리시간 필터">
         <button
           v-for="m in MINUTES"
           :key="m"

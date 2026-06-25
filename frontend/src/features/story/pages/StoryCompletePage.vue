@@ -4,16 +4,14 @@ import { useRoute, useRouter } from 'vue-router'
 import { Button, Card, Icon } from '@/shared/design-system'
 import { storyApi } from '../api'
 import StoryCanvas from '../components/StoryCanvas.vue'
-import StoryShareSurface from '../components/StoryShareSurface.vue'
 import { useStoryShare } from '../composables/useStoryShare'
 import type { Story } from '../types'
 
 const route = useRoute()
 const router = useRouter()
-const { downloadStoryBlob } = useStoryShare()
+const { downloadStoryBlob, shareStoryBlob } = useStoryShare()
 const story = ref<Story | null>(null)
 const blob = ref<Blob | null>(null)
-const shareOpen = ref(false)
 const loading = ref(false)
 const deleting = ref(false)
 const error = ref<string | null>(null)
@@ -75,11 +73,11 @@ onMounted(() => void hydrate())
       </div>
       <button
         type="button"
-        class="text-[length:var(--font-size-caption)] font-bold text-[color:var(--color-error)] disabled:opacity-40"
+        class="flex items-center gap-1 rounded-[var(--radius-sm)] bg-[var(--color-error)] px-2.5 py-1.5 text-[length:var(--font-size-caption)] font-bold text-white disabled:opacity-40"
         :disabled="deleting"
         @click="remove"
       >
-        <Icon name="trash-fill" aria-hidden="true" class="mr-0.5" /> 삭제
+        <Icon name="trash-fill" aria-hidden="true" /> 삭제
       </button>
     </header>
 
@@ -155,30 +153,22 @@ onMounted(() => void hydrate())
             size="lg"
             class="w-full"
             :disabled="!blob"
-            @click="shareOpen = true"
+            @click="blob && shareStoryBlob(blob, { text: story ? `${story.date} · ${story.nutrition.totalKcal ?? 0} KCAL` : '' })"
           >
             공유
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            class="hidden w-full text-[color:var(--color-error)] hover:bg-[var(--color-error-tint)] md:flex"
+          <button
+            type="button"
+            class="hidden h-9 w-full items-center justify-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--color-error)] px-3 text-[length:var(--font-size-label)] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40 md:flex"
             :disabled="deleting"
             @click="remove"
           >
-            <Icon name="trash-fill" aria-hidden="true" class="mr-0.5" />
+            <Icon name="trash-fill" aria-hidden="true" />
             {{ deleting ? '삭제 중...' : '스토리 삭제' }}
-          </Button>
+          </button>
         </div>
       </aside>
     </div>
 
-    <StoryShareSurface
-      :open="shareOpen"
-      :blob="blob"
-      :description="story ? `${story.date} · ${story.nutrition.totalKcal ?? 0} KCAL` : ''"
-      @close="shareOpen = false"
-      @error="error = $event.message"
-    />
   </main>
 </template>

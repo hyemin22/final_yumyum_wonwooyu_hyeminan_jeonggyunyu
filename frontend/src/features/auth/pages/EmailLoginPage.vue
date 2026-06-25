@@ -13,6 +13,7 @@ import { useAuthStore } from '@/features/auth/store'
 import { Button, Checkbox, Input } from '@/shared/design-system'
 import { isApiError } from '@/shared/services/http'
 import AuthSplitLayout from '../components/AuthSplitLayout.vue'
+import KakaoIcon from '../components/KakaoIcon.vue'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -24,11 +25,6 @@ const submitting = ref(false)
 const formError = ref<string>()
 
 const canSubmit = computed(() => email.value.length > 0 && password.value.length > 0)
-
-const todayBadge = computed(() => {
-  const s = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(new Date())
-  return `TODAY · ${s.toUpperCase()}`
-})
 
 async function onSubmit() {
   if (!canSubmit.value || submitting.value) return
@@ -52,7 +48,7 @@ async function onSubmit() {
 </script>
 
 <template>
-  <AuthSplitLayout :thumbnails="true" :today-badge="todayBadge">
+  <AuthSplitLayout>
     <!-- ── 히어로 슬롯 ── -->
     <template #hero-heading>찍어두면<br />레시피가 됩니다</template>
     <template #hero-body>
@@ -99,6 +95,7 @@ async function onSubmit() {
           inputmode="email"
           placeholder="your@email.com"
           size="lg"
+          autofocus
         />
 
         <!-- 비밀번호 필드 — 라벨 + 찾기 링크 같은 행 -->
@@ -178,7 +175,7 @@ async function onSubmit() {
         variant="kakao"
         @click="redirectToKakaoAuthorize()"
       >
-        🐾 카카오 로그인
+        <KakaoIcon class="text-[18px]" /> 카카오 로그인
       </Button>
 
       <!-- 웹 전용: 가입 링크 -->

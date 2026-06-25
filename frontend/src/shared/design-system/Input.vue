@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useId } from 'vue'
+import { computed, onMounted, ref, useId } from 'vue'
 
 type InputType = 'text' | 'email' | 'password' | 'search' | 'tel' | 'number' | 'time'
 type Size = 'md' | 'lg'
@@ -14,6 +14,7 @@ const props = withDefaults(
     type?: InputType
     size?: Size
     disabled?: boolean
+    autofocus?: boolean
     autocomplete?: string
     inputmode?: 'text' | 'numeric' | 'email' | 'tel' | 'search'
   }>(),
@@ -22,8 +23,14 @@ const props = withDefaults(
     type: 'text',
     size: 'md',
     disabled: false,
+    autofocus: false,
   },
 )
+
+const inputEl = ref<HTMLInputElement | null>(null)
+onMounted(() => {
+  if (props.autofocus) inputEl.value?.focus()
+})
 
 defineEmits<{ 'update:modelValue': [value: string] }>()
 
@@ -51,6 +58,7 @@ const sizeClass: Record<Size, string> = {
     </label>
     <input
       v-bind="$attrs"
+      ref="inputEl"
       :id="uid"
       :value="modelValue"
       :type="type"

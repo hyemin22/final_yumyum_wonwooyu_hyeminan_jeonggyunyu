@@ -223,11 +223,13 @@ useIntersectionObserver(sentinel, (entries) => {
           </p>
         </template>
 
-        <!-- 검색 후 -->
+        <!-- 검색 후 — 인기 태그만, 난이도·시간 숨김 -->
         <template v-else>
           <RecipeFilterBar
             :model-value="filters"
             :tag-options="filterTagOptions"
+            :show-difficulty="false"
+            :show-time="false"
             @update:model-value="onFiltersChange"
           />
 

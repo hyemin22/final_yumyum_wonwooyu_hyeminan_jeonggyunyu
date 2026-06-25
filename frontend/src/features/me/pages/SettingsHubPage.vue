@@ -32,8 +32,6 @@ const accountItems = computed(() => [
 ])
 
 const privacyItems = [
-  { label: '공개 범위', meta: '친구만', disabled: true },
-  { to: '/me/settings/export', label: '내 데이터 내보내기', meta: '' },
   { label: '기록 삭제', meta: '', danger: true, disabled: true },
 ]
 
@@ -139,44 +137,6 @@ async function confirmDelete() {
 
       <section>
         <p class="mb-2 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-muted)]">
-          알림
-        </p>
-        <Card variant="surface" radius="md" class="overflow-hidden">
-          <div class="flex items-center justify-between border-b border-[var(--color-border-soft)] px-5 py-4">
-            <div>
-              <p class="font-bold text-[color:var(--color-text)]">식사 시간 리마인더</p>
-              <p class="text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
-                아침·점심·저녁 식사 시간에 알림
-              </p>
-            </div>
-            <span class="h-7 w-12 rounded-full bg-[var(--color-brand)] p-1">
-              <span class="ml-auto block size-5 rounded-full bg-white" />
-            </span>
-          </div>
-          <div class="flex items-center justify-between px-5 py-4">
-            <div>
-              <p class="font-bold text-[color:var(--color-text)]">주간 리포트</p>
-              <p class="text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">
-                매주 일요일 한 주 요약
-              </p>
-            </div>
-            <span class="h-7 w-12 rounded-full bg-[var(--color-brand)] p-1">
-              <span class="ml-auto block size-5 rounded-full bg-white" />
-            </span>
-          </div>
-        </Card>
-
-        <p class="mb-2 mt-5 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-muted)]">
-          화면
-        </p>
-        <Card variant="surface" radius="md" class="flex items-center justify-between p-5">
-          <span class="font-bold text-[color:var(--color-text)]">다크 모드</span>
-          <span class="h-7 w-12 rounded-full bg-[var(--color-bg-muted)] p-1">
-            <span class="block size-5 rounded-full bg-white shadow-sm" />
-          </span>
-        </Card>
-
-        <p class="mb-2 mt-5 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-muted)]">
           앱 정보
         </p>
         <Card variant="surface" radius="md" class="overflow-hidden">

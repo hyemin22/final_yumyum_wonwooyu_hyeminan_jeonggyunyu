@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { Button, Card, Input } from '@/shared/design-system'
@@ -22,6 +22,14 @@ const {
 const editHeight = ref('')
 const editWeight = ref('')
 const editTarget = ref('')
+
+// G2: 신체정보 변경 시 debounce 500ms → 자동 preview 호출
+let previewTimer: ReturnType<typeof setTimeout> | null = null
+watch([editHeight, editWeight, editTarget], () => {
+  if (previewTimer) clearTimeout(previewTimer)
+  previewTimer = setTimeout(() => void fetchPreview(), 500)
+})
+onUnmounted(() => { if (previewTimer) clearTimeout(previewTimer) })
 
 const targetKcal = ref('1720')
 const carbPct = ref('50')
@@ -180,7 +188,7 @@ async function onSubmit() {
             </div>
           </div>
           <p class="mt-4 rounded-[var(--radius-md)] bg-[var(--color-brand-tint)] p-3 text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
-            그램 수는 비율 자동 연동이라 하나만 수정해도 나머지를 맞춰주세요.
+            탄단지 비율 합이 100이 되도록 입력하세요. 그램 수는 칼로리와 비율에 따라 자동 계산돼요.
           </p>
           <p v-if="macroError" class="mt-3 text-[14px] text-red-500">{{ macroError }}</p>
           <p v-if="formError" class="mt-3 text-[14px] text-red-500">{{ formError }}</p>

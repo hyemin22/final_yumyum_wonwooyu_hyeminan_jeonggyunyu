@@ -9,7 +9,9 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { authService } from '@/features/auth/api'
 import { useAuthStore } from '@/features/auth/store'
-import { Button, Checkbox, Input } from '@/shared/design-system'
+import { BottomSheet, Button, Checkbox, Input } from '@/shared/design-system'
+import TermsContent from '@/features/me/components/TermsContent.vue'
+import PrivacyContent from '@/features/me/components/PrivacyContent.vue'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -39,6 +41,10 @@ const canSubmit = computed(
     password.value === passwordConfirm.value &&
     agreeTerms.value,
 )
+
+// 약관/개인정보 모달
+const showTerms = ref(false)
+const showPrivacy = ref(false)
 
 async function onSubmit() {
   if (!canSubmit.value || submitting.value) return
@@ -166,9 +172,17 @@ async function onSubmit() {
           <Checkbox v-model="agreeTerms">
             <span class="text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
               (필수)
-              <span class="underline">서비스 이용약관</span>
+              <button
+                type="button"
+                class="underline font-semibold text-[color:var(--color-brand-deep)]"
+                @click.stop="showTerms = true"
+              >서비스 이용약관</button>
               및
-              <span class="underline">개인정보 처리방침</span>
+              <button
+                type="button"
+                class="underline font-semibold text-[color:var(--color-brand-deep)]"
+                @click.stop="showPrivacy = true"
+              >개인정보 처리방침</button>
               동의
             </span>
           </Checkbox>
@@ -198,4 +212,14 @@ async function onSubmit() {
       <div class="pb-10" />
     </div>
   </div>
+
+  <!-- 약관 모달 -->
+  <BottomSheet :open="showTerms" title="서비스 이용약관" size="lg" @close="showTerms = false">
+    <TermsContent />
+  </BottomSheet>
+
+  <!-- 개인정보 처리방침 모달 -->
+  <BottomSheet :open="showPrivacy" title="개인정보 처리방침" size="lg" @close="showPrivacy = false">
+    <PrivacyContent />
+  </BottomSheet>
 </template>

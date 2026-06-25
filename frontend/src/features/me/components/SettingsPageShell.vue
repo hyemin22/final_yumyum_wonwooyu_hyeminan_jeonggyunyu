@@ -31,8 +31,8 @@ onMounted(() => {
 </script>
 
 <template>
-  <main class="min-h-[calc(100dvh-56px)] bg-[var(--color-bg)] md:bg-white">
-    <div class="mx-auto md:grid md:max-w-screen-xl md:grid-cols-[220px_minmax(0,1fr)]">
+  <main class="min-h-[calc(100dvh-56px)] bg-[var(--color-bg)] md:min-h-[calc(100dvh-64px)] md:bg-white">
+    <div class="mx-auto md:grid md:max-w-screen-xl md:grid-cols-[220px_minmax(0,1fr)] md:gap-6">
       <MyHubSidebar
         active="stats"
         :stats="sidebarStats"

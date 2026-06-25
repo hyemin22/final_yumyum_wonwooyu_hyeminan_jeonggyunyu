@@ -92,23 +92,25 @@ useIntersectionObserver(sentinel, (entries) => {
         </button>
       </header>
 
-      <!-- 모바일: dropdown 필터바 -->
+      <!-- 모바일: dropdown 필터바 (태그 숨김, 난이도·시간 유지) -->
       <div class="mt-4 md:hidden">
         <RecipeFilterBar
           variant="dropdown"
           :model-value="filters"
           :tag-options="filterTagOptions"
+          :show-tags="false"
           @update:model-value="onFiltersChange"
         />
       </div>
 
       <!-- 웹: 2-col aside + 카드 그리드 -->
       <div class="mt-4 md:mt-[18px] md:grid md:grid-cols-[280px_minmax(0,1fr)] md:gap-5">
-        <!-- 좌: 태그 레일 + 필터 (웹 전용) -->
+        <!-- 좌: 필터 (태그 숨김, 난이도·시간 유지) -->
         <aside class="hidden flex-col gap-3.5 md:flex">
           <RecipeFilterBar
             :model-value="filters"
             :tag-options="filterTagOptions"
+            :show-tags="false"
             show-sort
             @update:model-value="onFiltersChange"
           />

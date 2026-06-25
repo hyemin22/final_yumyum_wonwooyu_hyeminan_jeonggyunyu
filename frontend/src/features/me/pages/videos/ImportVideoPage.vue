@@ -111,23 +111,14 @@ async function submit() {
         </p>
       </div>
 
-      <!-- 옵션(표시 전용 — 대응 API 필드 없음) -->
-      <Card variant="surface" radius="lg" class="flex flex-col">
-        <div class="flex items-center justify-between px-4 py-3.5">
-          <span class="text-[length:var(--font-size-body)] font-semibold text-[color:var(--color-text)]">AI 레시피 자동 추출</span>
-          <span class="rounded-full bg-[var(--color-accent-tint)] px-2.5 py-1 text-[length:var(--font-size-caption)] font-bold text-[color:var(--color-accent)]">ON</span>
-        </div>
-        <div class="flex items-center justify-between border-t border-[var(--color-border-soft)] px-4 py-3.5">
-          <span class="text-[length:var(--font-size-body)] font-semibold text-[color:var(--color-text)]">공개 범위</span>
-          <span class="text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">검토 후 공개</span>
-        </div>
-      </Card>
-
       <!-- 비동기 등록 안내 -->
       <Card variant="accent-tint" radius="lg" class="flex flex-col gap-1 p-4">
         <p class="text-[length:var(--font-size-label)] font-bold text-[color:var(--color-accent)]">비동기로 등록돼요</p>
         <p class="text-[length:var(--font-size-label)] text-[color:var(--color-text-soft)]">
           등록 버튼을 누르면 바로 마이 &gt; 내 영상에 추가되고, 분석·추출은 백그라운드에서 진행돼요.
+        </p>
+        <p class="mt-0.5 text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">
+          업로드하면 AI가 레시피를 자동 추출하고, 검토 후 공개돼요.
         </p>
       </Card>
 

@@ -4,7 +4,7 @@
  * 라우트: /capture
  * 다음: 업로드(POST /meals) 성공 → /home + 전역 분석 스낵바(capture3) 폴링 시작.
  */
-import { computed, ref } from 'vue'
+import { computed, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { Button, Card, Input } from '@/shared/design-system'
@@ -28,9 +28,24 @@ const slotOptions: { key: MealSlot; label: string }[] = [
   { key: 'dinner', label: '저녁' },
   { key: 'snack', label: '간식' },
 ]
-const slot = ref<MealSlot>('dinner')
-const time = ref('19:00')
+
+function defaultTime(): string {
+  const now = new Date()
+  return now.toTimeString().slice(0, 5) // "HH:MM"
+}
+
+function defaultSlot(): MealSlot {
+  const h = new Date().getHours()
+  if (h >= 4 && h < 11) return 'breakfast'
+  if (h >= 11 && h < 16) return 'lunch'
+  if (h >= 16 && h < 22) return 'dinner'
+  return 'snack'
+}
+
+const slot = ref<MealSlot>(defaultSlot())
+const time = ref(defaultTime())
 const photo = ref<File | null>(null)
+const photoObjectUrl = ref<string | null>(null)
 const submitting = ref(false)
 const fileError = ref<string | null>(null)
 const submitError = ref<string | null>(null)
@@ -49,6 +64,11 @@ function handleFile(file: File) {
   fileError.value = null
   submitError.value = null
   photo.value = null
+  // 이전 ObjectURL 해제 (메모리 누수 방지)
+  if (photoObjectUrl.value) {
+    URL.revokeObjectURL(photoObjectUrl.value)
+    photoObjectUrl.value = null
+  }
   if (!ALLOWED_TYPES.includes(file.type)) {
     fileError.value = 'JPG 또는 PNG 사진만 올릴 수 있어요.'
     return
@@ -58,7 +78,12 @@ function handleFile(file: File) {
     return
   }
   photo.value = file
+  photoObjectUrl.value = URL.createObjectURL(file)
 }
+
+onUnmounted(() => {
+  if (photoObjectUrl.value) URL.revokeObjectURL(photoObjectUrl.value)
+})
 
 function onFileChange(e: Event) {
   const file = (e.target as HTMLInputElement).files?.[0]
@@ -178,11 +203,17 @@ async function onSubmit() {
           @drop.prevent="onDrop"
         >
           <span
-            v-if="photo"
-            class="flex flex-col items-center gap-1 text-[length:var(--font-size-label)] font-semibold"
+            v-if="photo && photoObjectUrl"
+            class="flex w-full flex-col items-center gap-2 px-4"
           >
-            <span aria-hidden="true" class="text-[30px]">✓</span>
-            {{ photo.name }}
+            <img
+              :src="photoObjectUrl"
+              :alt="photo.name"
+              class="max-h-48 w-full rounded-[var(--radius-md)] object-contain"
+            />
+            <span class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-brand-deep)]">
+              탭해서 변경
+            </span>
           </span>
           <template v-else>
             <span aria-hidden="true" class="text-[36px]">📷</span>

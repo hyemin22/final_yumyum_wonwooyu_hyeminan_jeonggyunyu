@@ -12,7 +12,7 @@ const { nickname, avatarUrl } = storeToRefs(meStore)
 </script>
 
 <template>
-  <aside class="flex min-h-[calc(100dvh-88px)] flex-col border-r border-[var(--color-border-soft)] bg-white px-6 py-8">
+  <aside class="flex min-h-[calc(100dvh-64px)] flex-col border-r border-[var(--color-border-soft)] bg-white px-6 py-8">
     <section class="flex flex-col items-center text-center">
       <UserAvatar :nickname="nickname" :avatar-url="avatarUrl" size="lg" />
       <p class="mt-4 text-[length:var(--font-size-h2)] font-extrabold text-[color:var(--color-text)]">
