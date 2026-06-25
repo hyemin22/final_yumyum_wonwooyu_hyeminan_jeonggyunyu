@@ -9,7 +9,7 @@
  */
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { Button, Card } from '@/shared/design-system'
+import { Button, Card, Icon } from '@/shared/design-system'
 import { isApiError } from '@/shared/services/http'
 import { extractYoutubeId } from '@/features/recipe/youtube'
 import { meService } from '../../api'
@@ -72,14 +72,16 @@ async function submit() {
             <span class="text-[length:var(--font-size-body)] font-bold text-[color:var(--color-accent)]">YouTube</span>
             <span class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]">영상 / 쇼츠</span>
           </Card>
-          <div
+          <Card
+            variant="muted"
+            radius="lg"
+            class="flex flex-col gap-0.5 p-4 opacity-50 cursor-not-allowed"
             aria-disabled="true"
             title="준비중"
-            class="flex flex-col gap-0.5 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-bg-muted)] p-4 opacity-60"
           >
             <span class="text-[length:var(--font-size-body)] font-bold text-[color:var(--color-text-muted)]">Instagram</span>
             <span class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">릴스 · 준비중</span>
-          </div>
+          </Card>
         </div>
       </fieldset>
 
@@ -100,7 +102,7 @@ async function submit() {
             @input="error = null"
           />
           <Button type="button" variant="secondary" size="lg" @click="pasteFromClipboard">
-            📋 붙여넣기
+            <Icon name="clipboard" aria-hidden="true" class="mr-0.5" /> 붙여넣기
           </Button>
         </div>
         <p v-if="error" aria-live="polite" class="text-[length:var(--font-size-label)] text-[color:var(--color-accent-hover)]">

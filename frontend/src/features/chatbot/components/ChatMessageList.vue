@@ -3,9 +3,10 @@
  * ChatMessageList — 스크롤 가능한 메시지 컨테이너 (순수 표현).
  *
  * - 메시지를 오래된→최신(top→bottom) 순으로 vm.key 기반 렌더.
- * - hasMore일 때만 상단에 "더 보기"(@loadOlder) 컨트롤 노출, loadingOlder면 스피너.
- * - sending일 때 바닥에 ChatTypingIndicator("응답 대기중") 표시.
- * - 새 메시지 append 시 바닥으로 자동 스크롤(메시지 수 증가를 watch).
+ * - hasMore일 때만 상단에 "더 보기"(@loadOlder) 컨트롤 노출.
+ * - sending일 때 바닥에 ChatTypingIndicator("츄츄츄가 답변 작성 중") 표시.
+ * - 연속 assistant 메시지는 그룹화 — 첫 메시지에만 아바타 표시(showAvatar=true).
+ * - 새 메시지 append 시 바닥으로 자동 스크롤(prepend 시 위치 유지).
  *
  * 앱은 window 스크롤을 전역으로 쓰므로, 이 목록은 자체 overflow-y-auto +
  * 높이 제약을 가진 독립 스크롤 컨테이너여야 한다(높이는 부모가 레이아웃으로 제약).
@@ -17,18 +18,13 @@ import ChatTypingIndicator from './ChatTypingIndicator.vue'
 
 const props = defineProps<{
   messages: ChatMessageVM[]
-  /** 이전 히스토리 페이지 로딩 중 */
   loadingOlder: boolean
-  /** 더 불러올 과거 히스토리 존재 여부 */
   hasMore: boolean
-  /** 어시스턴트 응답 대기(타이핑 인디케이터 표시) */
   sending: boolean
 }>()
 
 const emit = defineEmits<{
-  /** 상단 "더 보기" — 페이지가 useChatSession.loadOlder()로 처리 */
   loadOlder: []
-  /** 자식 버블에서 올라온 실패 메시지 재시도 */
   retry: [message: ChatMessageVM]
 }>()
 
@@ -41,15 +37,10 @@ function scrollToBottom() {
 
 // append(바닥 추가)와 prepend(상단 추가)를 구분하기 위해 직전 렌더의 첫 항목 key·길이를
 // 추적한다. vm.key는 단조 증가하므로 첫 항목 key가 바뀌고 길이가 늘었다면 prepend(과거 페이지)다.
-//   - append(전송/수신) 또는 sending 표식 ON → 바닥으로 스크롤(최신 메시지 노출).
-//   - prepend(loadOlder) → DOM 갱신 전 scrollHeight를 스냅샷해 두고, 갱신 후
-//     늘어난 만큼 scrollTop을 보정해 사용자가 보던 위치를 유지한다(바닥으로 튀지 않게).
 let prevFirstKey: number | undefined = props.messages[0]?.key
 let prevLength = props.messages.length
-// prepend 보정용 — flush:'pre'에서 갱신 직전 scrollHeight를 담아두고 flush:'post'에서 소비한다.
 let prependFromHeight: number | null = null
 
-// flush:'pre' — DOM 패치 직전. prepend로 판정되면 현재 scrollHeight를 스냅샷한다.
 watch(
   () => [props.messages.length, props.messages[0]?.key, props.sending] as const,
   () => {
@@ -63,13 +54,11 @@ watch(
   { flush: 'pre' },
 )
 
-// flush:'post' — DOM 패치 직후. prepend면 위치 유지 보정, 그 외(append/sending)는 바닥으로.
 watch(
   () => [props.messages.length, props.messages[0]?.key, props.sending] as const,
   () => {
     const el = scrollEl.value
     if (prependFromHeight !== null && el) {
-      // 위에 붙은 콘텐츠 높이만큼 scrollTop을 늘려, 사용자가 보던 콘텐츠를 화면에 고정한다.
       el.scrollTop += el.scrollHeight - prependFromHeight
     } else {
       void nextTick(scrollToBottom)
@@ -90,8 +79,9 @@ watch(
     aria-live="polite"
     aria-label="대화 메시지"
   >
-    <div class="flex min-h-full flex-col justify-end gap-3 p-4">
-      <div v-if="hasMore" class="flex justify-center">
+    <div class="flex min-h-full flex-col justify-end gap-2 px-4 py-4">
+      <!-- 더 보기 (과거 히스토리 페이지네이션) -->
+      <div v-if="hasMore" class="flex justify-center pb-1">
         <button
           type="button"
           :disabled="loadingOlder"
@@ -107,12 +97,14 @@ watch(
         </button>
       </div>
 
-      <ul class="flex flex-col gap-3">
+      <!-- 메시지 목록: 연속 assistant → 첫 메시지에만 아바타 표시 -->
+      <ul class="flex flex-col gap-2">
         <ChatBubble
-          v-for="message in messages"
+          v-for="(message, index) in messages"
           :key="message.key"
           :message="message"
           :send-busy="sending"
+          :show-avatar="message.role === 'assistant' && (index === 0 || messages[index - 1].role !== 'assistant')"
           @retry="emit('retry', $event)"
         />
         <ChatTypingIndicator v-if="sending" />

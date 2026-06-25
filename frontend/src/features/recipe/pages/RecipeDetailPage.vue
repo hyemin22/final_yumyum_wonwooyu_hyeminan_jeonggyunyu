@@ -4,11 +4,11 @@
  *
  * 명세(main.md#detail): 영상 플레이어 + 탭 3종(레시피·따라 만들기·영양) + 저장 토글.
  * 탭은 동일 화면 내 서브 탭(flowchart) — 라우트가 아닌 로컬 상태(B2-3 가이드).
- * 챕터는 탭 첫 진입 시 lazy 로드. 챗봇 진입은 우하단 FAB → /recipes/:id/chat.
+ * 챕터는 탭 첫 진입 시 lazy 로드. 챗봇 진입은 레시피 메타 영역 인라인 카드 → /recipes/:id/chat.
  */
 import { ref, watch, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
-import { Button, Fab, BottomSheet } from '@/shared/design-system'
+import { Button, Card, Icon, BottomSheet } from '@/shared/design-system'
 import { useAppHeader } from '@/shared/composables/useAppHeader'
 import { isApiError } from '@/shared/services/http'
 import { recipeService, type RecipeChapter, type RecipeDetail } from '../api'
@@ -16,6 +16,7 @@ import { extractYoutubeId, embedUrl } from '../youtube'
 import DetailRecipeTab from './detail/DetailRecipeTab.vue'
 import DetailChapterTab from './detail/DetailChapterTab.vue'
 import DetailNutritionTab from './detail/DetailNutritionTab.vue'
+import ChatAssistantAvatar from '@/features/chatbot/components/ChatAssistantAvatar.vue'
 
 const props = defineProps<{ id: string }>()
 
@@ -74,8 +75,13 @@ const playerSrc = computed(() =>
   videoId.value ? embedUrl(videoId.value, startSec.value || undefined) : null,
 )
 
-// ── 제목 메타·영양 칩 ──────────────────────────────────────────────────────────
-const DIFFICULTY_LABEL: Record<string, string> = { easy: '쉬움', medium: '보통', hard: '어려움' }
+// ── 제목 메타·영양 스탯 ────────────────────────────────────────────────────────
+// 난이도별 레벨(도트 채움 수)과 색상 코드 — 초록(쉬움)·주황(보통)·빨강(어려움).
+const DIFFICULTY: Record<string, { label: string; level: number; color: string }> = {
+  easy:   { label: '쉬움',   level: 1, color: 'var(--color-brand)' },
+  medium: { label: '보통',   level: 2, color: 'var(--color-accent)' },
+  hard:   { label: '어려움', level: 3, color: 'var(--color-error)' },
+}
 
 const durationLabel = computed(() => {
   const s = detail.value?.duration_sec
@@ -87,19 +93,9 @@ const metaLine = computed(() => {
   const who = detail.value.is_owner ? '내가 올린 영상' : (detail.value.uploader?.nickname ?? '')
   return [who, durationLabel.value].filter(Boolean).join(' · ')
 })
-// 항상 보이는 영양/시간 칩(난이도는 별도 difficultyLabel로 분리 — C3 재배치).
-const chips = computed(() => {
-  if (!detail.value) return []
-  const n = detail.value.nutrition
-  const list: { text: string }[] = []
-  if (n.kcal != null) list.push({ text: `${n.kcal} kcal` })
-  if (n.protein_g != null) list.push({ text: `단백 ${n.protein_g}g` })
-  if (detail.value.cook_minutes != null) list.push({ text: `${detail.value.cook_minutes}분` })
-  return list
-})
-// 난이도 — 앱은 숨김·웹 전용(app 캡처 3칩, web 캡처 +난이도). 태그 블록과 함께 저장 버튼 위에 배치.
-const difficultyLabel = computed(() =>
-  detail.value?.difficulty ? DIFFICULTY_LABEL[detail.value.difficulty] : null,
+// 난이도 — 앱은 숨김·웹 전용(app 캡처 3칩, web 캡처 +난이도). 스탯 스트립 안에 배치.
+const difficulty = computed(() =>
+  detail.value?.difficulty ? (DIFFICULTY[detail.value.difficulty] ?? null) : null,
 )
 
 // ── 탭 ───────────────────────────────────────────────────────────────────────
@@ -351,31 +347,56 @@ watch(
             {{ metaLine }}
           </p>
 
-          <!-- 영양/시간 칩 -->
-          <div v-if="chips.length" class="flex flex-wrap gap-2">
+          <!-- 영양·시간 스탯 스트립: 아이콘+색상 코드로 칼로리(주황)·단백질(중립)·시간(중립)·난이도(색 도트) 구분 -->
+          <div
+            v-if="detail.nutrition.kcal != null || detail.nutrition.protein_g != null || detail.cook_minutes != null || difficulty"
+            class="flex flex-wrap items-center gap-x-4 gap-y-1"
+          >
+            <!-- 칼로리: 주황 fire 아이콘 -->
             <span
-              v-for="chip in chips"
-              :key="chip.text"
-              class="rounded-full bg-[var(--color-brand-tint)] px-2.5 py-1 text-[length:var(--font-size-caption)] font-semibold text-[color:var(--color-brand-deep)]"
+              v-if="detail.nutrition.kcal != null"
+              class="inline-flex items-center gap-1 text-[length:var(--font-size-caption)]"
             >
-              {{ chip.text }}
+              <Icon name="fire-fill" class="shrink-0 text-[color:var(--color-accent)]" aria-hidden="true" />
+              <strong class="font-bold text-[color:var(--color-accent)]">{{ detail.nutrition.kcal }}</strong>
+              <span class="text-[color:var(--color-text-muted)]">kcal</span>
+            </span>
+            <!-- 단백질: 라벨형 중립 -->
+            <span
+              v-if="detail.nutrition.protein_g != null"
+              class="inline-flex items-center gap-0.5 text-[length:var(--font-size-caption)]"
+            >
+              <span class="text-[color:var(--color-text-muted)]">단백질</span>
+              <strong class="font-bold text-[color:var(--color-text)]">{{ detail.nutrition.protein_g }}g</strong>
+            </span>
+            <!-- 조리시간: 시계 아이콘 중립 -->
+            <span
+              v-if="detail.cook_minutes != null"
+              class="inline-flex items-center gap-1 text-[length:var(--font-size-caption)]"
+            >
+              <Icon name="clock" class="shrink-0 text-[color:var(--color-text-muted)]" aria-hidden="true" />
+              <strong class="font-bold text-[color:var(--color-text-soft)]">{{ detail.cook_minutes }}</strong>
+              <span class="text-[color:var(--color-text-muted)]">분</span>
+            </span>
+            <!-- 난이도: 3-도트 레벨 인디케이터, 웹 전용(app 캡처 parity 유지). 도트 수+색+텍스트 3중 인코딩. -->
+            <span
+              v-if="difficulty"
+              class="hidden items-center gap-1.5 text-[length:var(--font-size-caption)] md:inline-flex"
+            >
+              <span aria-hidden="true" class="flex items-center gap-0.5">
+                <span
+                  v-for="i in 3"
+                  :key="i"
+                  class="size-1.5 rounded-full"
+                  :style="{ backgroundColor: i <= difficulty.level ? difficulty.color : 'var(--color-bg-muted)' }"
+                />
+              </span>
+              <span class="font-semibold" :style="{ color: difficulty.color }">{{ difficulty.label }}</span>
             </span>
           </div>
 
-          <!-- 해시태그 + 난이도 — 저장 버튼 위 배치(C3). 두 그룹을 gap으로 구분. -->
-          <div
-            v-if="detail.tags.length || difficultyLabel"
-            class="flex flex-wrap items-center gap-x-3 gap-y-1.5"
-          >
-            <!-- 난이도: 중립 스타일, 웹 전용 -->
-            <span
-              v-if="difficultyLabel"
-              class="hidden items-center gap-1 rounded-[var(--radius-sm)] bg-[var(--color-bg-muted)] px-2 py-0.5 text-[length:var(--font-size-caption)] font-semibold text-[color:var(--color-text)] md:inline-flex"
-            >
-              <span aria-hidden="true" class="text-[10px]">▪▪▪</span>
-              {{ difficultyLabel }}
-            </span>
-            <!-- 해시태그: brand-tint 스타일, '#' 강조 -->
+          <!-- 해시태그: 주관 라벨, # pill 초록으로 스탯 스트립과 시각 언어 구분 -->
+          <div v-if="detail.tags.length" class="flex flex-wrap gap-1.5">
             <span
               v-for="tag in detail.tags"
               :key="tag"
@@ -419,6 +440,27 @@ watch(
           >
             {{ shareMessage }}
           </p>
+
+          <!-- 츄츄츄 진입 카드 — 레시피 맥락 안 인라인 배치, 이 레시피와 연결된 질문 유도 -->
+          <Card
+            as="button"
+            variant="brand-tint"
+            :interactive="true"
+            class="flex w-full items-center gap-3 px-4 py-3 text-left"
+            aria-label="츄츄츄에게 이 레시피 질문하기"
+            @click="router.push({ name: 'recipe-chat', params: { id } })"
+          >
+            <ChatAssistantAvatar size="sm" />
+            <div class="min-w-0 flex-1">
+              <p class="text-[length:var(--font-size-label)] font-bold text-[color:var(--color-brand-deep)]">
+                츄츄츄 요리 선생님
+              </p>
+              <p class="text-[length:var(--font-size-caption)] text-[color:var(--color-text-soft)]">
+                이 레시피, 뭐든 물어보세요
+              </p>
+            </div>
+            <span aria-hidden="true" class="shrink-0 text-[length:var(--font-size-h2)] text-[color:var(--color-brand)]">›</span>
+          </Card>
         </section>
           </div><!-- /좌 컬럼 -->
 
@@ -469,25 +511,6 @@ watch(
         </div>
           </div><!-- /우 컬럼 -->
         </div><!-- /2-col grid -->
-
-        <!-- 챗봇 진입: 콘텐츠 위에 떠 있는 우하단 FAB → /recipes/:id/chat.
-             GlobalAnalysisSnackbar 와 동일하게 full-width fixed + max-w-screen-md 정렬로
-             데스크톱(중앙 정렬 본문)에서도 본문 우측 가장자리에 맞춘다. -->
-        <div class="fixed inset-x-0 bottom-0 z-50 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <div class="mx-auto flex max-w-screen-md justify-end">
-            <Fab
-              variant="brand"
-              size="lg"
-              :ariaLabel="'레시피 챗봇 열기'"
-              @click="router.push({ name: 'recipe-chat', params: { id } })"
-            >
-              <span class="flex flex-col items-center gap-0.5 leading-none text-[22px]">
-                <span aria-hidden="true">💬</span>
-                <span class="text-[9px] font-bold">츄츄츄</span>
-              </span>
-            </Fab>
-          </div>
-        </div>
 
         <!-- 삭제 확인 시트(소유자 액션). 되돌릴 수 없는 작업이라 한 번 더 확인. -->
         <BottomSheet

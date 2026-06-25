@@ -117,7 +117,7 @@ function goToStoryCreate() {
           @click="goToCapture"
         >
           <span>끼니 기록</span>
-          <Icon name="plus" />
+          <Icon name="camera-fill" />
         </button>
 
         <button

@@ -151,20 +151,23 @@ function onBack() {
         class="ml-4 flex-1 min-w-0"
       />
       <div class="flex items-center gap-2">
+        <!-- CTA: accent fill (주황) — 끼니 기록이 가장 핵심 액션 -->
         <button
           type="button"
           class="inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--color-accent)] px-3 py-2 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text-on-accent)] shadow-[var(--shadow-accent)] transition-all duration-150 hover:bg-[var(--color-accent-hover)] hover:-translate-y-0.5 active:scale-95 focus-visible:outline-none focus-visible:shadow-[var(--ring-brand)]"
           @click="router.push('/capture')"
         >
-          <Icon name="plus" /><span>끼니 기록</span>
+          <Icon name="camera-fill" /><span>끼니 기록</span>
         </button>
+        <!-- 2차: brand-tint (초록 배경) — 레시피 영상 등록 -->
         <button
           type="button"
-          class="inline-flex items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border)] px-3 py-2 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text)] transition-all duration-150 hover:bg-[var(--color-bg-muted)] hover:-translate-y-0.5 active:scale-95 focus-visible:outline-none focus-visible:shadow-[var(--ring-brand)]"
+          class="inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--color-brand-tint)] px-3 py-2 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-brand-deep)] transition-all duration-150 hover:bg-[var(--color-brand-soft)] hover:-translate-y-0.5 active:scale-95 focus-visible:outline-none focus-visible:shadow-[var(--ring-brand)]"
           @click="router.push('/me/videos/import')"
         >
-          <Icon name="plus" /><span>레시피 영상</span>
+          <Icon name="video-fill" /><span>레시피 영상</span>
         </button>
+        <!-- 3차: ghost (중립 테두리) — 스토리 만들기 -->
         <button
           type="button"
           class="inline-flex items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border)] px-3 py-2 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text)] transition-all duration-150 hover:bg-[var(--color-bg-muted)] hover:-translate-y-0.5 active:scale-95 focus-visible:outline-none focus-visible:shadow-[var(--ring-brand)]"

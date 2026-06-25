@@ -53,6 +53,7 @@ import IcPlayFill from '~icons/ph/play-fill'
 import IcVideoFill from '~icons/ph/video-fill'
 
 // Actions / status
+import IcClipboard from '~icons/ph/clipboard'
 import IcCheckBold from '~icons/ph/check-bold'
 import IcCheckCircleFill from '~icons/ph/check-circle-fill'
 import IcWarningFill from '~icons/ph/warning-fill'
@@ -102,6 +103,7 @@ const ICON_MAP = {
   'video-fill': IcVideoFill,
 
   // Actions / status
+  clipboard: IcClipboard,
   check: IcCheckBold,
   'check-circle-fill': IcCheckCircleFill,
   'warning-fill': IcWarningFill,
