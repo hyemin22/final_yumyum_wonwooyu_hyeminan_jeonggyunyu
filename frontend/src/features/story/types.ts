@@ -39,7 +39,7 @@ export const StoryDtoSchema = z.object({
 
 export const StoryListResponseDtoSchema = z.object({
   items: z.array(StoryDtoSchema),
-  next_cursor: z.string().nullable(),
+  next_cursor: z.string().nullable().optional(),
 })
 
 export const CreateStoryBodySchema = z.object({
