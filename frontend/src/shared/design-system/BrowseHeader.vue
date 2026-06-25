@@ -2,7 +2,6 @@
 /**
  * FeedPage / RecommendPage 공통 본문 섹션 헤더.
  * h1 + 반응형 부제(모바일/웹 별도 텍스트) + 모바일 검색 아이콘 버튼.
- * tabLabel: 지정 시 헤더 아래 데스크톱 전용 구분선 탭 스트립을 렌더한다.
  */
 import { useRouter } from 'vue-router'
 import Icon from './Icon.vue'
@@ -11,7 +10,6 @@ defineProps<{
   title: string
   subtitleMobile: string
   subtitleDesktop: string
-  tabLabel?: string
 }>()
 
 const router = useRouter()
@@ -37,11 +35,4 @@ const router = useRouter()
       <Icon name="search" />
     </button>
   </header>
-  <div v-if="tabLabel" class="mt-4 hidden border-b border-[var(--color-border-soft)] md:flex">
-    <div
-      class="border-b-2 border-[var(--color-accent)] py-2.5 text-[13px] font-bold text-[color:var(--color-accent-hover)]"
-    >
-      {{ tabLabel }}
-    </div>
-  </div>
 </template>

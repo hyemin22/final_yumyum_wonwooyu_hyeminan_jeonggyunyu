@@ -83,7 +83,6 @@ onMounted(() => {
         title="요리 추천"
         subtitle-mobile="최근 식단 분석 기반"
         subtitle-desktop="최근 7일 식단 + 저장 영상 분석 기반"
-        tab-label="✨ 내 영양소 기준"
       />
 
       <div class="mt-4 md:mt-[18px] md:grid md:grid-cols-[280px_minmax(0,1fr)] md:gap-5">

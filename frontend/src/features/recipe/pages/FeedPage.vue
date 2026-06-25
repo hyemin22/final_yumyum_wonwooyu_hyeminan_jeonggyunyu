@@ -77,7 +77,6 @@ useIntersectionObserver(sentinel, (entries) => {
         title="레시피"
         subtitle-mobile="영상 레시피 둘러보기"
         subtitle-desktop="난이도·조리시간으로 원하는 레시피를 찾아보세요"
-        tab-label="🎬 영상 레시피"
       />
 
       <!-- 모바일: dropdown 필터바 (태그 숨김, 난이도·시간·정렬 유지) -->

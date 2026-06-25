@@ -122,7 +122,29 @@ const chipOff =
 <template>
   <div v-if="variant === 'dropdown'" ref="rootRef" class="relative flex flex-col gap-2">
     <div class="flex items-center gap-2">
-      <div class="relative">
+      <div v-if="filterCount" class="flex min-w-0 gap-1.5 overflow-x-auto">
+        <button
+          v-if="modelValue.maxMinutes !== null"
+          type="button"
+          class="shrink-0 rounded-full bg-[var(--color-brand-tint)] px-3 py-1.5 text-[11px] font-bold text-[color:var(--color-brand-deep)]"
+          @click="toggleMinutes(modelValue.maxMinutes)"
+        >
+          {{ modelValue.maxMinutes }}분 이하 ×
+        </button>
+        <button
+          v-for="difficulty in modelValue.difficulties"
+          :key="difficulty"
+          type="button"
+          class="shrink-0 rounded-full bg-[var(--color-brand-tint)] px-3 py-1.5 text-[11px] font-bold text-[color:var(--color-brand-deep)]"
+          @click="toggleDifficulty(difficulty)"
+        >
+          {{ DIFFICULTIES.find((item) => item.value === difficulty)?.label }} ×
+        </button>
+        <button type="button" class="shrink-0 px-2 text-[11px] text-[color:var(--color-text-muted)]" @click="resetFilters">
+          초기화
+        </button>
+      </div>
+      <div class="relative shrink-0">
         <button
           type="button"
           :aria-expanded="menu === 'filter'"
@@ -187,7 +209,7 @@ const chipOff =
         </div>
       </div>
 
-      <div v-if="showSort !== false" class="relative ml-auto">
+      <div v-if="showSort !== false" class="relative ml-auto shrink-0">
         <button
           type="button"
           :aria-expanded="menu === 'sort'"
@@ -215,29 +237,6 @@ const chipOff =
           </button>
         </div>
       </div>
-    </div>
-
-    <div v-if="filterCount" class="flex gap-1.5 overflow-x-auto pb-1">
-      <button
-        v-if="modelValue.maxMinutes !== null"
-        type="button"
-        class="shrink-0 rounded-full bg-[var(--color-brand-tint)] px-3 py-1.5 text-[11px] font-bold text-[color:var(--color-brand-deep)]"
-        @click="toggleMinutes(modelValue.maxMinutes)"
-      >
-        {{ modelValue.maxMinutes }}분 이하 ×
-      </button>
-      <button
-        v-for="difficulty in modelValue.difficulties"
-        :key="difficulty"
-        type="button"
-        class="shrink-0 rounded-full bg-[var(--color-brand-tint)] px-3 py-1.5 text-[11px] font-bold text-[color:var(--color-brand-deep)]"
-        @click="toggleDifficulty(difficulty)"
-      >
-        {{ DIFFICULTIES.find((item) => item.value === difficulty)?.label }} ×
-      </button>
-      <button type="button" class="shrink-0 px-2 text-[11px] text-[color:var(--color-text-muted)]" @click="resetFilters">
-        초기화
-      </button>
     </div>
 
     <BottomSheet
