@@ -31,10 +31,17 @@ const meal = ref<Meal | null>(null)
 /** 편집 모드 토글 — PhotoAnalysisEditV1 표시 여부 */
 const editing = ref(false)
 
-/** PhotoAnalysisEditV1 @update 수신 → meal의 items·nutrition 갱신 */
-function handleMealUpdate(updated: { items: MealItem[]; nutrition: MealNutrition }) {
+/** PhotoAnalysisEditV1 @update 수신 → meal의 메타 및 items·nutrition 갱신 */
+function handleMealUpdate(updated: { items: MealItem[]; nutrition: MealNutrition; slot?: MealSlot; slotLabelKo?: string; eatenAtHHMM?: string }) {
   if (!meal.value) return
-  meal.value = { ...meal.value, items: updated.items, nutrition: updated.nutrition }
+  meal.value = { 
+    ...meal.value, 
+    items: updated.items, 
+    nutrition: updated.nutrition,
+    ...(updated.slot && { slot: updated.slot }),
+    ...(updated.slotLabelKo && { slotLabelKo: updated.slotLabelKo }),
+    ...(updated.eatenAtHHMM && { eatenAtHHMM: updated.eatenAtHHMM })
+  }
 }
 
 async function fetchMeal() {

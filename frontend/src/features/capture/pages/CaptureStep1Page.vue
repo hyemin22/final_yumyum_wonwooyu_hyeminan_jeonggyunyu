@@ -12,6 +12,7 @@ import { captureApi } from '../api'
 import { useCaptureStore } from '../store'
 import type { MealSlot } from '../types'
 import { isApiError } from '@/shared/services/http'
+import CustomTimePicker from '../components/CustomTimePicker.vue'
 
 const router = useRouter()
 const captureStore = useCaptureStore()
@@ -137,8 +138,8 @@ async function onSubmit() {
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-screen-md flex-col gap-6 bg-[var(--color-bg)] px-5 py-6">
-      <Card variant="surface" radius="lg" class="flex flex-col gap-4 p-5">
+  <main class="mx-auto flex max-w-screen-md flex-col gap-6 bg-white px-5 py-6">
+      <div class="flex flex-col gap-4">
         <fieldset class="flex flex-col gap-2">
           <legend
             class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]"
@@ -164,16 +165,13 @@ async function onSubmit() {
           </div>
         </fieldset>
 
-        <Input
-          v-model="time"
-          label="시각"
-          type="time"
-          size="lg"
-          helper="잘못 기록한 시간은 나중에 수정할 수 있어요."
-        />
-      </Card>
+        <div class="flex flex-col gap-1.5 items-start mt-2">
+          <p class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]">시각</p>
+          <CustomTimePicker v-model="time" />
+        </div>
+      </div>
 
-      <Card variant="surface" radius="lg" class="p-5">
+      <div class="flex flex-col gap-2">
         <p
           class="text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)]"
         >
@@ -190,7 +188,7 @@ async function onSubmit() {
           type="button"
           aria-label="사진 추가 또는 파일 탐색기에서 선택"
           :class="[
-            'mt-3 flex aspect-square w-full flex-col items-center justify-center gap-3 rounded-[var(--radius-lg)] border-2 border-dashed transition-colors',
+            'mt-1 flex aspect-square w-full flex-col items-center justify-center gap-3 rounded-[var(--radius-lg)] border-2 border-dashed transition-colors',
             photo
               ? 'border-[var(--color-brand)] bg-[var(--color-brand-tint)] text-[color:var(--color-brand-deep)]'
               : isDragging
@@ -233,11 +231,11 @@ async function onSubmit() {
           {{ fileError }}
         </p>
         <p class="mt-2 text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">
-          업로드한 사진은 AI가 영양 분석에 사용해요. 원본은 S3에만 저장됩니다.
+          업로드한 사진은 AI가 식단과 영양을 분석하는 데만 사용해요.
         </p>
-      </Card>
+      </div>
 
-      <div class="flex flex-col gap-2">
+      <div class="flex flex-col gap-2 mt-4">
         <p
           v-if="submitError"
           role="alert"

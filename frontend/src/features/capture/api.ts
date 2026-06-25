@@ -101,6 +101,10 @@ export const captureApi = {
   getMeal: (id: number): Promise<Meal> =>
     http.get(`/meals/${id}`).then((r) => toMeal(parseOrThrow(MealDetailDtoSchema, r.data))),
 
+  /** 끼니 수정 (slot, 시간 등) */
+  patchMeal: (id: number, body: { slot?: MealSlot; eaten_at?: string }): Promise<Meal> =>
+    http.patch(`/meals/${id}`, body).then((r) => toMeal(parseOrThrow(MealDetailDtoSchema, r.data))),
+
   // ── items CRUD (POST/PATCH/DELETE /meals/{id}/items) ─────────────────────
   /** 음식 항목 추가 — food_id 있으면 서버가 food 기준 영양 자동 계산 */
   addItem: (
