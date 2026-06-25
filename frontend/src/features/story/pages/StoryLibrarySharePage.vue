@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { Button, Icon } from '@/shared/design-system'
 import { storyApi } from '../api'
 import StoryCanvas from '../components/StoryCanvas.vue'
 import StoryShareSurface from '../components/StoryShareSurface.vue'
@@ -38,17 +39,17 @@ onMounted(() => void hydrate())
 
 <template>
   <main
-    class="min-h-[calc(100dvh-56px)] bg-[#e8e6e0] p-4 text-[#23301a] md:h-[calc(100dvh-64px)] md:min-h-0 md:p-[22px]"
+    class="min-h-[calc(100dvh-56px)] bg-[var(--color-warm-200)] p-4 text-[color:var(--color-text)] md:h-[calc(100dvh-64px)] md:min-h-0 md:p-[22px]"
   >
     <div class="mx-auto flex h-full max-w-[900px] flex-col items-center justify-center gap-3">
       <div class="flex items-center gap-2">
-        <span class="rounded-full bg-[#e9f5d1] px-3 py-1 text-[10px] font-bold text-[#55962a]"
-          >✓ 저장됨</span
-        >
-        <h1 class="text-xs font-bold">스토리 다시 공유</h1>
+        <span class="inline-flex items-center gap-1 rounded-full bg-[var(--color-brand-tint)] px-3 py-1 text-[length:var(--font-size-caption)] font-bold text-[color:var(--color-brand-deep)]">
+          <Icon name="check" aria-hidden="true" />저장됨
+        </span>
+        <h1 class="text-[length:var(--font-size-label)] font-bold">스토리 다시 공유</h1>
       </div>
-      <p v-if="loading" class="py-24 text-[14px] text-[#a7ad9c]">스토리를 불러오는 중...</p>
-      <p v-else-if="error && !story" class="py-24 text-[14px] text-[#c0392b]">{{ error }}</p>
+      <p v-if="loading" class="py-24 text-[length:var(--font-size-label)] text-[color:var(--color-text-muted)]">스토리를 불러오는 중...</p>
+      <p v-else-if="error && !story" class="py-24 text-[length:var(--font-size-label)] text-[#c0392b]">{{ error }}</p>
       <StoryCanvas
         v-else-if="story"
         class="min-h-0 flex-1"
@@ -63,23 +64,25 @@ onMounted(() => void hydrate())
         @error="error = $event.message"
       />
       <div class="grid w-full max-w-[360px] grid-cols-2 gap-2">
-        <button
-          type="button"
-          class="h-[42px] rounded-[8px] border border-[#23301a]/10 bg-white text-xs font-bold"
+        <Button
+          variant="secondary"
+          size="lg"
+          class="w-full"
           @click="close"
         >
-          ← 돌아가기
-        </button>
-        <button
-          type="button"
-          class="h-[42px] rounded-[8px] bg-[#f5821f] text-xs font-bold text-white disabled:opacity-40"
+          <Icon name="arrow-left" aria-hidden="true" class="mr-0.5" /> 돌아가기
+        </Button>
+        <Button
+          variant="accent"
+          size="lg"
+          class="w-full"
           :disabled="!blob"
           @click="shareOpen = true"
         >
-          ↗ 공유 열기
-        </button>
+          공유 열기
+        </Button>
       </div>
-      <p v-if="error && story" class="text-[10px] text-[#c0392b]">{{ error }}</p>
+      <p v-if="error && story" class="text-[length:var(--font-size-caption)] text-[#c0392b]">{{ error }}</p>
     </div>
     <StoryShareSurface
       :open="shareOpen"

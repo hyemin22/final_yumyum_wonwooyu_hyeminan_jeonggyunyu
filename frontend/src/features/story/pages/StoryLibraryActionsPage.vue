@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { BottomSheet } from '@/shared/design-system'
+import { BottomSheet, Button, Icon } from '@/shared/design-system'
 import { storyApi } from '../api'
 import { renderStoryCanvas, storyCanvasToBlob } from '../canvas/renderStoryCanvas'
 import { useStoryShare } from '../composables/useStoryShare'
@@ -66,50 +66,57 @@ async function remove(): Promise<void> {
 
 <template>
   <BottomSheet :open="true" title="스토리 관리" size="sm" @close="close">
-    <div class="overflow-hidden rounded-[12px] border border-[#23301a]/10 bg-white text-[#23301a]">
+    <div class="overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border-soft)] bg-[var(--color-bg-surface)] text-[color:var(--color-text)]">
       <button
         type="button"
-        class="flex w-full items-center gap-3 border-b border-[#23301a]/[.07] px-4 py-3.5 text-left"
+        class="flex w-full items-center gap-3 border-b border-[var(--color-border-soft)] px-4 py-3.5 text-left transition-colors hover:bg-[var(--color-bg-muted)]"
         @click="share"
       >
-        <span class="w-5 text-center">↗</span
-        ><span class="flex-1 text-[13px] font-semibold">공유</span
-        ><span class="text-[#a7ad9c]">›</span>
+        <span class="grid h-8 w-8 place-items-center rounded-[var(--radius-sm)] bg-[var(--color-warm-100)]">
+          <Icon name="arrow-up" aria-hidden="true" />
+        </span>
+        <span class="flex-1 text-[length:var(--font-size-label)] font-semibold">공유</span>
+        <span class="text-[color:var(--color-text-muted)]">›</span>
       </button>
       <button
         type="button"
-        class="flex w-full items-center gap-3 border-b border-[#23301a]/[.07] px-4 py-3.5 text-left disabled:opacity-50"
+        class="flex w-full items-center gap-3 border-b border-[var(--color-border-soft)] px-4 py-3.5 text-left transition-colors hover:bg-[var(--color-bg-muted)] disabled:opacity-50"
         :disabled="downloading"
         @click="download"
       >
-        <span class="w-5 text-center">↓</span
-        ><span class="flex-1 text-[13px] font-semibold">{{
+        <span class="grid h-8 w-8 place-items-center rounded-[var(--radius-sm)] bg-[var(--color-warm-100)]">
+          <Icon name="arrow-down" aria-hidden="true" />
+        </span>
+        <span class="flex-1 text-[length:var(--font-size-label)] font-semibold">{{
           downloading ? '다운로드 중...' : '다운로드'
-        }}</span
-        ><span class="text-[#a7ad9c]">›</span>
+        }}</span>
+        <span class="text-[color:var(--color-text-muted)]">›</span>
       </button>
       <button
         type="button"
-        class="flex w-full items-center gap-3 px-4 py-3.5 text-left text-[#c0392b] disabled:opacity-50"
+        class="flex w-full items-center gap-3 px-4 py-3.5 text-left text-[#c0392b] transition-colors hover:bg-[#fbe4e0] disabled:opacity-50"
         :disabled="deleting"
         @click="remove"
       >
-        <span class="w-5 text-center">🗑</span
-        ><span class="flex-1 text-[13px] font-semibold">{{
+        <span class="grid h-8 w-8 place-items-center rounded-[var(--radius-sm)] bg-[#fbe4e0]">
+          <Icon name="trash-fill" aria-hidden="true" />
+        </span>
+        <span class="flex-1 text-[length:var(--font-size-label)] font-semibold">{{
           deleting ? '삭제 중...' : '삭제'
         }}</span>
       </button>
     </div>
-    <p v-if="error" class="mt-3 rounded-[8px] bg-[#fbe4e0] px-3 py-2 text-[11px] text-[#c0392b]">
+    <p v-if="error" class="mt-3 rounded-[var(--radius-sm)] bg-[#fbe4e0] px-3 py-2 text-[length:var(--font-size-caption)] text-[#c0392b]">
       {{ error }}
     </p>
-    <button
-      type="button"
-      class="mt-3 h-10 w-full rounded-[8px] bg-[#eef2e6] text-xs font-bold text-[#6a7360]"
+    <Button
+      variant="secondary"
+      size="md"
+      class="mt-3 w-full"
       :disabled="deleting"
       @click="close"
     >
       닫기
-    </button>
+    </Button>
   </BottomSheet>
 </template>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { BottomSheet } from '@/shared/design-system'
+import { BottomSheet, Button, Icon } from '@/shared/design-system'
 import { useDeviceLayout } from '@/shared/composables/useDeviceLayout'
 import { useStoryShare } from '../composables/useStoryShare'
 
@@ -68,45 +68,43 @@ async function download(): Promise<void> {
 
 <template>
   <BottomSheet v-if="!isDesktop" :open="open" :title="title" size="sm" @close="emit('close')">
-    <div class="overflow-hidden rounded-[16px] border border-[#23301a]/10 bg-white">
-      <p class="border-b border-[#23301a]/[.07] px-5 pb-3 text-center text-[10px] text-[#a7ad9c]">
+    <div class="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border-soft)] bg-[var(--color-bg-surface)]">
+      <p class="border-b border-[var(--color-border-soft)] px-5 pb-3 text-center text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">
         {{ description }}
       </p>
       <button
         type="button"
         :disabled="!blob || busy"
-        class="flex w-full items-center gap-3.5 border-b border-[#23301a]/[.07] px-5 py-3.5 text-left disabled:opacity-50"
+        class="flex w-full items-center gap-3.5 border-b border-[var(--color-border-soft)] px-5 py-3.5 text-left transition-colors hover:bg-[var(--color-bg-muted)] disabled:opacity-50"
         @click="share"
       >
         <span
-          class="flex h-10 w-10 items-center justify-center rounded-[10px] bg-gradient-to-br from-[#f58529] via-[#dd2a7b] to-[#8134af] text-[18px] text-white"
-          >↗</span
+          class="flex h-10 w-10 items-center justify-center rounded-[var(--radius-sm)] bg-gradient-to-br from-[#f58529] via-[#dd2a7b] to-[#8134af] text-white"
         >
-        <span class="flex-1"
-          ><strong class="block text-[13px] text-[#f5821f]">{{ shareLabel }}</strong
-            ><small class="mt-0.5 block text-[10px] text-[#a7ad9c]"
-            >카카오톡·채팅방으로 전송</small
-          ></span
-        >
-        <span class="text-[#a7ad9c]">›</span>
+          <Icon name="arrow-up" class="text-[length:var(--font-size-body)]" aria-hidden="true" />
+        </span>
+        <span class="flex-1">
+          <strong class="block text-[length:var(--font-size-label)] text-[color:var(--color-accent)]">{{ shareLabel }}</strong>
+          <small class="mt-0.5 block text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">카카오톡·채팅방으로 전송</small>
+        </span>
+        <span class="text-[color:var(--color-text-muted)]">›</span>
       </button>
       <button
         type="button"
         :disabled="!blob || busy"
-        class="flex w-full items-center gap-3.5 px-5 py-3.5 text-left disabled:opacity-50"
+        class="flex w-full items-center gap-3.5 px-5 py-3.5 text-left transition-colors hover:bg-[var(--color-bg-muted)] disabled:opacity-50"
         @click="download"
       >
         <span
-          class="flex h-10 w-10 items-center justify-center rounded-[10px] bg-[#eef2e6] text-[18px] font-black text-[#23301a]"
-          >↓</span
+          class="flex h-10 w-10 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-warm-100)] text-[color:var(--color-text)]"
         >
-        <span class="flex-1"
-          ><strong class="block text-[13px] text-[#23301a]">기기에 저장</strong
-            ><small class="mt-0.5 block text-[10px] text-[#a7ad9c]"
-            >기기에 이미지 저장</small
-          ></span
-        >
-        <span class="text-[#a7ad9c]">›</span>
+          <Icon name="arrow-down" class="text-[length:var(--font-size-body)]" aria-hidden="true" />
+        </span>
+        <span class="flex-1">
+          <strong class="block text-[length:var(--font-size-label)] text-[color:var(--color-text)]">기기에 저장</strong>
+          <small class="mt-0.5 block text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">기기에 이미지 저장</small>
+        </span>
+        <span class="text-[color:var(--color-text-muted)]">›</span>
       </button>
     </div>
   </BottomSheet>
@@ -114,7 +112,7 @@ async function download(): Promise<void> {
   <Teleport v-else to="body">
     <div
       v-if="open"
-      class="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-[#141a0e]/55 p-6"
+      class="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-[var(--color-bg-overlay)] p-6"
     >
       <button
         type="button"
@@ -126,43 +124,41 @@ async function download(): Promise<void> {
         role="dialog"
         aria-modal="true"
         :aria-label="title"
-        class="relative w-full max-w-[440px] overflow-hidden rounded-[16px] border border-[#23301a]/10 bg-white shadow-[0_24px_60px_rgba(0,0,0,.35)]"
+        class="relative w-full max-w-[440px] overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border-soft)] bg-[var(--color-bg-surface)] shadow-[var(--shadow-md)]"
       >
-        <header class="border-b border-[#23301a]/[.07] px-5 py-4">
-          <h2 class="text-[15px] font-extrabold text-[#23301a]">{{ title }}</h2>
-          <p class="mt-1 text-[11px] text-[#a7ad9c]">{{ description }}</p>
+        <header class="border-b border-[var(--color-border-soft)] px-5 py-4">
+          <h2 class="text-[length:var(--font-size-h1)] font-extrabold text-[color:var(--color-text)]">{{ title }}</h2>
+          <p class="mt-1 text-[length:var(--font-size-caption)] text-[color:var(--color-text-muted)]">{{ description }}</p>
         </header>
         <div class="space-y-2 p-4">
-          <button
-            type="button"
+          <Button
+            variant="kakao"
+            size="md"
+            class="w-full justify-start gap-3"
             :disabled="!blob || busy"
-            class="flex w-full items-center gap-3 rounded-[12px] border border-[#f0d800] bg-[#fee500] px-4 py-3 text-left disabled:opacity-50"
             @click="share"
           >
-            <span
-              class="flex h-8 w-8 items-center justify-center rounded-[8px] bg-[#1a1a1a] font-black text-[#fee500]"
-              >K</span
-            >
-            <span class="flex-1 text-[13px] font-bold text-[#1a1a1a]">{{ shareLabel }}</span
-            ><span>›</span>
-          </button>
+            <span class="flex h-7 w-7 items-center justify-center rounded-[var(--radius-xs)] bg-[var(--color-kakao-ink)] font-black text-[var(--color-kakao)]">K</span>
+            {{ shareLabel }}
+          </Button>
           <button
             type="button"
             :disabled="!blob || busy"
-            class="flex w-full items-center gap-3 rounded-[12px] border border-[#23301a]/10 px-4 py-3 text-left disabled:opacity-50"
+            class="flex w-full items-center gap-3 rounded-[var(--radius-md)] border border-[var(--color-border-soft)] px-4 py-3 text-left transition-colors hover:bg-[var(--color-bg-muted)] disabled:opacity-50"
             @click="download"
           >
             <span
-              class="flex h-8 w-8 items-center justify-center rounded-[8px] bg-[#eef2e6] font-bold"
-              >↓</span
+              class="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-warm-100)]"
             >
-            <span class="flex-1 text-[13px] font-bold text-[#23301a]">기기에 저장</span
-            ><span>›</span>
+              <Icon name="arrow-down" aria-hidden="true" />
+            </span>
+            <span class="flex-1 text-[length:var(--font-size-label)] font-bold text-[color:var(--color-text)]">기기에 저장</span>
+            <span class="text-[color:var(--color-text-muted)]">›</span>
           </button>
         </div>
         <button
           type="button"
-          class="w-full border-t border-[#23301a]/[.07] py-3 text-[14px] font-semibold text-[#6a7360]"
+          class="w-full border-t border-[var(--color-border-soft)] py-3 text-[length:var(--font-size-label)] font-semibold text-[color:var(--color-text-soft)] transition-colors hover:bg-[var(--color-bg-muted)]"
           @click="emit('close')"
         >
           닫기
