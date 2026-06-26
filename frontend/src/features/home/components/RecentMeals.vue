@@ -67,7 +67,7 @@ const router = useRouter()
       </div>
     </Card>
 
-    <div v-else class="grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-6">
+    <div v-else class="grid items-start grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-6">
       <Card
         v-for="meal in meals"
         :key="meal.id"
@@ -75,10 +75,10 @@ const router = useRouter()
         variant="surface"
         radius="lg"
         interactive
-        class="flex h-full flex-col overflow-hidden border-[#e7ebdf] shadow-[0_18px_28px_rgba(42,57,26,0.06)]"
+        class="flex self-start flex-col overflow-hidden border-[#e7ebdf] shadow-[0_18px_28px_rgba(42,57,26,0.06)]"
         @click="router.push('/meals/' + meal.id)"
       >
-        <div class="relative aspect-[1.18/1] w-full bg-[var(--color-bg-muted)]">
+        <div class="relative h-[200px] w-full overflow-hidden bg-[var(--color-bg-muted)]">
           <img
             v-if="meal.photoUrl"
             :src="meal.photoUrl"
@@ -92,7 +92,7 @@ const router = useRouter()
             {{ meal.kcal != null ? meal.kcal : 0 }}
           </span>
         </div>
-        <div class="flex min-h-[72px] flex-col gap-1 px-3 py-3">
+        <div class="flex flex-col gap-1 px-3 py-3">
           <span
             class="line-clamp-1 text-[15px] font-extrabold tracking-[-0.03em] text-[#192414]"
           >
